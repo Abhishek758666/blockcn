@@ -16,6 +16,8 @@ export type BlockType =
   | "codeBlock"
   | "horizontalRule"
   | "image"
+  | "video"
+  | "audio"
   | "table";
 
 export interface BlockTypeMeta {
@@ -97,6 +99,18 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     label: "Image",
     description: "Embed an image from a URL",
     keywords: ["image", "picture", "img", "media"],
+  },
+  video: {
+    type: "video",
+    label: "Video",
+    description: "Embed a video from a URL",
+    keywords: ["video", "youtube", "vimeo", "mp4", "media"],
+  },
+  audio: {
+    type: "audio",
+    label: "Audio",
+    description: "Embed audio from a URL",
+    keywords: ["audio", "sound", "mp3", "music", "media"],
   },
   table: {
     type: "table",

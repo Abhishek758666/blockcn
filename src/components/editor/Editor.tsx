@@ -3,6 +3,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 import { SideMenu } from "@/components/editor/SideMenu";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
+import { MediaToolbar } from "@/components/editor/MediaToolbar";
 import { TableToolbar } from "@/components/editor/TableToolbar";
 import { OutlineNav } from "@/components/editor/OutlineNav";
 import "@/components/editor/editor.css";
@@ -21,16 +22,19 @@ export function Editor({
   <p>Drag blocks with the grip handle, or press "/" for the slash menu.</p>`,
   readonly = false,
 }: EditorProps) {
-  const editor = useEditor({
-    extensions: editorExtensions,
-    content: initialContent,
-    editable: !readonly,
-    editorProps: {
-      attributes: {
-        class: "notion-editor",
+  const editor = useEditor(
+    {
+      extensions: editorExtensions,
+      content: initialContent,
+      editable: !readonly,
+      editorProps: {
+        attributes: {
+          class: "notion-editor",
+        },
       },
     },
-  });
+    [editorExtensions],
+  );
 
   useEffect(() => {
     if (!editor) return;
@@ -47,6 +51,9 @@ export function Editor({
           <>
             <SideMenu editor={editor} />
             <FormattingToolbar editor={editor} />
+            <MediaToolbar editor={editor} nodeType="image" />
+            <MediaToolbar editor={editor} nodeType="videoBlock" />
+            <MediaToolbar editor={editor} nodeType="audioBlock" />
             <TableToolbar editor={editor} />
           </>
         )}

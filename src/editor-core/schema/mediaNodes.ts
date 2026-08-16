@@ -1,0 +1,91 @@
+import { Node, mergeAttributes } from "@tiptap/core";
+
+const mediaAttributes = {
+  src: {
+    default: null as string | null,
+    parseHTML: (element: HTMLElement) =>
+      element.getAttribute("data-src") || element.getAttribute("src") || null,
+    renderHTML: (attributes: { src?: string | null }) =>
+      attributes.src ? { "data-src": attributes.src } : {},
+  },
+  width: {
+    default: null as number | null,
+    parseHTML: (element: HTMLElement) => {
+      const value =
+        element.getAttribute("data-width") || element.getAttribute("width");
+      return value ? Number(value) : null;
+    },
+    renderHTML: (attributes: { width?: number | null }) =>
+      attributes.width ? { "data-width": attributes.width } : {},
+  },
+  align: {
+    default: "center",
+    parseHTML: (element: HTMLElement) =>
+      element.getAttribute("data-align") ?? "center",
+    renderHTML: (attributes: { align?: string }) => ({
+      "data-align": attributes.align,
+    }),
+  },
+  background: {
+    default: null as string | null,
+    parseHTML: (element: HTMLElement) =>
+      element.getAttribute("data-background") || null,
+    renderHTML: (attributes: { background?: string | null }) =>
+      attributes.background ? { "data-background": attributes.background } : {},
+  },
+};
+
+/** Block embeds. Names avoid native HTML `video` / `audio` tags. */
+export const VideoBlock = Node.create({
+  name: "videoBlock",
+  group: "block",
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return { ...mediaAttributes };
+  },
+
+  parseHTML() {
+    return [
+      { tag: 'div[data-type="videoBlock"]' },
+      { tag: 'div[data-type="video"]' },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes({ "data-type": "videoBlock" }, HTMLAttributes),
+    ];
+  },
+});
+
+export const AudioBlock = Node.create({
+  name: "audioBlock",
+  group: "block",
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      src: mediaAttributes.src,
+      align: mediaAttributes.align,
+      background: mediaAttributes.background,
+    };
+  },
+
+  parseHTML() {
+    return [
+      { tag: 'div[data-type="audioBlock"]' },
+      { tag: 'div[data-type="audio"]' },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes({ "data-type": "audioBlock" }, HTMLAttributes),
+    ];
+  },
+});

@@ -8,6 +8,9 @@ import { TableKit } from "@tiptap/extension-table";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageBlockView } from "@/components/editor/ImageBlockView";
+import { VideoBlockView } from "@/components/editor/VideoBlockView";
+import { AudioBlockView } from "@/components/editor/AudioBlockView";
+import { AudioBlock, VideoBlock } from "@/editor-core/schema/mediaNodes";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
@@ -53,6 +56,18 @@ const ImageBlock = Image.extend({
   inline: false,
 });
 
+const VideoBlockViewExt = VideoBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(VideoBlockView, { as: "div" });
+  },
+});
+
+const AudioBlockViewExt = AudioBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(AudioBlockView, { as: "div" });
+  },
+});
+
 const NativeSelectAll = Extension.create({
   name: "nativeSelectAll",
   priority: 1000,
@@ -90,6 +105,8 @@ export const editorExtensions = [
   TaskList,
   TaskItem.configure({ nested: true }),
   ImageBlock,
+  VideoBlockViewExt,
+  AudioBlockViewExt,
   TableKit.configure({
     table: {
       resizable: true,

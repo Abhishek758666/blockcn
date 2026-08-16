@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { NodeSelection } from "@tiptap/pm/state";
 import {
-  AlignJustify,
   AlignCenter,
   AlignLeft,
   AlignRight,
@@ -26,6 +26,26 @@ import { Button } from "@/components/ui/button";
 
 interface FormattingToolbarProps {
   editor: Editor;
+}
+
+function shouldShowTextToolbar({
+  editor,
+  state,
+}: {
+  editor: Editor;
+  state: Editor["state"];
+}) {
+  if (!editor.isEditable || state.selection.empty) return false;
+  // Node selections (image, etc.) get their own toolbars.
+  if (state.selection instanceof NodeSelection) return false;
+  if (
+    editor.isActive("image") ||
+    editor.isActive("videoBlock") ||
+    editor.isActive("audioBlock") ||
+    editor.isActive("codeBlock")
+  )
+    return false;
+  return true;
 }
 
 /**
@@ -56,7 +76,7 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
     <BubbleMenu
       editor={editor}
       options={{ placement: "top" }}
-      shouldShow={({ state }) => !state.selection.empty}
+      shouldShow={shouldShowTextToolbar}
       className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       <Toggle

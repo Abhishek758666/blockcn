@@ -44,6 +44,27 @@ export interface SlashCategory {
 
 const noop: SlashItem["command"] = () => undefined;
 
+function insertMediaBlock(
+  editor: Editor,
+  range: { from: number; to: number },
+  type: "image" | "videoBlock" | "audioBlock",
+) {
+  const nodeType = editor.schema.nodes[type];
+  if (!nodeType) return;
+
+  editor
+    .chain()
+    .focus()
+    .deleteRange(range)
+    .insertContent(nodeType.create({ src: null }))
+    .run();
+
+  const pos = editor.state.selection.from - 1;
+  if (editor.state.doc.nodeAt(pos)?.type.name === type) {
+    editor.commands.setNodeSelection(pos);
+  }
+}
+
 const blockCommands: Record<BlockType, SlashItem["command"]> = {
   paragraph: (editor, range) =>
     editor.chain().focus().deleteRange(range).setParagraph().run(),
@@ -87,19 +108,9 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
     editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   horizontalRule: (editor, range) =>
     editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
-  image: (editor, range) => {
-    editor
-      .chain()
-      .focus()
-      .deleteRange(range)
-      .insertContent({ type: "image", attrs: { src: null } })
-      .run();
-
-    const pos = editor.state.selection.from - 1;
-    if (editor.state.doc.nodeAt(pos)?.type.name === "image") {
-      editor.commands.setNodeSelection(pos);
-    }
-  },
+  image: (editor, range) => insertMediaBlock(editor, range, "image"),
+  video: (editor, range) => insertMediaBlock(editor, range, "videoBlock"),
+  audio: (editor, range) => insertMediaBlock(editor, range, "audioBlock"),
   table: (editor, range) => {
     editor
       .chain()
@@ -183,16 +194,8 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
     title: "Media",
     items: [
       blockItem("image", ImageIcon, "media"),
-      soonItem("video", "Video", "Coming soon", Video, "media", [
-        "video",
-        "media",
-        "mp4",
-      ]),
-      soonItem("audio", "Audio", "Coming soon", AudioLines, "media", [
-        "audio",
-        "media",
-        "sound",
-      ]),
+      blockItem("video", Video, "media"),
+      blockItem("audio", AudioLines, "media"),
       soonItem("file", "File", "Coming soon", File, "media", [
         "file",
         "attachment",

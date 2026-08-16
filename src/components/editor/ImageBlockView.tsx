@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  ImageIcon,
-  Settings2,
-} from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,45 +8,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import { Toggle } from "@/components/ui/toggle";
 
 const MIN_WIDTH = 80;
 
 type ImageAlign = "left" | "center" | "right";
 
-const ALIGN_OPTIONS: {
-  value: ImageAlign;
-  label: string;
-  icon: typeof AlignLeft;
-}[] = [
-  { value: "left", label: "Align left", icon: AlignLeft },
-  { value: "center", label: "Align center", icon: AlignCenter },
-  { value: "right", label: "Align right", icon: AlignRight },
-];
-
-const COLOR_OPTIONS: { value: string | null; label: string; swatch: string }[] =
-  [
-    { value: null, label: "Default", swatch: "transparent" },
-    { value: "#f1f5f9", label: "Gray", swatch: "#f1f5f9" },
-    { value: "#fee2e2", label: "Red", swatch: "#fee2e2" },
-    { value: "#ffedd5", label: "Orange", swatch: "#ffedd5" },
-    { value: "#fef9c3", label: "Yellow", swatch: "#fef9c3" },
-    { value: "#dcfce7", label: "Green", swatch: "#dcfce7" },
-    { value: "#e0f2fe", label: "Blue", swatch: "#e0f2fe" },
-    { value: "#f3e8ff", label: "Purple", swatch: "#f3e8ff" },
-    { value: "#fce7f3", label: "Pink", swatch: "#fce7f3" },
-  ];
-
 const ALIGN_CLASS: Record<ImageAlign, string> = {
-  left: "mr-auto",
-  center: "mx-auto",
-  right: "ml-auto",
+  left: "justify-start",
+  center: "justify-center",
+  right: "justify-end",
 };
 
 /**
- * Image block NodeView: URL / align / color popover, replace controls when
- * selected, and side resize handles.
+ * Image block NodeView: empty-state URL embed, selection ring, and resize
+ * handles. Align / color / replace live in MediaToolbar (BubbleMenu).
  */
 export function ImageBlockView({
   node,
@@ -82,7 +51,7 @@ export function ImageBlockView({
   const applyUrl = () => {
     if (!draftUrl.trim()) return;
     updateAttributes({ src: draftUrl.trim() });
-    if (!src) setOpen(false);
+    setOpen(false);
   };
 
   const startResize = (event: React.PointerEvent, corner: "left" | "right") => {
@@ -128,21 +97,6 @@ export function ImageBlockView({
 
   const displayWidth = liveWidth ?? width ?? undefined;
 
-  const panel = (
-    <ImagePanel
-      draftUrl={draftUrl}
-      setDraftUrl={setDraftUrl}
-      onApplyUrl={applyUrl}
-      urlAction={src ? "Update image" : "Embed image"}
-      title={src ? "Image" : "Embed image from URL"}
-      align={align}
-      background={background}
-      onAlignChange={(value) => updateAttributes({ align: value })}
-      onBackgroundChange={(value) => updateAttributes({ background: value })}
-      showStyleOptions={Boolean(src)}
-    />
-  );
-
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1">
@@ -164,7 +118,27 @@ export function ImageBlockView({
             onOpenAutoFocus={(event) => event.preventDefault()}
             onCloseAutoFocus={(event) => event.preventDefault()}
           >
-            {panel}
+            <div className="flex flex-col gap-3">
+              <p className="text-sm font-medium">Embed image from URL</p>
+              <div className="flex flex-col gap-2">
+                <Input
+                  autoFocus
+                  placeholder="https://example.com/image.png"
+                  value={draftUrl}
+                  onChange={(e) => setDraftUrl(e.target.value)}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyUrl();
+                    }
+                  }}
+                />
+                <Button size="sm" onClick={applyUrl}>
+                  Embed image
+                </Button>
+              </div>
+            </div>
           </PopoverContent>
         </Popover>
       </NodeViewWrapper>
@@ -175,173 +149,47 @@ export function ImageBlockView({
     <NodeViewWrapper
       as="div"
       contentEditable={false}
-      className={`group relative my-1 max-w-full ${
-        selected ? "rounded-md ring-2 ring-ring ring-offset-2" : ""
-      }`}
+      className="image-block my-1 w-full max-w-full"
     >
-      <div
-        className={`relative max-w-full rounded-md p-2 ${ALIGN_CLASS[align]}`}
-        style={{
-          width: displayWidth ?? "100%",
-          backgroundColor: background ?? undefined,
-        }}
-      >
-        <img
-          ref={imgRef}
-          src={src}
-          alt={alt}
-          draggable={false}
-          className="block h-auto max-w-full rounded-md"
-          style={{ width: displayWidth ? "100%" : undefined }}
-        />
+      {/* Full-width row owns alignment; frame shrinks to the image. */}
+      <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
+        <div
+          className={`relative w-fit max-w-full rounded-md p-2 ${
+            selected ? "ring-2 ring-ring ring-offset-2" : ""
+          }`}
+          style={{
+            backgroundColor: background ?? undefined,
+          }}
+        >
+          <img
+            ref={imgRef}
+            src={src}
+            alt={alt}
+            draggable={false}
+            className="block h-auto max-w-full rounded-md"
+            style={{
+              width: displayWidth ?? "auto",
+            }}
+          />
 
-        {editable && selected && (
-          <>
-            <button
-              type="button"
-              aria-label="Resize image"
-              onPointerDown={(event) => startResize(event, "left")}
-              className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
-            />
-            <button
-              type="button"
-              aria-label="Resize image"
-              onPointerDown={(event) => startResize(event, "right")}
-              className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
-            />
-
-            <div className="absolute top-2 right-2 z-10">
-              <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="gap-1.5 shadow"
-                    onMouseDown={(event) => event.preventDefault()}
-                  >
-                    <Settings2 className="size-3.5" />
-                    Edit
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-72 p-3"
-                  align="end"
-                  onOpenAutoFocus={(event) => event.preventDefault()}
-                  onCloseAutoFocus={(event) => event.preventDefault()}
-                >
-                  {panel}
-                </PopoverContent>
-              </Popover>
-            </div>
-          </>
-        )}
+          {editable && selected && (
+            <>
+              <button
+                type="button"
+                aria-label="Resize image"
+                onPointerDown={(event) => startResize(event, "left")}
+                className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
+              />
+              <button
+                type="button"
+                aria-label="Resize image"
+                onPointerDown={(event) => startResize(event, "right")}
+                className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
+              />
+            </>
+          )}
+        </div>
       </div>
     </NodeViewWrapper>
-  );
-}
-
-function ImagePanel({
-  draftUrl,
-  setDraftUrl,
-  onApplyUrl,
-  urlAction,
-  title,
-  align,
-  background,
-  onAlignChange,
-  onBackgroundChange,
-  showStyleOptions,
-}: {
-  draftUrl: string;
-  setDraftUrl: (value: string) => void;
-  onApplyUrl: () => void;
-  urlAction: string;
-  title: string;
-  align: ImageAlign;
-  background: string | null;
-  onAlignChange: (value: ImageAlign) => void;
-  onBackgroundChange: (value: string | null) => void;
-  showStyleOptions: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm font-medium">{title}</p>
-
-      <div className="flex flex-col gap-2">
-        <Input
-          autoFocus={!showStyleOptions}
-          placeholder="https://example.com/image.png"
-          value={draftUrl}
-          onChange={(e) => setDraftUrl(e.target.value)}
-          onMouseDown={(event) => event.stopPropagation()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              onApplyUrl();
-            }
-          }}
-        />
-        <Button size="sm" onClick={onApplyUrl}>
-          {urlAction}
-        </Button>
-      </div>
-
-      {showStyleOptions && (
-        <>
-          <Separator />
-
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Align</p>
-            <div className="flex gap-1">
-              {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
-                <Toggle
-                  key={value}
-                  size="sm"
-                  variant="outline"
-                  pressed={align === value}
-                  onPressedChange={() => onAlignChange(value)}
-                  aria-label={label}
-                  className="flex-1"
-                >
-                  <Icon className="size-4" />
-                </Toggle>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Color</p>
-            <div className="flex flex-wrap gap-1.5">
-              {COLOR_OPTIONS.map((color) => {
-                const active = background === color.value;
-                return (
-                  <button
-                    key={color.label}
-                    type="button"
-                    title={color.label}
-                    aria-label={color.label}
-                    aria-pressed={active}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => onBackgroundChange(color.value)}
-                    className={`size-6 rounded-full border border-border transition-shadow ${
-                      active ? "ring-2 ring-ring ring-offset-1" : ""
-                    } ${
-                      color.value == null
-                        ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
-                        : ""
-                    }`}
-                    style={
-                      color.value != null
-                        ? { backgroundColor: color.swatch }
-                        : undefined
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
   );
 }

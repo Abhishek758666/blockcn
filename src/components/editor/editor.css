@@ -47,6 +47,19 @@
   z-index: -1;
 }
 
+/* Media NodeViews draw their own selection ring on the frame. */
+.ProseMirror-selectednode:has(> .image-block)::before,
+.ProseMirror-selectednode.image-block::before,
+.react-renderer.node-image.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .video-block)::before,
+.ProseMirror-selectednode.video-block::before,
+.react-renderer.node-videoBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .audio-block)::before,
+.ProseMirror-selectednode.audio-block::before,
+.react-renderer.node-audioBlock.ProseMirror-selectednode::before {
+  display: none;
+}
+
 .notion-editor > * + * {
   margin-top: 0.5rem;
 }

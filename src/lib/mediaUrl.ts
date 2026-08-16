@@ -12,6 +12,16 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+export function fileNameFromUrl(url: string): string {
+  try {
+    const path = new URL(normalizeMediaUrl(url)).pathname;
+    const last = path.split("/").filter(Boolean).pop();
+    return last ? decodeURIComponent(last) : url;
+  } catch {
+    return url;
+  }
+}
+
 /** Adds https:// when a pasted URL is missing a protocol. */
 export function normalizeMediaUrl(value: string): string {
   const trimmed = value.trim();

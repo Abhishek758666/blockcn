@@ -56,7 +56,10 @@
 .react-renderer.node-videoBlock.ProseMirror-selectednode::before,
 .ProseMirror-selectednode:has(> .audio-block)::before,
 .ProseMirror-selectednode.audio-block::before,
-.react-renderer.node-audioBlock.ProseMirror-selectednode::before {
+.react-renderer.node-audioBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .file-block)::before,
+.ProseMirror-selectednode.file-block::before,
+.react-renderer.node-fileBlock.ProseMirror-selectednode::before {
   display: none;
 }
 

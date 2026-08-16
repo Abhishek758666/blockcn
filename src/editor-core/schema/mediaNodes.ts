@@ -89,3 +89,39 @@ export const AudioBlock = Node.create({
     ];
   },
 });
+
+export const FileBlock = Node.create({
+  name: "fileBlock",
+  group: "block",
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      src: mediaAttributes.src,
+      name: {
+        default: null as string | null,
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute("data-name") || null,
+        renderHTML: (attributes: { name?: string | null }) =>
+          attributes.name ? { "data-name": attributes.name } : {},
+      },
+      align: mediaAttributes.align,
+      background: mediaAttributes.background,
+    };
+  },
+
+  parseHTML() {
+    return [
+      { tag: 'div[data-type="fileBlock"]' },
+      { tag: 'div[data-type="file"]' },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes({ "data-type": "fileBlock" }, HTMLAttributes),
+    ];
+  },
+});

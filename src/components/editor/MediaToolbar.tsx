@@ -23,10 +23,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { isHttpUrl, normalizeMediaUrl, parseVideoUrl } from "@/lib/mediaUrl";
+import { fileNameFromUrl, isHttpUrl, normalizeMediaUrl, parseVideoUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
-type MediaNodeType = "image" | "videoBlock" | "audioBlock";
+type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock";
 
 const ALIGN_OPTIONS: {
   value: MediaAlign;
@@ -67,6 +67,10 @@ const MEDIA_COPY: Record<
     label: "audio",
     placeholder: "https://example.com/audio.mp3",
   },
+  fileBlock: {
+    label: "file",
+    placeholder: "https://example.com/document.pdf",
+  },
 };
 
 interface MediaToolbarProps {
@@ -91,9 +95,16 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
     const next = normalizeMediaUrl(urlDraft);
     if (!next) return;
     if (nodeType === "videoBlock" && !parseVideoUrl(next)) return;
-    if ((nodeType === "audioBlock" || nodeType === "image") && !isHttpUrl(next))
+    if (
+      (nodeType === "audioBlock" ||
+        nodeType === "fileBlock" ||
+        nodeType === "image") &&
+      !isHttpUrl(next)
+    )
       return;
-    editor.chain().focus().updateAttributes(nodeType, { src: next }).run();
+    const attrsUpdate: { src: string; name?: string } = { src: next };
+    if (nodeType === "fileBlock") attrsUpdate.name = fileNameFromUrl(next);
+    editor.chain().focus().updateAttributes(nodeType, attrsUpdate).run();
     setUrlOpen(false);
   };
 

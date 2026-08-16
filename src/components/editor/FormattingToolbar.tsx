@@ -42,6 +42,7 @@ function shouldShowTextToolbar({
     editor.isActive("image") ||
     editor.isActive("videoBlock") ||
     editor.isActive("audioBlock") ||
+    editor.isActive("fileBlock") ||
     editor.isActive("codeBlock")
   )
     return false;

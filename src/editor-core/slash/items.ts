@@ -47,7 +47,7 @@ const noop: SlashItem["command"] = () => undefined;
 function insertMediaBlock(
   editor: Editor,
   range: { from: number; to: number },
-  type: "image" | "videoBlock" | "audioBlock",
+  type: "image" | "videoBlock" | "audioBlock" | "fileBlock",
 ) {
   const nodeType = editor.schema.nodes[type];
   if (!nodeType) return;
@@ -111,6 +111,7 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
   image: (editor, range) => insertMediaBlock(editor, range, "image"),
   video: (editor, range) => insertMediaBlock(editor, range, "videoBlock"),
   audio: (editor, range) => insertMediaBlock(editor, range, "audioBlock"),
+  file: (editor, range) => insertMediaBlock(editor, range, "fileBlock"),
   table: (editor, range) => {
     editor
       .chain()
@@ -196,12 +197,7 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
       blockItem("image", ImageIcon, "media"),
       blockItem("video", Video, "media"),
       blockItem("audio", AudioLines, "media"),
-      soonItem("file", "File", "Coming soon", File, "media", [
-        "file",
-        "attachment",
-        "upload",
-        "media",
-      ]),
+      blockItem("file", File, "media"),
     ],
   },
   {

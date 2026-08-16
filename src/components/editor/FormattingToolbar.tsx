@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { isHttpUrl, normalizeMediaUrl } from "@/lib/mediaUrl";
 
 interface FormattingToolbarProps {
   editor: Editor;
@@ -43,6 +44,7 @@ function shouldShowTextToolbar({
     editor.isActive("videoBlock") ||
     editor.isActive("audioBlock") ||
     editor.isActive("fileBlock") ||
+    editor.isActive("linkBlock") ||
     editor.isActive("codeBlock")
   )
     return false;
@@ -59,12 +61,13 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
   const [linkDraft, setLinkDraft] = useState("");
 
   const applyLink = () => {
-    if (linkDraft.trim()) {
+    const next = normalizeMediaUrl(linkDraft);
+    if (next && isHttpUrl(next)) {
       editor
         .chain()
         .focus()
         .extendMarkRange("link")
-        .setLink({ href: linkDraft.trim() })
+        .setLink({ href: next })
         .run();
     } else {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();

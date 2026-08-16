@@ -26,7 +26,7 @@ import {
 import { fileNameFromUrl, isHttpUrl, normalizeMediaUrl, parseVideoUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
-type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock";
+type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
 
 const ALIGN_OPTIONS: {
   value: MediaAlign;
@@ -71,6 +71,10 @@ const MEDIA_COPY: Record<
     label: "file",
     placeholder: "https://example.com/document.pdf",
   },
+  linkBlock: {
+    label: "link",
+    placeholder: "https://example.com",
+  },
 };
 
 interface MediaToolbarProps {
@@ -98,6 +102,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
     if (
       (nodeType === "audioBlock" ||
         nodeType === "fileBlock" ||
+        nodeType === "linkBlock" ||
         nodeType === "image") &&
       !isHttpUrl(next)
     )

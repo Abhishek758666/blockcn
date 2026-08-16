@@ -42,12 +42,10 @@ export interface SlashCategory {
   items: SlashItem[];
 }
 
-const noop: SlashItem["command"] = () => undefined;
-
 function insertMediaBlock(
   editor: Editor,
   range: { from: number; to: number },
-  type: "image" | "videoBlock" | "audioBlock" | "fileBlock",
+  type: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock",
 ) {
   const nodeType = editor.schema.nodes[type];
   if (!nodeType) return;
@@ -112,6 +110,7 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
   video: (editor, range) => insertMediaBlock(editor, range, "videoBlock"),
   audio: (editor, range) => insertMediaBlock(editor, range, "audioBlock"),
   file: (editor, range) => insertMediaBlock(editor, range, "fileBlock"),
+  link: (editor, range) => insertMediaBlock(editor, range, "linkBlock"),
   table: (editor, range) => {
     editor
       .chain()
@@ -141,27 +140,6 @@ function blockItem(
   };
 }
 
-function soonItem(
-  id: string,
-  label: string,
-  description: string,
-  icon: LucideIcon,
-  category: SlashCategoryId,
-  keywords: string[],
-): SlashItem {
-  return {
-    id,
-    type: null,
-    label,
-    description,
-    keywords,
-    icon,
-    category,
-    disabled: true,
-    command: noop,
-  };
-}
-
 /** Slash menu catalog, grouped like Notion / the demo menu spec. */
 export const SLASH_CATEGORIES: SlashCategory[] = [
   {
@@ -180,14 +158,7 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
       blockItem("codeBlock", Code2, "basic", { label: "Code" }),
       blockItem("taskList", ListTodo, "basic", { label: "To-do list" }),
       blockItem("horizontalRule", Minus, "basic", { label: "Separator" }),
-      soonItem(
-        "link",
-        "Link",
-        "Coming soon — use the selection toolbar",
-        Link2,
-        "basic",
-        ["link", "url", "anchor", "basic"],
-      ),
+      blockItem("link", Link2, "basic"),
     ],
   },
   {

@@ -55,6 +55,7 @@ export function Editor({
             <MediaToolbar editor={editor} nodeType="videoBlock" />
             <MediaToolbar editor={editor} nodeType="audioBlock" />
             <MediaToolbar editor={editor} nodeType="fileBlock" />
+            <MediaToolbar editor={editor} nodeType="linkBlock" />
             <TableToolbar editor={editor} />
           </>
         )}

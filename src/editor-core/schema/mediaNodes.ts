@@ -125,3 +125,32 @@ export const FileBlock = Node.create({
     ];
   },
 });
+
+export const LinkBlock = Node.create({
+  name: "linkBlock",
+  group: "block",
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      src: mediaAttributes.src,
+      align: mediaAttributes.align,
+      background: mediaAttributes.background,
+    };
+  },
+
+  parseHTML() {
+    return [
+      { tag: 'div[data-type="linkBlock"]' },
+      { tag: 'div[data-type="bookmark"]' },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes({ "data-type": "linkBlock" }, HTMLAttributes),
+    ];
+  },
+});

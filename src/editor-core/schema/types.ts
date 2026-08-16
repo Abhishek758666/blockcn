@@ -19,6 +19,7 @@ export type BlockType =
   | "video"
   | "audio"
   | "file"
+  | "link"
   | "table";
 
 export interface BlockTypeMeta {
@@ -118,6 +119,12 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     label: "File",
     description: "Embed a file from a URL",
     keywords: ["file", "attachment", "pdf", "document", "media"],
+  },
+  link: {
+    type: "link",
+    label: "Link",
+    description: "Embed a bookmark from a URL",
+    keywords: ["link", "url", "bookmark", "anchor", "basic"],
   },
   table: {
     type: "table",

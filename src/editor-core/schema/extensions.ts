@@ -11,7 +11,13 @@ import { ImageBlockView } from "@/components/editor/ImageBlockView";
 import { VideoBlockView } from "@/components/editor/VideoBlockView";
 import { AudioBlockView } from "@/components/editor/AudioBlockView";
 import { FileBlockView } from "@/components/editor/FileBlockView";
-import { AudioBlock, FileBlock, VideoBlock } from "@/editor-core/schema/mediaNodes";
+import { LinkBlockView } from "@/components/editor/LinkBlockView";
+import {
+  AudioBlock,
+  FileBlock,
+  LinkBlock,
+  VideoBlock,
+} from "@/editor-core/schema/mediaNodes";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
@@ -75,6 +81,12 @@ const FileBlockViewExt = FileBlock.extend({
   },
 });
 
+const LinkBlockViewExt = LinkBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(LinkBlockView, { as: "div" });
+  },
+});
+
 const NativeSelectAll = Extension.create({
   name: "nativeSelectAll",
   priority: 1000,
@@ -115,6 +127,7 @@ export const editorExtensions = [
   VideoBlockViewExt,
   AudioBlockViewExt,
   FileBlockViewExt,
+  LinkBlockViewExt,
   TableKit.configure({
     table: {
       resizable: true,

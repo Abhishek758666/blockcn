@@ -22,6 +22,14 @@ export function fileNameFromUrl(url: string): string {
   }
 }
 
+export function hostnameFromUrl(url: string): string {
+  try {
+    return new URL(normalizeMediaUrl(url)).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 /** Adds https:// when a pasted URL is missing a protocol. */
 export function normalizeMediaUrl(value: string): string {
   const trimmed = value.trim();

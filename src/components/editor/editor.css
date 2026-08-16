@@ -59,7 +59,10 @@
 .react-renderer.node-audioBlock.ProseMirror-selectednode::before,
 .ProseMirror-selectednode:has(> .file-block)::before,
 .ProseMirror-selectednode.file-block::before,
-.react-renderer.node-fileBlock.ProseMirror-selectednode::before {
+.react-renderer.node-fileBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .link-block)::before,
+.ProseMirror-selectednode.link-block::before,
+.react-renderer.node-linkBlock.ProseMirror-selectednode::before {
   display: none;
 }
 

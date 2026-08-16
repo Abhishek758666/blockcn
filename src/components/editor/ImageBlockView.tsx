@@ -8,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { isHttpUrl, normalizeMediaUrl } from "@/lib/mediaUrl";
 
 const MIN_WIDTH = 80;
 
@@ -49,8 +50,9 @@ export function ImageBlockView({
   }, [src, selected, editable]);
 
   const applyUrl = () => {
-    if (!draftUrl.trim()) return;
-    updateAttributes({ src: draftUrl.trim() });
+    const next = normalizeMediaUrl(draftUrl);
+    if (!isHttpUrl(next)) return;
+    updateAttributes({ src: next });
     setOpen(false);
   };
 
@@ -134,7 +136,11 @@ export function ImageBlockView({
                     }
                   }}
                 />
-                <Button size="sm" onClick={applyUrl}>
+                <Button
+                  size="sm"
+                  onClick={applyUrl}
+                  disabled={!isHttpUrl(draftUrl.trim())}
+                >
                   Embed image
                 </Button>
               </div>

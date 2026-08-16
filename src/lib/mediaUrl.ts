@@ -63,11 +63,28 @@ export function hostnameFromUrl(url: string): string {
   }
 }
 
+const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+
 /** Adds https:// when a pasted URL is missing a protocol. */
 export function normalizeMediaUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (SCHEME_RE.test(trimmed)) return trimmed;
+  if (trimmed.includes(".") && !trimmed.includes(" ")) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Normalizes a text-link href: prefix bare hosts with https://, but keep
+ * mailto/tel/other schemes and relative/hash/protocol-relative paths as-is.
+ */
+export function normalizeLinkHref(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return trimmed;
+  if (SCHEME_RE.test(trimmed)) return trimmed;
+  if (/^(?:\/\/|[./?#])/.test(trimmed)) return trimmed;
   if (trimmed.includes(".") && !trimmed.includes(" ")) {
     return `https://${trimmed}`;
   }

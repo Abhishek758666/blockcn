@@ -154,3 +154,60 @@ export const LinkBlock = Node.create({
     ];
   },
 });
+
+/** Freehand drawing surface. Paths persist as JSON in `data-paths`. */
+export const SketchBlock = Node.create({
+  name: "sketchBlock",
+  group: "block",
+  /** Reorder via the side-menu grip; native drag on the node steals drawing. */
+  draggable: false,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      paths: {
+        default: "[]",
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute("data-paths") || "[]",
+        renderHTML: (attributes: { paths?: string }) =>
+          attributes.paths && attributes.paths !== "[]"
+            ? { "data-paths": attributes.paths }
+            : {},
+      },
+      strokeColor: {
+        default: "#171717",
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute("data-stroke-color") ?? "#171717",
+        renderHTML: (attributes: { strokeColor?: string }) => ({
+          "data-stroke-color": attributes.strokeColor,
+        }),
+      },
+      strokeWidth: {
+        default: 4,
+        parseHTML: (element: HTMLElement) => {
+          const value = element.getAttribute("data-stroke-width");
+          return value ? Number(value) : 4;
+        },
+        renderHTML: (attributes: { strokeWidth?: number }) => ({
+          "data-stroke-width": attributes.strokeWidth,
+        }),
+      },
+      align: mediaAttributes.align,
+      background: mediaAttributes.background,
+    };
+  },
+
+  parseHTML() {
+    return [
+      { tag: 'div[data-type="sketchBlock"]' },
+      { tag: 'div[data-type="sketch"]' },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes({ "data-type": "sketchBlock" }, HTMLAttributes),
+    ];
+  },
+});

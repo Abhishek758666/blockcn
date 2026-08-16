@@ -62,8 +62,17 @@
 .react-renderer.node-fileBlock.ProseMirror-selectednode::before,
 .ProseMirror-selectednode:has(> .link-block)::before,
 .ProseMirror-selectednode.link-block::before,
-.react-renderer.node-linkBlock.ProseMirror-selectednode::before {
+.react-renderer.node-linkBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .sketch-block)::before,
+.ProseMirror-selectednode.sketch-block::before,
+.react-renderer.node-sketchBlock.ProseMirror-selectednode::before {
   display: none;
+}
+
+/* Native drag on the node view would steal pen strokes. */
+.react-renderer.node-sketchBlock {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .notion-editor > * + * {

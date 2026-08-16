@@ -13,6 +13,7 @@ import {
   ListOrdered,
   ListTodo,
   Minus,
+  Pencil,
   Pilcrow,
   Quote,
   Table,
@@ -42,10 +43,11 @@ export interface SlashCategory {
   items: SlashItem[];
 }
 
-function insertMediaBlock(
+function insertAtomBlock(
   editor: Editor,
   range: { from: number; to: number },
-  type: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock",
+  type: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock" | "sketchBlock",
+  attrs: Record<string, unknown> = {},
 ) {
   const nodeType = editor.schema.nodes[type];
   if (!nodeType) return;
@@ -54,7 +56,7 @@ function insertMediaBlock(
     .chain()
     .focus()
     .deleteRange(range)
-    .insertContent(nodeType.create({ src: null }))
+    .insertContent(nodeType.create(attrs))
     .run();
 
   const pos = editor.state.selection.from - 1;
@@ -106,11 +108,14 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
     editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   horizontalRule: (editor, range) =>
     editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
-  image: (editor, range) => insertMediaBlock(editor, range, "image"),
-  video: (editor, range) => insertMediaBlock(editor, range, "videoBlock"),
-  audio: (editor, range) => insertMediaBlock(editor, range, "audioBlock"),
-  file: (editor, range) => insertMediaBlock(editor, range, "fileBlock"),
-  link: (editor, range) => insertMediaBlock(editor, range, "linkBlock"),
+  image: (editor, range) => insertAtomBlock(editor, range, "image", { src: null }),
+  video: (editor, range) =>
+    insertAtomBlock(editor, range, "videoBlock", { src: null }),
+  audio: (editor, range) =>
+    insertAtomBlock(editor, range, "audioBlock", { src: null }),
+  file: (editor, range) => insertAtomBlock(editor, range, "fileBlock", { src: null }),
+  link: (editor, range) => insertAtomBlock(editor, range, "linkBlock", { src: null }),
+  sketch: (editor, range) => insertAtomBlock(editor, range, "sketchBlock"),
   table: (editor, range) => {
     editor
       .chain()
@@ -176,6 +181,7 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
     title: "Advanced",
     items: [
       blockItem("table", Table, "advanced"),
+      blockItem("sketch", Pencil, "advanced"),
     ],
   },
 ];

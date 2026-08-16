@@ -20,7 +20,8 @@ export type BlockType =
   | "audio"
   | "file"
   | "link"
-  | "table";
+  | "table"
+  | "sketch";
 
 export interface BlockTypeMeta {
   type: BlockType;
@@ -131,5 +132,11 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     label: "Table",
     description: "Insert a table",
     keywords: ["table", "grid", "spreadsheet", "advanced"],
+  },
+  sketch: {
+    type: "sketch",
+    label: "Sketch",
+    description: "Draw on a freehand canvas",
+    keywords: ["sketch", "draw", "canvas", "whiteboard", "pen", "advanced"],
   },
 };

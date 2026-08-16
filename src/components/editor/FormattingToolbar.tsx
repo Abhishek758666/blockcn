@@ -45,6 +45,7 @@ function shouldShowTextToolbar({
     editor.isActive("audioBlock") ||
     editor.isActive("fileBlock") ||
     editor.isActive("linkBlock") ||
+    editor.isActive("sketchBlock") ||
     editor.isActive("codeBlock")
   )
     return false;

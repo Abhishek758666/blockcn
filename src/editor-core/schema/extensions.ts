@@ -12,10 +12,12 @@ import { VideoBlockView } from "@/components/editor/VideoBlockView";
 import { AudioBlockView } from "@/components/editor/AudioBlockView";
 import { FileBlockView } from "@/components/editor/FileBlockView";
 import { LinkBlockView } from "@/components/editor/LinkBlockView";
+import { SketchBlockView } from "@/components/editor/SketchBlockView";
 import {
   AudioBlock,
   FileBlock,
   LinkBlock,
+  SketchBlock,
   VideoBlock,
 } from "@/editor-core/schema/mediaNodes";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
@@ -87,6 +89,27 @@ const LinkBlockViewExt = LinkBlock.extend({
   },
 });
 
+const SketchBlockViewExt = SketchBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(SketchBlockView, {
+      as: "div",
+      attrs: { draggable: "false" },
+      stopEvent: ({ event }) => {
+        const target = event.target as HTMLElement | null;
+        const onSketch = Boolean(
+          target?.closest?.("[data-sketch-interactive]"),
+        );
+        if (!onSketch) return false;
+        // Native HTML5 drag on the node view would steal pen/eraser strokes.
+        if (event.type === "dragstart" || event.type.startsWith("drag")) {
+          event.preventDefault();
+        }
+        return true;
+      },
+    });
+  },
+});
+
 const NativeSelectAll = Extension.create({
   name: "nativeSelectAll",
   priority: 1000,
@@ -128,6 +151,7 @@ export const editorExtensions = [
   AudioBlockViewExt,
   FileBlockViewExt,
   LinkBlockViewExt,
+  SketchBlockViewExt,
   TableKit.configure({
     table: {
       resizable: true,

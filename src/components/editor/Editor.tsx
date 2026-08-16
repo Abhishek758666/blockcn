@@ -5,7 +5,6 @@ import { SideMenu } from "@/components/editor/SideMenu";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { MediaToolbar } from "@/components/editor/MediaToolbar";
 import { TableToolbar } from "@/components/editor/TableToolbar";
-import { SketchToolbar } from "@/components/editor/SketchToolbar";
 import { OutlineNav } from "@/components/editor/OutlineNav";
 import "@/components/editor/editor.css";
 
@@ -58,7 +57,6 @@ export function Editor({
             <MediaToolbar editor={editor} nodeType="fileBlock" />
             <MediaToolbar editor={editor} nodeType="linkBlock" />
             <TableToolbar editor={editor} />
-            <SketchToolbar editor={editor} />
           </>
         )}
       </div>

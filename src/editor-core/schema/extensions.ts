@@ -12,12 +12,12 @@ import { VideoBlockView } from "@/components/editor/VideoBlockView";
 import { AudioBlockView } from "@/components/editor/AudioBlockView";
 import { FileBlockView } from "@/components/editor/FileBlockView";
 import { LinkBlockView } from "@/components/editor/LinkBlockView";
-import { SketchBlockView } from "@/components/editor/SketchBlockView";
+import { ExcalidrawBlockView } from "@/components/editor/ExcalidrawBlockView";
 import {
   AudioBlock,
+  ExcalidrawBlock,
   FileBlock,
   LinkBlock,
-  SketchBlock,
   VideoBlock,
 } from "@/editor-core/schema/mediaNodes";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
@@ -89,18 +89,17 @@ const LinkBlockViewExt = LinkBlock.extend({
   },
 });
 
-const SketchBlockViewExt = SketchBlock.extend({
+const ExcalidrawBlockViewExt = ExcalidrawBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(SketchBlockView, {
+    return ReactNodeViewRenderer(ExcalidrawBlockView, {
       as: "div",
       attrs: { draggable: "false" },
       stopEvent: ({ event }) => {
         const target = event.target as HTMLElement | null;
-        const onSketch = Boolean(
-          target?.closest?.("[data-sketch-interactive]"),
+        const onBoard = Boolean(
+          target?.closest?.("[data-excalidraw-interactive]"),
         );
-        if (!onSketch) return false;
-        // Native HTML5 drag on the node view would steal pen/eraser strokes.
+        if (!onBoard) return false;
         if (event.type === "dragstart" || event.type.startsWith("drag")) {
           event.preventDefault();
         }
@@ -151,7 +150,7 @@ export const editorExtensions = [
   AudioBlockViewExt,
   FileBlockViewExt,
   LinkBlockViewExt,
-  SketchBlockViewExt,
+  ExcalidrawBlockViewExt,
   TableKit.configure({
     table: {
       resizable: true,

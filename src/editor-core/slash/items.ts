@@ -13,9 +13,9 @@ import {
   ListOrdered,
   ListTodo,
   Minus,
-  Pencil,
   Pilcrow,
   Quote,
+  Shapes,
   Table,
   Video,
 } from "lucide-react";
@@ -46,7 +46,13 @@ export interface SlashCategory {
 function insertAtomBlock(
   editor: Editor,
   range: { from: number; to: number },
-  type: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock" | "sketchBlock",
+  type:
+    | "image"
+    | "videoBlock"
+    | "audioBlock"
+    | "fileBlock"
+    | "linkBlock"
+    | "excalidrawBlock",
   attrs: Record<string, unknown> = {},
 ) {
   const nodeType = editor.schema.nodes[type];
@@ -115,7 +121,8 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
     insertAtomBlock(editor, range, "audioBlock", { src: null }),
   file: (editor, range) => insertAtomBlock(editor, range, "fileBlock", { src: null }),
   link: (editor, range) => insertAtomBlock(editor, range, "linkBlock", { src: null }),
-  sketch: (editor, range) => insertAtomBlock(editor, range, "sketchBlock"),
+  excalidraw: (editor, range) =>
+    insertAtomBlock(editor, range, "excalidrawBlock"),
   table: (editor, range) => {
     editor
       .chain()
@@ -181,7 +188,7 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
     title: "Advanced",
     items: [
       blockItem("table", Table, "advanced"),
-      blockItem("sketch", Pencil, "advanced"),
+      blockItem("excalidraw", Shapes, "advanced"),
     ],
   },
 ];

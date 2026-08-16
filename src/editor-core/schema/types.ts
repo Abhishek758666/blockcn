@@ -21,7 +21,7 @@ export type BlockType =
   | "file"
   | "link"
   | "table"
-  | "sketch";
+  | "excalidraw";
 
 export interface BlockTypeMeta {
   type: BlockType;
@@ -133,10 +133,17 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     description: "Insert a table",
     keywords: ["table", "grid", "spreadsheet", "advanced"],
   },
-  sketch: {
-    type: "sketch",
-    label: "Sketch",
-    description: "Draw on a freehand canvas",
-    keywords: ["sketch", "draw", "canvas", "whiteboard", "pen", "advanced"],
+  excalidraw: {
+    type: "excalidraw",
+    label: "Excalidraw",
+    description: "Draw diagrams and wireframes",
+    keywords: [
+      "excalidraw",
+      "whiteboard",
+      "diagram",
+      "draw",
+      "wireframe",
+      "advanced",
+    ],
   },
 };

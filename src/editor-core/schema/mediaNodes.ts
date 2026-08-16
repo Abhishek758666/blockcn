@@ -155,9 +155,9 @@ export const LinkBlock = Node.create({
   },
 });
 
-/** Freehand drawing surface. Paths persist as JSON in `data-paths`. */
-export const SketchBlock = Node.create({
-  name: "sketchBlock",
+/** Excalidraw whiteboard. Scene JSON lives in `data-scene`. */
+export const ExcalidrawBlock = Node.create({
+  name: "excalidrawBlock",
   group: "block",
   /** Reorder via the side-menu grip; native drag on the node steals drawing. */
   draggable: false,
@@ -165,32 +165,15 @@ export const SketchBlock = Node.create({
 
   addAttributes() {
     return {
-      paths: {
-        default: "[]",
+      scene: {
+        default: '{"elements":[],"appState":{},"files":{}}',
         parseHTML: (element: HTMLElement) =>
-          element.getAttribute("data-paths") || "[]",
-        renderHTML: (attributes: { paths?: string }) =>
-          attributes.paths && attributes.paths !== "[]"
-            ? { "data-paths": attributes.paths }
+          element.getAttribute("data-scene") ||
+          '{"elements":[],"appState":{},"files":{}}',
+        renderHTML: (attributes: { scene?: string }) =>
+          attributes.scene && attributes.scene !== '{"elements":[],"appState":{},"files":{}}'
+            ? { "data-scene": attributes.scene }
             : {},
-      },
-      strokeColor: {
-        default: "#171717",
-        parseHTML: (element: HTMLElement) =>
-          element.getAttribute("data-stroke-color") ?? "#171717",
-        renderHTML: (attributes: { strokeColor?: string }) => ({
-          "data-stroke-color": attributes.strokeColor,
-        }),
-      },
-      strokeWidth: {
-        default: 4,
-        parseHTML: (element: HTMLElement) => {
-          const value = element.getAttribute("data-stroke-width");
-          return value ? Number(value) : 4;
-        },
-        renderHTML: (attributes: { strokeWidth?: number }) => ({
-          "data-stroke-width": attributes.strokeWidth,
-        }),
       },
       align: mediaAttributes.align,
       background: mediaAttributes.background,
@@ -199,15 +182,15 @@ export const SketchBlock = Node.create({
 
   parseHTML() {
     return [
-      { tag: 'div[data-type="sketchBlock"]' },
-      { tag: 'div[data-type="sketch"]' },
+      { tag: 'div[data-type="excalidrawBlock"]' },
+      { tag: 'div[data-type="excalidraw"]' },
     ];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       "div",
-      mergeAttributes({ "data-type": "sketchBlock" }, HTMLAttributes),
+      mergeAttributes({ "data-type": "excalidrawBlock" }, HTMLAttributes),
     ];
   },
 });

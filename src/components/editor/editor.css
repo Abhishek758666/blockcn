@@ -63,16 +63,14 @@
 .ProseMirror-selectednode:has(> .link-block)::before,
 .ProseMirror-selectednode.link-block::before,
 .react-renderer.node-linkBlock.ProseMirror-selectednode::before,
-.ProseMirror-selectednode:has(> .sketch-block)::before,
-.ProseMirror-selectednode.sketch-block::before,
-.react-renderer.node-sketchBlock.ProseMirror-selectednode::before {
+.ProseMirror-selectednode:has(> .excalidraw-block)::before,
+.ProseMirror-selectednode.excalidraw-block::before,
+.react-renderer.node-excalidrawBlock.ProseMirror-selectednode::before {
   display: none;
 }
 
-/* Native drag on the node view would steal pen strokes. */
-.react-renderer.node-sketchBlock {
+.react-renderer.node-excalidrawBlock {
   -webkit-user-drag: none;
-  user-select: none;
 }
 
 .notion-editor > * + * {

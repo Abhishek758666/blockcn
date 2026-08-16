@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { normalizeLinkHref } from "@/lib/mediaUrl";
+import { isHttpUrl, normalizeMediaUrl } from "@/lib/mediaUrl";
 
 interface FormattingToolbarProps {
   editor: Editor;
@@ -61,8 +61,8 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
   const [linkDraft, setLinkDraft] = useState("");
 
   const applyLink = () => {
-    const next = normalizeLinkHref(linkDraft);
-    if (next) {
+    const next = normalizeMediaUrl(linkDraft);
+    if (next && isHttpUrl(next)) {
       editor
         .chain()
         .focus()

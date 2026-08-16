@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, Link2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { hostnameFromUrl, isHttpUrl, normalizeMediaUrl } from "@/lib/mediaUrl";
+import { hostnameFromUrl, validateMediaUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -32,6 +31,7 @@ export function LinkBlockView({
   const background = (node.attrs.background as string | null) ?? null;
   const [draftUrl, setDraftUrl] = useState(src ?? "");
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const editable = editor.isEditable;
   const host = src ? hostnameFromUrl(src) : "";
 
@@ -44,16 +44,26 @@ export function LinkBlockView({
   }, [src, selected, editable]);
 
   const applyUrl = () => {
-    const next = normalizeMediaUrl(draftUrl);
-    if (!isHttpUrl(next)) return;
-    updateAttributes({ src: next });
+    const result = validateMediaUrl("link", draftUrl);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    updateAttributes({ src: result.url });
     setOpen(false);
   };
 
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1 w-full">
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setError(null);
+          }}
+        >
           <PopoverTrigger asChild>
             <button
               type="button"
@@ -73,28 +83,18 @@ export function LinkBlockView({
           >
             <div className="flex flex-col gap-3">
               <p className="text-sm font-medium">Embed link from URL</p>
-              <div className="flex flex-col gap-2">
-                <Input
-                  autoFocus
-                  placeholder="https://example.com"
-                  value={draftUrl}
-                  onChange={(e) => setDraftUrl(e.target.value)}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyUrl();
-                    }
-                  }}
-                />
-                <Button
-                  size="sm"
-                  onClick={applyUrl}
-                  disabled={!isHttpUrl(draftUrl.trim())}
-                >
-                  Embed link
-                </Button>
-              </div>
+              <MediaUrlFields
+                value={draftUrl}
+                error={error}
+                placeholder="https://example.com"
+                submitLabel="Embed link"
+                kind="link"
+                onChange={(value) => {
+                  setDraftUrl(value);
+                  setError(null);
+                }}
+                onSubmit={applyUrl}
+              />
             </div>
           </PopoverContent>
         </Popover>

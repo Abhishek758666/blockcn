@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { AudioLines } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { isHttpUrl, normalizeMediaUrl } from "@/lib/mediaUrl";
+import { validateMediaUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -32,10 +31,13 @@ export function AudioBlockView({
   const background = (node.attrs.background as string | null) ?? null;
   const [draftUrl, setDraftUrl] = useState(src ?? "");
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const editable = editor.isEditable;
 
   useEffect(() => {
     setDraftUrl(src ?? "");
+    setLoadError(false);
   }, [src]);
 
   useEffect(() => {
@@ -43,16 +45,26 @@ export function AudioBlockView({
   }, [src, selected, editable]);
 
   const applyUrl = () => {
-    const next = normalizeMediaUrl(draftUrl);
-    if (!isHttpUrl(next)) return;
-    updateAttributes({ src: next });
+    const result = validateMediaUrl("audio", draftUrl);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    updateAttributes({ src: result.url });
     setOpen(false);
   };
 
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1 w-full">
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setError(null);
+          }}
+        >
           <PopoverTrigger asChild>
             <button
               type="button"
@@ -72,24 +84,18 @@ export function AudioBlockView({
           >
             <div className="flex flex-col gap-3">
               <p className="text-sm font-medium">Embed audio from URL</p>
-              <div className="flex flex-col gap-2">
-                <Input
-                  autoFocus
-                  placeholder="https://example.com/audio.mp3"
-                  value={draftUrl}
-                  onChange={(e) => setDraftUrl(e.target.value)}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyUrl();
-                    }
-                  }}
-                />
-                <Button size="sm" onClick={applyUrl} disabled={!isHttpUrl(draftUrl.trim())}>
-                  Embed audio
-                </Button>
-              </div>
+              <MediaUrlFields
+                value={draftUrl}
+                error={error}
+                placeholder="https://example.com/audio.mp3"
+                submitLabel="Embed audio"
+                kind="audio"
+                onChange={(value) => {
+                  setDraftUrl(value);
+                  setError(null);
+                }}
+                onSubmit={applyUrl}
+              />
             </div>
           </PopoverContent>
         </Popover>
@@ -117,7 +123,14 @@ export function AudioBlockView({
             controls
             preload="metadata"
             className="block w-full"
+            onError={() => setLoadError(true)}
+            onLoadedData={() => setLoadError(false)}
           />
+          {loadError ? (
+            <p className="mt-2 text-xs text-destructive" role="alert">
+              Couldn’t load this audio. Check the URL.
+            </p>
+          ) : null}
         </div>
       </div>
     </NodeViewWrapper>

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { Video } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { parseVideoUrl, normalizeMediaUrl } from "@/lib/mediaUrl";
+import { parseVideoUrl, validateMediaUrl } from "@/lib/mediaUrl";
 
 const MIN_WIDTH = 160;
 
@@ -36,6 +35,8 @@ export function VideoBlockView({
   const background = (node.attrs.background as string | null) ?? null;
   const [draftUrl, setDraftUrl] = useState(src ?? "");
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const editable = editor.isEditable;
@@ -43,6 +44,7 @@ export function VideoBlockView({
 
   useEffect(() => {
     setDraftUrl(src ?? "");
+    setLoadError(false);
   }, [src]);
 
   useEffect(() => {
@@ -50,9 +52,13 @@ export function VideoBlockView({
   }, [src, selected, editable]);
 
   const applyUrl = () => {
-    const next = normalizeMediaUrl(draftUrl);
-    if (!parseVideoUrl(next)) return;
-    updateAttributes({ src: next });
+    const result = validateMediaUrl("video", draftUrl);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    updateAttributes({ src: result.url });
     setOpen(false);
   };
 
@@ -102,7 +108,13 @@ export function VideoBlockView({
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1 w-full">
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setError(null);
+          }}
+        >
           <PopoverTrigger asChild>
             <button
               type="button"
@@ -125,28 +137,18 @@ export function VideoBlockView({
               <p className="text-xs text-muted-foreground">
                 Direct file, YouTube, or Vimeo.
               </p>
-              <div className="flex flex-col gap-2">
-                <Input
-                  autoFocus
-                  placeholder="https://youtube.com/watch?v=… or video.mp4"
-                  value={draftUrl}
-                  onChange={(e) => setDraftUrl(e.target.value)}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyUrl();
-                    }
-                  }}
-                />
-                <Button
-                  size="sm"
-                  onClick={applyUrl}
-                  disabled={!parseVideoUrl(draftUrl)}
-                >
-                  Embed video
-                </Button>
-              </div>
+              <MediaUrlFields
+                value={draftUrl}
+                error={error}
+                placeholder="https://youtube.com/watch?v=… or video.mp4"
+                submitLabel="Embed video"
+                kind="video"
+                onChange={(value) => {
+                  setDraftUrl(value);
+                  setError(null);
+                }}
+                onSubmit={applyUrl}
+              />
             </div>
           </PopoverContent>
         </Popover>
@@ -184,6 +186,8 @@ export function VideoBlockView({
                 playsInline
                 preload="metadata"
                 className="block h-auto w-full rounded-md"
+                onError={() => setLoadError(true)}
+                onLoadedData={() => setLoadError(false)}
               />
             ) : embed ? (
               <iframe
@@ -194,11 +198,16 @@ export function VideoBlockView({
                 className="absolute inset-0 size-full rounded-md border-0"
               />
             ) : (
-              <p className="px-3 py-6 text-sm text-muted-foreground">
-                Couldn’t load this video URL.
+              <p className="px-3 py-6 text-sm text-destructive" role="alert">
+                This isn’t a valid video URL. Use YouTube, Vimeo, or a video file.
               </p>
             )}
           </div>
+          {loadError ? (
+            <p className="mt-2 text-xs text-destructive" role="alert">
+              Couldn’t load this video. Check the URL.
+            </p>
+          ) : null}
 
           {editable && selected && (
             <>

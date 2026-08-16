@@ -16,14 +16,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { fileNameFromUrl, isHttpUrl, normalizeMediaUrl, parseVideoUrl } from "@/lib/mediaUrl";
+import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
+import {
+  fileNameFromUrl,
+  validateMediaUrl,
+  type MediaKind,
+} from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
@@ -53,27 +57,32 @@ const COLOR_OPTIONS: { value: string | null; label: string; swatch: string }[] =
 
 const MEDIA_COPY: Record<
   MediaNodeType,
-  { label: string; placeholder: string }
+  { label: string; placeholder: string; kind: MediaKind }
 > = {
   image: {
     label: "image",
     placeholder: "https://example.com/image.png",
+    kind: "image",
   },
   videoBlock: {
     label: "video",
     placeholder: "https://youtube.com/watch?v=… or video.mp4",
+    kind: "video",
   },
   audioBlock: {
     label: "audio",
     placeholder: "https://example.com/audio.mp3",
+    kind: "audio",
   },
   fileBlock: {
     label: "file",
     placeholder: "https://example.com/document.pdf",
+    kind: "file",
   },
   linkBlock: {
     label: "link",
     placeholder: "https://example.com",
+    kind: "link",
   },
 };
 
@@ -88,6 +97,7 @@ interface MediaToolbarProps {
 export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const [urlOpen, setUrlOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
   const copy = MEDIA_COPY[nodeType];
 
   const attrs = editor.getAttributes(nodeType);
@@ -96,20 +106,15 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const src = (attrs.src as string | null) ?? "";
 
   const applyUrl = () => {
-    const next = normalizeMediaUrl(urlDraft);
-    if (!next) return;
-    if (nodeType === "videoBlock" && !parseVideoUrl(next)) return;
-    if (
-      (nodeType === "audioBlock" ||
-        nodeType === "fileBlock" ||
-        nodeType === "linkBlock" ||
-        nodeType === "image") &&
-      !isHttpUrl(next)
-    )
+    const result = validateMediaUrl(copy.kind, urlDraft);
+    if (!result.ok) {
+      setUrlError(result.error);
       return;
-    const attrsUpdate: { src: string; name?: string } = { src: next };
-    if (nodeType === "fileBlock") attrsUpdate.name = fileNameFromUrl(next);
+    }
+    const attrsUpdate: { src: string; name?: string } = { src: result.url };
+    if (nodeType === "fileBlock") attrsUpdate.name = fileNameFromUrl(result.url);
     editor.chain().focus().updateAttributes(nodeType, attrsUpdate).run();
+    setUrlError(null);
     setUrlOpen(false);
   };
 
@@ -203,6 +208,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         open={urlOpen}
         onOpenChange={(open) => {
           setUrlOpen(open);
+          setUrlError(null);
           if (open) setUrlDraft(src);
         }}
       >
@@ -220,21 +226,18 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
             <p className="text-sm font-medium">
               {copy.label.charAt(0).toUpperCase() + copy.label.slice(1)} URL
             </p>
-            <Input
-              autoFocus
-              placeholder={copy.placeholder}
+            <MediaUrlFields
               value={urlDraft}
-              onChange={(e) => setUrlDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  applyUrl();
-                }
+              error={urlError}
+              placeholder={copy.placeholder}
+              submitLabel={`Update ${copy.label}`}
+              kind={copy.kind}
+              onChange={(value) => {
+                setUrlDraft(value);
+                setUrlError(null);
               }}
+              onSubmit={applyUrl}
             />
-            <Button size="sm" onClick={applyUrl} disabled={!urlDraft.trim()}>
-              Update {copy.label}
-            </Button>
           </div>
         </PopoverContent>
       </Popover>

@@ -61,6 +61,26 @@ function pickAppState(appState: AppState): Partial<AppState> {
   };
 }
 
+/** addFiles only merges, and will not update data for an id already in the cache. */
+function replaceSceneFiles(api: ExcalidrawImperativeAPI, files: BinaryFiles) {
+  const current = api.getFiles();
+  for (const id of Object.keys(current)) {
+    delete current[id];
+  }
+  const incoming = Object.values(files) as BinaryFileData[];
+  if (incoming.length) api.addFiles(incoming);
+}
+
+function applySceneToApi(api: ExcalidrawImperativeAPI, sceneJson: string) {
+  const parsed = parseScene(sceneJson);
+  replaceSceneFiles(api, parsed.files);
+  api.updateScene({
+    elements: parsed.elements,
+    appState: parsed.appState as AppState,
+    captureUpdate: "NEVER",
+  });
+}
+
 /**
  * Excalidraw whiteboard NodeView. Scene JSON persists on the node; pointer
  * events are isolated so ProseMirror does not steal drawing.
@@ -77,30 +97,57 @@ export function ExcalidrawBlockView({
   const editable = editor.isEditable;
   const interactive = editable && selected;
   const { resolvedTheme } = useTheme();
+  const sceneJsonRef = useRef(sceneJson);
+  sceneJsonRef.current = sceneJson;
   const lastWritten = useRef(sceneJson);
   const persistTimer = useRef<number | null>(null);
+  const pendingPersist = useRef<string | null>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  const updateAttributesRef = useRef(updateAttributes);
+  updateAttributesRef.current = updateAttributes;
   const initialScene = useRef(parseScene(sceneJson));
 
-  useEffect(() => {
-    return () => {
-      if (persistTimer.current) window.clearTimeout(persistTimer.current);
-    };
+  const cancelPendingPersist = useCallback(() => {
+    if (persistTimer.current) {
+      window.clearTimeout(persistTimer.current);
+      persistTimer.current = null;
+    }
+    pendingPersist.current = null;
+  }, []);
+
+  const flushPendingPersist = useCallback(() => {
+    if (persistTimer.current) {
+      window.clearTimeout(persistTimer.current);
+      persistTimer.current = null;
+    }
+    const next = pendingPersist.current;
+    if (next == null) return;
+    pendingPersist.current = null;
+    lastWritten.current = next;
+    updateAttributesRef.current({ scene: next });
   }, []);
 
   useEffect(() => {
+    return () => {
+      flushPendingPersist();
+    };
+  }, [flushPendingPersist]);
+
+  const applyExternalScene = useCallback(
+    (api: ExcalidrawImperativeAPI, json: string) => {
+      cancelPendingPersist();
+      lastWritten.current = json;
+      applySceneToApi(api, json);
+    },
+    [cancelPendingPersist],
+  );
+
+  useEffect(() => {
     if (sceneJson === lastWritten.current) return;
-    lastWritten.current = sceneJson;
     const api = apiRef.current;
     if (!api) return;
-    const parsed = parseScene(sceneJson);
-    api.updateScene({
-      elements: parsed.elements,
-      appState: parsed.appState as AppState,
-    });
-    const files = Object.values(parsed.files) as BinaryFileData[];
-    if (files.length) api.addFiles(files);
-  }, [sceneJson]);
+    applyExternalScene(api, sceneJson);
+  }, [sceneJson, applyExternalScene]);
 
   const persistScene = useCallback(
     (
@@ -114,14 +161,17 @@ export function ExcalidrawBlockView({
         appState: pickAppState(appState),
         files,
       });
+      cancelPendingPersist();
       if (next === lastWritten.current) return;
-      if (persistTimer.current) window.clearTimeout(persistTimer.current);
+      pendingPersist.current = next;
       persistTimer.current = window.setTimeout(() => {
+        persistTimer.current = null;
+        pendingPersist.current = null;
         lastWritten.current = next;
-        updateAttributes({ scene: next });
+        updateAttributesRef.current({ scene: next });
       }, 400);
     },
-    [interactive, updateAttributes],
+    [interactive, cancelPendingPersist],
   );
 
   return (
@@ -179,6 +229,10 @@ export function ExcalidrawBlockView({
                 }}
                 excalidrawAPI={(api) => {
                   apiRef.current = api;
+                  const latest = sceneJsonRef.current;
+                  if (latest !== lastWritten.current) {
+                    applyExternalScene(api, latest);
+                  }
                 }}
                 onChange={persistScene}
               />

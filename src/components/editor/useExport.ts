@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/core";
 import {
   buildHtmlPreview,
   downloadText,
-  exportDocument,
+  exportMarkdown,
   type ExportFormat,
   type ExportHandlers,
   type HtmlPreview,
@@ -28,14 +28,17 @@ export function useExport(
   const exportAs = useCallback(
     async (format: ExportFormat) => {
       if (!editor || pendingRef.current) return;
-      if (format === "html") {
-        setHtmlPreview(buildHtmlPreview(editor.getJSON(), optionsRef.current));
-        return;
-      }
       pendingRef.current = true;
       setPending(format);
       try {
-        await exportDocument(editor.getJSON(), format, optionsRef.current);
+        const json = editor.getJSON();
+        if (format === "html") {
+          setHtmlPreview(await buildHtmlPreview(json, optionsRef.current));
+          return;
+        }
+        await exportMarkdown(json, optionsRef.current);
+      } catch (error) {
+        console.error("Export failed", error);
       } finally {
         pendingRef.current = false;
         setPending(null);
@@ -58,7 +61,6 @@ export function useExport(
     closeHtmlPreview,
     downloadHtmlPreview,
     exportAs,
-    exportPdf: () => exportAs("pdf"),
     exportHtml: () => exportAs("html"),
     exportMarkdown: () => exportAs("markdown"),
   };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { Check, Copy, Download, FileCode, FileText, FileType } from "lucide-react";
+import { Check, Copy, Download, FileCode, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -50,19 +50,12 @@ export function ExportMenu({ editor, hooks }: ExportMenuProps) {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" disabled={pending !== null}>
             <Download />
-            {pending === "pdf" ? "Exporting PDF…" : "Export"}
+            {pending ? "Exporting…" : "Export"}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Document</DropdownMenuLabel>
-            <DropdownMenuItem
-              disabled={pending !== null}
-              onSelect={() => void exportAs("pdf")}
-            >
-              <FileType />
-              PDF
-            </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending !== null}
               onSelect={() => void exportAs("html")}

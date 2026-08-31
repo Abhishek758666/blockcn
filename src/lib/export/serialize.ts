@@ -46,6 +46,17 @@ export function slugifyFilename(title: string): string {
   return slug || "untitled";
 }
 
+type SerializeCtx = {
+  drawings: string[];
+  i: number;
+};
+
+function takeDrawing(ctx: SerializeCtx): string | null {
+  const url = ctx.drawings[ctx.i] ?? "";
+  ctx.i += 1;
+  return url || null;
+}
+
 type Mark = NonNullable<JSONContent["marks"]>[number];
 
 const CSS = {
@@ -172,16 +183,19 @@ function serializeInlineMd(nodes: JSONContent[] | undefined): string {
     .join("");
 }
 
-function serializeBlocksHtml(nodes: JSONContent[] | undefined): string {
-  return (nodes ?? []).map(serializeBlockHtml).filter(Boolean).join("\n");
+function serializeBlocksHtml(
+  nodes: JSONContent[] | undefined,
+  ctx: SerializeCtx,
+): string {
+  return (nodes ?? []).map((node) => serializeBlockHtml(node, ctx)).filter(Boolean).join("\n");
 }
 
-function serializeListItemHtml(item: JSONContent): string {
+function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
   const inner = item.content ?? [];
   const html = inner
     .map((child) => {
       if (child.type === "paragraph") return serializeInlineHtml(child.content);
-      return serializeBlockHtml(child);
+      return serializeBlockHtml(child, ctx);
     })
     .filter(Boolean)
     .join("");
@@ -196,10 +210,10 @@ function serializeListItemHtml(item: JSONContent): string {
   return tag("li", CSS.li, html);
 }
 
-function serializeBlockHtml(node: JSONContent): string {
+function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
   switch (node.type) {
     case "doc":
-      return serializeBlocksHtml(node.content);
+      return serializeBlocksHtml(node.content, ctx);
     case "paragraph": {
       const inner = serializeInlineHtml(node.content);
       return tag("p", withAlign(CSS.p, node), inner || "<br>");
@@ -210,20 +224,24 @@ function serializeBlockHtml(node: JSONContent): string {
       return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content));
     }
     case "blockquote":
-      return tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content));
+      return tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx));
     case "codeBlock":
       return tag("pre", CSS.pre, escapeHtml(nodeText(node)));
     case "horizontalRule":
       return `<hr style="${CSS.hr}">`;
     case "bulletList":
-      return tag("ul", CSS.ul, (node.content ?? []).map(serializeListItemHtml).join(""));
+      return tag(
+        "ul",
+        CSS.ul,
+        (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
+      );
     case "orderedList": {
       const start = attrNumber(node, "start");
       const startAttr = start && start !== 1 ? ` start="${start}"` : "";
       return tag(
         "ol",
         CSS.ol,
-        (node.content ?? []).map(serializeListItemHtml).join(""),
+        (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
         startAttr,
       );
     }
@@ -231,19 +249,23 @@ function serializeBlockHtml(node: JSONContent): string {
       return tag(
         "ul",
         `${CSS.ul};list-style:none;padding-left:4px`,
-        (node.content ?? []).map(serializeListItemHtml).join(""),
+        (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
       );
     case "taskItem":
     case "listItem":
-      return serializeListItemHtml(node);
+      return serializeListItemHtml(node, ctx);
     case "table":
-      return tag("table", CSS.table, (node.content ?? []).map(serializeBlockHtml).join(""));
+      return tag(
+        "table",
+        CSS.table,
+        (node.content ?? []).map((row) => serializeBlockHtml(row, ctx)).join(""),
+      );
     case "tableRow":
-      return `<tr>${(node.content ?? []).map(serializeBlockHtml).join("")}</tr>`;
+      return `<tr>${(node.content ?? []).map((cell) => serializeBlockHtml(cell, ctx)).join("")}</tr>`;
     case "tableHeader":
-      return tag("th", CSS.th, serializeBlocksHtml(node.content));
+      return tag("th", CSS.th, serializeBlocksHtml(node.content, ctx));
     case "tableCell":
-      return tag("td", CSS.td, serializeBlocksHtml(node.content));
+      return tag("td", CSS.td, serializeBlocksHtml(node.content, ctx));
     case "image": {
       const src = attrString(node, "src");
       if (!src) return "";
@@ -276,26 +298,33 @@ function serializeBlockHtml(node: JSONContent): string {
       const safe = escapeHtml(src);
       return tag("p", CSS.p, tag("a", CSS.a, safe, ` href="${safe}"`));
     }
-    case "excalidrawBlock":
+    case "excalidrawBlock": {
+      const src = takeDrawing(ctx);
+      if (src) {
+        return `<img src="${src}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
+      }
       return tag("p", CSS.drawing, "Drawing");
+    }
     default:
-      if (node.content) return serializeBlocksHtml(node.content);
+      if (node.content) return serializeBlocksHtml(node.content, ctx);
       return "";
   }
 }
 
 function serializeBlocksMd(
   nodes: JSONContent[] | undefined,
+  ctx: SerializeCtx,
   indent = "",
 ): string {
   return (nodes ?? [])
-    .map((node) => serializeBlockMd(node, indent))
+    .map((node) => serializeBlockMd(node, ctx, indent))
     .filter(Boolean)
     .join("\n\n");
 }
 
 function serializeListMd(
   node: JSONContent,
+  ctx: SerializeCtx,
   ordered: boolean,
   indent: string,
 ): string {
@@ -319,9 +348,9 @@ function serializeListMd(
           child.type === "orderedList" ||
           child.type === "taskList"
         ) {
-          lines.push(serializeBlockMd(child, indent + "  "));
+          lines.push(serializeBlockMd(child, ctx, indent + "  "));
         } else {
-          const nested = serializeBlockMd(child, indent + "  ");
+          const nested = serializeBlockMd(child, ctx, indent + "  ");
           if (nested) lines.push(nested);
         }
       }
@@ -345,10 +374,14 @@ function serializeTableMd(node: JSONContent): string {
   return [rendered[0], divider, ...rendered.slice(1)].join("\n");
 }
 
-function serializeBlockMd(node: JSONContent, indent = ""): string {
+function serializeBlockMd(
+  node: JSONContent,
+  ctx: SerializeCtx,
+  indent = "",
+): string {
   switch (node.type) {
     case "doc":
-      return serializeBlocksMd(node.content);
+      return serializeBlocksMd(node.content, ctx);
     case "paragraph":
       return indent + serializeInlineMd(node.content);
     case "heading": {
@@ -356,7 +389,7 @@ function serializeBlockMd(node: JSONContent, indent = ""): string {
       return `${indent}${"#".repeat(level)} ${serializeInlineMd(node.content)}`;
     }
     case "blockquote": {
-      const inner = serializeBlocksMd(node.content);
+      const inner = serializeBlocksMd(node.content, ctx);
       return inner
         .split("\n")
         .map((line) => `${indent}> ${line}`)
@@ -369,11 +402,11 @@ function serializeBlockMd(node: JSONContent, indent = ""): string {
     case "horizontalRule":
       return `${indent}---`;
     case "bulletList":
-      return serializeListMd(node, false, indent);
+      return serializeListMd(node, ctx, false, indent);
     case "orderedList":
-      return serializeListMd(node, true, indent);
+      return serializeListMd(node, ctx, true, indent);
     case "taskList":
-      return serializeListMd(node, false, indent);
+      return serializeListMd(node, ctx, false, indent);
     case "table":
       return serializeTableMd(node);
     case "image": {
@@ -391,26 +424,37 @@ function serializeBlockMd(node: JSONContent, indent = ""): string {
       const name = attrString(node, "name") ?? src;
       return `${indent}[${name}](${src})`;
     }
-    case "excalidrawBlock":
+    case "excalidrawBlock": {
+      const src = takeDrawing(ctx);
+      if (src) return `${indent}![Drawing](${src})`;
       return `${indent}*[Drawing]*`;
+    }
     default:
-      if (node.content) return serializeBlocksMd(node.content, indent);
+      if (node.content) return serializeBlocksMd(node.content, ctx, indent);
       return "";
   }
 }
 
-export const HTML_BODY_STYLE = CSS.body;
-
-export function serializeHtmlBody(doc: JSONContent): string {
-  return serializeBlocksHtml(doc.content ?? [doc]);
+export function serializeHtmlBody(
+  doc: JSONContent,
+  drawings: string[] = [],
+): string {
+  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0 });
 }
 
-export function serializeMarkdown(doc: JSONContent): string {
-  return serializeBlocksMd(doc.content ?? [doc]).trim() + "\n";
+export function serializeMarkdown(
+  doc: JSONContent,
+  drawings: string[] = [],
+): string {
+  return serializeBlocksMd(doc.content ?? [doc], { drawings, i: 0 }).trim() + "\n";
 }
 
-export function serializeHtmlDocument(doc: JSONContent, title: string): string {
-  const body = serializeHtmlBody(doc);
+export function serializeHtmlDocument(
+  doc: JSONContent,
+  title: string,
+  drawings: string[] = [],
+): string {
+  const body = serializeHtmlBody(doc, drawings);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

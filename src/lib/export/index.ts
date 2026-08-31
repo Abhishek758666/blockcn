@@ -1,14 +1,13 @@
 import type { JSONContent } from "@tiptap/core";
 import {
   documentTitle,
-  serializeHtmlBody,
   serializeHtmlDocument,
   serializeMarkdown,
   slugifyFilename,
 } from "./serialize";
-import { downloadHtmlAsPdf } from "./pdf";
+import { collectDrawingDataUrls } from "./excalidraw";
 
-export type ExportFormat = "pdf" | "html" | "markdown";
+export type ExportFormat = "html" | "markdown";
 
 export type HtmlPreview = {
   filename: string;
@@ -30,47 +29,42 @@ export function downloadText(filename: string, content: string, mime: string) {
 
 export type ExportHandlers = {
   getFilename?: (title: string, format: ExportFormat) => string;
-  serializeHtml?: (doc: JSONContent, title: string) => string;
-  serializeMarkdown?: (doc: JSONContent) => string;
+  serializeHtml?: (
+    doc: JSONContent,
+    title: string,
+    drawings: string[],
+  ) => string;
+  serializeMarkdown?: (doc: JSONContent, drawings: string[]) => string;
   download?: (filename: string, content: string, mime: string) => void;
-  downloadPdf?: (bodyHtml: string, filename: string) => Promise<void> | void;
 };
 
 function defaultFilename(title: string, format: ExportFormat): string {
   const slug = slugifyFilename(title);
-  if (format === "markdown") return `${slug}.md`;
-  if (format === "html") return `${slug}.html`;
-  return `${slug}.pdf`;
+  return format === "markdown" ? `${slug}.md` : `${slug}.html`;
 }
 
-export function buildHtmlPreview(
+export async function buildHtmlPreview(
   doc: JSONContent,
   handlers: ExportHandlers = {},
-): HtmlPreview {
+): Promise<HtmlPreview> {
   const title = documentTitle(doc);
+  const drawings = await collectDrawingDataUrls(doc);
   const toHtml = handlers.serializeHtml ?? serializeHtmlDocument;
   return {
     title,
     filename: (handlers.getFilename ?? defaultFilename)(title, "html"),
-    content: toHtml(doc, title),
+    content: toHtml(doc, title, drawings),
   };
 }
 
-export async function exportDocument(
+export async function exportMarkdown(
   doc: JSONContent,
-  format: Exclude<ExportFormat, "html">,
   handlers: ExportHandlers = {},
 ) {
   const title = documentTitle(doc);
-  const filename = (handlers.getFilename ?? defaultFilename)(title, format);
+  const filename = (handlers.getFilename ?? defaultFilename)(title, "markdown");
+  const drawings = await collectDrawingDataUrls(doc);
   const toMarkdown = handlers.serializeMarkdown ?? serializeMarkdown;
   const download = handlers.download ?? downloadText;
-  const downloadPdf = handlers.downloadPdf ?? downloadHtmlAsPdf;
-
-  if (format === "markdown") {
-    download(filename, toMarkdown(doc), "text/markdown");
-    return;
-  }
-
-  await downloadPdf(serializeHtmlBody(doc), filename);
+  download(filename, toMarkdown(doc, drawings), "text/markdown");
 }

@@ -37,8 +37,8 @@
         }
       ],
       "registryDependencies": [
-        "excalidraw-block",
-        "media-blocks",
+        "https://blockycn.vercel.app/r/excalidraw-block.json",
+        "https://blockycn.vercel.app/r/media-blocks.json",
         "command",
         "scroll-area"
       ],
@@ -95,10 +95,10 @@
         }
       ],
       "registryDependencies": [
-        "editor-core",
-        "media-blocks",
-        "table-toolbar",
-        "export-menu",
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/media-blocks.json",
+        "https://blockycn.vercel.app/r/table-toolbar.json",
+        "https://blockycn.vercel.app/r/export-menu.json",
         "button",
         "dropdown-menu",
         "popover",
@@ -230,8 +230,8 @@
         { "path": "src/lib/export/excalidraw.ts", "type": "registry:lib" }
       ],
       "registryDependencies": [
-        "excalidraw-block",
-        "media-blocks",
+        "https://blockycn.vercel.app/r/excalidraw-block.json",
+        "https://blockycn.vercel.app/r/media-blocks.json",
         "button",
         "dialog",
         "dropdown-menu",

@@ -7,17 +7,41 @@
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic that drive the block editor. Wires in NodeViews from media-blocks/excalidraw-block and the slash popup from editor-shell, so installing this pulls those in too.",
+      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic that drive the block editor, including the slash-menu popup itself. Wires in NodeViews from media-blocks/excalidraw-block, so installing this pulls those in too.",
       "files": [
         { "path": "src/editor-core/schema/types.ts", "type": "registry:lib" },
-        { "path": "src/editor-core/schema/extensions.ts", "type": "registry:lib" },
-        { "path": "src/editor-core/schema/mediaNodes.ts", "type": "registry:lib" },
-        { "path": "src/editor-core/schema/demoContent.ts", "type": "registry:lib" },
-        { "path": "src/editor-core/commands/blockCommands.ts", "type": "registry:lib" },
+        {
+          "path": "src/editor-core/schema/extensions.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/editor-core/schema/mediaNodes.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/editor-core/schema/demoContent.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/editor-core/commands/blockCommands.ts",
+          "type": "registry:lib"
+        },
         { "path": "src/editor-core/slash/items.ts", "type": "registry:lib" },
-        { "path": "src/editor-core/slash/SlashCommand.ts", "type": "registry:lib" }
+        {
+          "path": "src/editor-core/slash/SlashCommand.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/SlashMenu.tsx",
+          "type": "registry:component"
+        }
       ],
-      "registryDependencies": ["editor-shell", "media-blocks", "excalidraw-block"],
+      "registryDependencies": [
+        "excalidraw-block",
+        "media-blocks",
+        "command",
+        "scroll-area"
+      ],
       "dependencies": [
         "@tiptap/core",
         "@tiptap/react",
@@ -42,14 +66,28 @@
       "name": "editor-shell",
       "type": "registry:block",
       "title": "Editor Shell",
-      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), slash-menu popup, floating formatting toolbar, and outline nav. Requires editor-core for the schema and media-blocks/table-toolbar/export-menu for the chrome it composes.",
+      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), floating formatting toolbar, and outline nav. Requires editor-core for the schema (and slash-menu popup) and media-blocks/table-toolbar/export-menu for the chrome it composes.",
       "files": [
-        { "path": "src/components/editor/Editor.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/useEditor.ts", "type": "registry:hook" },
-        { "path": "src/components/editor/SideMenu.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/SlashMenu.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/FormattingToolbar.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/OutlineNav.tsx", "type": "registry:component" },
+        {
+          "path": "src/components/editor/Editor.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/useEditor.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/components/editor/SideMenu.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/FormattingToolbar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/OutlineNav.tsx",
+          "type": "registry:component"
+        },
         {
           "path": "src/components/editor/editor.css",
           "type": "registry:file",
@@ -67,8 +105,7 @@
         "scroll-area",
         "separator",
         "toggle",
-        "input",
-        "command"
+        "input"
       ],
       "dependencies": [
         "@tiptap/core",
@@ -86,17 +123,49 @@
       "title": "Media Blocks",
       "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI and selection toolbar. Self-contained aside from shadcn/ui primitives.",
       "files": [
-        { "path": "src/components/editor/ImageBlockView.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/VideoBlockView.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/AudioBlockView.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/FileBlockView.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/LinkBlockView.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/MediaUrlFields.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/MediaToolbar.tsx", "type": "registry:component" },
+        {
+          "path": "src/components/editor/ImageBlockView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/VideoBlockView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/AudioBlockView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/FileBlockView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/LinkBlockView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/MediaUrlFields.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/MediaToolbar.tsx",
+          "type": "registry:component"
+        },
         { "path": "src/lib/mediaUrl.ts", "type": "registry:lib" }
       ],
-      "registryDependencies": ["popover", "button", "input", "toggle", "separator", "tooltip"],
-      "dependencies": ["@tiptap/react", "@tiptap/extension-image", "lucide-react"]
+      "registryDependencies": [
+        "popover",
+        "button",
+        "input",
+        "toggle",
+        "separator",
+        "tooltip"
+      ],
+      "dependencies": [
+        "@tiptap/react",
+        "@tiptap/extension-image",
+        "lucide-react"
+      ]
     },
     {
       "name": "excalidraw-block",
@@ -104,10 +173,22 @@
       "title": "Excalidraw Block",
       "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Fully self-contained — no editor-core or other bundle imports.",
       "files": [
-        { "path": "src/components/editor/ExcalidrawBlockView.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/excalidraw/ExcalidrawBlock.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/excalidraw/hooks.ts", "type": "registry:hook" },
-        { "path": "src/components/editor/excalidraw/index.ts", "type": "registry:lib" }
+        {
+          "path": "src/components/editor/ExcalidrawBlockView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/excalidraw/ExcalidrawBlock.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/excalidraw/hooks.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/components/editor/excalidraw/index.ts",
+          "type": "registry:lib"
+        }
       ],
       "registryDependencies": [],
       "dependencies": ["@tiptap/react", "@excalidraw/excalidraw", "next-themes"]
@@ -118,10 +199,17 @@
       "title": "Table Toolbar",
       "description": "BubbleMenu-based floating toolbar for row/column operations on the table block. Standalone — only needs the table extension to be registered in the consumer's schema (see editor-core).",
       "files": [
-        { "path": "src/components/editor/TableToolbar.tsx", "type": "registry:component" }
+        {
+          "path": "src/components/editor/TableToolbar.tsx",
+          "type": "registry:component"
+        }
       ],
       "registryDependencies": ["button", "separator", "tooltip"],
-      "dependencies": ["@tiptap/react", "@tiptap/extension-table", "lucide-react"]
+      "dependencies": [
+        "@tiptap/react",
+        "@tiptap/extension-table",
+        "lucide-react"
+      ]
     },
     {
       "name": "export-menu",
@@ -129,13 +217,26 @@
       "title": "Export Menu",
       "description": "HTML/Markdown export UI plus the underlying serializer (Tiptap JSON -> HTML/Markdown, with Excalidraw scenes flattened to PNG data URLs). Depends on excalidraw-block for scene parsing and media-blocks for URL helpers.",
       "files": [
-        { "path": "src/components/editor/ExportMenu.tsx", "type": "registry:component" },
-        { "path": "src/components/editor/useExport.ts", "type": "registry:hook" },
+        {
+          "path": "src/components/editor/ExportMenu.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/useExport.ts",
+          "type": "registry:hook"
+        },
         { "path": "src/lib/export/index.ts", "type": "registry:lib" },
         { "path": "src/lib/export/serialize.ts", "type": "registry:lib" },
         { "path": "src/lib/export/excalidraw.ts", "type": "registry:lib" }
       ],
-      "registryDependencies": ["excalidraw-block", "media-blocks", "button", "dialog", "dropdown-menu", "textarea"],
+      "registryDependencies": [
+        "excalidraw-block",
+        "media-blocks",
+        "button",
+        "dialog",
+        "dropdown-menu",
+        "textarea"
+      ],
       "dependencies": ["@tiptap/core"]
     }
   ]

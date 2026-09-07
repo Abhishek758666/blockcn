@@ -1,0 +1,329 @@
+import { useCallback, useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
+import type { ReactNodeViewProps } from "@tiptap/react";
+import type {
+  AppState,
+  BinaryFileData,
+  BinaryFiles,
+  ExcalidrawImperativeAPI,
+  ExcalidrawProps,
+} from "@excalidraw/excalidraw/types";
+
+export type SceneElements = Parameters<
+  NonNullable<ExcalidrawProps["onChange"]>
+>[0];
+
+export type MediaAlign = "left" | "center" | "right";
+
+export type ExcalidrawTheme = "light" | "dark";
+
+export type PersistedScene = {
+  elements: SceneElements;
+  appState: Partial<AppState>;
+  files: BinaryFiles;
+};
+
+export const EMPTY_SCENE = '{"elements":[],"appState":{},"files":{}}';
+
+export const ALIGN_CLASS: Record<MediaAlign, string> = {
+  left: "justify-start",
+  center: "justify-center",
+  right: "justify-end",
+};
+
+export function parseScene(value: string): PersistedScene {
+  try {
+    const parsed = JSON.parse(value) as Partial<PersistedScene>;
+    return {
+      elements: Array.isArray(parsed.elements) ? parsed.elements : [],
+      appState:
+        parsed.appState && typeof parsed.appState === "object"
+          ? parsed.appState
+          : {},
+      files:
+        parsed.files && typeof parsed.files === "object" ? parsed.files : {},
+    };
+  } catch {
+    return { elements: [], appState: {}, files: {} };
+  }
+}
+
+export function pickAppState(appState: AppState): Partial<AppState> {
+  return {
+    viewBackgroundColor: appState.viewBackgroundColor,
+    gridSize: appState.gridSize,
+    gridModeEnabled: appState.gridModeEnabled,
+    zoom: appState.zoom,
+    scrollX: appState.scrollX,
+    scrollY: appState.scrollY,
+  };
+}
+
+export function serializeScene(
+  elements: SceneElements,
+  appState: AppState,
+  files: BinaryFiles,
+  pick: (appState: AppState) => Partial<AppState> = pickAppState,
+): string {
+  return JSON.stringify({
+    elements,
+    appState: pick(appState),
+    files,
+  });
+}
+
+/** addFiles only merges, and will not update data for an id already in the cache. */
+export function replaceSceneFiles(
+  api: ExcalidrawImperativeAPI,
+  files: BinaryFiles,
+) {
+  const current = api.getFiles();
+  for (const id of Object.keys(current)) {
+    delete current[id];
+  }
+  const incoming = Object.values(files) as BinaryFileData[];
+  if (incoming.length) api.addFiles(incoming);
+}
+
+export function applySceneToApi(
+  api: ExcalidrawImperativeAPI,
+  scene: PersistedScene,
+) {
+  replaceSceneFiles(api, scene.files);
+  api.updateScene({
+    elements: scene.elements,
+    appState: scene.appState as AppState,
+    captureUpdate: "NEVER",
+  });
+}
+
+export type ExcalidrawSceneController = {
+  initialScene: PersistedScene;
+  persistScene: NonNullable<ExcalidrawProps["onChange"]>;
+  bindApi: (api: ExcalidrawImperativeAPI) => void;
+};
+
+export type UseExcalidrawSceneOptions = {
+  sceneJson: string;
+  onPersist: (sceneJson: string) => void;
+  enabled?: boolean;
+  debounceMs?: number;
+  parse?: (value: string) => PersistedScene;
+  serialize?: (
+    elements: SceneElements,
+    appState: AppState,
+    files: BinaryFiles,
+  ) => string;
+  pickAppState?: (appState: AppState) => Partial<AppState>;
+};
+
+/**
+ * Scene persistence for an Excalidraw canvas. Call this outside the UI (or
+ * pass a custom implementation with the same return shape) so debounce,
+ * serialize, and persist can be swapped per consumer.
+ */
+export function useExcalidrawScene({
+  sceneJson,
+  onPersist,
+  enabled = true,
+  debounceMs = 400,
+  parse = parseScene,
+  serialize,
+  pickAppState: pick = pickAppState,
+}: UseExcalidrawSceneOptions): ExcalidrawSceneController {
+  const sceneJsonRef = useRef(sceneJson);
+  sceneJsonRef.current = sceneJson;
+  const lastWritten = useRef(sceneJson);
+  const persistTimer = useRef<number | null>(null);
+  const pendingPersist = useRef<string | null>(null);
+  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  const onPersistRef = useRef(onPersist);
+  onPersistRef.current = onPersist;
+  const parseRef = useRef(parse);
+  parseRef.current = parse;
+  const serializeRef = useRef(serialize);
+  serializeRef.current = serialize;
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
+  const debounceMsRef = useRef(debounceMs);
+  debounceMsRef.current = debounceMs;
+  const initialScene = useRef(parse(sceneJson));
+
+  const toJson = useCallback(
+    (elements: SceneElements, appState: AppState, files: BinaryFiles) => {
+      const custom = serializeRef.current;
+      if (custom) return custom(elements, appState, files);
+      return serializeScene(elements, appState, files, pickRef.current);
+    },
+    [],
+  );
+
+  const cancelPendingPersist = useCallback(() => {
+    if (persistTimer.current) {
+      window.clearTimeout(persistTimer.current);
+      persistTimer.current = null;
+    }
+    pendingPersist.current = null;
+  }, []);
+
+  const flushPendingPersist = useCallback(() => {
+    if (persistTimer.current) {
+      window.clearTimeout(persistTimer.current);
+      persistTimer.current = null;
+    }
+    const next = pendingPersist.current;
+    if (next == null) return;
+    pendingPersist.current = null;
+    lastWritten.current = next;
+    onPersistRef.current(next);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      flushPendingPersist();
+    };
+  }, [flushPendingPersist]);
+
+  const applyExternalScene = useCallback(
+    (api: ExcalidrawImperativeAPI, json: string) => {
+      cancelPendingPersist();
+      lastWritten.current = json;
+      applySceneToApi(api, parseRef.current(json));
+    },
+    [cancelPendingPersist],
+  );
+
+  useEffect(() => {
+    if (sceneJson === lastWritten.current) return;
+    const api = apiRef.current;
+    if (!api) return;
+    applyExternalScene(api, sceneJson);
+  }, [sceneJson, applyExternalScene]);
+
+  const persistScene = useCallback<ExcalidrawSceneController["persistScene"]>(
+    (elements, appState, files) => {
+      if (!enabledRef.current) return;
+      const next = toJson(elements, appState, files);
+      cancelPendingPersist();
+      if (next === lastWritten.current) return;
+      pendingPersist.current = next;
+      persistTimer.current = window.setTimeout(() => {
+        persistTimer.current = null;
+        pendingPersist.current = null;
+        lastWritten.current = next;
+        onPersistRef.current(next);
+      }, debounceMsRef.current);
+    },
+    [cancelPendingPersist, toJson],
+  );
+
+  const bindApi = useCallback(
+    (api: ExcalidrawImperativeAPI) => {
+      apiRef.current = api;
+      const latest = sceneJsonRef.current;
+      if (latest !== lastWritten.current) {
+        applyExternalScene(api, latest);
+      }
+    },
+    [applyExternalScene],
+  );
+
+  return {
+    initialScene: initialScene.current,
+    persistScene,
+    bindApi,
+  };
+}
+
+/**
+ * Bind defaults (debounce, serialize, parse) once at module scope, then use
+ * the returned hook in any component.
+ */
+export function createExcalidrawSceneHook(
+  preset: Partial<
+    Omit<UseExcalidrawSceneOptions, "sceneJson" | "onPersist">
+  > = {},
+) {
+  return function useConfiguredExcalidrawScene(
+    options: UseExcalidrawSceneOptions,
+  ): ExcalidrawSceneController {
+    return useExcalidrawScene({ ...preset, ...options });
+  };
+}
+
+export type UseExcalidrawTheme = () => ExcalidrawTheme;
+
+export function useExcalidrawTheme(): ExcalidrawTheme {
+  const { resolvedTheme } = useTheme();
+  return resolvedTheme === "dark" ? "dark" : "light";
+}
+
+export type ExcalidrawBlockMeta = {
+  sceneJson: string;
+  align: MediaAlign;
+  background: string | null;
+  selected: boolean;
+  editable: boolean;
+  interactive: boolean;
+};
+
+export function getExcalidrawBlockMeta(
+  props: Pick<ReactNodeViewProps, "node" | "selected" | "editor">,
+): ExcalidrawBlockMeta {
+  const sceneJson = (props.node.attrs.scene as string | null) ?? EMPTY_SCENE;
+  const align = (props.node.attrs.align as MediaAlign | null) ?? "center";
+  const background = (props.node.attrs.background as string | null) ?? null;
+  const editable = props.editor.isEditable;
+  return {
+    sceneJson,
+    align,
+    background,
+    selected: props.selected,
+    editable,
+    interactive: editable && props.selected,
+  };
+}
+
+export type UseExcalidrawBlockConfig = {
+  debounceMs?: number;
+  parse?: UseExcalidrawSceneOptions["parse"];
+  serialize?: UseExcalidrawSceneOptions["serialize"];
+  pickAppState?: UseExcalidrawSceneOptions["pickAppState"];
+  useScene?: (options: UseExcalidrawSceneOptions) => ExcalidrawSceneController;
+  useTheme?: UseExcalidrawTheme;
+};
+
+export type ExcalidrawBlockValue = ExcalidrawBlockMeta & {
+  theme: ExcalidrawTheme;
+  scene: ExcalidrawSceneController;
+};
+
+/**
+ * Default composer: node attrs + theme + scene persistence. Pass `useScene` /
+ * `useTheme` (stable, module-level) to swap implementations.
+ */
+export function useExcalidrawBlock(
+  props: ReactNodeViewProps,
+  config: UseExcalidrawBlockConfig = {},
+): ExcalidrawBlockValue {
+  const useScene = config.useScene ?? useExcalidrawScene;
+  const useTheme = config.useTheme ?? useExcalidrawTheme;
+  const meta = getExcalidrawBlockMeta(props);
+  const updateAttributesRef = useRef(props.updateAttributes);
+  updateAttributesRef.current = props.updateAttributes;
+
+  const theme = useTheme();
+  const scene = useScene({
+    sceneJson: meta.sceneJson,
+    onPersist: (next) => updateAttributesRef.current({ scene: next }),
+    enabled: meta.interactive,
+    ...(config.debounceMs != null ? { debounceMs: config.debounceMs } : {}),
+    ...(config.parse ? { parse: config.parse } : {}),
+    ...(config.serialize ? { serialize: config.serialize } : {}),
+    ...(config.pickAppState ? { pickAppState: config.pickAppState } : {}),
+  });
+
+  return { ...meta, theme, scene };
+}

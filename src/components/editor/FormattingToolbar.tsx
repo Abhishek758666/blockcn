@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { NodeSelection } from "@tiptap/pm/state";
 import {
-  AlignJustify,
   AlignCenter,
   AlignLeft,
   AlignRight,
@@ -23,9 +23,33 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { normalizeLinkHref } from "@/lib/mediaUrl";
 
 interface FormattingToolbarProps {
   editor: Editor;
+}
+
+function shouldShowTextToolbar({
+  editor,
+  state,
+}: {
+  editor: Editor;
+  state: Editor["state"];
+}) {
+  if (!editor.isEditable || state.selection.empty) return false;
+  // Node selections (image, etc.) get their own toolbars.
+  if (state.selection instanceof NodeSelection) return false;
+  if (
+    editor.isActive("image") ||
+    editor.isActive("videoBlock") ||
+    editor.isActive("audioBlock") ||
+    editor.isActive("fileBlock") ||
+    editor.isActive("linkBlock") ||
+    editor.isActive("excalidrawBlock") ||
+    editor.isActive("codeBlock")
+  )
+    return false;
+  return true;
 }
 
 /**
@@ -38,12 +62,13 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
   const [linkDraft, setLinkDraft] = useState("");
 
   const applyLink = () => {
-    if (linkDraft.trim()) {
+    const next = normalizeLinkHref(linkDraft);
+    if (next) {
       editor
         .chain()
         .focus()
         .extendMarkRange("link")
-        .setLink({ href: linkDraft.trim() })
+        .setLink({ href: next })
         .run();
     } else {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
@@ -56,7 +81,7 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
     <BubbleMenu
       editor={editor}
       options={{ placement: "top" }}
-      shouldShow={({ state }) => !state.selection.empty}
+      shouldShow={shouldShowTextToolbar}
       className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       <Toggle

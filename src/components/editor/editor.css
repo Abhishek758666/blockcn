@@ -47,6 +47,32 @@
   z-index: -1;
 }
 
+/* Media NodeViews draw their own selection ring on the frame. */
+.ProseMirror-selectednode:has(> .image-block)::before,
+.ProseMirror-selectednode.image-block::before,
+.react-renderer.node-image.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .video-block)::before,
+.ProseMirror-selectednode.video-block::before,
+.react-renderer.node-videoBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .audio-block)::before,
+.ProseMirror-selectednode.audio-block::before,
+.react-renderer.node-audioBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .file-block)::before,
+.ProseMirror-selectednode.file-block::before,
+.react-renderer.node-fileBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .link-block)::before,
+.ProseMirror-selectednode.link-block::before,
+.react-renderer.node-linkBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .excalidraw-block)::before,
+.ProseMirror-selectednode.excalidraw-block::before,
+.react-renderer.node-excalidrawBlock.ProseMirror-selectednode::before {
+  display: none;
+}
+
+.react-renderer.node-excalidrawBlock {
+  -webkit-user-drag: none;
+}
+
 .notion-editor > * + * {
   margin-top: 0.5rem;
 }
@@ -163,7 +189,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid var(--border) !important;
 }
 
 .ProseMirror table td,
@@ -173,7 +199,7 @@
   position: relative;
   min-width: 6rem;
   height: 2.25rem;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid var(--border) !important;
   padding: 0.5rem 0.65rem !important;
   vertical-align: top;
   box-sizing: border-box;
@@ -181,7 +207,7 @@
 
 .ProseMirror table th,
 .notion-editor table th {
-  background: #f1f5f9 !important;
+  background: var(--muted) !important;
   font-weight: 600;
   text-align: left;
 }

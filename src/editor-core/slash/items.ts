@@ -15,6 +15,7 @@ import {
   Minus,
   Pilcrow,
   Quote,
+  Shapes,
   Table,
   Video,
 } from "lucide-react";
@@ -42,7 +43,33 @@ export interface SlashCategory {
   items: SlashItem[];
 }
 
-const noop: SlashItem["command"] = () => undefined;
+function insertAtomBlock(
+  editor: Editor,
+  range: { from: number; to: number },
+  type:
+    | "image"
+    | "videoBlock"
+    | "audioBlock"
+    | "fileBlock"
+    | "linkBlock"
+    | "excalidrawBlock",
+  attrs: Record<string, unknown> = {},
+) {
+  const nodeType = editor.schema.nodes[type];
+  if (!nodeType) return;
+
+  editor
+    .chain()
+    .focus()
+    .deleteRange(range)
+    .insertContent(nodeType.create(attrs))
+    .run();
+
+  const pos = editor.state.selection.from - 1;
+  if (editor.state.doc.nodeAt(pos)?.type.name === type) {
+    editor.commands.setNodeSelection(pos);
+  }
+}
 
 const blockCommands: Record<BlockType, SlashItem["command"]> = {
   paragraph: (editor, range) =>
@@ -87,19 +114,15 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
     editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   horizontalRule: (editor, range) =>
     editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
-  image: (editor, range) => {
-    editor
-      .chain()
-      .focus()
-      .deleteRange(range)
-      .insertContent({ type: "image", attrs: { src: null } })
-      .run();
-
-    const pos = editor.state.selection.from - 1;
-    if (editor.state.doc.nodeAt(pos)?.type.name === "image") {
-      editor.commands.setNodeSelection(pos);
-    }
-  },
+  image: (editor, range) => insertAtomBlock(editor, range, "image", { src: null }),
+  video: (editor, range) =>
+    insertAtomBlock(editor, range, "videoBlock", { src: null }),
+  audio: (editor, range) =>
+    insertAtomBlock(editor, range, "audioBlock", { src: null }),
+  file: (editor, range) => insertAtomBlock(editor, range, "fileBlock", { src: null }),
+  link: (editor, range) => insertAtomBlock(editor, range, "linkBlock", { src: null }),
+  excalidraw: (editor, range) =>
+    insertAtomBlock(editor, range, "excalidrawBlock"),
   table: (editor, range) => {
     editor
       .chain()
@@ -129,27 +152,6 @@ function blockItem(
   };
 }
 
-function soonItem(
-  id: string,
-  label: string,
-  description: string,
-  icon: LucideIcon,
-  category: SlashCategoryId,
-  keywords: string[],
-): SlashItem {
-  return {
-    id,
-    type: null,
-    label,
-    description,
-    keywords,
-    icon,
-    category,
-    disabled: true,
-    command: noop,
-  };
-}
-
 /** Slash menu catalog, grouped like Notion / the demo menu spec. */
 export const SLASH_CATEGORIES: SlashCategory[] = [
   {
@@ -168,14 +170,7 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
       blockItem("codeBlock", Code2, "basic", { label: "Code" }),
       blockItem("taskList", ListTodo, "basic", { label: "To-do list" }),
       blockItem("horizontalRule", Minus, "basic", { label: "Separator" }),
-      soonItem(
-        "link",
-        "Link",
-        "Coming soon — use the selection toolbar",
-        Link2,
-        "basic",
-        ["link", "url", "anchor", "basic"],
-      ),
+      blockItem("link", Link2, "basic"),
     ],
   },
   {
@@ -183,22 +178,9 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
     title: "Media",
     items: [
       blockItem("image", ImageIcon, "media"),
-      soonItem("video", "Video", "Coming soon", Video, "media", [
-        "video",
-        "media",
-        "mp4",
-      ]),
-      soonItem("audio", "Audio", "Coming soon", AudioLines, "media", [
-        "audio",
-        "media",
-        "sound",
-      ]),
-      soonItem("file", "File", "Coming soon", File, "media", [
-        "file",
-        "attachment",
-        "upload",
-        "media",
-      ]),
+      blockItem("video", Video, "media"),
+      blockItem("audio", AudioLines, "media"),
+      blockItem("file", File, "media"),
     ],
   },
   {
@@ -206,6 +188,7 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
     title: "Advanced",
     items: [
       blockItem("table", Table, "advanced"),
+      blockItem("excalidraw", Shapes, "advanced"),
     ],
   },
 ];

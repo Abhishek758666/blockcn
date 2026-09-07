@@ -16,7 +16,12 @@ export type BlockType =
   | "codeBlock"
   | "horizontalRule"
   | "image"
-  | "table";
+  | "video"
+  | "audio"
+  | "file"
+  | "link"
+  | "table"
+  | "excalidraw";
 
 export interface BlockTypeMeta {
   type: BlockType;
@@ -98,10 +103,47 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     description: "Embed an image from a URL",
     keywords: ["image", "picture", "img", "media"],
   },
+  video: {
+    type: "video",
+    label: "Video",
+    description: "Embed a video from a URL",
+    keywords: ["video", "youtube", "vimeo", "mp4", "media"],
+  },
+  audio: {
+    type: "audio",
+    label: "Audio",
+    description: "Embed audio from a URL",
+    keywords: ["audio", "sound", "mp3", "music", "media"],
+  },
+  file: {
+    type: "file",
+    label: "File",
+    description: "Embed a file from a URL",
+    keywords: ["file", "attachment", "pdf", "document", "media"],
+  },
+  link: {
+    type: "link",
+    label: "Link",
+    description: "Embed a bookmark from a URL",
+    keywords: ["link", "url", "bookmark", "anchor", "basic"],
+  },
   table: {
     type: "table",
     label: "Table",
     description: "Insert a table",
     keywords: ["table", "grid", "spreadsheet", "advanced"],
+  },
+  excalidraw: {
+    type: "excalidraw",
+    label: "Excalidraw",
+    description: "Draw diagrams and wireframes",
+    keywords: [
+      "excalidraw",
+      "whiteboard",
+      "diagram",
+      "draw",
+      "wireframe",
+      "advanced",
+    ],
   },
 };

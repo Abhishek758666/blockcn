@@ -8,6 +8,18 @@ import { TableKit } from "@tiptap/extension-table";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageBlockView } from "@/components/editor/ImageBlockView";
+import { VideoBlockView } from "@/components/editor/VideoBlockView";
+import { AudioBlockView } from "@/components/editor/AudioBlockView";
+import { FileBlockView } from "@/components/editor/FileBlockView";
+import { LinkBlockView } from "@/components/editor/LinkBlockView";
+import { ExcalidrawBlockView } from "@/components/editor/ExcalidrawBlockView";
+import {
+  AudioBlock,
+  ExcalidrawBlock,
+  FileBlock,
+  LinkBlock,
+  VideoBlock,
+} from "@/editor-core/schema/mediaNodes";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
@@ -53,6 +65,50 @@ const ImageBlock = Image.extend({
   inline: false,
 });
 
+const VideoBlockViewExt = VideoBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(VideoBlockView, { as: "div" });
+  },
+});
+
+const AudioBlockViewExt = AudioBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(AudioBlockView, { as: "div" });
+  },
+});
+
+const FileBlockViewExt = FileBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(FileBlockView, { as: "div" });
+  },
+});
+
+const LinkBlockViewExt = LinkBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(LinkBlockView, { as: "div" });
+  },
+});
+
+const ExcalidrawBlockViewExt = ExcalidrawBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(ExcalidrawBlockView, {
+      as: "div",
+      attrs: { draggable: "false" },
+      stopEvent: ({ event }) => {
+        const target = event.target as HTMLElement | null;
+        const onBoard = Boolean(
+          target?.closest?.("[data-excalidraw-interactive]"),
+        );
+        if (!onBoard) return false;
+        if (event.type === "dragstart" || event.type.startsWith("drag")) {
+          event.preventDefault();
+        }
+        return true;
+      },
+    });
+  },
+});
+
 const NativeSelectAll = Extension.create({
   name: "nativeSelectAll",
   priority: 1000,
@@ -90,6 +146,11 @@ export const editorExtensions = [
   TaskList,
   TaskItem.configure({ nested: true }),
   ImageBlock,
+  VideoBlockViewExt,
+  AudioBlockViewExt,
+  FileBlockViewExt,
+  LinkBlockViewExt,
+  ExcalidrawBlockViewExt,
   TableKit.configure({
     table: {
       resizable: true,

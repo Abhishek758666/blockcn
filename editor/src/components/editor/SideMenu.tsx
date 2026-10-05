@@ -22,7 +22,7 @@ import {
   type TopLevelBlock,
 } from "@/editor-core/commands/blockCommands";
 import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 
 interface SideMenuProps {
   editor: Editor;

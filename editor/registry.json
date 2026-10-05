@@ -7,15 +7,11 @@
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic that drive the block editor, including the slash-menu popup itself. Wires in NodeViews from media-blocks/excalidraw-block, so installing this pulls those in too.",
+      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the basic block set (paragraph, headings, lists, blockquote, code, divider), plus the slash-menu popup itself and the shared editor context. No media, table, Excalidraw, or AI wiring — install those addons separately and compose their extensions/slash categories in via `createEditorExtensions`.",
       "files": [
         { "path": "src/editor-core/schema/types.ts", "type": "registry:lib" },
         {
           "path": "src/editor-core/schema/extensions.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "src/editor-core/schema/mediaNodes.ts",
           "type": "registry:lib"
         },
         {
@@ -34,14 +30,10 @@
         {
           "path": "src/components/editor/SlashMenu.tsx",
           "type": "registry:component"
-        }
+        },
+        { "path": "src/editor-core/context.tsx", "type": "registry:lib" }
       ],
-      "registryDependencies": [
-        "https://blockycn.vercel.app/r/excalidraw-block.json",
-        "https://blockycn.vercel.app/r/media-blocks.json",
-        "command",
-        "scroll-area"
-      ],
+      "registryDependencies": ["command", "scroll-area"],
       "dependencies": [
         "@tiptap/core",
         "@tiptap/react",
@@ -50,8 +42,6 @@
         "@tiptap/extension-task-list",
         "@tiptap/extension-task-item",
         "@tiptap/extension-placeholder",
-        "@tiptap/extension-image",
-        "@tiptap/extension-table",
         "@tiptap/extension-node-range",
         "@tiptap/extension-text-style",
         "@tiptap/extension-color",
@@ -66,7 +56,7 @@
       "name": "editor-shell",
       "type": "registry:block",
       "title": "Editor Shell",
-      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), floating formatting toolbar, and outline nav. Requires editor-core for the schema (and slash-menu popup) and media-blocks/table-toolbar/export-menu for the chrome it composes.",
+      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), floating formatting toolbar, and outline nav. Requires editor-core for the schema, slash-menu popup, and shared editor context. Media/table/Excalidraw/AI chrome is opt-in — install those addons and compose them into Editor.Chrome yourself.",
       "files": [
         {
           "path": "src/components/editor/Editor.tsx",
@@ -96,8 +86,6 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "https://blockycn.vercel.app/r/media-blocks.json",
-        "https://blockycn.vercel.app/r/table-toolbar.json",
         "https://blockycn.vercel.app/r/export-menu.json",
         "button",
         "dropdown-menu",
@@ -121,7 +109,7 @@
       "name": "media-blocks",
       "type": "registry:component",
       "title": "Media Blocks",
-      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI and selection toolbar. Self-contained aside from shadcn/ui primitives.",
+      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Contributes `mediaExtensions` (spread into your extensions array) and `MEDIA_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
       "files": [
         {
           "path": "src/components/editor/ImageBlockView.tsx",
@@ -151,9 +139,26 @@
           "path": "src/components/editor/MediaToolbar.tsx",
           "type": "registry:component"
         },
+        {
+          "path": "src/components/editor/MediaToolbars.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/mediaNodes.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/mediaExtensions.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/mediaSlashItems.ts",
+          "type": "registry:lib"
+        },
         { "path": "src/lib/mediaUrl.ts", "type": "registry:lib" }
       ],
       "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json",
         "popover",
         "button",
         "input",
@@ -171,7 +176,7 @@
       "name": "excalidraw-block",
       "type": "registry:component",
       "title": "Excalidraw Block",
-      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Fully self-contained — no editor-core or other bundle imports.",
+      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Contributes `excalidrawExtensions` (spread into your extensions array) and `EXCALIDRAW_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
       "files": [
         {
           "path": "src/components/editor/ExcalidrawBlockView.tsx",
@@ -186,25 +191,50 @@
           "type": "registry:hook"
         },
         {
+          "path": "src/components/editor/excalidraw/node.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/components/editor/excalidraw/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/excalidrawExtensions.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/excalidrawSlashItems.ts",
           "type": "registry:lib"
         }
       ],
-      "registryDependencies": [],
+      "registryDependencies": ["https://blockycn.vercel.app/r/editor-core.json"],
       "dependencies": ["@tiptap/react", "@excalidraw/excalidraw", "next-themes"]
     },
     {
       "name": "table-toolbar",
       "type": "registry:component",
       "title": "Table Toolbar",
-      "description": "BubbleMenu-based floating toolbar for row/column operations on the table block. Standalone — only needs the table extension to be registered in the consumer's schema (see editor-core).",
+      "description": "BubbleMenu-based floating toolbar for row/column operations on the table block, plus the table extension and slash-menu entry. Contributes `tableExtensions` (spread into your extensions array) and `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
       "files": [
         {
           "path": "src/components/editor/TableToolbar.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/tableExtensions.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/tableSlashItems.ts",
+          "type": "registry:lib"
         }
       ],
-      "registryDependencies": ["button", "separator", "tooltip"],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "button",
+        "separator",
+        "tooltip"
+      ],
       "dependencies": [
         "@tiptap/react",
         "@tiptap/extension-table",
@@ -238,6 +268,80 @@
         "textarea"
       ],
       "dependencies": ["@tiptap/core"]
+    },
+    {
+      "name": "ai-menu",
+      "type": "registry:component",
+      "title": "Ask AI Menu",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and lets you replace the selection or insert the result below. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param? }).",
+      "files": [
+        {
+          "path": "src/editor-core/ai/AskAIExtension.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/ai/actions.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/ai/useAskAI.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/components/editor/ai/AskAIPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/ai/AskAI.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/ai/aiSlashItems.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "command",
+        "scroll-area",
+        "button",
+        "input"
+      ],
+      "dependencies": ["@tiptap/core", "@tiptap/react", "@floating-ui/dom", "lucide-react"]
+    },
+    {
+      "name": "collaboration",
+      "type": "registry:component",
+      "title": "Real-time Collaboration",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room })` owns the Y.Doc/provider lifecycle; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "files": [
+        {
+          "path": "src/components/editor/collaboration/useCollaboration.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/components/editor/collaboration/collaborationExtensions.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/components/editor/collaboration/CollaborationPresence.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/editor/collaboration/collaboration.css",
+          "type": "registry:file",
+          "target": "src/components/editor/collaboration/collaboration.css"
+        }
+      ],
+      "registryDependencies": ["https://blockycn.vercel.app/r/editor-core.json"],
+      "dependencies": [
+        "@tiptap/core",
+        "@tiptap/extension-collaboration",
+        "@tiptap/extension-collaboration-caret",
+        "@tiptap/y-tiptap",
+        "yjs",
+        "@hocuspocus/provider"
+      ]
     }
   ]
 }

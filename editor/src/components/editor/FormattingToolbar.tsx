@@ -10,6 +10,7 @@ import {
   Code,
   Italic,
   Link2,
+  Sparkles,
   Strikethrough,
   Highlighter,
   Palette,
@@ -27,6 +28,8 @@ import { normalizeLinkHref } from "@/lib/mediaUrl";
 
 interface FormattingToolbarProps {
   editor: Editor;
+  /** Renders the "Ask AI" button when provided — omit if ai-menu isn't installed. */
+  onAskAI?: () => void;
 }
 
 function shouldShowTextToolbar({
@@ -57,7 +60,7 @@ function shouldShowTextToolbar({
  * BubbleMenu (it owns the floating-ui positioning/flip/shift logic
  * internally) — all we own here is the shadcn-styled contents.
  */
-export function FormattingToolbar({ editor }: FormattingToolbarProps) {
+export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
 
@@ -84,6 +87,22 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
       shouldShow={shouldShowTextToolbar}
       className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
     >
+      {onAskAI && (
+        <>
+          <Toggle
+            size="sm"
+            pressed={false}
+            aria-label="Ask AI"
+            onPressedChange={onAskAI}
+          >
+            <Sparkles className="size-4 text-primary" />
+            Ask AI
+          </Toggle>
+
+          <Separator orientation="vertical" className="mx-0.5 h-5" />
+        </>
+      )}
+
       <Toggle
         size="sm"
         pressed={editor.isActive("bold")}

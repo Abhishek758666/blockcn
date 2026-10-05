@@ -8,34 +8,34 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  SLASH_CATEGORIES,
-  type SlashCategory,
-  type SlashItem,
-} from "@/editor-core/slash/items";
+import type { SlashCategory, SlashItem } from "@/editor-core/slash/items";
 
 export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
 }
 
 interface SlashMenuProps {
+  categories: SlashCategory[];
   items: SlashItem[];
   command: (item: SlashItem) => void;
 }
 
 /**
- * Categorized slash menu (Basic / Media / Advanced) with Lucide icons and
- * short descriptions — Notion-style block picker built on shadcn Command.
+ * Categorized slash menu (Basic / Media / Advanced, depending on which
+ * addons are installed) with Lucide icons and short descriptions —
+ * Notion-style block picker built on shadcn Command.
  */
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
-  ({ items, command }, ref) => {
+  ({ categories: allCategories, items, command }, ref) => {
     const categories = useMemo(() => {
       const allowed = new Set(items.map((item) => item.id));
-      return SLASH_CATEGORIES.map((category) => ({
-        ...category,
-        items: category.items.filter((item) => allowed.has(item.id)),
-      })).filter((category) => category.items.length > 0) as SlashCategory[];
-    }, [items]);
+      return allCategories
+        .map((category) => ({
+          ...category,
+          items: category.items.filter((item) => allowed.has(item.id)),
+        }))
+        .filter((category) => category.items.length > 0) as SlashCategory[];
+    }, [allCategories, items]);
 
     const flatItems = useMemo(
       () => categories.flatMap((category) => category.items),

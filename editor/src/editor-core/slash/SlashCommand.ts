@@ -3,10 +3,14 @@ import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import { SlashMenu, type SlashMenuHandle } from "@/components/editor/SlashMenu";
-import { filterSlashItems } from "@/editor-core/slash/items";
+import {
+  filterSlashItems,
+  type SlashCategory,
+} from "@/editor-core/slash/items";
 
 export interface SlashCommandOptions {
-  suggestion: Omit<SuggestionOptions, "editor">;
+  categories: SlashCategory[];
+  suggestion: Omit<SuggestionOptions, "editor" | "items" | "render">;
 }
 
 /**
@@ -18,13 +22,26 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
 
   addOptions() {
     return {
+      categories: [],
       suggestion: {
         char: "/",
         startOfLine: false,
-        items: ({ query }: { query: string }) => filterSlashItems(query),
         command: ({ editor, range, props }) => {
           props.command(editor, range);
         },
+      },
+    };
+  },
+
+  addProseMirrorPlugins() {
+    const categories = this.options.categories;
+
+    return [
+      Suggestion({
+        editor: this.editor,
+        ...this.options.suggestion,
+        items: ({ query }: { query: string }) =>
+          filterSlashItems(categories, query),
         render: () => {
           let component: ReactRenderer<SlashMenuHandle>;
           let anchor: HTMLElement | null = null;
@@ -39,6 +56,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
               component = new ReactRenderer(SlashMenu, {
                 editor: props.editor,
                 props: {
+                  categories,
                   items: props.items,
                   command: (item: (typeof props.items)[number]) =>
                     props.command(item),
@@ -51,6 +69,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
             },
             onUpdate: (props) => {
               component.updateProps({
+                categories,
                 items: props.items,
                 command: (item: (typeof props.items)[number]) =>
                   props.command(item),
@@ -71,15 +90,6 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
             },
           };
         },
-      } as Omit<SuggestionOptions, "editor">,
-    };
-  },
-
-  addProseMirrorPlugins() {
-    return [
-      Suggestion({
-        editor: this.editor,
-        ...this.options.suggestion,
       }),
     ];
   },

@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import type { Content, Editor } from "@tiptap/core";
+import * as Y from "yjs";
+import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
+
+export interface CollaborationSession {
+  doc: Y.Doc;
+  provider: HocuspocusProvider;
+}
+
+export interface UseCollaborationOptions {
+  /** Hocuspocus WebSocket URL, e.g. "ws://localhost:8001/collaboration". */
+  url: string;
+  /** Document name — everyone connected to the same room edits the same document. */
+  room: string;
+  /** Sent to the server's `onAuthenticate` hook, if you add one. */
+  token?: string;
+}
+
+export interface UseCollaborationResult {
+  /** `null` until the provider is created (first effect run). */
+  session: CollaborationSession | null;
+  status: WebSocketStatus;
+  /** True once the initial document state has been received from the server. */
+  synced: boolean;
+}
+
+/**
+ * Owns the Y.Doc + HocuspocusProvider pair for one room. Created inside an
+ * effect rather than during render so React StrictMode's mount → unmount →
+ * mount cycle tears down and recreates the provider cleanly instead of
+ * leaving the editor bound to an already-destroyed one.
+ */
+export function useCollaboration({
+  url,
+  room,
+  token,
+}: UseCollaborationOptions): UseCollaborationResult {
+  const [session, setSession] = useState<CollaborationSession | null>(null);
+  const [status, setStatus] = useState<WebSocketStatus>(WebSocketStatus.Connecting);
+  const [synced, setSynced] = useState(false);
+
+  useEffect(() => {
+    const doc = new Y.Doc();
+    const provider = new HocuspocusProvider({
+      url,
+      name: room,
+      document: doc,
+      token: token ?? null,
+      onStatus: ({ status }) => setStatus(status),
+      onSynced: ({ state }) => setSynced(state),
+    });
+
+    setSession({ doc, provider });
+    setSynced(false);
+
+    return () => {
+      provider.destroy();
+      doc.destroy();
+      setSession(null);
+    };
+  }, [url, room, token]);
+
+  return { session, status, synced };
+}
+
+/**
+ * Inserts `content` once the room has synced, but only if the shared
+ * document is still empty — so a brand-new room gets starter content while
+ * every later visitor loads what's already there. Don't pass `content` to
+ * `useEditor` itself in collaborative mode: each client would insert it.
+ *
+ * Two clients opening the same brand-new room at the same instant can both
+ * see it empty and both seed it; seed on the server (Hocuspocus
+ * `onLoadDocument`) instead if that matters for your app.
+ */
+export function useSeedCollaborativeContent(
+  editor: Editor | null,
+  { session, synced }: Pick<UseCollaborationResult, "session" | "synced">,
+  content: Content,
+) {
+  useEffect(() => {
+    if (!editor || !session || !synced) return;
+    // "default" is the Collaboration extension's default `field`.
+    if (session.doc.getXmlFragment("default").length > 0) return;
+    editor.commands.setContent(content);
+  }, [editor, session, synced, content]);
+}

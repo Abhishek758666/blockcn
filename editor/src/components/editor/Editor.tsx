@@ -1,41 +1,15 @@
-import {
-  createContext,
-  useContext,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 import { SideMenu } from "@/components/editor/SideMenu";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
-import { MediaToolbar } from "@/components/editor/MediaToolbar";
-import { TableToolbar } from "@/components/editor/TableToolbar";
 import { OutlineNav } from "@/components/editor/OutlineNav";
 import { ExportMenu } from "@/components/editor/ExportMenu";
+import { EditorContext, useEditorContext } from "@/editor-core/context";
 import { cn } from "@/lib/utils";
 import "@/components/editor/editor.css";
 
-const MEDIA_NODE_TYPES = [
-  "image",
-  "videoBlock",
-  "audioBlock",
-  "fileBlock",
-  "linkBlock",
-] as const;
-
-type EditorContextValue = {
-  editor: EditorInstance;
-};
-
-const EditorContext = createContext<EditorContextValue | null>(null);
-
-export function useEditorContext(): EditorInstance {
-  const value = useContext(EditorContext);
-  if (!value) {
-    throw new Error("Editor parts must be rendered inside Editor.Root");
-  }
-  return value.editor;
-}
+export { useEditorContext };
 
 type RootProps = {
   editor: EditorInstance | null;
@@ -88,30 +62,6 @@ function EditorFormattingToolbar(
   return <FormattingToolbar editor={editor} {...props} />;
 }
 
-function EditorMediaToolbar(
-  props: Omit<ComponentProps<typeof MediaToolbar>, "editor">,
-) {
-  const editor = useEditorContext();
-  return <MediaToolbar editor={editor} {...props} />;
-}
-
-function EditorMediaToolbars() {
-  return (
-    <>
-      {MEDIA_NODE_TYPES.map((nodeType) => (
-        <EditorMediaToolbar key={nodeType} nodeType={nodeType} />
-      ))}
-    </>
-  );
-}
-
-function EditorTableToolbar(
-  props: Omit<ComponentProps<typeof TableToolbar>, "editor">,
-) {
-  const editor = useEditorContext();
-  return <TableToolbar editor={editor} {...props} />;
-}
-
 function EditorOutline(
   props: Omit<ComponentProps<typeof OutlineNav>, "editor">,
 ) {
@@ -136,8 +86,6 @@ function EditorChrome({ children }: { children?: ReactNode }) {
         <>
           <EditorSideMenu />
           <EditorFormattingToolbar />
-          <EditorMediaToolbars />
-          <EditorTableToolbar />
         </>
       )}
     </>
@@ -162,9 +110,6 @@ export const Editor = Object.assign(EditorRoot, {
   Content: EditorContentPart,
   SideMenu: EditorSideMenu,
   FormattingToolbar: EditorFormattingToolbar,
-  MediaToolbar: EditorMediaToolbar,
-  MediaToolbars: EditorMediaToolbars,
-  TableToolbar: EditorTableToolbar,
   Outline: EditorOutline,
   Export: EditorExport,
   Chrome: EditorChrome,

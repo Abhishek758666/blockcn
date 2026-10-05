@@ -21,16 +21,6 @@ function heading(level: 1 | 2 | 3 | 4, value: string): JSONContent {
   };
 }
 
-function cell(
-  value: string,
-  type: "tableHeader" | "tableCell" = "tableCell",
-): JSONContent {
-  return {
-    type,
-    content: [paragraph([text(value)])],
-  };
-}
-
 /**
  * Starter document with one example of every block and inline mark
  * registered in the editor schema.
@@ -135,77 +125,5 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       ],
     },
     { type: "horizontalRule" },
-
-    heading(1, "Media"),
-    paragraph([
-      text("Image, video, audio, file, and link blocks — click to select, then use the media toolbar."),
-    ]),
-    {
-      type: "image",
-      attrs: {
-        src: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=960&q=80",
-        alt: "Mountain landscape",
-        align: "center",
-      },
-    },
-    {
-      type: "videoBlock",
-      attrs: {
-        src: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
-        align: "center",
-      },
-    },
-    {
-      type: "audioBlock",
-      attrs: {
-        src: "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3",
-        align: "center",
-      },
-    },
-    {
-      type: "fileBlock",
-      attrs: {
-        src: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-        name: "dummy.pdf",
-        align: "center",
-      },
-    },
-    {
-      type: "linkBlock",
-      attrs: {
-        src: "https://tiptap.dev",
-        align: "center",
-      },
-    },
-
-    heading(1, "Advanced"),
-    paragraph([text("Table and Excalidraw whiteboard.")]),
-    {
-      type: "table",
-      content: [
-        {
-          type: "tableRow",
-          content: [
-            cell("Block", "tableHeader"),
-            cell("Insert with", "tableHeader"),
-          ],
-        },
-        {
-          type: "tableRow",
-          content: [cell("Heading 1"), cell("/heading")],
-        },
-        {
-          type: "tableRow",
-          content: [cell("Table"), cell("/table")],
-        },
-      ],
-    },
-    {
-      type: "excalidrawBlock",
-      attrs: {
-        scene: '{"elements":[],"appState":{},"files":{}}',
-        align: "center",
-      },
-    },
   ],
 };

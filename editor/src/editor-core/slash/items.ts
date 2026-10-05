@@ -1,28 +1,21 @@
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 import {
-  AudioLines,
   Code2,
-  File,
   Heading1,
   Heading2,
   Heading3,
-  Image as ImageIcon,
-  Link2,
   List,
   ListOrdered,
   ListTodo,
   Minus,
   Pilcrow,
   Quote,
-  Shapes,
-  Table,
-  Video,
 } from "lucide-react";
 import type { BlockType } from "@/editor-core/schema/types";
 import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
 
-export type SlashCategoryId = "basic" | "media" | "advanced";
+export type SlashCategoryId = "ai" | "basic" | "media" | "advanced";
 
 export interface SlashItem {
   id: string;
@@ -43,16 +36,11 @@ export interface SlashCategory {
   items: SlashItem[];
 }
 
-function insertAtomBlock(
+/** Deletes `range` and inserts an atomic block node — shared by addons that contribute their own slash items. */
+export function insertAtomBlock(
   editor: Editor,
   range: { from: number; to: number },
-  type:
-    | "image"
-    | "videoBlock"
-    | "audioBlock"
-    | "fileBlock"
-    | "linkBlock"
-    | "excalidrawBlock",
+  type: string,
   attrs: Record<string, unknown> = {},
 ) {
   const nodeType = editor.schema.nodes[type];
@@ -114,26 +102,9 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
     editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   horizontalRule: (editor, range) =>
     editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
-  image: (editor, range) => insertAtomBlock(editor, range, "image", { src: null }),
-  video: (editor, range) =>
-    insertAtomBlock(editor, range, "videoBlock", { src: null }),
-  audio: (editor, range) =>
-    insertAtomBlock(editor, range, "audioBlock", { src: null }),
-  file: (editor, range) => insertAtomBlock(editor, range, "fileBlock", { src: null }),
-  link: (editor, range) => insertAtomBlock(editor, range, "linkBlock", { src: null }),
-  excalidraw: (editor, range) =>
-    insertAtomBlock(editor, range, "excalidrawBlock"),
-  table: (editor, range) => {
-    editor
-      .chain()
-      .focus()
-      .deleteRange(range)
-      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-      .run();
-  },
 };
 
-function blockItem(
+export function blockItem(
   type: BlockType,
   icon: LucideIcon,
   category: SlashCategoryId,
@@ -152,8 +123,8 @@ function blockItem(
   };
 }
 
-/** Slash menu catalog, grouped like Notion / the demo menu spec. */
-export const SLASH_CATEGORIES: SlashCategory[] = [
+/** Core slash menu catalog — just the always-available basic blocks. Addons contribute their own categories. */
+export const CORE_SLASH_CATEGORIES: SlashCategory[] = [
   {
     id: "basic",
     title: "Basic",
@@ -170,32 +141,27 @@ export const SLASH_CATEGORIES: SlashCategory[] = [
       blockItem("codeBlock", Code2, "basic", { label: "Code" }),
       blockItem("taskList", ListTodo, "basic", { label: "To-do list" }),
       blockItem("horizontalRule", Minus, "basic", { label: "Separator" }),
-      blockItem("link", Link2, "basic"),
-    ],
-  },
-  {
-    id: "media",
-    title: "Media",
-    items: [
-      blockItem("image", ImageIcon, "media"),
-      blockItem("video", Video, "media"),
-      blockItem("audio", AudioLines, "media"),
-      blockItem("file", File, "media"),
-    ],
-  },
-  {
-    id: "advanced",
-    title: "Advanced",
-    items: [
-      blockItem("table", Table, "advanced"),
-      blockItem("excalidraw", Shapes, "advanced"),
     ],
   },
 ];
 
-export const SLASH_ITEMS: SlashItem[] = SLASH_CATEGORIES.flatMap(
-  (category) => category.items,
-);
+/** Combines category lists by `id`, concatenating items — lets each addon contribute to a shared category (e.g. "advanced"). */
+export function mergeSlashCategories(
+  categoryLists: SlashCategory[][],
+): SlashCategory[] {
+  const byId = new Map<SlashCategoryId, SlashCategory>();
+  for (const categories of categoryLists) {
+    for (const category of categories) {
+      const existing = byId.get(category.id);
+      if (existing) {
+        existing.items = [...existing.items, ...category.items];
+      } else {
+        byId.set(category.id, { ...category, items: [...category.items] });
+      }
+    }
+  }
+  return [...byId.values()];
+}
 
 function matchesQuery(item: SlashItem, query: string) {
   return (
@@ -207,17 +173,27 @@ function matchesQuery(item: SlashItem, query: string) {
 }
 
 /** Returns categories with only matching items (empty categories dropped). */
-export function filterSlashCategories(query: string): SlashCategory[] {
+export function filterSlashCategories(
+  categories: SlashCategory[],
+  query: string,
+): SlashCategory[] {
   const q = query.trim().toLowerCase();
-  if (!q) return SLASH_CATEGORIES;
+  if (!q) return categories;
 
-  return SLASH_CATEGORIES.map((category) => ({
-    ...category,
-    items: category.items.filter((item) => matchesQuery(item, q)),
-  })).filter((category) => category.items.length > 0);
+  return categories
+    .map((category) => ({
+      ...category,
+      items: category.items.filter((item) => matchesQuery(item, q)),
+    }))
+    .filter((category) => category.items.length > 0);
 }
 
 /** Flat filtered list — used for keyboard selection indices. */
-export function filterSlashItems(query: string): SlashItem[] {
-  return filterSlashCategories(query).flatMap((category) => category.items);
+export function filterSlashItems(
+  categories: SlashCategory[],
+  query: string,
+): SlashItem[] {
+  return filterSlashCategories(categories, query).flatMap(
+    (category) => category.items,
+  );
 }

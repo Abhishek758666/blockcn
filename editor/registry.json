@@ -9,31 +9,51 @@
       "title": "Editor Core",
       "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the basic block set (paragraph, headings, lists, blockquote, code, divider), plus the slash-menu popup itself and the shared editor context. No media, table, Excalidraw, or AI wiring — install those addons separately and compose their extensions/slash categories in via `createEditorExtensions`.",
       "files": [
-        { "path": "src/editor-core/schema/types.ts", "type": "registry:lib" },
+        {
+          "path": "src/editor-core/schema/types.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/types.ts"
+        },
         {
           "path": "src/editor-core/schema/extensions.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/extensions.ts"
         },
         {
           "path": "src/editor-core/schema/demoContent.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/demoContent.ts"
         },
         {
           "path": "src/editor-core/commands/blockCommands.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/editor-core/commands/blockCommands.ts"
         },
-        { "path": "src/editor-core/slash/items.ts", "type": "registry:lib" },
+        {
+          "path": "src/editor-core/slash/items.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/items.ts"
+        },
         {
           "path": "src/editor-core/slash/SlashCommand.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/SlashCommand.ts"
         },
         {
           "path": "src/components/editor/SlashMenu.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/SlashMenu.tsx"
         },
-        { "path": "src/editor-core/context.tsx", "type": "registry:lib" }
+        {
+          "path": "src/editor-core/context.tsx",
+          "type": "registry:lib",
+          "target": "src/editor-core/context.tsx"
+        }
       ],
-      "registryDependencies": ["command", "scroll-area"],
+      "registryDependencies": [
+        "command",
+        "scroll-area"
+      ],
       "dependencies": [
         "@tiptap/core",
         "@tiptap/react",
@@ -60,23 +80,28 @@
       "files": [
         {
           "path": "src/components/editor/Editor.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/Editor.tsx"
         },
         {
           "path": "src/components/editor/useEditor.ts",
-          "type": "registry:hook"
+          "type": "registry:hook",
+          "target": "src/components/editor/useEditor.ts"
         },
         {
           "path": "src/components/editor/SideMenu.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/SideMenu.tsx"
         },
         {
           "path": "src/components/editor/FormattingToolbar.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/FormattingToolbar.tsx"
         },
         {
           "path": "src/components/editor/OutlineNav.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/OutlineNav.tsx"
         },
         {
           "path": "src/components/editor/editor.css",
@@ -113,49 +138,64 @@
       "files": [
         {
           "path": "src/components/editor/ImageBlockView.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/ImageBlockView.tsx"
         },
         {
           "path": "src/components/editor/VideoBlockView.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/VideoBlockView.tsx"
         },
         {
           "path": "src/components/editor/AudioBlockView.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/AudioBlockView.tsx"
         },
         {
           "path": "src/components/editor/FileBlockView.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/FileBlockView.tsx"
         },
         {
           "path": "src/components/editor/LinkBlockView.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/LinkBlockView.tsx"
         },
         {
           "path": "src/components/editor/MediaUrlFields.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/MediaUrlFields.tsx"
         },
         {
           "path": "src/components/editor/MediaToolbar.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/MediaToolbar.tsx"
         },
         {
           "path": "src/components/editor/MediaToolbars.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/MediaToolbars.tsx"
         },
         {
           "path": "src/components/editor/mediaNodes.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaNodes.ts"
         },
         {
           "path": "src/components/editor/mediaExtensions.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaExtensions.ts"
         },
         {
           "path": "src/components/editor/mediaSlashItems.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaSlashItems.ts"
         },
-        { "path": "src/lib/mediaUrl.ts", "type": "registry:lib" }
+        {
+          "path": "src/lib/mediaUrl.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mediaUrl.ts"
+        }
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
@@ -180,35 +220,48 @@
       "files": [
         {
           "path": "src/components/editor/ExcalidrawBlockView.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/ExcalidrawBlockView.tsx"
         },
         {
           "path": "src/components/editor/excalidraw/ExcalidrawBlock.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/excalidraw/ExcalidrawBlock.tsx"
         },
         {
           "path": "src/components/editor/excalidraw/hooks.ts",
-          "type": "registry:hook"
+          "type": "registry:hook",
+          "target": "src/components/editor/excalidraw/hooks.ts"
         },
         {
           "path": "src/components/editor/excalidraw/node.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidraw/node.ts"
         },
         {
           "path": "src/components/editor/excalidraw/index.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidraw/index.ts"
         },
         {
           "path": "src/components/editor/excalidrawExtensions.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidrawExtensions.ts"
         },
         {
           "path": "src/components/editor/excalidrawSlashItems.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidrawSlashItems.ts"
         }
       ],
-      "registryDependencies": ["https://blockycn.vercel.app/r/editor-core.json"],
-      "dependencies": ["@tiptap/react", "@excalidraw/excalidraw", "next-themes"]
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/react",
+        "@excalidraw/excalidraw",
+        "next-themes"
+      ]
     },
     {
       "name": "table-toolbar",
@@ -218,15 +271,18 @@
       "files": [
         {
           "path": "src/components/editor/TableToolbar.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/TableToolbar.tsx"
         },
         {
           "path": "src/components/editor/tableExtensions.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/tableExtensions.ts"
         },
         {
           "path": "src/components/editor/tableSlashItems.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/tableSlashItems.ts"
         }
       ],
       "registryDependencies": [
@@ -249,15 +305,29 @@
       "files": [
         {
           "path": "src/components/editor/ExportMenu.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/ExportMenu.tsx"
         },
         {
           "path": "src/components/editor/useExport.ts",
-          "type": "registry:hook"
+          "type": "registry:hook",
+          "target": "src/components/editor/useExport.ts"
         },
-        { "path": "src/lib/export/index.ts", "type": "registry:lib" },
-        { "path": "src/lib/export/serialize.ts", "type": "registry:lib" },
-        { "path": "src/lib/export/excalidraw.ts", "type": "registry:lib" }
+        {
+          "path": "src/lib/export/index.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/index.ts"
+        },
+        {
+          "path": "src/lib/export/serialize.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/serialize.ts"
+        },
+        {
+          "path": "src/lib/export/excalidraw.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/excalidraw.ts"
+        }
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/excalidraw-block.json",
@@ -267,7 +337,9 @@
         "dropdown-menu",
         "textarea"
       ],
-      "dependencies": ["@tiptap/core"]
+      "dependencies": [
+        "@tiptap/core"
+      ]
     },
     {
       "name": "ai-menu",
@@ -277,27 +349,33 @@
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/editor-core/ai/AskAIExtension.ts"
         },
         {
           "path": "src/components/editor/ai/actions.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/actions.ts"
         },
         {
           "path": "src/components/editor/ai/useAskAI.ts",
-          "type": "registry:hook"
+          "type": "registry:hook",
+          "target": "src/components/editor/ai/useAskAI.ts"
         },
         {
           "path": "src/components/editor/ai/AskAIPanel.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/ai/AskAIPanel.tsx"
         },
         {
           "path": "src/components/editor/ai/AskAI.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/ai/AskAI.tsx"
         },
         {
           "path": "src/components/editor/ai/aiSlashItems.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/aiSlashItems.ts"
         }
       ],
       "registryDependencies": [
@@ -307,7 +385,12 @@
         "button",
         "input"
       ],
-      "dependencies": ["@tiptap/core", "@tiptap/react", "@floating-ui/dom", "lucide-react"]
+      "dependencies": [
+        "@tiptap/core",
+        "@tiptap/react",
+        "@floating-ui/dom",
+        "lucide-react"
+      ]
     },
     {
       "name": "collaboration",
@@ -317,15 +400,18 @@
       "files": [
         {
           "path": "src/components/editor/collaboration/useCollaboration.ts",
-          "type": "registry:hook"
+          "type": "registry:hook",
+          "target": "src/components/editor/collaboration/useCollaboration.ts"
         },
         {
           "path": "src/components/editor/collaboration/collaborationExtensions.ts",
-          "type": "registry:lib"
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/collaborationExtensions.ts"
         },
         {
           "path": "src/components/editor/collaboration/CollaborationPresence.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "src/components/editor/collaboration/CollaborationPresence.tsx"
         },
         {
           "path": "src/components/editor/collaboration/collaboration.css",
@@ -333,7 +419,9 @@
           "target": "src/components/editor/collaboration/collaboration.css"
         }
       ],
-      "registryDependencies": ["https://blockycn.vercel.app/r/editor-core.json"],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
       "dependencies": [
         "@tiptap/core",
         "@tiptap/extension-collaboration",

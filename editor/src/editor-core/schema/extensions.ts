@@ -5,6 +5,7 @@ import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
+import { EditorLock } from "@/editor-core/lock/EditorLock";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -52,6 +53,7 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
       ...(history ? {} : { undoRedo: false as const }),
     }),
     NativeSelectAll,
+    EditorLock,
     TextStyle,
     Color,
     Highlight.configure({

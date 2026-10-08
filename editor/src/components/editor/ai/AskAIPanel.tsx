@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { computePosition, flip, offset, shift } from "@floating-ui/dom";
+import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
 import {
   ArrowDownToLine,
+  Check,
   Loader2,
-  Replace,
   RefreshCw,
   Send,
   Sparkles,
   Square,
-  Trash2,
+  X,
 } from "lucide-react";
 import {
   Command,
@@ -24,14 +24,26 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AskAIState } from "@/editor-core/ai/AskAIExtension";
+import {
+  ASK_AI_LOCK,
+  getAskAIPreview,
+  parseAskAIOutput,
+  setAskAIPreviewContent,
+  topLevelBlockEnd,
+  type AskAIPreview,
+  type AskAIPreviewPlacement,
+} from "@/editor-core/ai/AskAIExtension";
+import { editorLockPluginKey } from "@/editor-core/lock/EditorLock";
 import {
   ASK_AI_GENERATE_GROUP,
+  ASK_AI_REWRITE_ACTIONS,
   ASK_AI_SELECTION_GROUPS,
   type AskAIAction,
   type AskAIActionId,
 } from "@/components/editor/ai/actions";
 import { useAskAI, type AskAIRequest } from "@/components/editor/ai/useAskAI";
+import { useTypewriter } from "@/components/editor/ai/useTypewriter";
+import "@/components/editor/ai/ai.css";
 
 export interface AskAIPanelProps {
   editor: Editor;
@@ -39,54 +51,82 @@ export interface AskAIPanelProps {
   endpoint?: string;
 }
 
+const FLOATING_MIDDLEWARE = [offset(8), flip(), shift({ padding: 8 })];
+
+/** Hides the preview and drops the Ask AI lock, if either is active. */
+function releaseAskAI(editor: Editor) {
+  if (editor.isDestroyed) return;
+  const owners = editorLockPluginKey.getState(editor.state) ?? [];
+  if (!getAskAIPreview(editor.state) && !owners.includes(ASK_AI_LOCK)) return;
+  editor.chain().hideAskAIPreview().unlockEditor(ASK_AI_LOCK).run();
+}
+
 /**
  * Floating "Ask AI" panel, opened via `editor.commands.openAskAI(...)` from
  * either the slash menu ("/ai", no selection) or the formatting toolbar (a
- * text selection). Positioned with floating-ui the same way SlashCommand
- * positions its own popup, since neither is anchored to a rendered trigger
- * element Radix's Popover could hook into.
+ * text selection).
+ *
+ * Picking an action locks the editor and types the response into an
+ * in-document preview (a decoration — the document itself is untouched);
+ * the panel then becomes a control bar under that preview to Accept or
+ * Reject it. Nothing is written to the document until Accept.
  */
 export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
   const aiState = useEditorState({
     editor,
-    selector: ({ editor }) => editor.storage.askAI as AskAIState,
+    // Storage is mutated in place, so copy the fields — returning the same
+    // object every time would never register as a change.
+    selector: ({ editor: current }) => {
+      const { open, mode, from, to } = current.storage.askAI;
+      return { open, mode, from, to };
+    },
   });
 
   const { status, output, error, run, stop, reset } = useAskAI({ endpoint });
+  const { visible, caughtUp } = useTypewriter(output);
   const [prompt, setPrompt] = useState("");
   const [positioned, setPositioned] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastRequestRef = useRef<AskAIRequest | null>(null);
 
-  const open = aiState?.open ?? false;
-  const mode = aiState?.mode ?? "block";
-  const from = aiState?.from ?? 0;
-  const to = aiState?.to ?? 0;
+  const { open, mode, from, to } = aiState;
+  const previewing = status !== "idle";
+  const typing = status === "streaming" || !caughtUp;
+  const finished = (status === "done" || status === "error") && caughtUp;
 
   const selectedText = useMemo(() => {
     if (!open || mode !== "selection") return "";
     return editor.state.doc.textBetween(from, to, " ");
   }, [open, mode, from, to, editor]);
 
-  const close = useMemo(
-    () => () => {
-      // Cancel rather than leaving an in-flight request running unseen in
-      // the background until the panel happens to reopen.
-      stop();
-      editor.commands.closeAskAI();
-    },
-    [editor, stop],
-  );
+  const close = useCallback(() => {
+    // reset() also aborts, so an in-flight request doesn't keep running
+    // unseen — and the next open starts from a clean menu, not this result.
+    reset();
+    setPositioned(false);
+    releaseAskAI(editor);
+    editor.commands.closeAskAI();
+  }, [editor, reset]);
 
   useEffect(() => {
-    if (!open) return;
     setPrompt("");
     setPositioned(false);
     reset();
-    // Only when the panel transitions open — not on every keystroke.
+    // Closed some other way (e.g. a direct closeAskAI call) — never leave
+    // the editor locked behind a panel that's no longer showing.
+    if (!open) releaseAskAI(editor);
+    // Only when the panel transitions open/closed — not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  useEffect(() => () => releaseAskAI(editor), [editor]);
+
+  // Feed the typed-so-far text into the in-document preview.
+  useEffect(() => {
+    if (!previewing) return;
+    setAskAIPreviewContent(editor, visible, typing);
+  }, [editor, previewing, visible, typing]);
 
   useEffect(() => {
     if (!open) return;
@@ -97,10 +137,9 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
       }
     };
     const onPointerDown = (event: MouseEvent) => {
-      // Don't drop an in-flight generation from an incidental outside
-      // click — Escape or the panel's own buttons remain available to
-      // dismiss it deliberately while it's streaming.
-      if (status === "streaming") return;
+      // Once a response is pending the user must Accept or Reject it —
+      // a stray click elsewhere shouldn't silently throw it away.
+      if (previewing) return;
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
         close();
       }
@@ -111,10 +150,11 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onPointerDown);
     };
-  }, [open, close, status]);
+  }, [open, close, previewing]);
 
+  // Menu phase: anchor once to the selection / cursor.
   useEffect(() => {
-    if (!open || !panelRef.current) return;
+    if (!open || previewing || !panelRef.current) return;
     const virtualElement = {
       getBoundingClientRect: () => {
         const start = editor.view.coordsAtPos(from);
@@ -135,37 +175,70 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
     };
     computePosition(virtualElement, panelRef.current, {
       placement: "bottom-start",
-      middleware: [offset(8), flip(), shift({ padding: 8 })],
+      middleware: FLOATING_MIDDLEWARE,
     }).then(({ x, y }) => {
       if (!panelRef.current) return;
       Object.assign(panelRef.current.style, { left: `${x}px`, top: `${y}px` });
-      // Only mount the action list / result content once positioned. cmdk's
-      // Command root scrolls its selected item into view in a mount-time
-      // layout effect, which — being a child effect — always fires before
-      // this (a parent effect) does; mounting it before this resolves would
-      // scroll to wherever the panel's unpositioned (0, 0) fallback was.
+      // Only mount the action list once positioned: cmdk scrolls its
+      // selected item into view on mount, which would otherwise jump the
+      // page to the panel's unpositioned (0, 0) fallback.
       setPositioned(true);
-      // Likewise, focus only after positioning so the browser's
-      // focus-triggered scroll-into-view has a correctly placed target.
       inputRef.current?.focus({ preventScroll: true });
     });
-  }, [open, mode, from, to, editor, status === "idle"]);
+  }, [open, previewing, mode, from, to, editor]);
+
+  // Preview phase: follow the preview block every frame as it grows.
+  useEffect(() => {
+    if (!open || !previewing || !panelRef.current) return;
+    const panel = panelRef.current;
+    const reference = {
+      getBoundingClientRect: () =>
+        (editor.storage.askAI.previewElement ?? editor.view.dom).getBoundingClientRect(),
+    };
+    const update = () =>
+      computePosition(reference, panel, {
+        placement: "bottom-start",
+        middleware: FLOATING_MIDDLEWARE,
+      }).then(({ x, y }) => {
+        Object.assign(panel.style, { left: `${x}px`, top: `${y}px` });
+      });
+    return autoUpdate(reference, panel, update, { animationFrame: true });
+  }, [open, previewing, editor]);
 
   if (!open) return null;
 
+  const previewTarget = (action: AskAIActionId): AskAIPreview => {
+    if (mode === "selection" && selectedText) {
+      return {
+        placement: ASK_AI_REWRITE_ACTIONS.has(action) ? "replace" : "below",
+        from,
+        to,
+      };
+    }
+    // Generating on an empty line fills that line instead of adding below it.
+    const $from = editor.state.doc.resolve(from);
+    const block = $from.depth >= 1 ? $from.node(1) : null;
+    if (block?.type.name === "paragraph" && block.content.size === 0) {
+      const start = $from.before(1);
+      return { placement: "replace", from: start, to: start + block.nodeSize };
+    }
+    return { placement: "below", from, to: from };
+  };
+
   const runRequest = (request: AskAIRequest) => {
     lastRequestRef.current = request;
+    editor
+      .chain()
+      .lockEditor(ASK_AI_LOCK)
+      .showAskAIPreview(previewTarget(request.action))
+      .run();
     run(request);
   };
 
   const submitPrompt = () => {
     const instruction = prompt.trim();
     if (!instruction) return;
-    runRequest({
-      action: "custom",
-      text: selectedText || undefined,
-      instruction,
-    });
+    runRequest({ action: "custom", text: selectedText || undefined, instruction });
   };
 
   const runAction = (action: AskAIAction) => {
@@ -181,165 +254,164 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
     if (lastRequestRef.current) run(lastRequestRef.current);
   };
 
-  const insertBelow = () => {
-    const text = output.trim();
-    if (text) {
-      const pos = mode === "selection" ? to : from;
-      editor
-        .chain()
-        .focus()
-        .insertContentAt(pos, { type: "paragraph", content: [{ type: "text", text }] })
-        .run();
-    }
+  const accept = (placementOverride?: AskAIPreviewPlacement) => {
+    // Read the remapped range — collaborators may have edited meanwhile.
+    const preview = getAskAIPreview(editor.state);
+    const blocks = parseAskAIOutput(editor, output).content ?? [];
+    // Unlock in its own transaction first: the lock filters out any
+    // document change dispatched while it's still held.
     close();
-  };
+    if (!preview || blocks.length === 0) return;
 
-  const replaceSelection = () => {
-    const text = output.trim();
-    if (text) {
-      editor
-        .chain()
-        .focus()
-        .insertContentAt({ from, to }, { type: "text", text })
-        .run();
+    const placement = placementOverride ?? preview.placement;
+    const { doc } = editor.state;
+
+    if (placement === "below") {
+      editor.chain().insertContentAt(topLevelBlockEnd(doc, preview.to), blocks).focus().run();
+      return;
     }
-    close();
+
+    const node = doc.nodeAt(preview.from);
+    const replacesWholeBlock =
+      !!node?.isBlock && preview.from + node.nodeSize === preview.to;
+    // A one-paragraph rewrite of a selection inside a paragraph should stay
+    // inline, not split the surrounding paragraph into three.
+    const content: JSONContent[] =
+      !replacesWholeBlock && blocks.length === 1 && blocks[0].type === "paragraph"
+        ? (blocks[0].content ?? [])
+        : blocks;
+    editor
+      .chain()
+      .insertContentAt({ from: preview.from, to: preview.to }, content)
+      .focus()
+      .run();
   };
 
   const groups =
-    mode === "selection" && selectedText
-      ? ASK_AI_SELECTION_GROUPS
-      : [ASK_AI_GENERATE_GROUP];
+    mode === "selection" && selectedText ? ASK_AI_SELECTION_GROUPS : [ASK_AI_GENERATE_GROUP];
+  const placement = getAskAIPreview(editor.state)?.placement;
 
   const panel = (
     <div
       ref={panelRef}
-      className="absolute top-0 left-0 z-50 w-96 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+      className={
+        previewing
+          ? "absolute top-0 left-0 z-50 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+          : "absolute top-0 left-0 z-50 w-96 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+      }
     >
-      {positioned && (status === "idle" ? (
-        <Command shouldFilter className="max-h-[24rem]">
-          <div className="flex items-center gap-2 border-b border-border px-2">
-            <Sparkles className="size-4 shrink-0 text-muted-foreground" />
-            <Input
-              ref={inputRef}
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && prompt.trim()) {
-                  event.preventDefault();
-                  submitPrompt();
+      {positioned &&
+        (!previewing ? (
+          <Command shouldFilter className="max-h-[24rem]">
+            <div className="flex items-center gap-2 border-b border-border px-2">
+              <Sparkles className="size-4 shrink-0 text-muted-foreground" />
+              <Input
+                ref={inputRef}
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && prompt.trim()) {
+                    event.preventDefault();
+                    submitPrompt();
+                  }
+                }}
+                placeholder={
+                  mode === "selection" && selectedText
+                    ? "Ask AI to edit or generate…"
+                    : "Ask AI to write anything…"
                 }
-              }}
-              placeholder={
-                mode === "selection" && selectedText
-                  ? "Ask AI to edit or generate…"
-                  : "Ask AI to write anything…"
-              }
-              className="h-9 border-none px-0 shadow-none focus-visible:ring-0"
-            />
-            {prompt.trim() && (
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Send"
-                onClick={submitPrompt}
-              >
-                <Send className="size-4" />
-              </Button>
-            )}
-          </div>
-
-          <ScrollArea className="h-[min(18rem,50vh)]">
-            <CommandList className="max-h-none overflow-visible p-1">
-              <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
-                No matching actions
-              </CommandEmpty>
-              {groups.map((group, index) => (
-                <div key={group.id}>
-                  {index > 0 && <CommandSeparator className="my-1" />}
-                  <CommandGroup heading={group.title}>
-                    {group.items.map((action, itemIndex) => (
-                      <CommandItem
-                        key={`${action.id}-${action.param ?? itemIndex}`}
-                        value={`${group.title} ${action.label}`}
-                        onSelect={() => runAction(action)}
-                        className="gap-2"
-                      >
-                        <action.icon className="size-4 text-muted-foreground" />
-                        {action.label}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </div>
-              ))}
-            </CommandList>
-          </ScrollArea>
-        </Command>
-      ) : (
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-            <Sparkles className="size-4 shrink-0 text-primary" />
-            <span className="text-sm font-medium">Ask AI</span>
-            {status === "streaming" && (
-              <Loader2 className="ml-auto size-3.5 shrink-0 animate-spin text-muted-foreground" />
-            )}
-          </div>
-
-          <ScrollArea className="max-h-[18rem]">
-            <div className="px-3 py-2 text-sm whitespace-pre-wrap">
-              {error ? (
-                <span className="text-destructive">{error}</span>
-              ) : (
-                output || (
-                  <span className="text-muted-foreground">Thinking…</span>
-                )
-              )}
-            </div>
-          </ScrollArea>
-
-          <div className="flex items-center gap-1.5 border-t border-border p-1.5">
-            {status === "streaming" ? (
-              <Button type="button" size="sm" variant="outline" onClick={stop}>
-                <Square className="size-3.5" />
-                Stop generating
-              </Button>
-            ) : (
-              <>
-                {mode === "selection" && selectedText && (
-                  <Button type="button" size="sm" onClick={replaceSelection}>
-                    <Replace className="size-3.5" />
-                    Replace selection
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={mode === "selection" && selectedText ? "outline" : "default"}
-                  onClick={insertBelow}
-                >
-                  <ArrowDownToLine className="size-3.5" />
-                  Insert below
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={tryAgain}>
-                  <RefreshCw className="size-3.5" />
-                  Try again
-                </Button>
+                className="h-9 border-none px-0 shadow-none focus-visible:ring-0"
+              />
+              {prompt.trim() && (
                 <Button
                   type="button"
                   size="icon-sm"
                   variant="ghost"
-                  aria-label="Discard"
-                  className="ml-auto"
-                  onClick={close}
+                  aria-label="Send"
+                  onClick={submitPrompt}
                 >
-                  <Trash2 className="size-3.5" />
+                  <Send className="size-4" />
                 </Button>
+              )}
+            </div>
+
+            <ScrollArea className="h-[min(18rem,50vh)]">
+              <CommandList className="max-h-none overflow-visible p-1">
+                <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
+                  No matching actions
+                </CommandEmpty>
+                {groups.map((group, index) => (
+                  <div key={group.id}>
+                    {index > 0 && <CommandSeparator className="my-1" />}
+                    <CommandGroup heading={group.title}>
+                      {group.items.map((action, itemIndex) => (
+                        <CommandItem
+                          key={`${action.id}-${action.param ?? itemIndex}`}
+                          value={`${group.title} ${action.label}`}
+                          onSelect={() => runAction(action)}
+                          className="gap-2"
+                        >
+                          <action.icon className="size-4 text-muted-foreground" />
+                          {action.label}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </div>
+                ))}
+              </CommandList>
+            </ScrollArea>
+          </Command>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5">
+            {error ? (
+              <span className="px-1.5 text-sm text-destructive">{error}</span>
+            ) : typing ? (
+              <span className="flex items-center gap-2 px-1.5 text-sm text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" />
+                AI is writing…
+              </span>
+            ) : null}
+
+            {status === "streaming" && (
+              <Button type="button" size="sm" variant="outline" onClick={stop}>
+                <Square className="size-3.5" />
+                Stop
+              </Button>
+            )}
+
+            {finished && !error && output.trim() && (
+              <>
+                <Button type="button" size="sm" onClick={() => accept()}>
+                  <Check className="size-3.5" />
+                  Accept
+                </Button>
+                {placement === "replace" && mode === "selection" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => accept("below")}
+                  >
+                    <ArrowDownToLine className="size-3.5" />
+                    Insert below
+                  </Button>
+                )}
               </>
             )}
+
+            {finished && (
+              <Button type="button" size="sm" variant="ghost" onClick={tryAgain}>
+                <RefreshCw className="size-3.5" />
+                Try again
+              </Button>
+            )}
+
+            <Button type="button" size="sm" variant="ghost" onClick={close}>
+              <X className="size-3.5" />
+              Reject
+            </Button>
           </div>
-        </div>
-      ))}
+        ))}
     </div>
   );
 

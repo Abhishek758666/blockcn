@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
@@ -28,7 +29,7 @@ export function TableToolbar({ editor }: TableToolbarProps) {
       editor={editor}
       options={{ placement: "top" }}
       shouldShow={({ editor: current }) =>
-        current.isEditable && current.isActive("table")
+        current.isEditable && !isEditorLocked(current) && current.isActive("table")
       }
       className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
     >

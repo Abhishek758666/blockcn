@@ -1,4 +1,8 @@
-import { Extension } from "@tiptap/core";
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
+import { Markdown } from "@tiptap/markdown";
 
 export type AskAIMode = "selection" | "block";
 
@@ -9,11 +13,35 @@ export interface AskAIState {
   to: number;
 }
 
-const CLOSED_STATE: AskAIState = { open: false, mode: "block", from: 0, to: 0 };
+/**
+ * Where pending AI output goes on accept: `replace` swaps out [from, to]
+ * (struck through while previewing); `below` inserts after the top-level
+ * block containing `to`. The preview itself always renders below that block.
+ */
+export type AskAIPreviewPlacement = "replace" | "below";
+
+export interface AskAIPreview {
+  placement: AskAIPreviewPlacement;
+  from: number;
+  to: number;
+}
+
+interface AskAIStorage extends AskAIState {
+  previewText: string;
+  previewTyping: boolean;
+  previewElement: HTMLElement | null;
+}
+
+/** EditorLock owner id the Ask AI panel locks the editor under. */
+export const ASK_AI_LOCK = "ask-ai";
+
+export const askAIPreviewKey = new PluginKey<AskAIPreview | null>("askAIPreview");
+
+type PreviewMeta = { show: AskAIPreview } | { hide: true };
 
 declare module "@tiptap/core" {
   interface Storage {
-    askAI: AskAIState;
+    askAI: AskAIStorage;
   }
 
   interface Commands<ReturnType> {
@@ -25,21 +53,122 @@ declare module "@tiptap/core" {
         to?: number;
       }) => ReturnType;
       closeAskAI: () => ReturnType;
+      /** Shows the in-document preview block that pending AI output types into. */
+      showAskAIPreview: (preview: AskAIPreview) => ReturnType;
+      hideAskAIPreview: () => ReturnType;
     };
   }
 }
 
+/** The preview's current range, remapped through every edit since it was shown. */
+export function getAskAIPreview(state: EditorState): AskAIPreview | null {
+  return askAIPreviewKey.getState(state) ?? null;
+}
+
+/** Position just after the top-level block containing `pos`. */
+export function topLevelBlockEnd(doc: PMNode, pos: number): number {
+  const $pos = doc.resolve(Math.min(pos, doc.content.size));
+  return $pos.depth >= 1 ? $pos.after(1) : $pos.pos;
+}
+
 /**
- * Holds Ask AI panel visibility in editor storage so an imperative trigger
- * (slash command, toolbar button) and the reactive React panel — which reads
- * this via `useEditorState` — can agree on state without lifting it into a
- * parent component neither one otherwise needs.
+ * Parses AI output (markdown) into document JSON with the editor's own
+ * schema, falling back to one paragraph per line if markdown isn't available
+ * or the text doesn't parse (e.g. mid-stream).
+ */
+export function parseAskAIOutput(editor: Editor, text: string): JSONContent {
+  try {
+    const parsed = editor.markdown?.parse(text);
+    if (parsed?.type === "doc") return parsed;
+    if (parsed) return { type: "doc", content: [parsed] };
+  } catch {
+    // fall through to plain text
+  }
+  return {
+    type: "doc",
+    content: text
+      .split(/\n+/)
+      .filter((line) => line.trim())
+      .map((line) => ({ type: "paragraph", content: [{ type: "text", text: line }] })),
+  };
+}
+
+function deepestLastElement(root: ParentNode): Element | null {
+  let current = root.lastChild instanceof Element ? root.lastChild : null;
+  while (current?.lastElementChild) current = current.lastElementChild;
+  return current;
+}
+
+function renderPreview(editor: Editor, element: HTMLElement) {
+  const { previewText: text, previewTyping: typing } = editor.storage.askAI;
+  element.replaceChildren();
+  // Nothing arrived and nothing is coming (e.g. the request failed).
+  element.hidden = !text && !typing;
+
+  if (!text) {
+    if (!typing) return;
+    const thinking = document.createElement("p");
+    thinking.className = "ai-preview-thinking";
+    thinking.textContent = "AI is writing…";
+    element.append(thinking);
+    return;
+  }
+
+  let fragment: DocumentFragment | HTMLElement;
+  try {
+    // Serializing through the schema (not innerHTML) means only nodes, marks
+    // and attributes the editor itself allows can ever reach the page.
+    const doc = editor.schema.nodeFromJSON(parseAskAIOutput(editor, text));
+    fragment = DOMSerializer.fromSchema(editor.schema).serializeFragment(doc.content);
+  } catch {
+    fragment = document.createDocumentFragment();
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    fragment.append(paragraph);
+  }
+
+  if (typing) {
+    const caret = document.createElement("span");
+    caret.className = "ai-preview-caret";
+    (deepestLastElement(fragment) ?? fragment).append(caret);
+  }
+  element.append(fragment);
+}
+
+/** Updates the text the in-document preview shows (call as output streams/types in). */
+export function setAskAIPreviewContent(editor: Editor, text: string, typing: boolean) {
+  const storage = editor.storage.askAI;
+  storage.previewText = text;
+  storage.previewTyping = typing;
+  if (storage.previewElement) renderPreview(editor, storage.previewElement);
+}
+
+/**
+ * Ask AI panel state + in-document preview of pending AI output.
+ *
+ * Panel visibility lives in editor storage so an imperative trigger (slash
+ * command, toolbar button) and the reactive React panel can agree on it.
+ * The preview is a ProseMirror decoration rather than real content, so
+ * nothing touches the document (or collaborators' copies of it, or undo
+ * history) until the user accepts.
  */
 export const AskAI = Extension.create({
   name: "askAI",
 
-  addStorage() {
-    return { ...CLOSED_STATE };
+  addExtensions() {
+    return [Markdown];
+  },
+
+  addStorage(): AskAIStorage {
+    return {
+      open: false,
+      mode: "block",
+      from: 0,
+      to: 0,
+      previewText: "",
+      previewTyping: false,
+      previewElement: null,
+    };
   },
 
   addCommands() {
@@ -48,22 +177,102 @@ export const AskAI = Extension.create({
         (options) =>
         ({ editor, tr, dispatch }) => {
           const { from, to } = editor.state.selection;
-          editor.storage.askAI = {
+          Object.assign(editor.storage.askAI, {
             open: true,
             mode: options.mode,
             from: options.from ?? from,
             to: options.to ?? to,
-          };
+          });
           if (dispatch) dispatch(tr.setMeta("askAI", true));
           return true;
         },
       closeAskAI:
         () =>
         ({ editor, tr, dispatch }) => {
-          editor.storage.askAI = { ...CLOSED_STATE };
+          Object.assign(editor.storage.askAI, { open: false, mode: "block", from: 0, to: 0 });
           if (dispatch) dispatch(tr.setMeta("askAI", true));
           return true;
         },
+      showAskAIPreview:
+        (preview) =>
+        ({ editor, tr, dispatch }) => {
+          Object.assign(editor.storage.askAI, { previewText: "", previewTyping: true });
+          if (dispatch) dispatch(tr.setMeta(askAIPreviewKey, { show: preview } satisfies PreviewMeta));
+          return true;
+        },
+      hideAskAIPreview:
+        () =>
+        ({ editor, tr, dispatch }) => {
+          Object.assign(editor.storage.askAI, {
+            previewText: "",
+            previewTyping: false,
+            previewElement: null,
+          });
+          if (dispatch) dispatch(tr.setMeta(askAIPreviewKey, { hide: true } satisfies PreviewMeta));
+          return true;
+        },
     };
+  },
+
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+
+    return [
+      new Plugin<AskAIPreview | null>({
+        key: askAIPreviewKey,
+        state: {
+          init: () => null,
+          apply(tr, preview) {
+            const meta = tr.getMeta(askAIPreviewKey) as PreviewMeta | undefined;
+            if (meta) return "show" in meta ? meta.show : null;
+            if (!preview || !tr.docChanged) return preview;
+            const from = tr.mapping.map(preview.from, 1);
+            const to = Math.max(from, tr.mapping.map(preview.to, -1));
+            return { ...preview, from, to };
+          },
+        },
+        props: {
+          decorations(state) {
+            const preview = getAskAIPreview(state);
+            if (!preview) return null;
+            const { doc } = state;
+            const decorations: Decoration[] = [];
+
+            if (preview.placement === "replace" && preview.to > preview.from) {
+              const node = doc.nodeAt(preview.from);
+              const isWholeEmptyBlock =
+                node?.isBlock &&
+                node.content.size === 0 &&
+                preview.from + node.nodeSize === preview.to;
+              decorations.push(
+                isWholeEmptyBlock
+                  ? Decoration.node(preview.from, preview.to, { class: "ai-preview-hidden" })
+                  : Decoration.inline(preview.from, preview.to, { class: "ai-preview-original" }),
+              );
+            }
+
+            decorations.push(
+              Decoration.widget(
+                topLevelBlockEnd(doc, preview.to),
+                () => {
+                  const element = document.createElement("div");
+                  element.className = "ai-preview";
+                  element.contentEditable = "false";
+                  editor.storage.askAI.previewElement = element;
+                  renderPreview(editor, element);
+                  return element;
+                },
+                // A stable key keeps ProseMirror reusing this element across
+                // re-renders, so streaming updates go straight to its DOM
+                // instead of dispatching a transaction per frame.
+                { key: "ask-ai-preview", side: 1, ignoreSelection: true, stopEvent: () => true },
+              ),
+            );
+
+            return DecorationSet.create(doc, decorations);
+          },
+        },
+      }),
+    ];
   },
 });

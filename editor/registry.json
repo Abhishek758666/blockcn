@@ -48,6 +48,11 @@
           "path": "src/editor-core/context.tsx",
           "type": "registry:lib",
           "target": "src/editor-core/context.tsx"
+        },
+        {
+          "path": "src/editor-core/lock/EditorLock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/lock/EditorLock.ts"
         }
       ],
       "registryDependencies": [
@@ -345,7 +350,7 @@
       "name": "ai-menu",
       "type": "registry:component",
       "title": "Ask AI Menu",
-      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and lets you replace the selection or insert the result below. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param? }).",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param? }).",
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
@@ -376,6 +381,16 @@
           "path": "src/components/editor/ai/aiSlashItems.ts",
           "type": "registry:lib",
           "target": "src/components/editor/ai/aiSlashItems.ts"
+        },
+        {
+          "path": "src/components/editor/ai/useTypewriter.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/ai/useTypewriter.ts"
+        },
+        {
+          "path": "src/components/editor/ai/ai.css",
+          "type": "registry:file",
+          "target": "src/components/editor/ai/ai.css"
         }
       ],
       "registryDependencies": [
@@ -389,7 +404,9 @@
         "@tiptap/core",
         "@tiptap/react",
         "@floating-ui/dom",
-        "lucide-react"
+        "lucide-react",
+        "@tiptap/markdown",
+        "@tiptap/pm"
       ]
     },
     {

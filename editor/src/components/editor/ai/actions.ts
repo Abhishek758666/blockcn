@@ -119,3 +119,20 @@ export const ASK_AI_GENERATE_GROUP: AskAIActionGroup = {
     { id: "blog-post", label: "Blog post", icon: Newspaper },
   ],
 };
+
+/**
+ * Selection actions whose result is a rewrite of the selected text, so the
+ * pending output is previewed (and accepted) as a replacement. Everything
+ * else — Explain, Summarize, Find action items — is previewed as new content
+ * below the selection.
+ */
+export const ASK_AI_REWRITE_ACTIONS: ReadonlySet<AskAIActionId> = new Set<AskAIActionId>([
+  "improve",
+  "fix-grammar",
+  "shorter",
+  "longer",
+  "simplify",
+  "tone",
+  "translate",
+  "custom",
+]);

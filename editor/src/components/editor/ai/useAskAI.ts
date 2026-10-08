@@ -70,8 +70,12 @@ export function useAskAI({ endpoint = "/api/ai" }: UseAskAIOptions = {}) {
     [endpoint],
   );
 
+  /** Aborts the request, keeping whatever output already arrived. */
   const stop = useCallback(() => {
     controllerRef.current?.abort();
+    // The aborted fetch's catch deliberately leaves status alone (so a new
+    // run() aborting the old one doesn't clobber it) — settle it here.
+    setStatus((current) => (current === "streaming" ? "done" : current));
   }, []);
 
   const reset = useCallback(() => {

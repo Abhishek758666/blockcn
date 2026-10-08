@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { normalizeLinkHref } from "@/lib/mediaUrl";
+import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 
 interface FormattingToolbarProps {
   editor: Editor;
@@ -40,6 +41,7 @@ function shouldShowTextToolbar({
   state: Editor["state"];
 }) {
   if (!editor.isEditable || state.selection.empty) return false;
+  if (isEditorLocked(state)) return false;
   // Node selections (image, etc.) get their own toolbars.
   if (state.selection instanceof NodeSelection) return false;
   if (

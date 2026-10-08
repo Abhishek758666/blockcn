@@ -9,20 +9,21 @@ import {
   Palette,
   Trash2,
 } from "lucide-react";
-import { Toggle } from "@/components/ui/toggle";
-import { Separator } from "@/components/ui/separator";
+import { Toggle, toggleVariants } from "@/components/editor/ui/toggle";
+import { Separator } from "@/components/editor/ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
+} from "@/components/editor/ui/popover";
+import { buttonVariants } from "@/components/editor/ui/button";
+import { cn } from "@/lib/utils";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/editor/ui/tooltip";
 import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
   fileNameFromUrl,
@@ -153,15 +154,13 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
       <Popover>
-        <PopoverTrigger asChild>
-          <Toggle
-            size="sm"
-            aria-label="Background color"
-            pressed={!!background}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <Palette className="size-4" />
-          </Toggle>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-label="Background color"
+          aria-pressed={!!background}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <Palette className="size-4" />
         </PopoverTrigger>
         <PopoverContent className="w-56 p-3" align="start">
           <div className="flex flex-col gap-2">
@@ -214,14 +213,12 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
           if (open) setUrlDraft(src);
         }}
       >
-        <PopoverTrigger asChild>
-          <Toggle
-            size="sm"
-            aria-label={`Replace ${copy.label}`}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <Link2 className="size-4" />
-          </Toggle>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-label={`Replace ${copy.label}`}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <Link2 className="size-4" />
         </PopoverTrigger>
         <PopoverContent className="w-80" align="start">
           <div className="flex flex-col gap-2">
@@ -247,18 +244,14 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="size-8 p-0"
-            aria-label={`Delete ${copy.label}`}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => editor.chain().focus().deleteSelection().run()}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+        <TooltipTrigger
+          type="button"
+          className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
+          aria-label={`Delete ${copy.label}`}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => editor.chain().focus().deleteSelection().run()}
+        >
+          <Trash2 className="size-4" />
         </TooltipTrigger>
         <TooltipContent side="top">Delete {copy.label}</TooltipContent>
       </Tooltip>

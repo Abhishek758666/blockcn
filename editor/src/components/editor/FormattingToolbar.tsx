@@ -15,15 +15,15 @@ import {
   Highlighter,
   Palette,
 } from "lucide-react";
-import { Toggle } from "@/components/ui/toggle";
-import { Separator } from "@/components/ui/separator";
+import { Toggle, toggleVariants } from "@/components/editor/ui/toggle";
+import { Separator } from "@/components/editor/ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+} from "@/components/editor/ui/popover";
+import { Input } from "@/components/editor/ui/input";
+import { Button } from "@/components/editor/ui/button";
 import { normalizeLinkHref } from "@/lib/mediaUrl";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 
@@ -174,14 +174,12 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
 
       {/* text color popover */}
       <Popover>
-        <PopoverTrigger asChild>
-          <Toggle
-            size="sm"
-            aria-label="Text color"
-            pressed={!!editor.getAttributes("textStyle").color}
-          >
-            <Palette className="size-4" />
-          </Toggle>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-label="Text color"
+          aria-pressed={!!editor.getAttributes("textStyle").color}
+        >
+          <Palette className="size-4" />
         </PopoverTrigger>
 
         <PopoverContent className="w-56 p-3">
@@ -237,14 +235,12 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
 
       {/* highlight popover */}
       <Popover>
-        <PopoverTrigger asChild>
-          <Toggle
-            size="sm"
-            aria-label="Highlight"
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            <Highlighter className="size-4" />
-          </Toggle>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-label="Highlight"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <Highlighter className="size-4" />
         </PopoverTrigger>
 
         <PopoverContent className="w-56 p-3">
@@ -306,10 +302,12 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
           if (open) setLinkDraft(editor.getAttributes("link").href ?? "");
         }}
       >
-        <PopoverTrigger asChild>
-          <Toggle size="sm" pressed={editor.isActive("link")} aria-label="Link">
-            <Link2 className="size-4" />
-          </Toggle>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-pressed={editor.isActive("link")}
+          aria-label="Link"
+        >
+          <Link2 className="size-4" />
         </PopoverTrigger>
         <PopoverContent className="w-72" align="start">
           <div className="flex flex-col gap-2">

@@ -4,6 +4,81 @@
   "homepage": "https://blockcn.dev",
   "items": [
     {
+      "name": "editor-ui",
+      "type": "registry:ui",
+      "title": "Editor UI primitives",
+      "description": "The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...), bundled under components/editor/ui/ so the editor works in any shadcn project — Radix or Base UI styles — without touching your own components/ui. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.",
+      "files": [
+        {
+          "path": "src/components/editor/ui/button.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/button.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/dropdown-menu.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/dropdown-menu.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/popover.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/popover.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/scroll-area.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/scroll-area.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/separator.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/separator.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/toggle.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/toggle.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/input.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/input.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/tooltip.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/command.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/command.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/dialog.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/dialog.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/textarea.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/textarea.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/input-group.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/input-group.tsx"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "radix-ui",
+        "cmdk",
+        "class-variance-authority",
+        "lucide-react"
+      ]
+    },
+    {
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
@@ -56,8 +131,7 @@
         }
       ],
       "registryDependencies": [
-        "command",
-        "scroll-area"
+        "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
         "@tiptap/core",
@@ -117,13 +191,7 @@
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
         "https://blockycn.vercel.app/r/export-menu.json",
-        "button",
-        "dropdown-menu",
-        "popover",
-        "scroll-area",
-        "separator",
-        "toggle",
-        "input"
+        "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
         "@tiptap/core",
@@ -204,12 +272,7 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "popover",
-        "button",
-        "input",
-        "toggle",
-        "separator",
-        "tooltip"
+        "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
         "@tiptap/react",
@@ -292,9 +355,7 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "button",
-        "separator",
-        "tooltip"
+        "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
         "@tiptap/react",
@@ -337,10 +398,7 @@
       "registryDependencies": [
         "https://blockycn.vercel.app/r/excalidraw-block.json",
         "https://blockycn.vercel.app/r/media-blocks.json",
-        "button",
-        "dialog",
-        "dropdown-menu",
-        "textarea"
+        "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
         "@tiptap/core"
@@ -395,10 +453,7 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "command",
-        "scroll-area",
-        "button",
-        "input"
+        "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
         "@tiptap/core",

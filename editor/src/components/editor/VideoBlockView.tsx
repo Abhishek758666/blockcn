@@ -6,7 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/editor/ui/popover";
 import { parseVideoUrl, validateMediaUrl } from "@/lib/mediaUrl";
 
 const MIN_WIDTH = 160;
@@ -115,8 +115,7 @@ export function VideoBlockView({
             if (!next) setError(null);
           }}
         >
-          <PopoverTrigger asChild>
-            <button
+          <PopoverTrigger
               type="button"
               disabled={!editable}
               onMouseDown={(event) => event.preventDefault()}
@@ -124,8 +123,7 @@ export function VideoBlockView({
             >
               <Video className="size-4" />
               Add a video
-            </button>
-          </PopoverTrigger>
+            </PopoverTrigger>
           <PopoverContent
             className="w-80 p-3"
             align="start"

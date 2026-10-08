@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } from "@/components/editor/ui/scroll-area";
 
 interface OutlineNavProps {
   editor: Editor;

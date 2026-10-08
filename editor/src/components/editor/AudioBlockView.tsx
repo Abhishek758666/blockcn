@@ -6,7 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/editor/ui/popover";
 import { validateMediaUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
@@ -65,8 +65,7 @@ export function AudioBlockView({
             if (!next) setError(null);
           }}
         >
-          <PopoverTrigger asChild>
-            <button
+          <PopoverTrigger
               type="button"
               disabled={!editable}
               onMouseDown={(event) => event.preventDefault()}
@@ -74,8 +73,7 @@ export function AudioBlockView({
             >
               <AudioLines className="size-4" />
               Add audio
-            </button>
-          </PopoverTrigger>
+            </PopoverTrigger>
           <PopoverContent
             className="w-72 p-3"
             align="start"

@@ -6,7 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/editor/ui/popover";
 import { fileNameFromUrl, validateMediaUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
@@ -65,8 +65,7 @@ export function FileBlockView({
             if (!next) setError(null);
           }}
         >
-          <PopoverTrigger asChild>
-            <button
+          <PopoverTrigger
               type="button"
               disabled={!editable}
               onMouseDown={(event) => event.preventDefault()}
@@ -74,8 +73,7 @@ export function FileBlockView({
             >
               <File className="size-4" />
               Add a file
-            </button>
-          </PopoverTrigger>
+            </PopoverTrigger>
           <PopoverContent
             className="w-72 p-3"
             align="start"

@@ -13,7 +13,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/editor/ui/dropdown-menu";
 import {
   deleteBlock,
   duplicateBlock,
@@ -24,7 +24,7 @@ import {
 } from "@/editor-core/commands/blockCommands";
 import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/editor/ui/button";
 
 interface SideMenuProps {
   editor: Editor;
@@ -111,13 +111,11 @@ function SideMenuHandle({ editor }: SideMenuProps) {
           </Button>
 
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpenLocked}>
-            <DropdownMenuTrigger asChild>
-              <span
-                className="pointer-events-none absolute inset-0"
-                tabIndex={-1}
-                aria-hidden="true"
-              />
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger
+              className="pointer-events-none absolute inset-0"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
             <DropdownMenuContent align="start" side="right">
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Turn into</DropdownMenuSubTrigger>

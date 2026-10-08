@@ -1,0 +1,59 @@
+/* In-document preview of pending Ask AI output (AskAIExtension widget). */
+.ai-preview {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid color-mix(in oklch, var(--primary) 70%, transparent);
+  border-radius: 0.375rem;
+  background: color-mix(in oklch, var(--primary) 6%, transparent);
+  cursor: default;
+}
+
+.ai-preview > * + * {
+  margin-top: 0.5em;
+}
+
+/* Text the pending output would replace. */
+.ai-preview-original {
+  opacity: 0.55;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklch, var(--destructive) 70%, transparent);
+}
+
+/* An empty block the pending output would replace entirely. */
+.ai-preview-hidden {
+  display: none;
+}
+
+.ai-preview-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--primary);
+  animation: ai-preview-caret-blink 1s steps(1) infinite;
+}
+
+.ai-preview-thinking {
+  color: var(--muted-foreground);
+  animation: ai-preview-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes ai-preview-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes ai-preview-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-preview-caret,
+  .ai-preview-thinking {
+    animation: none;
+  }
+}

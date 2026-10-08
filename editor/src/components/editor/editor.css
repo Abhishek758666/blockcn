@@ -6,6 +6,17 @@
   line-height: 1.65;
 }
 
+/* EditorLock (editor-core): edits are rejected while locked, so hide the
+   caret and keep embedded NodeViews (Excalidraw, media URL fields) from
+   accepting input that would be silently discarded. */
+.notion-editor[data-locked] {
+  caret-color: transparent;
+}
+
+.notion-editor[data-locked] [data-node-view-wrapper] {
+  pointer-events: none;
+}
+
 /* TipTap DragHandle portal root (positioned by floating-ui).
    Smooth "magic motion" when top/left jump between blocks — CSS only. */
 .drag-handle {

@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
@@ -124,6 +125,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       options={{ placement: "top" }}
       shouldShow={({ editor: current }) =>
         current.isEditable &&
+        !isEditorLocked(current) &&
         current.isActive(nodeType) &&
         !!current.getAttributes(nodeType).src
       }

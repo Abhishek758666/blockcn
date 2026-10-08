@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { useEditorState } from "@tiptap/react";
 import DragHandle from "@tiptap/extension-drag-handle-react";
 import { GripVertical, Plus } from "lucide-react";
 import {
@@ -22,6 +23,7 @@ import {
   type TopLevelBlock,
 } from "@/editor-core/commands/blockCommands";
 import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
+import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import { Button } from "@/components/ui/button";
 
 interface SideMenuProps {
@@ -36,8 +38,18 @@ const COMPUTE_POSITION = {
 /**
  * Block chrome on the left of the hovered node: TipTap DragHandle owns
  * positioning + HTML5 drag-reorder; we only render + / grip / block menu.
+ * Hidden entirely while the editor is locked (e.g. pending AI content).
  */
 export function SideMenu({ editor }: SideMenuProps) {
+  const locked = useEditorState({
+    editor,
+    selector: ({ editor: current }) => isEditorLocked(current),
+  });
+  if (locked) return null;
+  return <SideMenuHandle editor={editor} />;
+}
+
+function SideMenuHandle({ editor }: SideMenuProps) {
   const [current, setCurrent] = useState<TopLevelBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 

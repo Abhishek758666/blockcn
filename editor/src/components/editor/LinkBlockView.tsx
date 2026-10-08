@@ -6,7 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/editor/ui/popover";
 import { hostnameFromUrl, validateMediaUrl } from "@/lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
@@ -64,8 +64,7 @@ export function LinkBlockView({
             if (!next) setError(null);
           }}
         >
-          <PopoverTrigger asChild>
-            <button
+          <PopoverTrigger
               type="button"
               disabled={!editable}
               onMouseDown={(event) => event.preventDefault()}
@@ -73,8 +72,7 @@ export function LinkBlockView({
             >
               <Link2 className="size-4" />
               Add a link
-            </button>
-          </PopoverTrigger>
+            </PopoverTrigger>
           <PopoverContent
             className="w-72 p-3"
             align="start"

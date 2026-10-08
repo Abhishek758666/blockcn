@@ -20,10 +20,10 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@/components/ui/command";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+} from "@/components/editor/ui/command";
+import { ScrollArea } from "@/components/editor/ui/scroll-area";
+import { Button } from "@/components/editor/ui/button";
+import { Input } from "@/components/editor/ui/input";
 import {
   ASK_AI_LOCK,
   getAskAIPreview,

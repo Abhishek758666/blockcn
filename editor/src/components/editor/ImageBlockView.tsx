@@ -5,7 +5,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/editor/ui/popover";
 import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import { validateMediaUrl } from "@/lib/mediaUrl";
 
@@ -115,8 +115,7 @@ export function ImageBlockView({
             if (!next) setError(null);
           }}
         >
-          <PopoverTrigger asChild>
-            <button
+          <PopoverTrigger
               type="button"
               disabled={!editable}
               onMouseDown={(event) => event.preventDefault()}
@@ -124,8 +123,7 @@ export function ImageBlockView({
             >
               <ImageIcon className="size-4" />
               Add an image
-            </button>
-          </PopoverTrigger>
+            </PopoverTrigger>
           <PopoverContent
             className="w-72 p-3"
             align="start"

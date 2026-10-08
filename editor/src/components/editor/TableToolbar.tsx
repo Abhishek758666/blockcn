@@ -7,14 +7,15 @@ import {
   Rows2,
   Trash2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { buttonVariants } from "@/components/editor/ui/button";
+import { cn } from "@/lib/utils";
+import { Separator } from "@/components/editor/ui/separator";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/editor/ui/tooltip";
 
 interface TableToolbarProps {
   editor: Editor;
@@ -84,18 +85,14 @@ function ToolbarButton({
 }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="size-8 p-0"
-          aria-label={label}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={onClick}
-        >
-          {children}
-        </Button>
+      <TooltipTrigger
+        type="button"
+        className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
+        aria-label={label}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onClick}
+      >
+        {children}
       </TooltipTrigger>
       <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>

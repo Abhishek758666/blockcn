@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { Check, Copy, Download, FileCode, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/editor/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/editor/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +18,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
+} from "@/components/editor/ui/dropdown-menu";
+import { Textarea } from "@/components/editor/ui/textarea";
 import { useExport, type UseExportOptions } from "@/components/editor/useExport";
 
 type ExportMenuProps = {
@@ -47,11 +47,12 @@ export function ExportMenu({ editor, hooks }: ExportMenuProps) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={pending !== null}>
-            <Download />
-            {pending ? "Exporting…" : "Export"}
-          </Button>
+        <DropdownMenuTrigger
+          className={buttonVariants({ variant: "outline" })}
+          disabled={pending !== null}
+        >
+          <Download />
+          {pending ? "Exporting…" : "Export"}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuGroup>

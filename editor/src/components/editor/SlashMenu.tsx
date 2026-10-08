@@ -6,8 +6,8 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@/components/ui/command";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "@/components/editor/ui/command";
+import { ScrollArea } from "@/components/editor/ui/scroll-area";
 import type { SlashCategory, SlashItem } from "@/editor-core/slash/items";
 
 export interface SlashMenuHandle {

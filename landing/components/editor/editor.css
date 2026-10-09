@@ -1,0 +1,257 @@
+.notion-editor {
+  outline: none;
+  min-height: 70vh;
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+/* EditorLock (editor-core): edits are rejected while locked, so hide the
+   caret and keep embedded NodeViews (Excalidraw, media URL fields) from
+   accepting input that would be silently discarded. */
+.notion-editor[data-locked] {
+  caret-color: transparent;
+}
+
+.notion-editor[data-locked] [data-node-view-wrapper] {
+  pointer-events: none;
+}
+
+/* TipTap DragHandle portal root (positioned by floating-ui).
+   Smooth "magic motion" when top/left jump between blocks — CSS only. */
+.drag-handle {
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition:
+    top 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease;
+}
+
+/* TipTap toggles pointer-events with visibility; use that for fade in/out. */
+.drag-handle[style*="pointer-events: auto"] {
+  opacity: 1;
+}
+
+/* Don't lag behind the cursor while dragging a block. */
+.drag-handle[data-dragging="true"] {
+  transition: none;
+  opacity: 0;
+}
+
+.ProseMirror-selectednode,
+.ProseMirror-selectednoderange {
+  position: relative;
+}
+
+.ProseMirror-selectednode::before,
+.ProseMirror-selectednoderange::before {
+  content: "";
+  position: absolute;
+  inset: -0.15rem -0.35rem;
+  border-radius: 0.35rem;
+  background: Highlight;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Media NodeViews draw their own selection ring on the frame. */
+.ProseMirror-selectednode:has(> .image-block)::before,
+.ProseMirror-selectednode.image-block::before,
+.react-renderer.node-image.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .video-block)::before,
+.ProseMirror-selectednode.video-block::before,
+.react-renderer.node-videoBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .audio-block)::before,
+.ProseMirror-selectednode.audio-block::before,
+.react-renderer.node-audioBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .file-block)::before,
+.ProseMirror-selectednode.file-block::before,
+.react-renderer.node-fileBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .link-block)::before,
+.ProseMirror-selectednode.link-block::before,
+.react-renderer.node-linkBlock.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .excalidraw-block)::before,
+.ProseMirror-selectednode.excalidraw-block::before,
+.react-renderer.node-excalidrawBlock.ProseMirror-selectednode::before {
+  display: none;
+}
+
+.react-renderer.node-excalidrawBlock {
+  -webkit-user-drag: none;
+}
+
+.notion-editor > * + * {
+  margin-top: 0.5rem;
+}
+
+.notion-editor h1 {
+  font-size: 2em;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  scroll-margin-top: 5rem;
+}
+.notion-editor h2 {
+  font-size: 1.5em;
+  font-weight: 700;
+  margin-top: 1.25rem;
+}
+.notion-editor h3 {
+  font-size: 1.25em;
+  font-weight: 600;
+  margin-top: 1rem;
+}
+
+.notion-editor ul,
+.notion-editor ol {
+  padding-left: 1.5rem;
+}
+.notion-editor ul {
+  list-style: disc;
+}
+.notion-editor ol {
+  list-style: decimal;
+}
+.notion-editor li p {
+  margin: 0;
+}
+
+.notion-editor ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.notion-editor ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.notion-editor ul[data-type="taskList"] li > label {
+  margin-top: 0.2rem;
+  user-select: none;
+}
+.notion-editor ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.notion-editor ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.notion-editor blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.notion-editor pre {
+  background: var(--muted);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+.notion-editor pre code {
+  background: none;
+  padding: 0;
+}
+.notion-editor code {
+  background: var(--muted);
+  border-radius: 0.25rem;
+  padding: 0.15em 0.35em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+.notion-editor hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+.notion-editor a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notion-editor .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+/* Tables — TipTap wraps resizable tables in .tableWrapper.
+   Borders use !important so Tailwind preflight (`border: 0 solid`) cannot wipe them. */
+.ProseMirror .tableWrapper,
+.notion-editor .tableWrapper {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+
+.ProseMirror table,
+.notion-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: 1px solid var(--border) !important;
+}
+
+.ProseMirror table td,
+.ProseMirror table th,
+.notion-editor table td,
+.notion-editor table th {
+  position: relative;
+  min-width: 6rem;
+  height: 2.25rem;
+  border: 1px solid var(--border) !important;
+  padding: 0.5rem 0.65rem !important;
+  vertical-align: top;
+  box-sizing: border-box;
+}
+
+.ProseMirror table th,
+.notion-editor table th {
+  background: var(--muted) !important;
+  font-weight: 600;
+  text-align: left;
+}
+
+.ProseMirror table td > *,
+.ProseMirror table th > *,
+.notion-editor table td > *,
+.notion-editor table th > * {
+  margin: 0;
+}
+
+.ProseMirror table .selectedCell::after,
+.notion-editor table .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(59 130 246 / 12%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ProseMirror table .column-resize-handle,
+.notion-editor table .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background-color: #3b82f6;
+  pointer-events: none;
+}
+
+.ProseMirror.resize-cursor,
+.notion-editor.resize-cursor {
+  cursor: col-resize;
+}

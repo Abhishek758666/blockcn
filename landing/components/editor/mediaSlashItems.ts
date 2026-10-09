@@ -1,0 +1,59 @@
+import { AudioLines, File, Image as ImageIcon, Link2, Video } from "lucide-react";
+import {
+  insertAtomBlock,
+  type SlashCategory,
+  type SlashItem,
+} from "@/editor-core/slash/items";
+
+function mediaItem(
+  id: string,
+  nodeType: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock",
+  overrides: Pick<SlashItem, "label" | "description" | "keywords" | "icon">,
+): SlashItem {
+  return {
+    id,
+    type: null,
+    category: "media",
+    ...overrides,
+    command: (editor, range) =>
+      insertAtomBlock(editor, range, nodeType, { src: null }),
+  };
+}
+
+/** Slash menu entries contributed by media-blocks — merge into `createEditorExtensions({ slashCategories })`. */
+export const MEDIA_SLASH_CATEGORY: SlashCategory = {
+  id: "media",
+  title: "Media",
+  items: [
+    mediaItem("image", "image", {
+      label: "Image",
+      description: "Embed an image from a URL",
+      keywords: ["image", "picture", "img", "media"],
+      icon: ImageIcon,
+    }),
+    mediaItem("video", "videoBlock", {
+      label: "Video",
+      description: "Embed a video from a URL",
+      keywords: ["video", "youtube", "vimeo", "mp4", "media"],
+      icon: Video,
+    }),
+    mediaItem("audio", "audioBlock", {
+      label: "Audio",
+      description: "Embed audio from a URL",
+      keywords: ["audio", "sound", "mp3", "music", "media"],
+      icon: AudioLines,
+    }),
+    mediaItem("file", "fileBlock", {
+      label: "File",
+      description: "Embed a file from a URL",
+      keywords: ["file", "attachment", "pdf", "document", "media"],
+      icon: File,
+    }),
+    mediaItem("link", "linkBlock", {
+      label: "Link",
+      description: "Embed a bookmark from a URL",
+      keywords: ["link", "url", "bookmark", "anchor", "media"],
+      icon: Link2,
+    }),
+  ],
+};

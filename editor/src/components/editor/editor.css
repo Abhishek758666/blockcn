@@ -167,10 +167,28 @@
   font-size: 0.875em;
 }
 
+/* The rule is drawn in the middle of a line-height box. A 1px <hr> puts
+   the side handle below the line, and the margin around it is not part of
+   the editor — moving onto those buttons leaves the document and hides them. */
 .notion-editor hr {
+  position: relative;
+  height: 1.5rem;
+  margin: 0.75rem 0;
   border: none;
-  border-top: 1px solid var(--border);
-  margin: 1.5rem 0;
+  background: none;
+}
+
+/* ::after, not ::before — a selected node paints its highlight on ::before
+   (including z-index: -1), which would hide this line behind the page. */
+.notion-editor hr::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--border);
+  transform: translateY(-50%);
 }
 
 .notion-editor a {

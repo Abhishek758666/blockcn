@@ -24,6 +24,11 @@ import {
 } from "@/editor-core/commands/blockCommands";
 import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import {
+  isOutlineBlock,
+  readOutlineRole,
+  setBlockOutline,
+} from "@/editor-core/outline/OutlineRole";
 
 interface SideMenuProps {
   editor: Editor;
@@ -67,6 +72,9 @@ function SideMenuHandle({ editor }: SideMenuProps) {
     setMenuOpen(open);
     editor.commands.setMeta("lockDragHandle", open);
   };
+
+  const canPin = current != null && isOutlineBlock(current.node);
+  const isPinned = current != null && readOutlineRole(current.node) != null;
 
   return (
     <DragHandle
@@ -135,6 +143,34 @@ function SideMenuHandle({ editor }: SideMenuProps) {
               >
                 Duplicate
               </DropdownMenuItem>
+              {canPin && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() =>
+                      current && setBlockOutline(editor, current, "section")
+                    }
+                  >
+                    Add as section
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      current && setBlockOutline(editor, current, "item")
+                    }
+                  >
+                    Add as subsection
+                  </DropdownMenuItem>
+                  {isPinned && (
+                    <DropdownMenuItem
+                      onClick={() =>
+                        current && setBlockOutline(editor, current, null)
+                      }
+                    >
+                      Remove from outline
+                    </DropdownMenuItem>
+                  )}
+                </>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"

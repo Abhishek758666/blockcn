@@ -1,28 +1,72 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { ScrollArea } from "@/components/editor/ui/scroll-area";
+import {
+  collectOutline,
+  documentHasOutlineSource,
+  HEADING_LEVELS,
+  readOutlineLevels,
+  writeOutlineLevels,
+  type HeadingLevel,
+  type OutlineItem,
+} from "@/editor-core/outline/collectOutline";
 
 interface OutlineNavProps {
   editor: Editor;
 }
 
-interface OutlineItem {
-  pos: number;
-  text: string;
-}
-
 const MAX_MARKER_LINES = 20;
 const SCROLL_OFFSET = 80;
 
-function collectHeading1s(editor: Editor): OutlineItem[] {
-  const items: OutlineItem[] = [];
-  editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === "heading" && node.attrs.level === 1) {
-      const text = node.textContent.trim();
-      items.push({ pos, text: text || "Untitled" });
+function blockElement(editor: Editor, pos: number): HTMLElement | null {
+  const dom = editor.view.nodeDOM(pos);
+  return dom instanceof HTMLElement ? dom : null;
+}
+
+function intersectsViewport(rect: DOMRect): boolean {
+  return rect.bottom > 0 && rect.top < window.innerHeight;
+}
+
+/**
+ * Which outline row is current.
+ *
+ * A fixed line under the top of the viewport is right when each section is
+ * tall. When several short headings are on screen at once, that line lands
+ * on a later heading than the one the caret is in. Prefer the outline item
+ * that contains the selection while that block is visible, and otherwise
+ * the topmost heading still on screen.
+ */
+function activeOutlinePos(editor: Editor, items: OutlineItem[]): number | null {
+  if (items.length === 0) return null;
+
+  const { from } = editor.state.selection;
+  const sel = editor.view.domAtPos(Math.max(from, 0));
+  const selNode = sel.node instanceof HTMLElement ? sel.node : sel.node.parentElement;
+  if (selNode && intersectsViewport(selNode.getBoundingClientRect())) {
+    let containing: number | null = null;
+    for (const item of items) {
+      if (item.pos <= from) containing = item.pos;
+      else break;
     }
-  });
-  return items;
+    if (containing != null) return containing;
+  }
+
+  let topmostVisible: number | null = null;
+  for (const item of items) {
+    const dom = blockElement(editor, item.pos);
+    if (!dom) continue;
+    const rect = dom.getBoundingClientRect();
+    if (rect.bottom <= 0) continue;
+    if (rect.top >= window.innerHeight) break;
+    if (topmostVisible == null) topmostVisible = item.pos;
+    // Once the next heading sits fully below the anchor, the topmost
+    // visible one is the section on screen. Keep scanning only while
+    // later headings are still packed into the top anchor band — those
+    // must not replace the heading the reader is actually at.
+    if (rect.top > SCROLL_OFFSET) break;
+  }
+
+  return topmostVisible ?? items[0]?.pos ?? null;
 }
 
 /** Evenly pick up to `max` items so the rail never exceeds that many lines. */
@@ -35,22 +79,53 @@ function sampleMarkers(items: OutlineItem[], max: number): OutlineItem[] {
   return [...indices].sort((a, b) => a - b).map((index) => items[index]!);
 }
 
+/** Cursor position inside a heading or paragraph, or the first text block of a quote. */
+function textPositionInBlock(editor: Editor, pos: number): number {
+  const block = editor.state.doc.nodeAt(pos);
+  if (!block) return pos + 1;
+  if (block.isTextblock) return Math.min(pos + 1, pos + block.nodeSize - 1);
+  let target: number | null = null;
+  block.descendants((child, offset) => {
+    if (target != null) return false;
+    if (child.isTextblock) {
+      target = pos + 1 + offset + 1;
+      return false;
+    }
+  });
+  return target ?? pos + 1;
+}
+
+function depthPadding(depth: number): string {
+  if (depth <= 0) return "pl-2.5";
+  if (depth === 1) return "pl-6";
+  return "pl-10";
+}
+
 /**
  * ChatGPT-style outline: compact marker lines on the right; hovering the
- * rail opens a scrollable popover with Heading 1 titles.
+ * rail opens a nested list of sections. Heading levels are a viewer
+ * preference; pinned blocks come from the document.
  */
 export function OutlineNav({ editor }: OutlineNavProps) {
+  const [levels, setLevels] = useState<HeadingLevel[]>(readOutlineLevels);
   const [items, setItems] = useState<OutlineItem[]>(() =>
-    collectHeading1s(editor),
+    collectOutline(editor.state.doc, readOutlineLevels()),
+  );
+  const [hasSource, setHasSource] = useState(() =>
+    documentHasOutlineSource(editor.state.doc),
   );
   const [activePos, setActivePos] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rootRef = useRef<HTMLElement>(null);
 
-  const markers = useMemo(
-    () => sampleMarkers(items, MAX_MARKER_LINES),
+  const sections = useMemo(
+    () => items.filter((item) => item.depth === 0),
     [items],
+  );
+  const markers = useMemo(
+    () => sampleMarkers(sections, MAX_MARKER_LINES),
+    [sections],
   );
 
   const clearCloseTimer = () => {
@@ -73,48 +148,50 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   useEffect(() => () => clearCloseTimer(), []);
 
   useEffect(() => {
-    const sync = () => setItems(collectHeading1s(editor));
+    const sync = () => {
+      setItems(collectOutline(editor.state.doc, levels));
+      setHasSource(documentHasOutlineSource(editor.state.doc));
+    };
+    sync();
     editor.on("update", sync);
     editor.on("selectionUpdate", sync);
     return () => {
       editor.off("update", sync);
       editor.off("selectionUpdate", sync);
     };
-  }, [editor]);
+  }, [editor, levels]);
 
   useEffect(() => {
     const updateActive = () => {
-      if (items.length === 0) {
-        setActivePos(null);
-        return;
-      }
-
-      let current: number | null = items[0]?.pos ?? null;
-
-      for (const item of items) {
-        const dom = editor.view.nodeDOM(item.pos);
-        if (!(dom instanceof HTMLElement)) continue;
-        const top = dom.getBoundingClientRect().top;
-        if (top <= SCROLL_OFFSET) current = item.pos;
-        else break;
-      }
-
-      setActivePos(current);
+      const next = activeOutlinePos(editor, items);
+      setActivePos((current) => (current === next ? current : next));
     };
 
     updateActive();
     window.addEventListener("scroll", updateActive, { passive: true });
     window.addEventListener("resize", updateActive);
     editor.on("update", updateActive);
+    editor.on("selectionUpdate", updateActive);
 
     return () => {
       window.removeEventListener("scroll", updateActive);
       window.removeEventListener("resize", updateActive);
       editor.off("update", updateActive);
+      editor.off("selectionUpdate", updateActive);
     };
   }, [editor, items]);
 
-  if (items.length === 0) return null;
+  const toggleLevel = (level: HeadingLevel) => {
+    setLevels((current) => {
+      const next = current.includes(level)
+        ? current.filter((entry) => entry !== level)
+        : [...current, level].sort((a, b) => a - b);
+      writeOutlineLevels(next);
+      return next;
+    });
+  };
+
+  if (!hasSource && items.length === 0) return null;
 
   const scrollTo = (pos: number) => {
     const dom = editor.view.nodeDOM(pos);
@@ -131,22 +208,24 @@ export function OutlineNav({ editor }: OutlineNavProps) {
     editor
       .chain()
       .focus(undefined, { scrollIntoView: false })
-      .setTextSelection(pos + 1)
+      .setTextSelection(textPositionInBlock(editor, pos))
       .run();
   };
 
   const markerActivePos = (() => {
     if (activePos == null) return null;
-    if (markers.some((m) => m.pos === activePos)) return activePos;
-    const activeIdx = items.findIndex((i) => i.pos === activePos);
+    if (markers.some((marker) => marker.pos === activePos)) return activePos;
+    const activeIdx = items.findIndex((item) => item.pos === activePos);
     if (activeIdx < 0) return null;
     let closest = markers[0]?.pos ?? null;
-    for (const m of markers) {
-      const idx = items.findIndex((i) => i.pos === m.pos);
-      if (idx <= activeIdx) closest = m.pos;
+    for (const marker of markers) {
+      const idx = items.findIndex((item) => item.pos === marker.pos);
+      if (idx <= activeIdx) closest = marker.pos;
     }
     return closest;
   })();
+
+  const rail = markers.length > 0 ? markers : [{ pos: -1, text: "", depth: 0, id: "empty" }];
 
   return (
     <nav
@@ -156,16 +235,16 @@ export function OutlineNav({ editor }: OutlineNavProps) {
       onMouseLeave={scheduleClose}
       className="fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 md:block"
     >
-      {/* Marker rail — at most 20 short lines */}
+      {/* Marker rail — at most 20 short lines, top-level sections only */}
       <div
         className="flex h-[min(22rem,50vh)] w-5 cursor-default flex-col items-end justify-center gap-2 py-1"
         aria-hidden={open ? true : undefined}
       >
-        {markers.map((item) => {
+        {rail.map((item) => {
           const active = item.pos === markerActivePos;
           return (
             <span
-              key={`${item.pos}-${item.text}`}
+              key={item.id}
               className={`block h-0.5 shrink-0 rounded-full transition-colors ${
                 active ? "w-3.5 bg-foreground" : "w-2.5 bg-muted-foreground/40"
               }`}
@@ -174,36 +253,70 @@ export function OutlineNav({ editor }: OutlineNavProps) {
         })}
       </div>
 
-      {/* Hover panel — ChatGPT-style floating list */}
       {open && (
         <div
           role="dialog"
           aria-label="Headings"
-          className="absolute top-1/2 right-full mr-3 w-56 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
+          className="absolute top-1/2 right-full mr-3 w-64 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
         >
-          <ScrollArea className="h-[min(20rem,50vh)] *:data-[slot=scroll-area-viewport]:scroll-smooth">
-            <ul className="flex flex-col gap-0.5 p-2">
-              {items.map((item) => {
-                const active = item.pos === activePos;
+          <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Outline
+            </span>
+            <div
+              className="flex items-center gap-0.5"
+              role="group"
+              aria-label="Heading levels in the outline"
+            >
+              {HEADING_LEVELS.map((level) => {
+                const pressed = levels.includes(level);
                 return (
-                  <li key={`${item.pos}-${item.text}`}>
-                    <button
-                      type="button"
-                      onClick={() => scrollTo(item.pos)}
-                      className={`w-full rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${
-                        active
-                          ? "bg-accent font-medium text-accent-foreground"
-                          : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
-                      }`}
-                    >
-                      <span className="line-clamp-2 wrap-break-word">
-                        {item.text}
-                      </span>
-                    </button>
-                  </li>
+                  <button
+                    key={level}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => toggleLevel(level)}
+                    className={`rounded-md px-1.5 py-0.5 text-xs font-medium transition-colors ${
+                      pressed
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+                    }`}
+                  >
+                    H{level}
+                  </button>
                 );
               })}
-            </ul>
+            </div>
+          </div>
+          <ScrollArea className="h-[min(20rem,50vh)] *:data-[slot=scroll-area-viewport]:scroll-smooth">
+            {items.length === 0 ? (
+              <p className="px-2.5 py-3 text-sm text-muted-foreground">
+                No sections for the selected levels.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-0.5 p-2">
+                {items.map((item) => {
+                  const active = item.pos === activePos;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo(item.pos)}
+                        className={`w-full rounded-lg py-1.5 pr-2.5 text-left text-sm transition-colors ${depthPadding(item.depth)} ${
+                          active
+                            ? "bg-accent font-medium text-accent-foreground"
+                            : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+                        }`}
+                      >
+                        <span className="line-clamp-2 wrap-break-word">
+                          {item.text}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </ScrollArea>
         </div>
       )}

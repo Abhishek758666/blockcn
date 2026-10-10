@@ -6,6 +6,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
 import { EditorLock } from "@/editor-core/lock/EditorLock";
+import { OutlineRoleExtension } from "@/editor-core/outline/OutlineRole";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -54,6 +55,7 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     }),
     NativeSelectAll,
     EditorLock,
+    OutlineRoleExtension,
     TextStyle,
     Color,
     Highlight.configure({

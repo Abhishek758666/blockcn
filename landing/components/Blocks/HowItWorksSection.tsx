@@ -43,7 +43,7 @@ export function HowItWorksSection() {
       id="how-it-works"
       className="w-full border-x border-b px-6 scroll-mt-24"
     >
-      <div className="px-4 border-x py-12">
+      <div className="border-x pt-12">
         <motion.div
           className="text-center mb-16"
           initial={{ opacity: 0, y: 24 }}
@@ -60,7 +60,7 @@ export function HowItWorksSection() {
           </Text>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3">
           {steps.map((step, index) => (
             <motion.div
               key={step.label}
@@ -73,7 +73,7 @@ export function HowItWorksSection() {
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
-              <Card className="h-full border border-neutral-200 dark:border-neutral-800 transition-all duration-300 hover:shadow-lg">
+              <Card className="h-full border-dotted rounded-none border-neutral-200 dark:border-neutral-800 transition-all duration-300">
                 <CardContent className="flex h-full flex-col gap-3 p-6">
                   <span className="font-mono text-sm font-semibold text-primary">
                     {step.label}

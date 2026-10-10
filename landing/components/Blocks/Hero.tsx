@@ -1,15 +1,14 @@
 "use client";
 
-import { CopyCommand } from "@/components/copy-command";
 import dynamic from "next/dynamic";
-import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { motion, type Variants } from "motion/react";
 import Text from "../ui/text";
+import { Button } from "../ui/button";
+import { ArrowRight, Layers2 } from "lucide-react";
+import { ScrollArea } from "../ui/scroll-area";
 
-// Client-only and code-split: the editor (Tiptap, Excalidraw) loads after
-// the hero renders instead of weighing down the landing page's first paint.
 const HeroEditor = dynamic(
   () => import("@/components/hero-editor").then((mod) => mod.HeroEditor),
   {
@@ -50,7 +49,7 @@ const Hero = () => {
               radial-gradient(circle 500px at 20% 100%, rgba(139,92,246,0.3), transparent),
               radial-gradient(circle 500px at 100% 80%, rgba(59,130,246,0.3), transparent)
             `,
-          backgroundSize: "48px 48px, 48px 48px, 100% 100%, 100% 100%",
+          // backgroundSize: "48px 48px, 48px 48px, 100% 100%, 100% 100%",
         }}
       />
 
@@ -63,7 +62,7 @@ const Hero = () => {
             radial-gradient(circle 500px at 20% 100%, rgba(124,58,237,0.18), transparent),
             radial-gradient(circle 500px at 100% 80%, rgba(37,99,235,0.18), transparent)
           `,
-          backgroundSize: "48px 48px, 48px 48px, 100% 100%, 100% 100%",
+          // backgroundSize: "48px 48px, 48px 48px, 100% 100%, 100% 100%",
         }}
       />
 
@@ -73,7 +72,7 @@ const Hero = () => {
             className="h-auto text-sm font-medium px-3 py-1"
             variant={"outline"}
           >
-            <span className="mr-1.5 size-1.5 rounded-full bg-primary" />
+          <Layers2 fill="#1b1b1b" />
             Now with Ask AI and live collaboration
           </Badge>
         </div>
@@ -90,6 +89,9 @@ const Hero = () => {
         </div>
 
         <div className="my-6 mb-12 flex w-full max-w-xl flex-col items-center justify-center gap-3 sm:flex-row">
+          <Button variant={"outline"} className={"h-11 rounded-full px-6"}>
+            View Docs <ArrowRight/>
+          </Button>
           <ShimmerButton
             className="shrink-0"
             onClick={() =>
@@ -98,20 +100,18 @@ const Hero = () => {
                 ?.scrollIntoView({ behavior: "smooth" })
             }
           >
-            Get started
+            Playground
           </ShimmerButton>
-          <CopyCommand
-            command={installCommand("editor-shell")}
-            className="min-w-0"
-          />
+
+
         </div>
 
-        <div
+        <ScrollArea
           id="demo"
-          className="relative mb-12 w-full max-w-4xl scroll-mt-24 rounded-2xl border bg-card p-4 text-left shadow-xl sm:p-6"
+          className="relative h-[600px] border bg-card rounded-2xl"
         >
           <HeroEditor />
-        </div>
+        </ScrollArea>
       </div>
     </motion.div>
   );

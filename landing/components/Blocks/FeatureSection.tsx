@@ -54,8 +54,10 @@ export function FeaturesSection() {
   return (
     <div
       id="features"
-      className="w-full border-x bg-purple-50/50 dark:bg-purple-600/10 border-b"
+      className="w-full border-x border-b px-6"
     >
+      <div className="border-x">
+
       <motion.div
         className="text-center mb-16"
         initial={{ opacity: 0, y: 30 }}
@@ -77,6 +79,8 @@ export function FeaturesSection() {
         ))}
       </div>
     </div>
+    </div>
+
   );
 }
 

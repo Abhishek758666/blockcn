@@ -53,6 +53,60 @@ export interface AskAIPanelProps {
 
 const FLOATING_MIDDLEWARE = [offset(8), flip(), shift({ padding: 8 })];
 
+function rectFromEdges(left: number, top: number, right: number, bottom: number): DOMRect {
+  const x = Math.min(left, right);
+  const y = Math.min(top, bottom);
+  return new DOMRect(x, y, Math.abs(right - left), Math.abs(bottom - top));
+}
+
+function hasBox(rect: DOMRect): boolean {
+  return rect.width > 0 || rect.height > 0;
+}
+
+/** Viewport rect of the caret or selection the panel was opened on. */
+function selectionAnchorRect(editor: Editor, from: number, to: number): DOMRect {
+  const max = editor.state.doc.content.size;
+  const start = editor.view.coordsAtPos(Math.max(0, Math.min(from, max)));
+  const end = editor.view.coordsAtPos(Math.max(0, Math.min(to, max)));
+  return rectFromEdges(
+    Math.min(start.left, end.left),
+    Math.min(start.top, end.top),
+    Math.max(start.right, end.right),
+    Math.max(start.bottom, end.bottom),
+  );
+}
+
+/**
+ * Where the preview-phase bar (Accept / Reject / error) should sit.
+ * A `hidden` preview reports a zero rect at the window origin — ignore it
+ * and use the block the preview is attached to.
+ */
+function previewBarRect(editor: Editor, from: number, to: number): DOMRect {
+  const previewEl = editor.storage.askAI.previewElement;
+  if (previewEl?.isConnected && !previewEl.hidden) {
+    const rect = previewEl.getBoundingClientRect();
+    // An empty preview reserves a slot. Anchor to its top edge so the bar
+    // sits inside that slot (bottom-start + the 8px offset) instead of
+    // below it, on top of the next block.
+    if (previewEl.hasAttribute("data-empty")) {
+      return new DOMRect(rect.left, rect.top, Math.max(rect.width, 1), 0);
+    }
+    if (hasBox(rect)) return rect;
+  }
+
+  const preview = getAskAIPreview(editor.state);
+  const raw = preview ? topLevelBlockEnd(editor.state.doc, preview.to) : to || from;
+  const pos = Math.max(0, Math.min(raw, editor.state.doc.content.size));
+  try {
+    const coords = editor.view.coordsAtPos(pos);
+    const rect = rectFromEdges(coords.left, coords.top, coords.right, coords.bottom);
+    if (hasBox(rect) || rect.top !== 0 || rect.left !== 0) return rect;
+  } catch {
+    // The position isn't in the view yet.
+  }
+  return selectionAnchorRect(editor, from, to);
+}
+
 /** Hides the preview and drops the Ask AI lock, if either is active. */
 function releaseAskAI(editor: Editor) {
   if (editor.isDestroyed) return;
@@ -192,8 +246,7 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
     if (!open || !previewing || !panelRef.current) return;
     const panel = panelRef.current;
     const reference = {
-      getBoundingClientRect: () =>
-        (editor.storage.askAI.previewElement ?? editor.view.dom).getBoundingClientRect(),
+      getBoundingClientRect: () => previewBarRect(editor, from, to),
     };
     const update = () =>
       computePosition(reference, panel, {
@@ -203,7 +256,7 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
         Object.assign(panel.style, { left: `${x}px`, top: `${y}px` });
       });
     return autoUpdate(reference, panel, update, { animationFrame: true });
-  }, [open, previewing, editor]);
+  }, [open, previewing, from, to, editor]);
 
   if (!open) return null;
 

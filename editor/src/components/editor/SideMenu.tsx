@@ -24,7 +24,6 @@ import {
 } from "@/editor-core/commands/blockCommands";
 import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
-import { Button } from "@/components/editor/ui/button";
 
 interface SideMenuProps {
   editor: Editor;
@@ -76,27 +75,26 @@ function SideMenuHandle({ editor }: SideMenuProps) {
       computePositionConfig={COMPUTE_POSITION}
       onNodeChange={onNodeChange}
     >
-      <div className="flex items-center gap-0.5">
-        <Button
+      <div className="flex items-start">
+        <button
           type="button"
-          size={"xs"}
-          variant={"ghost"}
+          // size={"xs"}
+          // variant={"ghost"}
           onMouseDown={(event) => {
             event.preventDefault();
             event.stopPropagation();
           }}
+          className="cursor-pointer flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
           onClick={() => current && insertParagraphAfter(editor, current)}
           aria-label="Insert block below"
         >
           <Plus className="size-4" />
-        </Button>
+        </button>
 
-        <div className="relative">
-          <Button
+        <div className="">
+          <button
             type="button"
-            size={"xs"}
-            variant={"ghost"}
-            className="cursor-grab active:cursor-grabbing"
+            className="cursor-grab flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label="Open block menu / drag to reorder"
@@ -108,7 +106,7 @@ function SideMenuHandle({ editor }: SideMenuProps) {
             }}
           >
             <GripVertical className="size-4" />
-          </Button>
+          </button>
 
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpenLocked}>
             <DropdownMenuTrigger

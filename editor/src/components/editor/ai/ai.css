@@ -1,11 +1,15 @@
 /* In-document preview of pending Ask AI output (AskAIExtension widget). */
 .ai-preview {
   margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid color-mix(in oklch, var(--primary) 70%, transparent);
-  border-radius: 0.375rem;
-  background: color-mix(in oklch, var(--primary) 6%, transparent);
   cursor: default;
+}
+
+/* Failed preview: keep a slot in the document so the error bar anchors
+   here instead of covering the next block. Tall enough for the bar
+   (placed 8px below the slot's top) plus the panel's own margin. */
+.ai-preview[data-empty] {
+  min-height: 3.25rem;
+  overflow: hidden;
 }
 
 .ai-preview > * + * {

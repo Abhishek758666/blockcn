@@ -71,7 +71,7 @@ function App() {
 }
 
 function LocalEditorPage() {
-  const editor = useEditor({ extensions: LOCAL_EXTENSIONS });
+  const editor = useEditor({ extensions: LOCAL_EXTENSIONS,content: DEFAULT_EDITOR_CONTENT });
   return <EditorPage editor={editor} />;
 }
 

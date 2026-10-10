@@ -103,10 +103,15 @@ function renderPreview(editor: Editor, element: HTMLElement) {
   const { previewText: text, previewTyping: typing } = editor.storage.askAI;
   element.replaceChildren();
   // Nothing arrived and nothing is coming (e.g. the request failed).
-  element.hidden = !text && !typing;
+  // Don't use `hidden`: that attribute is display:none, whose rect is 0×0
+  // at the origin, so the Accept/Reject bar would jump to the top-left of
+  // the window. `data-empty` keeps an in-flow slot at the insertion point.
+  const empty = !text && !typing;
+  element.hidden = false;
+  element.toggleAttribute("data-empty", empty);
 
   if (!text) {
-    if (!typing) return;
+    if (empty) return;
     const thinking = document.createElement("p");
     thinking.className = "ai-preview-thinking";
     thinking.textContent = "AI is writing…";

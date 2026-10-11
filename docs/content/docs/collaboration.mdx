@@ -83,13 +83,20 @@ function Room({
     ],
     [session, user],
   );
-  const editor = useEditor({ extensions, content: "" });
+  // Read-only tokens can't edit, and a rejected token can't sync.
+  const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
+  const editor = useEditor({ extensions, content: "", editable });
   useSeedCollaborativeContent(editor, collaboration, DEFAULT_EDITOR_CONTENT);
 
   return (
     <Editor editor={editor}>
       <div className="mb-4 flex items-center gap-3">
-        <CollaborationPresence session={session} status={collaboration.status} />
+        <CollaborationPresence
+          session={session}
+          status={collaboration.status}
+          connection={collaboration.connection}
+          readOnly={collaboration.readOnly}
+        />
         <span className="text-xs text-muted-foreground">Room: {room}</span>
       </div>
       <Editor.Frame>
@@ -119,6 +126,8 @@ return room ? <CollaborativeEditor room={room} /> : <BlockEditor />;
 
 Open `http://localhost:3000/?room=demo` in two browser tabs. Both should show the same document, a presence avatar, and the other tab's caret.
 
+The example server only accepts connections without a token when `COLLAB_ALLOW_ANONYMOUS=true` (the `.env.example` default). Otherwise, pass a token; see [Authentication](#authentication).
+
 </Step>
 </Steps>
 
@@ -133,10 +142,95 @@ Open `http://localhost:3000/?room=demo` in two browser tabs. Both should show th
 
 ## Rooms and users
 
-- **A room name is the document ID.** Everyone in `demo` shares one document, and `other` is a different one. Use your own document IDs.
+- **A room name is the document ID.** Everyone in `demo` shares one document, and `other` is a different one. Use your own document IDs. The example server accepts 1-128 characters of letters, digits, `_`, `-`, `.` and `:` (for namespacing, like `team-42:doc-7`), starting with a letter or digit.
 - **Replace `createRandomCollaborationUser`** with the signed-in user: `{ name: string; color: string }`. Use a hex `color`, which is used for their caret and selection.
-- **Pass `token`** to `useCollaboration({ url, room, token })` to authenticate. Your server checks it in Hocuspocus's `onAuthenticate` hook.
 
-<Callout type="warn" title="Add authentication before going public">
-  The example server accepts anyone who can reach it, for every room. Add an `onAuthenticate` hook before you expose it to the internet. See [Backend](/docs/backend#security).
+## Authentication
+
+Your app's backend decides who may open which room and issues a short-lived token. The editor sends it with the connection, and the collaboration server checks it before loading the document.
+
+```tsx
+const collaboration = useCollaboration({
+  url: COLLAB_URL,
+  room,
+  // A function runs on every connect and reconnect, so it can fetch a fresh token.
+  token: () => fetch(`/api/collab-token?room=${room}`).then((r) => r.text()),
+  onAuthenticationFailed: (reason) => {
+    // "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room"
+    if (reason === "token-expired") router.refresh();
+  },
+});
+```
+
+The example server expects an HS256 JWT signed with `COLLAB_SECRET`, with these claims:
+
+| Claim | Value |
+| --- | --- |
+| `room` | The room name. A token opens only that room. |
+| `permission` | `"write"` to edit, or `"read"` for a read-only connection. |
+| `exp` | Required. Keep it short, e.g. 1 hour. |
+| `sub`, `name` | Optional. Passed to server hooks in the connection context. |
+
+Mint it in your backend with any JWT library, for example `jose`:
+
+```ts title="src/app/api/collab-token/route.ts"
+import { SignJWT } from "jose";
+
+export async function GET(req: Request) {
+  const user = await getSignedInUser(req); // your auth
+  const room = new URL(req.url).searchParams.get("room") ?? "";
+  const permission = await canEdit(user, room) ? "write" : await canView(user, room) ? "read" : null;
+  if (!permission) return new Response("Forbidden", { status: 403 });
+
+  const token = await new SignJWT({ room, permission, name: user.name })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setExpirationTime("1h")
+    .sign(new TextEncoder().encode(process.env.COLLAB_SECRET));
+  return new Response(token);
+}
+```
+
+For local testing, `pnpm collab:token --room demo --permission read` in `server/` prints a token. The demo app reads one from `?token=…`.
+
+A read-only connection still shows presence, but the server ignores its edits. `useCollaboration` sets `readOnly`; make the editor non-editable with it, as in the example above. A token is checked when the connection opens. A user who loses access keeps the open connection until it drops, and is rejected on reconnect.
+
+## Connection status
+
+`useCollaboration` returns `connection`, which `CollaborationPresence` shows next to the avatars:
+
+| `connection` | Shown | Meaning |
+| --- | --- | --- |
+| `connecting` | Connecting… | First attempt. |
+| `connected` | Green dot | Live. |
+| `reconnecting` | Reconnecting… | The connection dropped and the provider is retrying. Edits are kept and sync when it's back. |
+| `offline` | Offline | The browser has no network. |
+| `unauthorized` | No access | The server rejected the token. See `authError` for the reason. |
+
+Pass `readOnly` to show a **Read-only** badge.
+
+## Deploy
+
+1. **Set a secret and turn off anonymous access.** Generate `COLLAB_SECRET` with `openssl rand -base64 48`, share it only with the backend that mints tokens, and remove `COLLAB_ALLOW_ANONYMOUS`.
+2. **Pick storage.** `COLLAB_STORAGE=file` writes one Yjs file per room to `COLLAB_DATA_DIR`. `COLLAB_STORAGE=sqlite` keeps every room in one SQLite file at `COLLAB_SQLITE_PATH`. Both need a persistent volume, and both suit **one server process**. To run several instances, add Hocuspocus's Redis extension and a shared database by implementing the `Storage` interface in `server/src/collab/storage.ts`.
+3. **Proxy WebSockets.** Behind nginx, forward the upgrade headers and raise the idle timeout:
+
+   ```nginx
+   location /collaboration {
+     proxy_pass http://127.0.0.1:8001;
+     proxy_http_version 1.1;
+     proxy_set_header Upgrade $http_upgrade;
+     proxy_set_header Connection "upgrade";
+     proxy_read_timeout 1h;
+   }
+   ```
+
+   Use `wss://` in `useCollaboration({ url })` once the page is served over HTTPS.
+4. **Give shutdown time.** On `SIGTERM` the server stops accepting connections, closes the open ones and waits for every pending document write, up to `COLLAB_SHUTDOWN_TIMEOUT_MS` (10 s). Set your platform's grace period longer than that, e.g. Kubernetes `terminationGracePeriodSeconds: 15`.
+5. **Back up the data.** Copy `COLLAB_DATA_DIR`, or use `sqlite3 collab.sqlite ".backup backup.sqlite"` for SQLite. Don't copy a live SQLite file directly.
+
+See [Backend](/docs/backend) for every variable.
+
+<Callout title="Not included yet">
+  Comments and threads, and version history snapshots, aren't part of the add-on or the example server.
 </Callout>

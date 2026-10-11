@@ -17,6 +17,10 @@ import { TableToolbar } from "@/components/editor/TableToolbar";
 import { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
 import { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
 import { AI_SLASH_CATEGORY } from "@/components/editor/ai/aiSlashItems";
+import { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "@/components/editor/addons/columns";
+import { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";
+import { mentionExtensions, MENTION_SLASH_CATEGORY } from "@/components/editor/addons/mentions";
+import { tocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/toc";
 import { AskAI } from "@/components/editor/ai/AskAI";
 import {
   useCollaboration,
@@ -36,6 +40,10 @@ const SLASH_CATEGORIES = [
   TABLE_SLASH_CATEGORY,
   EXCALIDRAW_SLASH_CATEGORY,
   AI_SLASH_CATEGORY,
+  COLUMNS_SLASH_CATEGORY,
+  MATH_SLASH_CATEGORY,
+  MENTION_SLASH_CATEGORY,
+  TOC_SLASH_CATEGORY,
 ];
 
 // Set VITE_UPLOAD_URL=http://localhost:8001/api/upload (server with
@@ -49,12 +57,19 @@ const ADDON_EXTENSIONS = [
   ...tableExtensions,
   ...excalidrawExtensions,
   AskAIExtension,
+  ...columnsExtensions,
+  ...mathExtensions,
+  ...mentionExtensions,
+  ...tocExtensions,
 ];
 
 const LOCAL_EXTENSIONS = [
   ...createEditorExtensions({ slashCategories: SLASH_CATEGORIES }),
   ...ADDON_EXTENSIONS,
 ];
+
+// The Ask AI endpoint; without VITE_AI_URL the panel posts to /api/ai on this origin.
+const AI_URL = import.meta.env.VITE_AI_URL as string | undefined;
 
 const COLLAB_URL =
   import.meta.env.VITE_COLLAB_URL ?? "ws://localhost:8001/collaboration";
@@ -82,8 +97,20 @@ function LocalEditorPage() {
   return <EditorPage editor={editor} />;
 }
 
+// A collaboration token from ?token= (handy for trying read-only links) or VITE_COLLAB_TOKEN.
+// Mint one with `pnpm collab:token --room <name>` in ../server.
+const COLLAB_TOKEN =
+  new URLSearchParams(window.location.search).get("token") ??
+  (import.meta.env.VITE_COLLAB_TOKEN as string | undefined);
+
 function CollaborativeEditorPage({ room }: { room: string }) {
-  const collaboration = useCollaboration({ url: COLLAB_URL, room });
+  const collaboration = useCollaboration({
+    url: COLLAB_URL,
+    room,
+    token: COLLAB_TOKEN,
+    onAuthenticationFailed: (reason) =>
+      console.warn(`Collaboration: the server rejected the connection (${reason}).`),
+  });
   const [user] = useState(createRandomCollaborationUser);
 
   if (!collaboration.session) return null;
@@ -116,7 +143,9 @@ function CollaborativeEditor({
     ],
     [session, user],
   );
-  const editor = useEditor({ extensions, content: "" }, [extensions]);
+  // Read-only tokens can't edit; the server drops their changes anyway.
+  const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
+  const editor = useEditor({ extensions, content: "", editable }, [extensions]);
   useSeedCollaborativeContent(editor, collaboration, DEFAULT_EDITOR_CONTENT);
 
   return (
@@ -124,7 +153,12 @@ function CollaborativeEditor({
       editor={editor}
       headerStart={
         <div className="flex items-center gap-3">
-          <CollaborationPresence session={session} status={collaboration.status} />
+          <CollaborationPresence
+            session={session}
+            status={collaboration.status}
+            connection={collaboration.connection}
+            readOnly={collaboration.readOnly}
+          />
           <span className="text-xs text-muted-foreground">Room: {room}</span>
         </div>
       }
@@ -163,7 +197,7 @@ function EditorPage({
               />
               <MediaToolbars />
               <TableToolbar />
-              <AskAI endpoint="http://localhost:8001/api/ai" />
+              <AskAI endpoint={AI_URL} />
             </Editor.Chrome>
           </Editor.Frame>
           <Editor.Outline />

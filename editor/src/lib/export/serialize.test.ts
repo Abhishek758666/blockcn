@@ -185,6 +185,21 @@ describe("serialize: blocks", () => {
     const code = { type: "codeBlock", attrs: { language: "js" }, content: [text("a < b && c")] };
     expect(md(doc(code))).toBe("```js\na < b && c\n```\n");
     expect(html(doc(code))).toMatch(/^<pre [^>]+>a &lt; b &amp;&amp; c<\/pre>$/);
+    expect(html(doc(code))).toContain(' data-language="js"');
+  });
+
+  // Bug: the fence is always three backticks, so code that itself contains
+  // ``` closes the block early and the rest becomes ordinary Markdown. The
+  // fence must be longer than any backtick run inside the code.
+  it.fails("code block containing a ``` fence stays one block", () => {
+    const code = { type: "codeBlock", content: [text("```\ninner\n```")] };
+    expect(md(doc(code))).toBe("````\n```\ninner\n```\n````\n");
+  });
+
+  it("clamps heading levels outside 1-4 in HTML", () => {
+    const raw = (level: number) => doc({ type: "heading", attrs: { level }, content: [text("x")] });
+    expect(serializeHtmlBody(raw(6))).toMatch(/^<h4 /);
+    expect(serializeHtmlBody(raw(0))).toMatch(/^<h1 /);
   });
 
   it("horizontal rule", () => {
@@ -212,11 +227,19 @@ describe("serialize: blocks", () => {
     expect(md(doc(table))).toBe("|      |\n| ---- |\n| only |\n");
   });
 
-  // Bug: Markdown cells use nodeText(), which joins child paragraphs with no
-  // separator, so a cell with two paragraphs "a" and "b" exports as "ab".
-  it.fails("separates multiple paragraphs inside a table cell", () => {
+  it("joins multiple paragraphs inside a table cell with <br>", () => {
     const table = { type: "table", content: [row(cell("tableCell", p(text("a")), p(text("b"))))] };
-    expect(md(doc(table))).toBe("| a b |\n| --- |\n");
+    expect(md(doc(table))).toBe("|        |\n| ------ |\n| a<br>b |\n");
+    expect(html(doc(table))).toMatch(/<td [^>]+><p [^>]+>a<\/p>\n<p [^>]+>b<\/p><\/td>/);
+  });
+
+  // Bug: serializeListItemHtml joins a list item's paragraphs with "", so an
+  // item with paragraphs "a" and "b" exports as <li>ab</li>. Markdown keeps
+  // them apart; HTML should too.
+  it.fails("keeps multiple paragraphs in a list item apart in HTML", () => {
+    const list = bulletList(li(p(text("a")), p(text("b"))));
+    expect(md(doc(list))).toBe("- a\n\n  b\n");
+    expect(html(doc(list))).not.toMatch(/>ab<\/li>/);
   });
 
   it("image", () => {
@@ -296,6 +319,17 @@ describe("serialize: blocks", () => {
     editor.destroy();
   });
 
+  // Bug: the exported HTML escapes hrefs but never checks their scheme, so a
+  // javascript: URL from a link mark or link block becomes a live link in the
+  // downloaded file. `editor.getHTML()` blanks it (Link's isAllowedUri); the
+  // export should drop it the same way.
+  it.fails("does not export javascript: hrefs", () => {
+    const linked = doc(p(text("x", [{ type: "link", attrs: { href: "javascript:alert(1)" } }])));
+    const block = doc({ type: "linkBlock", attrs: { src: "javascript:alert(1)" } });
+    expect(html(linked)).not.toContain('href="javascript:');
+    expect(html(block)).not.toContain('href="javascript:');
+  });
+
   it("link block escapes the URL in HTML", () => {
     const link = { type: "linkBlock", attrs: { src: "https://x.test/?a=1&b=2" } };
     expect(html(doc(link))).toContain('href="https://x.test/?a=1&amp;b=2">https://x.test/?a=1&amp;b=2</a>');
@@ -344,9 +378,9 @@ describe("serialize: marks", () => {
     expect(html(mark("<b>", [{ type: "code" }]))).toMatch(/<code [^>]+>&lt;b&gt;<\/code>/);
   });
 
-  // Bug: a backtick inside inline code is written as "\`", but backslash
-  // escapes don't apply in Markdown code spans, so the span ends early
-  // ("`a\`b`" parses as <code>a\</code>b`). It needs a longer fence: ``a`b``.
+  // Bug: a backtick inside inline code is written as-is inside a single-backtick
+  // span ("`a`b`"), so the span ends at the inner backtick and parses as
+  // <code>a</code>b`. It needs a longer fence: ``a`b``.
   it.fails("inline code containing a backtick stays a single code span", () => {
     expect(md(mark("a`b", [{ type: "code" }]))).toBe("``a`b``\n");
   });
@@ -389,9 +423,7 @@ describe("serialize: marks", () => {
     expect(html(mark("x", [{ type: "bold" }, { type: "italic" }]))).toMatch(/^<p [^>]+><em [^>]+><strong [^>]+>x<\/strong><\/em><\/p>$/);
   });
 
-  // Bug: the schema has an underline mark (StarterKit, bound to Mod-U), but
-  // wrapHtmlMark has no case for it, so underlined text exports as plain text.
-  it.fails("underline survives HTML export", () => {
+  it("underline survives HTML export", () => {
     expect(html(mark("x", [{ type: "underline" }]))).toContain("<u");
   });
 
@@ -407,27 +439,27 @@ describe("serialize: marks", () => {
       renderHTML: () => ["section", { "data-type": "note" }, 0],
       renderMarkdown: (node, helpers) => `:::note\n${helpers.renderChildren(node.content ?? [])}\n:::`,
     });
-    const Callout = Node.create({
-      name: "callout",
+    const Banner = Node.create({
+      name: "banner",
       group: "block",
       content: "inline*",
-      parseHTML: () => [{ tag: 'aside[data-type="callout"]' }],
-      renderHTML: () => ["aside", { "data-type": "callout" }, 0],
+      parseHTML: () => [{ tag: 'aside[data-type="banner"]' }],
+      renderHTML: () => ["aside", { "data-type": "banner" }, 0],
     });
-    const extensions = [...fullSchemaExtensions, Note, Callout];
+    const extensions = [...fullSchemaExtensions, Note, Banner];
     const content = doc(
       { type: "note", content: [text("kept")] },
-      { type: "callout", content: [text("also")] },
+      { type: "banner", content: [text("also")] },
     );
     const htmlOut = html(content, undefined, extensions);
     const mdOut = md(content, undefined, extensions);
     expect(htmlOut).toContain('data-type="note"');
     expect(htmlOut).toContain("kept");
-    expect(htmlOut).toContain('data-type="callout"');
+    expect(htmlOut).toContain('data-type="banner"');
     expect(htmlOut).toContain("also");
     expect(mdOut).toContain(":::note");
     expect(mdOut).toContain("kept");
-    expect(mdOut).toContain('data-type="callout"');
+    expect(mdOut).toContain('data-type="banner"');
     expect(mdOut).toContain("also");
     expect(mdOut).not.toBe("\n");
   });

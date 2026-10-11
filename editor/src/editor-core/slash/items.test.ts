@@ -39,6 +39,8 @@ describe("filterSlashItems", () => {
       "orderedList",
       "blockquote",
       "codeBlock",
+      "callout",
+      "toggle",
       "taskList",
       "horizontalRule",
     ]);
@@ -131,7 +133,7 @@ describe("mergeSlashCategories", () => {
   it("keeps the core catalog intact when composed with addons", () => {
     const merged = mergeSlashCategories([CORE_SLASH_CATEGORIES, [{ id: "basic", title: "Basic", items: [a] }]]);
     expect(ids(merged[0]!.items).at(-1)).toBe("a");
-    expect(CORE_SLASH_CATEGORIES[0]!.items).toHaveLength(10);
+    expect(CORE_SLASH_CATEGORIES[0]!.items).toHaveLength(12);
   });
 
   it("returns an empty list for no input", () => {

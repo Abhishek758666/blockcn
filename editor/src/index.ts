@@ -8,7 +8,18 @@ export {
   DEFAULT_EDITOR_CONTENT,
 } from "@/components/editor/useEditor";
 export { createEditorExtensions } from "@/editor-core/schema/extensions";
-export { mediaExtensions } from "@/components/editor/mediaExtensions";
+export {
+  mediaExtensions,
+  createMediaExtensions,
+  type MediaExtensionsOptions,
+} from "@/components/editor/mediaExtensions";
+export { MediaUpload } from "@/components/editor/mediaUpload";
+export {
+  createUploadFile,
+  type UploadFileFn,
+  type UploadFileOptions,
+  type UploadFileResult,
+} from "@/lib/mediaUpload";
 export { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
 export { MediaToolbars } from "@/components/editor/MediaToolbars";
 export { tableExtensions } from "@/components/editor/tableExtensions";

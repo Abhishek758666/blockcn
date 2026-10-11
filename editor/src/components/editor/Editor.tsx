@@ -48,20 +48,6 @@ function EditorContentPart(
   return <EditorContent editor={editor} {...props} />;
 }
 
-function EditorSideMenu(
-  props: Omit<ComponentProps<typeof SideMenu>, "editor">,
-) {
-  const editor = useEditorContext();
-  return <SideMenu editor={editor} {...props} />;
-}
-
-function EditorFormattingToolbar(
-  props: Omit<ComponentProps<typeof FormattingToolbar>, "editor">,
-) {
-  const editor = useEditorContext();
-  return <FormattingToolbar editor={editor} {...props} />;
-}
-
 function EditorOutline(
   props: Omit<ComponentProps<typeof OutlineNav>, "editor">,
 ) {
@@ -88,8 +74,8 @@ function EditorChrome({ children }: { children?: ReactNode }) {
     <>
       {children ?? (
         <>
-          <EditorSideMenu />
-          <EditorFormattingToolbar />
+          <SideMenu />
+          <FormattingToolbar />
         </>
       )}
     </>
@@ -112,8 +98,8 @@ export const Editor = Object.assign(EditorRoot, {
   Root: EditorRoot,
   Frame: EditorFrame,
   Content: EditorContentPart,
-  SideMenu: EditorSideMenu,
-  FormattingToolbar: EditorFormattingToolbar,
+  SideMenu,
+  FormattingToolbar,
   Outline: EditorOutline,
   Export: EditorExport,
   Chrome: EditorChrome,

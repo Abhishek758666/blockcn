@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
-import { validateMediaUrl } from "@/lib/mediaUrl";
+import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
 
 const MIN_WIDTH = 80;
 
@@ -20,23 +14,24 @@ const ALIGN_CLASS: Record<ImageAlign, string> = {
 };
 
 /**
- * Image block NodeView: empty-state URL embed, selection ring, and resize
- * handles. Align / color / replace live in MediaToolbar (BubbleMenu).
+ * Image block NodeView: empty-state upload / URL embed, selection ring,
+ * resize handles, and caption. Align / color / replace live in MediaToolbar
+ * (BubbleMenu).
  */
 export function ImageBlockView({
   node,
   updateAttributes,
   selected,
   editor,
+  getPos,
 }: ReactNodeViewProps) {
   const src = node.attrs.src as string | null;
   const alt = (node.attrs.alt as string | null) ?? "";
   const width = node.attrs.width as number | null;
   const align = (node.attrs.align as ImageAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
-  const [draftUrl, setDraftUrl] = useState(src ?? "");
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const caption = (node.attrs.caption as string | null) ?? "";
+  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -46,24 +41,8 @@ export function ImageBlockView({
   });
 
   useEffect(() => {
-    setDraftUrl(src ?? "");
     setLoadError(false);
   }, [src]);
-
-  useEffect(() => {
-    if (!src && selected && editable) setOpen(true);
-  }, [src, selected, editable]);
-
-  const applyUrl = () => {
-    const result = validateMediaUrl("image", draftUrl);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setError(null);
-    updateAttributes({ src: result.url });
-    setOpen(false);
-  };
 
   const startResize = (event: React.PointerEvent, corner: "left" | "right") => {
     if (!editable || !imgRef.current) return;
@@ -111,45 +90,19 @@ export function ImageBlockView({
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1">
-        <Popover
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next) setError(null);
-          }}
-        >
-          <PopoverTrigger
-              type="button"
-              disabled={!editable}
-              onMouseDown={(event) => event.preventDefault()}
-              className="flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none"
-            >
-              <ImageIcon className="size-4" />
-              Add an image
-            </PopoverTrigger>
-          <PopoverContent
-            className="w-72 p-3"
-            align="start"
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
-          >
-            <div className="flex flex-col gap-3">
-              <p className="text-sm font-medium">Embed image from URL</p>
-              <MediaUrlFields
-                value={draftUrl}
-                error={error}
-                placeholder="https://example.com/image.png"
-                submitLabel="Embed image"
-                kind="image"
-                onChange={(value) => {
-                  setDraftUrl(value);
-                  setError(null);
-                }}
-                onSubmit={applyUrl}
-              />
-            </div>
-          </PopoverContent>
-        </Popover>
+        <MediaEmptyState
+          editor={editor}
+          kind="image"
+          icon={ImageIcon}
+          label="Add an image"
+          noun="image"
+          fileLabel="an image"
+          placeholder="https://example.com/image.png"
+          selected={selected}
+          uploadId={uploadId}
+          getPos={getPos}
+          onEmbed={(url) => updateAttributes({ src: url })}
+        />
       </NodeViewWrapper>
     );
   }
@@ -186,6 +139,26 @@ export function ImageBlockView({
             <p className="mt-2 text-xs text-destructive" role="alert">
               Couldn’t load this image. Check the URL.
             </p>
+          ) : null}
+          {editable && (selected || caption) ? (
+            <input
+              aria-label="Image caption"
+              placeholder="Add a caption"
+              value={caption}
+              onChange={(event) =>
+                updateAttributes({ caption: event.target.value || null })
+              }
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === "Escape") {
+                  event.preventDefault();
+                  editor.commands.focus();
+                }
+              }}
+              size={1}
+              className="mt-2 block w-full bg-transparent text-center text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/60"
+            />
+          ) : caption ? (
+            <p className="mt-2 text-center text-sm text-muted-foreground">{caption}</p>
           ) : null}
 
           {editable && selected && (

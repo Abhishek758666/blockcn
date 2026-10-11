@@ -10,7 +10,7 @@ Each add-on has up to three parts:
 
 | Part | Example | Where it goes |
 | --- | --- | --- |
-| Extensions array | `mediaExtensions` | Spread next to `createEditorExtensions()` |
+| Extensions array | `mediaExtensions` (or `createMediaExtensions({ uploadFile })`) | Spread next to `createEditorExtensions()` |
 | Slash category | `MEDIA_SLASH_CATEGORY` | `createEditorExtensions({ slashCategories: [...] })` so <kbd>/</kbd> lists it |
 | Toolbar | `<MediaToolbars />` | Inside `Editor.Chrome` |
 
@@ -81,7 +81,7 @@ export function BlockEditor() {
           <Editor.SideMenu />
           <Editor.FormattingToolbar />
           <MediaToolbars />
-          <TableToolbar editor={editor} />
+          <TableToolbar />
         </Editor.Chrome>
       </Editor.Frame>
       <Editor.Outline />
@@ -90,8 +90,7 @@ export function BlockEditor() {
 }
 ```
 
-- `MediaToolbars` reads the editor from context, so it must render inside `Editor`.
-- `TableToolbar` takes the editor as a prop. That's why the component returns early while `editor` is `null`.
+- `MediaToolbars` and `TableToolbar` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render.
 
 </Step>
 <Step>
@@ -109,7 +108,43 @@ Type <kbd>/</kbd> and you'll see Media, Table and Whiteboard entries next to the
 
 ## Media blocks
 
-Image, video, audio, file and link blocks **store a URL. They don't upload files.** Point them at files you already host, such as S3, a CDN or your own upload endpoint.
+Image, video, audio, file and link blocks store a URL. An empty block has two tabs: **Upload** and **Embed link**. You can also paste or drop files anywhere in the editor. Each file gets a placeholder block of the right type (image, video, audio or file) at the caret or drop point. The block shows progress and a cancel button, then switches to the uploaded URL. If a pasted or dropped file fails, its placeholder is removed. Uploads from the Upload tab show the error with **Retry** instead.
+
+Images have resize handles, left/center/right alignment in the toolbar, and a caption field under the image.
+
+### Store uploads
+
+Pass an `uploadFile` function. It gets the file, a progress callback and an abort signal, and resolves with the stored URL:
+
+```tsx title="src/components/block-editor.tsx"
+import { createMediaExtensions } from "@/components/editor/mediaExtensions";
+
+const extensions = [
+  ...createEditorExtensions({ slashCategories: [MEDIA_SLASH_CATEGORY] }),
+  ...createMediaExtensions({
+    async uploadFile(file, { onProgress, signal }) {
+      const { uploadUrl, publicUrl } = await getSignedUrl(file, { signal }); // your API
+      await fetch(uploadUrl, { method: "PUT", body: file, signal });
+      onProgress(100);
+      return { url: publicUrl, name: file.name, size: file.size, mimeType: file.type };
+    },
+  }),
+];
+```
+
+To POST to an endpoint with real progress, use `createUploadFile`. It works with the [example server's](/docs/backend#uploads) `POST /api/upload`:
+
+```tsx
+import { createUploadFile } from "@/lib/mediaUpload";
+
+createMediaExtensions({
+  uploadFile: createUploadFile({ endpoint: "http://localhost:8001/api/upload" }),
+});
+```
+
+<Callout type="warn" title="Without uploadFile, uploads are demo only">
+  `mediaExtensions` (and `createMediaExtensions()` without `uploadFile`) keep files as object URLs (`blob:…`). They only work in the tab that added them, and only until it reloads. Collaborators can't see them, and exports point at nothing. In development the editor logs a warning on the first upload. Configure `uploadFile` before you ship.
+</Callout>
 
 ## Export
 

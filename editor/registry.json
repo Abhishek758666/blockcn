@@ -217,7 +217,7 @@
       "name": "media-blocks",
       "type": "registry:component",
       "title": "Media Blocks",
-      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Contributes `mediaExtensions` (spread into your extensions array) and `MEDIA_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Supports file upload, paste and drop through `createMediaExtensions({ uploadFile })`. Contributes `mediaExtensions` (spread into your extensions array) and `MEDIA_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
       "files": [
         {
           "path": "src/components/editor/ImageBlockView.tsx",
@@ -250,6 +250,11 @@
           "target": "src/components/editor/MediaUrlFields.tsx"
         },
         {
+          "path": "src/components/editor/MediaEmptyState.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaEmptyState.tsx"
+        },
+        {
           "path": "src/components/editor/MediaToolbar.tsx",
           "type": "registry:component",
           "target": "src/components/editor/MediaToolbar.tsx"
@@ -275,9 +280,19 @@
           "target": "src/components/editor/mediaSlashItems.ts"
         },
         {
+          "path": "src/components/editor/mediaUpload.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaUpload.ts"
+        },
+        {
           "path": "src/lib/mediaUrl.ts",
           "type": "registry:lib",
           "target": "src/lib/mediaUrl.ts"
+        },
+        {
+          "path": "src/lib/mediaUpload.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mediaUpload.ts"
         }
       ],
       "registryDependencies": [

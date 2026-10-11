@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ComponentProps } from "react";
 
 // jsdom's Range has no layout APIs. ProseMirror calls them while scrolling
 // the selection into view and while the bubble menu measures its anchor.
@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, expect, it } from "vitest";
+import { Italic } from "lucide-react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 
@@ -16,10 +17,18 @@ afterEach(() => {
   cleanup();
 });
 
-function Harness({ onEditor }: { onEditor: (editor: Editor) => void }) {
+function Harness({
+  onEditor,
+  content = "<p>Hello world</p>",
+  shouldShow,
+}: {
+  onEditor: (editor: Editor) => void;
+  content?: string;
+  shouldShow?: ComponentProps<typeof FormattingToolbar>["shouldShow"];
+}) {
   const editor = useEditor({
     extensions: editorExtensions,
-    content: "<p>Hello world</p>",
+    content,
   });
 
   useEffect(() => {
@@ -30,7 +39,7 @@ function Harness({ onEditor }: { onEditor: (editor: Editor) => void }) {
   return (
     <>
       <EditorContent editor={editor} />
-      <FormattingToolbar editor={editor} />
+      <FormattingToolbar editor={editor} shouldShow={shouldShow} />
     </>
   );
 }
@@ -62,6 +71,155 @@ it("shows Bold as pressed without moving the selection", async () => {
   expect(editor!.state.selection.from).toBe(from);
   expect(editor!.state.selection.to).toBe(to);
   expect(editor!.isActive("bold")).toBe(true);
+
+  unmount();
+  editor!.destroy();
+});
+
+it("uses a shouldShow override inside a node that hides the toolbar", async () => {
+  let editor: Editor | undefined;
+  const onEditor = (instance: Editor) => {
+    editor = instance;
+  };
+
+  const { unmount } = render(
+    <Harness
+      onEditor={onEditor}
+      content="<pre><code>const a = 1</code></pre>"
+      shouldShow={() => true}
+    />,
+  );
+
+  await waitFor(() => {
+    expect(editor).toBeDefined();
+  });
+
+  editor!.commands.focus();
+  editor!.commands.setTextSelection({ from: 1, to: 6 });
+
+  expect(await screen.findByRole("button", { name: "Bold" })).toBeTruthy();
+
+  unmount();
+  editor!.destroy();
+});
+
+it("replaces the default controls with children", async () => {
+  let editor: Editor | undefined;
+  const onEditor = (instance: Editor) => {
+    editor = instance;
+  };
+
+  function CustomHarness() {
+    const instance = useEditor({
+      extensions: editorExtensions,
+      content: "<p>Hello world</p>",
+    });
+    useEffect(() => {
+      if (instance) onEditor(instance);
+    }, [instance]);
+    if (!instance) return null;
+    return (
+      <>
+        <EditorContent editor={instance} />
+        <FormattingToolbar editor={instance} shouldShow={() => true}>
+          <FormattingToolbar.MarkToggle mark="italic" icon={Italic} label="Italic" shortcut="Mod-I" />
+        </FormattingToolbar>
+      </>
+    );
+  }
+
+  const { unmount } = render(<CustomHarness />);
+  await waitFor(() => expect(editor).toBeDefined());
+  expect(await screen.findByRole("button", { name: "Italic" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Bold" })).toBeNull();
+  unmount();
+  editor!.destroy();
+});
+
+it("stores a named color token, marks the swatch, and clears it from Default", async () => {
+  let editor: Editor | undefined;
+  const onEditor = (instance: Editor) => {
+    editor = instance;
+  };
+
+  const { unmount } = render(<Harness onEditor={onEditor} />);
+  await waitFor(() => expect(editor).toBeDefined());
+
+  editor!.commands.focus();
+  editor!.commands.setTextSelection({ from: 1, to: 6 });
+
+  fireEvent.mouseDown(await screen.findByRole("button", { name: "Text color" }));
+  fireEvent.click(screen.getByRole("button", { name: "Text color" }));
+
+  const red = await screen.findByRole("button", { name: "Red" });
+  expect(red.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(red);
+
+  await waitFor(() => {
+    expect(editor!.getAttributes("textStyle").color).toBe("var(--blockcn-text-red)");
+  });
+  expect(red.getAttribute("aria-pressed")).toBe("true");
+
+  fireEvent.click(screen.getByRole("button", { name: "Default" }));
+  await waitFor(() => {
+    expect(editor!.getAttributes("textStyle").color).toBeFalsy();
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Text color" }));
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Default" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  unmount();
+  editor!.destroy();
+});
+
+it("accepts a custom highlight palette", async () => {
+  let editor: Editor | undefined;
+  const onEditor = (instance: Editor) => {
+    editor = instance;
+  };
+
+  function CustomHarness() {
+    const instance = useEditor({
+      extensions: editorExtensions,
+      content: "<p>Hello world</p>",
+    });
+    useEffect(() => {
+      if (instance) onEditor(instance);
+    }, [instance]);
+    if (!instance) return null;
+    return (
+      <>
+        <EditorContent editor={instance} />
+        <FormattingToolbar editor={instance} shouldShow={() => true}>
+          <FormattingToolbar.HighlightPicker
+            colors={[{ name: "Moss", value: "var(--blockcn-highlight-green)", export: "#edf3ec" }]}
+          />
+        </FormattingToolbar>
+      </>
+    );
+  }
+
+  const { unmount } = render(<CustomHarness />);
+  await waitFor(() => expect(editor).toBeDefined());
+  editor!.commands.focus();
+  editor!.commands.setTextSelection({ from: 1, to: 6 });
+
+  fireEvent.mouseDown(await screen.findByRole("button", { name: "Highlight" }));
+  fireEvent.click(screen.getByRole("button", { name: "Highlight" }));
+
+  expect(screen.queryByRole("button", { name: "Red" })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "Moss" }));
+
+  await waitFor(() => {
+    expect(editor!.getAttributes("highlight").color).toBe("var(--blockcn-highlight-green)");
+  });
+
+  fireEvent.change(screen.getByLabelText("Custom highlight color"), { target: { value: "#112233" } });
+  await waitFor(() => {
+    expect(editor!.getAttributes("highlight").color).toBe("#112233");
+  });
 
   unmount();
   editor!.destroy();

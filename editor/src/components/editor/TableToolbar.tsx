@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { useEditorContext } from "@/editor-core/context";
 import {
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
@@ -18,16 +19,19 @@ import {
 } from "@/components/editor/ui/tooltip";
 
 interface TableToolbarProps {
-  editor: Editor;
+  /** Overrides the editor from context. */
+  editor?: Editor;
 }
 
 /**
  * Floating controls shown while the caret is inside a table.
+ * Reads the editor from `Editor` context unless `editor` is passed.
  */
-export function TableToolbar({ editor }: TableToolbarProps) {
+export function TableToolbar({ editor }: TableToolbarProps = {}) {
+  const current = useEditorContext(editor);
   return (
     <BubbleMenu
-      editor={editor}
+      editor={current}
       options={{ placement: "top" }}
       shouldShow={({ editor: current }) =>
         current.isEditable && !isEditorLocked(current) && current.isActive("table")
@@ -36,13 +40,13 @@ export function TableToolbar({ editor }: TableToolbarProps) {
     >
       <ToolbarButton
         label="Add column"
-        onClick={() => editor.chain().focus().addColumnAfter().run()}
+        onClick={() => current.chain().focus().addColumnAfter().run()}
       >
         <BetweenVerticalEnd className="size-4" />
       </ToolbarButton>
       <ToolbarButton
         label="Delete column"
-        onClick={() => editor.chain().focus().deleteColumn().run()}
+        onClick={() => current.chain().focus().deleteColumn().run()}
       >
         <Columns2 className="size-4" />
       </ToolbarButton>
@@ -51,13 +55,13 @@ export function TableToolbar({ editor }: TableToolbarProps) {
 
       <ToolbarButton
         label="Add row"
-        onClick={() => editor.chain().focus().addRowAfter().run()}
+        onClick={() => current.chain().focus().addRowAfter().run()}
       >
         <BetweenHorizontalEnd className="size-4" />
       </ToolbarButton>
       <ToolbarButton
         label="Delete row"
-        onClick={() => editor.chain().focus().deleteRow().run()}
+        onClick={() => current.chain().focus().deleteRow().run()}
       >
         <Rows2 className="size-4" />
       </ToolbarButton>
@@ -66,7 +70,7 @@ export function TableToolbar({ editor }: TableToolbarProps) {
 
       <ToolbarButton
         label="Delete table"
-        onClick={() => editor.chain().focus().deleteTable().run()}
+        onClick={() => current.chain().focus().deleteTable().run()}
       >
         <Trash2 className="size-4" />
       </ToolbarButton>

@@ -11,8 +11,20 @@ import {
   LinkBlock,
   VideoBlock,
 } from "@/components/editor/mediaNodes";
+import { blockcnStorage } from "@/editor-core/schema/blockcnNode";
+import {
+  MediaUpload,
+  uploadIdAttribute,
+  type MediaUploadOptions,
+} from "@/components/editor/mediaUpload";
 
 const ImageBlock = Image.extend({
+  addStorage() {
+    return {
+      ...this.parent?.(),
+      ...blockcnStorage({ hideTextToolbar: true }),
+    };
+  },
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -33,6 +45,13 @@ const ImageBlock = Image.extend({
             ? { "data-background": attributes.background }
             : {},
       },
+      caption: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-caption") || null,
+        renderHTML: (attributes) =>
+          attributes.caption ? { "data-caption": attributes.caption } : {},
+      },
+      uploadId: uploadIdAttribute,
     };
   },
   addNodeView() {
@@ -66,11 +85,23 @@ const LinkBlockViewExt = LinkBlock.extend({
   },
 });
 
-/** Image, video, audio, file, and link block nodes with their React NodeViews. */
-export const mediaExtensions = [
-  ImageBlock,
-  VideoBlockViewExt,
-  AudioBlockViewExt,
-  FileBlockViewExt,
-  LinkBlockViewExt,
-];
+export type MediaExtensionsOptions = MediaUploadOptions;
+
+/**
+ * Image, video, audio, file, and link block nodes with their React NodeViews,
+ * plus file upload, paste and drop. Pass `uploadFile` to store files on your
+ * own backend; without it, files become tab-local object URLs (demo only).
+ */
+export function createMediaExtensions({ uploadFile }: MediaExtensionsOptions = {}) {
+  return [
+    ImageBlock,
+    VideoBlockViewExt,
+    AudioBlockViewExt,
+    FileBlockViewExt,
+    LinkBlockViewExt,
+    MediaUpload.configure({ uploadFile }),
+  ];
+}
+
+/** `createMediaExtensions()` with no `uploadFile`: uploads fall back to object URLs. */
+export const mediaExtensions = createMediaExtensions();

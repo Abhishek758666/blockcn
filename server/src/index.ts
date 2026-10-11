@@ -7,26 +7,10 @@ import {
   COLLABORATION_PATH,
   flushCollaboration,
 } from "./collaboration.js";
+import { attachUploads, describeUploads } from "./uploads.js";
 
 const PORT = Number(process.env.PORT) || 8001;
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
-
-type AskAIActionId =
-  | "improve"
-  | "fix-grammar"
-  | "shorter"
-  | "longer"
-  | "simplify"
-  | "tone"
-  | "translate"
-  | "explain"
-  | "action-items"
-  | "summarize"
-  | "continue"
-  | "brainstorm"
-  | "outline"
-  | "blog-post"
-  | "custom";
 
 interface AskAIRequestBody {
   action?: string;
@@ -43,7 +27,8 @@ interface AskAIRequestBody {
 const REPLY_WITH_ONLY_THE_RESULT =
   " Reply with only the result — no preamble, no quotes, no markdown fences.";
 
-const SYSTEM_PROMPTS: Record<AskAIActionId, string> = {
+/** Ids the example server knows. Anything else is rejected with 400. */
+const SYSTEM_PROMPTS: Record<string, string> = {
   improve:
     "Improve the writing quality of the given text: fix awkward phrasing, tighten sentences, and improve word choice. Keep the original meaning, language, and roughly the same length." +
     REPLY_WITH_ONLY_THE_RESULT,
@@ -80,7 +65,7 @@ const SYSTEM_PROMPTS: Record<AskAIActionId, string> = {
   custom: "Follow the user's instruction precisely.",
 };
 
-function buildSystemPrompt(action: AskAIActionId, param?: string): string {
+function buildSystemPrompt(action: string, param?: string): string {
   const template = SYSTEM_PROMPTS[action];
   return param ? template.split("{{param}}").join(param) : template;
 }
@@ -95,6 +80,7 @@ function buildUserContent(text?: string, instruction?: string): string {
 const app = express();
 app.use(cors());
 app.use(express.json());
+attachUploads(app);
 
 app.post("/api/ai", async (req: Request, res: Response) => {
   if (!process.env.GEMINI_API_KEY) {
@@ -105,9 +91,9 @@ app.post("/api/ai", async (req: Request, res: Response) => {
   }
 
   const body = req.body as AskAIRequestBody;
-  const action = body.action as AskAIActionId | undefined;
-  if (!action || !(action in SYSTEM_PROMPTS)) {
-    res.status(400).send(`Unknown action: ${body.action}`);
+  const action = body.action;
+  if (typeof action !== "string" || !Object.hasOwn(SYSTEM_PROMPTS, action)) {
+    res.status(400).send(`Unknown action: ${body.action ?? ""}`);
     return;
   }
 
@@ -142,6 +128,7 @@ app.post("/api/ai", async (req: Request, res: Response) => {
 const server = app.listen(PORT, () => {
   console.log(`Ask AI (Gemini) server listening on http://localhost:${PORT}`);
   console.log(`Collaboration (Hocuspocus) on ws://localhost:${PORT}${COLLABORATION_PATH}`);
+  console.log(describeUploads());
 });
 attachCollaboration(server);
 

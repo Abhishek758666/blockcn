@@ -273,3 +273,48 @@
 .blockcn-editor.resize-cursor {
   cursor: col-resize;
 }
+
+/* Named text and highlight colours. Marks store var(--blockcn-text-red), so
+   switching theme repaints the document. Light values match colorPalette.ts
+   export colours (HTML export is a white page). */
+:root {
+  --blockcn-text-gray: #787774;
+  --blockcn-text-brown: #9f6b53;
+  --blockcn-text-orange: #d9730d;
+  --blockcn-text-yellow: #cb912f;
+  --blockcn-text-green: #448361;
+  --blockcn-text-blue: #337ea9;
+  --blockcn-text-purple: #9065b0;
+  --blockcn-text-pink: #c14c8a;
+  --blockcn-text-red: #d44c47;
+  --blockcn-highlight-gray: #f1f1ef;
+  --blockcn-highlight-brown: #f4eeee;
+  --blockcn-highlight-orange: #fbecdd;
+  --blockcn-highlight-yellow: #fbf3db;
+  --blockcn-highlight-green: #edf3ec;
+  --blockcn-highlight-blue: #e7f3f8;
+  --blockcn-highlight-purple: #f6f3f9;
+  --blockcn-highlight-pink: #faf1f5;
+  --blockcn-highlight-red: #fdebec;
+}
+
+.dark {
+  --blockcn-text-gray: #9b9a97;
+  --blockcn-text-brown: #ba856f;
+  --blockcn-text-orange: #ffa344;
+  --blockcn-text-yellow: #ffdc49;
+  --blockcn-text-green: #4dab9a;
+  --blockcn-text-blue: #529cca;
+  --blockcn-text-purple: #9a6dd7;
+  --blockcn-text-pink: #e255a1;
+  --blockcn-text-red: #ff7369;
+  --blockcn-highlight-gray: #373737;
+  --blockcn-highlight-brown: #4a3228;
+  --blockcn-highlight-orange: #5c3b23;
+  --blockcn-highlight-yellow: #564328;
+  --blockcn-highlight-green: #243d30;
+  --blockcn-highlight-blue: #1a3a4c;
+  --blockcn-highlight-purple: #3c2d49;
+  --blockcn-highlight-pink: #4e2c3c;
+  --blockcn-highlight-red: #522e2a;
+}

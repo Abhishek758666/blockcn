@@ -10,6 +10,7 @@ Ask AI and collaboration ship as clients only. This repo includes one Express se
 | --- | --- |
 | `POST /api/ai` | Ask AI. Streams plain text from Gemini. |
 | `ws://<host>/collaboration` | Collaboration. A Hocuspocus WebSocket. |
+| `POST /api/upload` | Media uploads. Off unless `ENABLE_UPLOADS=true`. |
 
 Each room is saved as a Yjs file under `data/`, so documents survive a restart.
 
@@ -44,6 +45,7 @@ GEMINI_API_KEY=your-key-here
 GEMINI_MODEL=gemini-3.6-flash
 PORT=8001
 COLLAB_DATA_DIR=data
+ENABLE_UPLOADS=true
 ```
 
 | Variable | Required | Purpose |
@@ -52,6 +54,11 @@ COLLAB_DATA_DIR=data
 | `GEMINI_MODEL` | No | Defaults to `gemini-3.6-flash`. |
 | `PORT` | No | Defaults to `8001`. HTTP and WebSocket share it. |
 | `COLLAB_DATA_DIR` | No | Where rooms are saved. Defaults to `data`. |
+| `ENABLE_UPLOADS` | No | `true` turns on `POST /api/upload` and serves files from `/uploads`. Off by default. |
+| `UPLOAD_DIR` | No | Where uploads are written. Defaults to `uploads`. |
+| `UPLOAD_MAX_BYTES` | No | Largest accepted file. Defaults to `10485760` (10 MB). |
+| `UPLOAD_ALLOWED_TYPES` | No | Comma-separated MIME types, narrowed from the built-in list below. |
+| `UPLOAD_PUBLIC_URL` | No | Base URL in responses, e.g. a CDN in front of `/uploads`. Defaults to the request's host. |
 
 Never commit `.env`. The key must stay on the server.
 
@@ -86,6 +93,14 @@ For production, run `pnpm build`, then `pnpm start`.
 useCollaboration({ url: "ws://localhost:8001/collaboration", room: "demo" });
 ```
 
+```tsx
+createMediaExtensions({
+  uploadFile: createUploadFile({ endpoint: "http://localhost:8001/api/upload" }),
+});
+```
+
+In this repo's demo app, set `VITE_UPLOAD_URL=http://localhost:8001/api/upload` in `editor/.env.local` instead.
+
 CORS is enabled for all origins, so an app on another port can call the server directly. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint.
 
 </Step>
@@ -96,12 +111,17 @@ CORS is enabled for all origins, so an app on another port can call the server d
 - **Ask AI:** `POST /api/ai` with `{ action, text?, instruction?, param? }` ([full contract](/docs/ai#backend-contract)). Unknown actions return `400`. A successful response is `text/plain`, written in chunks as Gemini streams.
 - **Collaboration:** the room name passed to `useCollaboration` is the document name. On first load the server applies the saved file if it exists, and it writes the document back on each store. `SIGINT`/`SIGTERM` flush pending writes before exit.
 
+## Uploads
+
+`POST /api/upload` takes one file in a multipart field named `file`. It responds `201` with `{ url, name, size, mimeType }`. A file over `UPLOAD_MAX_BYTES` returns `413`. A type that isn't allowed returns `415`. Errors come back as `{ error }`, which the editor shows on the block. Files are saved under a random name with an extension picked from the MIME type, and served from `/uploads` with `nosniff` and a sandboxing CSP. Allowed by default: PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, QuickTime, MP3, WAV, Ogg, M4A, WebM audio, PDF, plain text and ZIP. SVG and HTML are excluded because they can run script.
+
 ## Security
 
 <Callout type="warn" title="No authentication">
   Anyone who can reach this server can use your AI key and open or edit any room. Before you deploy it:
 
   - Add a Hocuspocus `onAuthenticate` hook. The client already sends `token` from `useCollaboration({ token })`.
-  - Put `/api/ai` behind your app's auth and add rate limiting.
+  - Put `/api/ai` and `/api/upload` behind your app's auth and add rate limiting.
+  - The MIME type of an upload is what the browser reports. Check file contents if you accept files from untrusted users, and serve `/uploads` from a separate domain or object storage in production.
   - Restrict CORS to your own origins.
 </Callout>

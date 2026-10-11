@@ -1,5 +1,6 @@
-import { Extension } from "@tiptap/core";
+import { Extension, type AnyExtension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { blockcnStorage } from "@/editor-core/schema/blockcnNode";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -31,6 +32,23 @@ import TextAlign from "@tiptap/extension-text-align";
  * DragHandle (React) registers its own plugin at runtime; NodeRange is
  * required so dragged block ranges can be selected/moved.
  */
+/** The core code block opts out of the text toolbar without the toolbar naming it. */
+const CoreKit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension: AnyExtension) => {
+      if (extension.name !== "codeBlock") return extension;
+      return extension.extend({
+        addStorage() {
+          return {
+            ...this.parent?.(),
+            ...blockcnStorage({ hideTextToolbar: true }),
+          };
+        },
+      });
+    });
+  },
+});
+
 const NativeSelectAll = Extension.create({
   name: "nativeSelectAll",
   priority: 1000,
@@ -43,7 +61,7 @@ const NativeSelectAll = Extension.create({
 
 function coreExtensions({ history = true }: { history?: boolean } = {}) {
   return [
-    StarterKit.configure({
+    CoreKit.configure({
       heading: { levels: [1, 2, 3, 4] },
       link: { openOnClick: false, autolink: true },
       dropcursor: {

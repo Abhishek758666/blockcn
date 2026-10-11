@@ -1,13 +1,8 @@
-import { useEffect, useState } from "react";
-import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { fileNameFromUrl, validateMediaUrl } from "@/lib/mediaUrl";
+import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
+import { fileNameFromUrl } from "@/lib/mediaUrl";
+import { formatFileSize } from "@/lib/mediaUpload";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -18,88 +13,47 @@ const ALIGN_CLASS: Record<MediaAlign, string> = {
 };
 
 /**
- * File block NodeView: empty-state URL embed and a downloadable file card.
+ * File block NodeView: empty-state upload / URL embed and a downloadable
+ * file card.
  */
 export function FileBlockView({
   node,
   updateAttributes,
   selected,
   editor,
+  getPos,
 }: ReactNodeViewProps) {
   const src = node.attrs.src as string | null;
   const name = (node.attrs.name as string | null) ?? null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
-  const [draftUrl, setDraftUrl] = useState(src ?? "");
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const editable = useEditorState({
-    editor,
-    selector: ({ editor: current }) => current.isEditable,
-  });
+  const size = (node.attrs.size as number | null) ?? null;
+  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const displayName = name || (src ? fileNameFromUrl(src) : "");
-
-  useEffect(() => {
-    setDraftUrl(src ?? "");
-  }, [src]);
-
-  useEffect(() => {
-    if (!src && selected && editable) setOpen(true);
-  }, [src, selected, editable]);
-
-  const applyUrl = () => {
-    const result = validateMediaUrl("file", draftUrl);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setError(null);
-    updateAttributes({ src: result.url, name: fileNameFromUrl(result.url) });
-    setOpen(false);
-  };
 
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1 w-full">
-        <Popover
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next) setError(null);
-          }}
-        >
-          <PopoverTrigger
-              type="button"
-              disabled={!editable}
-              onMouseDown={(event) => event.preventDefault()}
-              className="flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none"
-            >
-              <File className="size-4" />
-              Add a file
-            </PopoverTrigger>
-          <PopoverContent
-            className="w-72 p-3"
-            align="start"
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
-          >
-            <div className="flex flex-col gap-3">
-              <p className="text-sm font-medium">Embed file from URL</p>
-              <MediaUrlFields
-                value={draftUrl}
-                error={error}
-                placeholder="https://example.com/document.pdf"
-                submitLabel="Embed file"
-                kind="file"
-                onChange={(value) => {
-                  setDraftUrl(value);
-                  setError(null);
-                }}
-                onSubmit={applyUrl}
-              />
-            </div>
-          </PopoverContent>
-        </Popover>
+        <MediaEmptyState
+          editor={editor}
+          kind="file"
+          icon={File}
+          label="Add a file"
+          noun="file"
+          fileLabel="a file"
+          placeholder="https://example.com/document.pdf"
+          selected={selected}
+          uploadId={uploadId}
+          getPos={getPos}
+          onEmbed={(url) =>
+            updateAttributes({
+              src: url,
+              name: fileNameFromUrl(url),
+              size: null,
+              mimeType: null,
+            })
+          }
+        />
       </NodeViewWrapper>
     );
   }
@@ -122,8 +76,13 @@ export function FileBlockView({
           <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
             <File className="size-4" />
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-            {displayName}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-sm font-medium">{displayName}</span>
+            {size ? (
+              <span className="text-xs text-muted-foreground">
+                {formatFileSize(size)}
+              </span>
+            ) : null}
           </span>
           <a
             href={src}

@@ -1,5 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
+import { resolvePaletteColor } from "@/lib/colorPalette";
 import { parseVideoUrl } from "@/lib/mediaUrl";
+import { formatFileSize } from "@/lib/mediaUpload";
 
 function escapeHtml(value: string): string {
   return value
@@ -75,7 +77,9 @@ const CSS = {
   code: "font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.875em;background:#f1f5f9;border-radius:4px;padding:2px 6px",
   a: "color:#2563eb;text-decoration:underline",
   img: "max-width:100%;height:auto;display:block;margin:0 0 16px",
-  video: "max-width:100%;display:block;margin:0 0 16px",
+  media: "max-width:100%;height:auto;display:block",
+  figure: "margin:0 0 16px",
+  figcaption: "margin:8px 0 0;font-size:0.875em;color:#64748b;text-align:center",
   audio: "width:100%;margin:0 0 16px",
   iframe: "width:100%;aspect-ratio:16/9;border:0;margin:0 0 16px",
   table: "width:100%;border-collapse:collapse;margin:0 0 16px",
@@ -104,6 +108,27 @@ function withAlign(style: string, node: JSONContent): string {
   return `${style};text-align:${escapeHtml(align)}`;
 }
 
+const MEDIA_MARGIN = {
+  left: "0 auto 0 0",
+  center: "0 auto",
+  right: "0 0 0 auto",
+} as const;
+
+/** Width and left/center/right placement for a block-level img/video/iframe. */
+function mediaBoxStyle(node: JSONContent, base: string): string {
+  const align = attrString(node, "align");
+  const margin = MEDIA_MARGIN[align === "left" || align === "right" ? align : "center"];
+  const width = attrNumber(node, "width");
+  const widthStyle = width && width > 0 ? `;width:${Math.round(width)}px` : "";
+  return `${base};margin:${margin}${widthStyle}`;
+}
+
+/** Wraps a media element in a figure, with a caption when there is one. */
+function figure(inner: string, caption: string | null): string {
+  const figcaption = caption ? tag("figcaption", CSS.figcaption, escapeHtml(caption)) : "";
+  return tag("figure", CSS.figure, inner + figcaption);
+}
+
 function wrapHtmlMark(html: string, mark: Mark): string {
   switch (mark.type) {
     case "bold":
@@ -122,14 +147,14 @@ function wrapHtmlMark(html: string, mark: Mark): string {
       const color = mark.attrs?.color;
       const style =
         typeof color === "string"
-          ? `${CSS.mark};background:${escapeHtml(color)}`
+          ? `${CSS.mark};background:${escapeHtml(resolvePaletteColor(color))}`
           : CSS.mark;
       return tag("mark", style, html);
     }
     case "textStyle": {
       const color = mark.attrs?.color;
       if (typeof color !== "string") return html;
-      return tag("span", `color:${escapeHtml(color)}`, html);
+      return tag("span", `color:${escapeHtml(resolvePaletteColor(color))}`, html);
     }
     default:
       return html;
@@ -270,16 +295,23 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       const src = attrString(node, "src");
       if (!src) return "";
       const alt = escapeHtml(attrString(node, "alt") ?? "");
-      return `<img src="${escapeHtml(src)}" alt="${alt}" style="${withAlign(CSS.img, node)}">`;
+      const img = `<img src="${escapeHtml(src)}" alt="${alt}" style="${mediaBoxStyle(node, CSS.media)}">`;
+      return figure(img, attrString(node, "caption"));
     }
     case "videoBlock": {
       const src = attrString(node, "src");
       if (!src) return "";
       const embed = parseVideoUrl(src);
       if (embed?.kind === "youtube" || embed?.kind === "vimeo") {
-        return `<iframe src="${escapeHtml(embed.embedSrc)}" title="Video" allowfullscreen style="${CSS.iframe}"></iframe>`;
+        const style = attrNumber(node, "width")
+          ? mediaBoxStyle(node, `${CSS.iframe};max-width:100%`)
+          : CSS.iframe;
+        return `<iframe src="${escapeHtml(embed.embedSrc)}" title="Video" allowfullscreen style="${style}"></iframe>`;
       }
-      return `<video src="${escapeHtml(src)}" controls style="${CSS.video}"></video>`;
+      return figure(
+        `<video src="${escapeHtml(src)}" controls style="${mediaBoxStyle(node, CSS.media)}"></video>`,
+        null,
+      );
     }
     case "audioBlock": {
       const src = attrString(node, "src");
@@ -290,7 +322,9 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       const src = attrString(node, "src");
       if (!src) return "";
       const name = escapeHtml(attrString(node, "name") ?? src);
-      return tag("p", CSS.p, tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`));
+      const size = attrNumber(node, "size");
+      const sizeText = size ? ` (${formatFileSize(size)})` : "";
+      return tag("p", CSS.p, tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) + sizeText);
     }
     case "linkBlock": {
       const src = attrString(node, "src");
@@ -413,11 +447,19 @@ function serializeBlockMd(
       const src = attrString(node, "src");
       if (!src) return "";
       const alt = attrString(node, "alt") ?? "";
-      return `${indent}![${alt}](${src})`;
+      const caption = attrString(node, "caption");
+      const title = caption ? ` "${caption.replace(/(["\\])/g, "\\$1")}"` : "";
+      return `${indent}![${alt}](${src}${title})`;
+    }
+    case "fileBlock": {
+      const src = attrString(node, "src");
+      if (!src) return "";
+      const name = attrString(node, "name") ?? src;
+      const size = attrNumber(node, "size");
+      return `${indent}[${name}](${src})${size ? ` (${formatFileSize(size)})` : ""}`;
     }
     case "videoBlock":
     case "audioBlock":
-    case "fileBlock":
     case "linkBlock": {
       const src = attrString(node, "src");
       if (!src) return "";

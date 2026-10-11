@@ -129,11 +129,15 @@ Load `initialDoc` on the server or with your data-fetching library, and render `
 The export helpers from `export-menu` (installed with `editor-shell`) also work outside the export menu, for example to store a Markdown copy next to the JSON:
 
 ```ts
+import { importHTML, importMarkdown } from "@/lib/export";
 import { serializeMarkdown, serializeHtmlDocument, documentTitle } from "@/lib/export/serialize";
 
 const doc = editor.getJSON();
-const markdown = serializeMarkdown(doc);
-const html = serializeHtmlDocument(doc, documentTitle(doc));
+const markdown = serializeMarkdown(doc, [], editor);
+const html = serializeHtmlDocument(doc, documentTitle(doc), [], editor.schema);
+
+importMarkdown(editor, markdown);
+importHTML(editor, "<p>Hello</p>");
 ```
 
 Excalidraw drawings appear as placeholders unless you pass rendered PNGs. Use `collectDrawingDataUrls(doc)` from `@/lib/export/excalidraw` and pass the result as the last argument.

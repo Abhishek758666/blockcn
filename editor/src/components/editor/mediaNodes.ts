@@ -1,6 +1,16 @@
-import { mergeAttributes } from "@tiptap/core";
+import { mergeAttributes, type JSONContent } from "@tiptap/core";
 import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
 import { uploadIdAttribute } from "@/components/editor/mediaUpload";
+import { formatFileSize } from "@/lib/mediaUpload";
+
+/** Markdown link for a media block. Empty when there is no src (upload placeholder). */
+function markdownMediaLink(node: JSONContent, extra = ""): string {
+  const src = node.attrs?.src;
+  if (typeof src !== "string" || !src) return "";
+  const name = node.attrs?.name;
+  const label = typeof name === "string" && name ? name : src;
+  return `[${label}](${src})${extra}`;
+}
 
 const mediaAttributes = {
   src: {
@@ -63,6 +73,10 @@ export const VideoBlock = defineBlockcnNode({
       mergeAttributes({ "data-type": "videoBlock" }, HTMLAttributes),
     ];
   },
+
+  renderMarkdown(node) {
+    return markdownMediaLink(node);
+  },
 });
 
 export const AudioBlock = defineBlockcnNode({
@@ -93,6 +107,10 @@ export const AudioBlock = defineBlockcnNode({
       "div",
       mergeAttributes({ "data-type": "audioBlock" }, HTMLAttributes),
     ];
+  },
+
+  renderMarkdown(node) {
+    return markdownMediaLink(node);
   },
 });
 
@@ -148,6 +166,12 @@ export const FileBlock = defineBlockcnNode({
       mergeAttributes({ "data-type": "fileBlock" }, HTMLAttributes),
     ];
   },
+
+  renderMarkdown(node) {
+    const size = node.attrs?.size;
+    const extra = typeof size === "number" && size > 0 ? ` (${formatFileSize(size)})` : "";
+    return markdownMediaLink(node, extra);
+  },
 });
 
 export const LinkBlock = defineBlockcnNode({
@@ -177,5 +201,9 @@ export const LinkBlock = defineBlockcnNode({
       "div",
       mergeAttributes({ "data-type": "linkBlock" }, HTMLAttributes),
     ];
+  },
+
+  renderMarkdown(node) {
+    return markdownMediaLink(node);
   },
 });

@@ -8,6 +8,9 @@ import {
   type ExportHandlers,
   type HtmlPreview,
 } from "@/lib/export";
+import { collectDrawingDataUrls } from "@/lib/export/excalidraw";
+import { importDocumentFile } from "@/lib/export/import";
+import { documentTitle, slugifyFilename } from "@/lib/export/serialize";
 
 export type UseExportOptions = ExportHandlers;
 
@@ -32,11 +35,24 @@ export function useExport(
       setPending(format);
       try {
         const json = editor.getJSON();
-        if (format === "html") {
-          setHtmlPreview(await buildHtmlPreview(json, optionsRef.current));
+        const options = optionsRef.current;
+        const custom = options.formats?.find((item) => item.id === format);
+        if (custom) {
+          const title = documentTitle(json);
+          const drawings = await collectDrawingDataUrls(json);
+          const content = await custom.serialize(json, { title, drawings, editor });
+          const filename = options.getFilename
+            ? options.getFilename(title, custom.id)
+            : `${slugifyFilename(title)}.${custom.extension}`;
+          options.onExport?.({ format: custom.id, filename, content, doc: json });
+          (options.download ?? downloadText)(filename, content, custom.mime);
           return;
         }
-        await exportMarkdown(json, optionsRef.current);
+        if (format === "html") {
+          setHtmlPreview(await buildHtmlPreview(json, options, editor.schema));
+          return;
+        }
+        await exportMarkdown(json, options, editor);
       } catch (error) {
         console.error("Export failed", error);
       } finally {
@@ -55,12 +71,21 @@ export function useExport(
     download(htmlPreview.filename, htmlPreview.content, "text/html");
   }, [htmlPreview]);
 
+  const importFile = useCallback(
+    async (file: File) => {
+      if (!editor) return;
+      importDocumentFile(editor, file, await file.text());
+    },
+    [editor],
+  );
+
   return {
     pending,
     htmlPreview,
     closeHtmlPreview,
     downloadHtmlPreview,
     exportAs,
+    importFile,
     exportHtml: () => exportAs("html"),
     exportMarkdown: () => exportAs("markdown"),
   };

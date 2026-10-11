@@ -57,4 +57,10 @@ export const ExcalidrawBlockNode = defineBlockcnNode({
       mergeAttributes({ "data-type": "excalidrawBlock" }, HTMLAttributes),
     ];
   },
+
+  renderMarkdown(node) {
+    const src = node.attrs?.exportSrc;
+    if (typeof src === "string" && src) return `![Drawing](${src})`;
+    return "*[Drawing]*";
+  },
 });

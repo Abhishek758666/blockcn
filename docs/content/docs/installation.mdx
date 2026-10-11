@@ -1,0 +1,64 @@
+---
+title: Installation
+description: Add the blockcn editor to a Next.js or React project with the shadcn registry.
+---
+
+The editor is published as a shadcn registry at `https://blockycn.vercel.app/r`. `shadcn add` copies the files into your repo and installs the npm packages they import, including Tiptap.
+
+Every registry item writes under `src/`, and the source imports `@/…`. Your project needs a `src` directory and an `@` alias that points at it. `shadcn init` sets that alias up.
+
+## 1. Start from a Tailwind project
+
+Use a React project on **Tailwind CSS v4**. That can be a new app or one you already have.
+
+<Callout title="Next.js">
+  Create an App Router app with TypeScript, Tailwind CSS, and the `src/` directory. The editor touches the DOM, so you will render it from a client component in the next page.
+</Callout>
+
+<Callout title="React (Vite)">
+  Create a TypeScript React app with Vite, then add Tailwind CSS v4. There is no server render step, so you can mount the editor directly.
+</Callout>
+
+## 2. Set up shadcn
+
+From the app directory:
+
+```bash
+npx shadcn@latest init
+```
+
+That installs the theme tokens, `tw-animate-css`, and `src/lib/utils.ts` (`cn`). The editor is styled by those tokens.
+
+## 3. Add the editor
+
+```bash
+npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json
+```
+
+This installs four pieces, because `editor-shell` depends on them:
+
+- `editor-shell` — `Editor`, `useEditor`, the side menu, formatting toolbar, and outline
+- `editor-core` — the document schema, slash menu, and block commands
+- `editor-ui` — the Radix primitives the editor uses, under `components/editor/ui`
+- `export-menu`, which also brings `media-blocks` and `excalidraw-block`
+
+Tables, Ask AI, and collaboration stay out until you add them:
+
+```bash
+npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
+npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json
+npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json
+```
+
+You can install those later. The [basic editor](/docs/basic) page only needs `editor-shell`.
+
+## Where the files land
+
+```txt
+src/
+  editor-core/          schema, slash menu, commands
+  components/editor/    Editor, toolbars, block views, editor.css
+  lib/                  utils, export, media URL helpers
+```
+
+`editor.css` is imported by `Editor`, so you do not add a separate stylesheet.

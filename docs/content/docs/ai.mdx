@@ -1,0 +1,86 @@
+---
+title: Ask AI
+description: Add the Ask AI panel and point it at a backend that streams plain text.
+---
+
+Ask AI is a client. It locks the editor, streams a completion into a preview, and writes into the document only after the user accepts. Install it on top of the editor:
+
+```bash
+npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json
+```
+
+The panel posts to `/api/ai` unless you pass another `endpoint`. The example server in this repo listens on port `8001`, so local development uses `http://localhost:8001/api/ai`. Set that server up in [Backend](/docs/backend).
+
+## Wire it in
+
+Add the Ask AI extension and its slash category next to the blocks you already composed. Pass `onAskAI` to the formatting toolbar so a text selection can open the panel.
+
+```tsx
+"use client";
+
+import { Editor } from "@/components/editor/Editor";
+import { useEditor } from "@/components/editor/useEditor";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { AskAI as AskAIExtension } from "@/editor-core/ai/AskAIExtension";
+import { AI_SLASH_CATEGORY } from "@/components/editor/ai/aiSlashItems";
+import { AskAI } from "@/components/editor/ai/AskAI";
+
+const extensions = [
+  ...createEditorExtensions({
+    slashCategories: [AI_SLASH_CATEGORY],
+  }),
+  AskAIExtension,
+];
+
+export function BlockEditor() {
+  const editor = useEditor({ extensions });
+  if (!editor) return null;
+
+  return (
+    <Editor editor={editor}>
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome>
+          <Editor.SideMenu />
+          <Editor.FormattingToolbar
+            onAskAI={() => {
+              const { from, to } = editor.state.selection;
+              editor.commands.openAskAI({ mode: "selection", from, to });
+            }}
+          />
+          <AskAI endpoint="http://localhost:8001/api/ai" />
+        </Editor.Chrome>
+      </Editor.Frame>
+      <Editor.Outline />
+    </Editor>
+  );
+}
+```
+
+`AskAI` has to render inside `Editor`. Omit `onAskAI` and the toolbar will not show the button. The slash menu item "Ask AI" comes from `AI_SLASH_CATEGORY` and opens the panel on the current block.
+
+If you already spread media or table extensions, keep those arrays in this same list. Only the Ask AI lines are new.
+
+## What the backend receives
+
+`AskAI` sends `POST` with `Content-Type: application/json`:
+
+```json
+{
+  "action": "improve",
+  "text": "the selected text, when there is some",
+  "instruction": "optional free-text prompt",
+  "param": "Professional"
+}
+```
+
+| Field | When it is set |
+| --- | --- |
+| `action` | Always. One of `improve`, `fix-grammar`, `shorter`, `longer`, `simplify`, `tone`, `translate`, `explain`, `action-items`, `summarize`, `continue`, `brainstorm`, `outline`, `blog-post`, `custom`. |
+| `text` | The selection the action should rewrite. Omitted for generate-style actions such as brainstorm. |
+| `instruction` | The user's own prompt, for `custom` or when they refine another action. |
+| `param` | The tone or language, for `tone` and `translate`. |
+
+The response body must be **plain text**, streamed as it is generated. It is not server-sent events and not JSON. A non-OK status surfaces as an error in the panel.
+
+The example server implements this contract with Gemini. Any model works if it streams a text body from that same `POST`.

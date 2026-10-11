@@ -1,21 +1,30 @@
 ---
 title: Introduction
-description: A Notion-style block editor for shadcn/ui, built on Tiptap.
+description: Install the blockcn editor into a Next.js or React app, then add tables, Ask AI, and collaboration.
 ---
 
-**blockcn** is a Notion-style block editor for shadcn/ui, built on Tiptap. The editor is distributed as a shadcn registry.
+**blockcn** is a Notion-style block editor for [shadcn/ui](https://ui.shadcn.com), built on [Tiptap](https://tiptap.dev). You install it as source files in your own project — the same way you add a shadcn component — and then change it line by line.
 
-The repository keeps each app separate:
+The editor follows the CSS variables from your shadcn theme, in light and dark mode. Its UI primitives live under `components/editor/ui`, so they do not replace the buttons and menus you already have.
 
-- `editor` — the block editor
-- `landing` — the marketing site
-- `server` — AI and collaboration backend
-- `docs` — this site
+## What you install
 
-## Packages
+| Command | What you get |
+| --- | --- |
+| `editor-shell` | The editor: paragraphs, headings, lists, to-dos, quotes, code, slash menu, drag handle, formatting toolbar, and outline. This also pulls in media blocks, the Excalidraw whiteboard, and HTML/Markdown export. |
+| `table-toolbar` | Tables, with a row and column toolbar. |
+| `ai-menu` | Ask AI. The panel is a client; you point it at your own streaming backend. |
+| `collaboration` | Real-time editing over Yjs. The client talks to a Hocuspocus server. |
+
+Start with the editor. Add the rest when you need them.
+
+## Follow this guide
 
 <Cards>
-  <Card title="Editor" href="https://github.com/Abhishek758666/blockcn/tree/main/editor" />
-  <Card title="Landing" href="https://github.com/Abhishek758666/blockcn/tree/main/landing" />
-  <Card title="Server" href="https://github.com/Abhishek758666/blockcn/tree/main/server" />
+  <Card title="Installation" description="Add the editor to a Next.js or React project." href="/docs/installation" />
+  <Card title="Basic editor" description="Render the editor with the slash menu and formatting toolbar." href="/docs/basic" />
+  <Card title="Blocks and export" description="Turn on media, tables, the whiteboard, and export." href="/docs/blocks" />
+  <Card title="Ask AI" description="Wire the Ask AI panel to a streaming endpoint." href="/docs/ai" />
+  <Card title="Collaboration" description="Share one document across browsers." href="/docs/collaboration" />
+  <Card title="Backend" description="Run the example server for Ask AI and collaboration." href="/docs/backend" />
 </Cards>

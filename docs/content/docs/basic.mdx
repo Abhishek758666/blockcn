@@ -1,0 +1,89 @@
+---
+title: Basic editor
+description: Render the blockcn editor in Next.js or React with the slash menu, side menu, and formatting toolbar.
+---
+
+`useEditor` creates the Tiptap instance. `Editor` draws it. Keep those apart so you can swap extensions, the starting document, or `editable` without rewriting the UI.
+
+This page uses only the core schema: paragraphs, headings, lists, to-dos, quotes, code, and a divider. Type `/` to open the slash menu. Select text to open the formatting toolbar.
+
+## The component
+
+Save this as `src/components/block-editor.tsx`.
+
+```tsx
+"use client";
+
+import { Editor } from "@/components/editor/Editor";
+import { useEditor } from "@/components/editor/useEditor";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+
+const extensions = createEditorExtensions();
+
+export function BlockEditor() {
+  const editor = useEditor({ extensions });
+
+  return (
+    <Editor editor={editor}>
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome />
+      </Editor.Frame>
+      <Editor.Outline />
+    </Editor>
+  );
+}
+```
+
+`Editor.Chrome` with no children renders the drag handle and the formatting toolbar. `Editor.Outline` is the heading list. `useEditor` starts from the built-in demo document; pass `content` when you want your own.
+
+## Next.js
+
+The editor and ProseMirror need a browser. Load the component with server rendering turned off, the same way the blockcn landing page loads its editor.
+
+```tsx
+"use client";
+
+import dynamic from "next/dynamic";
+
+const BlockEditor = dynamic(
+  () => import("@/components/block-editor").then((mod) => mod.BlockEditor),
+  { ssr: false },
+);
+
+export default function Page() {
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-10">
+      <BlockEditor />
+    </main>
+  );
+}
+```
+
+`"use client"` on the page is required because `next/dynamic` with `ssr: false` is a client API. The editor component itself is also a client component.
+
+## React (Vite)
+
+Render `BlockEditor` from `App`. No dynamic import is required.
+
+```tsx
+import { BlockEditor } from "@/components/block-editor";
+
+export default function App() {
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-10">
+      <BlockEditor />
+    </main>
+  );
+}
+```
+
+## Read-only
+
+Pass `editable: false` to `useEditor`. `Editor.Chrome` hides itself while the document is read-only, so the page still shows the content and the outline.
+
+```tsx
+const editor = useEditor({ extensions, editable: false });
+```
+
+Next: [blocks, tables, and export](/docs/blocks).

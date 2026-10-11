@@ -1,17 +1,19 @@
 ---
 title: Basic editor
-description: Render the blockcn editor in Next.js or React with the slash menu, side menu, and formatting toolbar.
+description: Render the editor in Next.js or Vite and learn how its pieces fit together.
+icon: Code2
 ---
 
-`useEditor` creates the Tiptap instance. `Editor` draws it. Keep those apart so you can swap extensions, the starting document, or `editable` without rewriting the UI.
+The editor is split into two parts:
 
-This page uses only the core schema: paragraphs, headings, lists, to-dos, quotes, code, and a divider. Type `/` to open the slash menu. Select text to open the formatting toolbar.
+- **`useEditor`** creates the Tiptap instance: extensions, content and whether it's editable.
+- **`<Editor>`** draws it, using compound components you can rearrange.
+
+Keeping them apart lets you change the extensions or the starting document without rewriting the UI.
 
 ## The component
 
-Save this as `src/components/block-editor.tsx`.
-
-```tsx
+```tsx title="src/components/block-editor.tsx"
 "use client";
 
 import { Editor } from "@/components/editor/Editor";
@@ -35,13 +37,45 @@ export function BlockEditor() {
 }
 ```
 
-`Editor.Chrome` with no children renders the drag handle and the formatting toolbar. `Editor.Outline` is the heading list. `useEditor` starts from the built-in demo document; pass `content` when you want your own.
+<Callout type="warn" title="Define extensions outside the component">
+  `useEditor` recreates the editor whenever the `extensions` array changes. Declare it at module level, or wrap it in `useMemo` if it depends on props.
+</Callout>
 
-## Next.js
+This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, code blocks and a divider. Text supports bold, italic, links, color, highlight and alignment.
 
-The editor and ProseMirror need a browser. Load the component with server rendering turned off, the same way the blockcn landing page loads its editor.
+## Anatomy
+
+| Part | What it does |
+| --- | --- |
+| `Editor` | Provides the editor through context. Renders nothing until the editor is ready. |
+| `Editor.Frame` | The positioned wrapper. Leaves room on the left for the drag handle. |
+| `Editor.Content` | The editable document. |
+| `Editor.Chrome` | Floating UI. With no children it renders `Editor.SideMenu` and `Editor.FormattingToolbar`. Hidden when the editor is read-only. |
+| `Editor.Outline` | A heading list for quick navigation. Leave it out if you don't want it. |
+| `Editor.Export` | An HTML/Markdown export menu (see [Blocks and export](/docs/blocks)). |
+
+If you pass children to `Editor.Chrome`, you choose exactly what renders. Include `Editor.SideMenu` and `Editor.FormattingToolbar` yourself:
 
 ```tsx
+<Editor.Chrome>
+  <Editor.SideMenu />
+  <Editor.FormattingToolbar />
+  {/* add-on toolbars go here */}
+</Editor.Chrome>
+```
+
+See every prop in the [API reference](/docs/api-reference).
+
+## Render it
+
+<Tabs groupId="framework" items={['Next.js', 'Vite']} persist>
+<Tab value="Next.js">
+
+### Next.js
+
+The editor and ProseMirror need a browser. Load the component with server rendering turned off:
+
+```tsx title="src/app/page.tsx"
 "use client";
 
 import dynamic from "next/dynamic";
@@ -60,13 +94,16 @@ export default function Page() {
 }
 ```
 
-`"use client"` on the page is required because `next/dynamic` with `ssr: false` is a client API. The editor component itself is also a client component.
+`next/dynamic` with `ssr: false` only works in a client component, which is why the page has `"use client"`. To keep the page a server component, move the `dynamic()` call into a small client wrapper and import that.
 
-## React (Vite)
+</Tab>
+<Tab value="Vite">
 
-Render `BlockEditor` from `App`. No dynamic import is required.
+### React (Vite)
 
-```tsx
+Render it directly. You don't need a dynamic import.
+
+```tsx title="src/App.tsx"
 import { BlockEditor } from "@/components/block-editor";
 
 export default function App() {
@@ -78,12 +115,17 @@ export default function App() {
 }
 ```
 
-## Read-only
+</Tab>
+</Tabs>
 
-Pass `editable: false` to `useEditor`. `Editor.Chrome` hides itself while the document is read-only, so the page still shows the content and the outline.
+## Read-only mode
+
+Pass `editable: false`. `Editor.Chrome` hides itself, so readers see the content and the outline without editing controls.
 
 ```tsx
 const editor = useEditor({ extensions, editable: false });
 ```
 
-Next: [blocks, tables, and export](/docs/blocks).
+You can switch modes on the fly. `useEditor` calls `editor.setEditable()` whenever `editable` changes.
+
+Next: [save and load content](/docs/content).

@@ -1,0 +1,83 @@
+---
+title: Troubleshooting
+description: Fixes for the most common setup problems.
+icon: Wrench
+---
+
+<Accordions type="multiple">
+<Accordion title="Cannot find module '@/components/…' or '@/editor-core/…'">
+
+The `@` alias isn't pointing at `src/`. Check both:
+
+- `tsconfig.json` (and `tsconfig.app.json` in Vite): `"paths": { "@/*": ["./src/*"] }`
+- **Vite only**, `vite.config.ts`: `resolve: { alias: { "@": path.resolve(__dirname, "./src") } }`
+
+Then restart the dev server.
+
+</Accordion>
+<Accordion title="Next.js: 'document is not defined' or a hydration error">
+
+The editor was rendered on the server. Import it with `next/dynamic` and `{ ssr: false }` from a client component, as shown in [Basic editor](/docs/basic#nextjs).
+
+</Accordion>
+<Accordion title="The editor renders, but has no styles or the colors look wrong">
+
+- Make sure you're on **Tailwind CSS v4**. v3 isn't supported.
+- Run `npx shadcn@latest init` so your theme CSS variables exist.
+- Make sure your global CSS (with `@import "tailwindcss"`) is loaded on the page.
+
+</Accordion>
+<Accordion title="Typing '/' doesn't show tables, media or Ask AI">
+
+Installing an add-on only copies files. You also need to:
+
+1. Spread its extensions into your `extensions` array.
+2. Pass its slash category to `createEditorExtensions({ slashCategories: [...] })`.
+
+See [Blocks and export](/docs/blocks).
+
+</Accordion>
+<Accordion title="The editor flickers or loses focus while typing">
+
+The `extensions` array is being recreated on each render, so the editor is recreated too. Define it at module level, or wrap it in `useMemo`.
+
+</Accordion>
+<Accordion title="The Ask AI button doesn't appear in the toolbar">
+
+Pass `onAskAI` to `Editor.FormattingToolbar`. If you use `Editor.Chrome` with no children, it renders the toolbar *without* `onAskAI`, so list the children yourself. See [Ask AI](/docs/ai).
+
+</Accordion>
+<Accordion title="Ask AI shows an error">
+
+- Open the browser network tab and check the `POST` to your endpoint.
+- `404`: the `endpoint` prop is wrong, or there's no `/api/ai` route on the same origin.
+- `500` from the example server: `GEMINI_API_KEY` is missing from `server/.env`.
+- A CORS error: your own backend must allow your app's origin.
+- The response must be streamed **plain text**, not JSON or SSE.
+
+</Accordion>
+<Accordion title="Collaboration: the document is duplicated or the console warns about history">
+
+- Use `createEditorExtensions({ history: false })`.
+- Pass `content: ""` to `useEditor` and seed with `useSeedCollaborativeContent`.
+
+See [the rules for collaborative editors](/docs/collaboration#rules-that-differ-from-a-local-editor).
+
+</Accordion>
+<Accordion title="Collaboration: the two tabs don't sync">
+
+- Check that the server is running and the `url` matches (`ws://`, not `http://`, and the `/collaboration` path).
+- Both tabs must use the same `room`.
+- `CollaborationPresence` shows the connection status.
+
+</Accordion>
+<Accordion title="The whiteboard is in the wrong theme">
+
+Wrap your app in `next-themes`' `ThemeProvider` with `attribute="class"`. See [Light and dark mode](/docs/blocks#light-and-dark-mode).
+
+</Accordion>
+</Accordions>
+
+## Still stuck?
+
+[Open an issue on GitHub](https://github.com/Abhishek758666/blockcn/issues) with your framework, the command you ran, and the full error.

@@ -1,64 +1,140 @@
 ---
 title: Installation
-description: Add the blockcn editor to a Next.js or React project with the shadcn registry.
+description: What the shadcn registry installs, where the files go, and what your project needs.
+icon: Package
 ---
 
-The editor is published as a shadcn registry at `https://blockycn.vercel.app/r`. `shadcn add` copies the files into your repo and installs the npm packages they import, including Tiptap.
-
-Every registry item writes under `src/`, and the source imports `@/…`. Your project needs a `src` directory and an `@` alias that points at it. `shadcn init` sets that alias up.
-
-## 1. Start from a Tailwind project
-
-Use a React project on **Tailwind CSS v4**. That can be a new app or one you already have.
-
-<Callout title="Next.js">
-  Create an App Router app with TypeScript, Tailwind CSS, and the `src/` directory. The editor touches the DOM, so you will render it from a client component in the next page.
+<Callout title="Just want it running?">
+  The [Quick start](/docs/quick-start) covers the same steps with less detail. This page explains what each step does.
 </Callout>
 
-<Callout title="React (Vite)">
-  Create a TypeScript React app with Vite, then add Tailwind CSS v4. There is no server render step, so you can mount the editor directly.
-</Callout>
+blockcn is published as a shadcn registry at `https://blockycn.vercel.app/r`. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a blockcn package.
 
-## 2. Set up shadcn
+## Requirements
 
-From the app directory:
+| Requirement | Why |
+| --- | --- |
+| React 19 | The editor components use React 19 APIs. |
+| Tailwind CSS **v4** | The editor styles use v4 utilities and your theme tokens. |
+| A `src/` directory | Every registry file targets `src/…`. |
+| The `@/*` → `src/*` alias | The source imports `@/components/…`, `@/editor-core/…` and `@/lib/…`. |
+| shadcn initialized | Provides the theme CSS variables and `src/lib/utils.ts` (`cn`). |
+
+## Install
+
+<Steps>
+<Step>
+
+### Prepare the project
+
+<Tabs groupId="framework" items={['Next.js', 'Vite']} persist>
+<Tab value="Next.js">
+
+Use the App Router with TypeScript, Tailwind CSS and `src/`:
 
 ```bash
+npx create-next-app@latest my-app --typescript --tailwind --app --src-dir --import-alias "@/*"
+```
+
+The editor touches the DOM, so you'll render it from a client component with `ssr: false` ([see Basic editor](/docs/basic#nextjs)).
+
+</Tab>
+<Tab value="Vite">
+
+Create a TypeScript React app and add Tailwind CSS v4 by following the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite). It also shows how to set up the `@/*` alias in both `tsconfig.json` and `vite.config.ts`.
+
+There is no server render step, so you can mount the editor directly.
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Initialize shadcn
+
+```npm
 npx shadcn@latest init
 ```
 
-That installs the theme tokens, `tw-animate-css`, and `src/lib/utils.ts` (`cn`). The editor is styled by those tokens.
+</Step>
+<Step>
 
-## 3. Add the editor
+### Add the editor
 
-```bash
+```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json
 ```
 
-This installs four pieces, because `editor-shell` depends on them:
+`editor-shell` pulls in its dependencies automatically:
 
-- `editor-shell` — `Editor`, `useEditor`, the side menu, formatting toolbar, and outline
-- `editor-core` — the document schema, slash menu, and block commands
-- `editor-ui` — the Radix primitives the editor uses, under `components/editor/ui`
-- `export-menu`, which also brings `media-blocks` and `excalidraw-block`
+| Item | Contents |
+| --- | --- |
+| `editor-shell` | `Editor`, `useEditor`, side menu, formatting toolbar, outline, `editor.css` |
+| `editor-core` | Document schema, slash menu, block commands, editor context |
+| `editor-ui` | The Radix primitives the editor uses, under `components/editor/ui` |
+| `export-menu` | HTML/Markdown export, plus `media-blocks` and `excalidraw-block` |
 
-Tables, Ask AI, and collaboration stay out until you add them:
+</Step>
+<Step>
 
-```bash
+### Add optional features (any time)
+
+```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
+```
+
+```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json
+```
+
+```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json
 ```
 
-You can install those later. The [basic editor](/docs/basic) page only needs `editor-shell`.
+Installing a feature only copies its files. It appears in the editor once you register it, which each guide explains.
+
+</Step>
+</Steps>
 
 ## Where the files land
 
-```txt
-src/
-  editor-core/          schema, slash menu, commands
-  components/editor/    Editor, toolbars, block views, editor.css
-  lib/                  utils, export, media URL helpers
-```
+<Files>
+  <Folder name="src" defaultOpen>
+    <Folder name="editor-core" defaultOpen>
+      <Folder name="schema">
+        <File name="extensions.ts" />
+        <File name="demoContent.ts" />
+      </Folder>
+      <Folder name="slash" />
+      <Folder name="commands" />
+      <Folder name="outline" />
+      <Folder name="ai" />
+      <File name="context.tsx" />
+    </Folder>
+    <Folder name="components" defaultOpen>
+      <Folder name="editor" defaultOpen>
+        <Folder name="ui" />
+        <Folder name="ai" />
+        <Folder name="collaboration" />
+        <Folder name="excalidraw" />
+        <File name="Editor.tsx" />
+        <File name="useEditor.ts" />
+        <File name="editor.css" />
+      </Folder>
+    </Folder>
+    <Folder name="lib">
+      <Folder name="export" />
+      <File name="mediaUrl.ts" />
+      <File name="utils.ts (from shadcn init)" />
+    </Folder>
+  </Folder>
+</Files>
 
-`editor.css` is imported by `Editor`, so you do not add a separate stylesheet.
+`Editor.tsx` imports `editor.css` itself, so you don't need to add a stylesheet.
+
+## Updating
+
+Run the same `shadcn add` command again to pull the latest version. shadcn asks before overwriting each file you've changed, so review the diff with git before accepting.
+
+Next: [render the basic editor](/docs/basic).

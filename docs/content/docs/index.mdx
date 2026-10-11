@@ -1,30 +1,43 @@
 ---
 title: Introduction
-description: Install the blockcn editor into a Next.js or React app, then add tables, Ask AI, and collaboration.
+description: A Notion-style block editor for shadcn/ui that you install as source code.
+icon: House
 ---
 
-**blockcn** is a Notion-style block editor for [shadcn/ui](https://ui.shadcn.com), built on [Tiptap](https://tiptap.dev). You install it as source files in your own project — the same way you add a shadcn component — and then change it line by line.
-
-The editor follows the CSS variables from your shadcn theme, in light and dark mode. Its UI primitives live under `components/editor/ui`, so they do not replace the buttons and menus you already have.
-
-## What you install
-
-| Command | What you get |
-| --- | --- |
-| `editor-shell` | The editor: paragraphs, headings, lists, to-dos, quotes, code, slash menu, drag handle, formatting toolbar, and outline. This also pulls in media blocks, the Excalidraw whiteboard, and HTML/Markdown export. |
-| `table-toolbar` | Tables, with a row and column toolbar. |
-| `ai-menu` | Ask AI. The panel is a client; you point it at your own streaming backend. |
-| `collaboration` | Real-time editing over Yjs. The client talks to a Hocuspocus server. |
-
-Start with the editor. Add the rest when you need them.
-
-## Follow this guide
+**blockcn** is a Notion-style block editor for [shadcn/ui](https://ui.shadcn.com), built on [Tiptap](https://tiptap.dev). It installs like a shadcn component: one command copies the source into your project, and from then on it is your code.
 
 <Cards>
-  <Card title="Installation" description="Add the editor to a Next.js or React project." href="/docs/installation" />
-  <Card title="Basic editor" description="Render the editor with the slash menu and formatting toolbar." href="/docs/basic" />
-  <Card title="Blocks and export" description="Turn on media, tables, the whiteboard, and export." href="/docs/blocks" />
-  <Card title="Ask AI" description="Wire the Ask AI panel to a streaming endpoint." href="/docs/ai" />
-  <Card title="Collaboration" description="Share one document across browsers." href="/docs/collaboration" />
-  <Card title="Backend" description="Run the example server for Ask AI and collaboration." href="/docs/backend" />
+  <Card icon={<Rocket />} title="Quick start" description="A working editor in about five minutes. Start here." href="/docs/quick-start" />
+  <Card icon={<Package />} title="Installation" description="What gets installed, where it goes, and the project requirements." href="/docs/installation" />
 </Cards>
+
+## Why blockcn
+
+- **You own the code.** Files land in `src/components/editor` and `src/editor-core`. No black-box SDK and no runtime license.
+- **Matches your theme.** The editor reads your shadcn CSS variables in light and dark mode.
+- **Doesn't touch your UI kit.** The editor brings its own primitives under `components/editor/ui`, so your `components/ui` is left alone.
+- **Modular.** Start with the core editor. Add tables, Ask AI or collaboration when you need them.
+
+## What you can install
+
+| Registry item | What you get | Guide |
+| --- | --- | --- |
+| `editor-shell` | The editor: text blocks, slash menu, drag handle, formatting toolbar, outline. Also brings media blocks, the Excalidraw whiteboard and HTML/Markdown export. | [Basic editor](/docs/basic) |
+| `table-toolbar` | Tables with a row and column toolbar. | [Blocks and export](/docs/blocks) |
+| `ai-menu` | The Ask AI panel. It is a client; you point it at your own streaming endpoint. | [Ask AI](/docs/ai) |
+| `collaboration` | Real-time editing over Yjs, with presence avatars and remote carets. | [Collaboration](/docs/collaboration) |
+
+## Requirements
+
+- React 19, on **Next.js (App Router)** or **Vite**
+- **Tailwind CSS v4**
+- A `src/` directory with the `@/*` path alias (`shadcn init` sets this up)
+
+## Keyboard basics
+
+| Action | How |
+| --- | --- |
+| Insert a block | Type <kbd>/</kbd> on an empty line |
+| Format text | Select text to open the toolbar |
+| Move a block | Drag the handle to the left of the block |
+| Undo / redo | <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> / <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> |

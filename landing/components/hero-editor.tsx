@@ -159,7 +159,7 @@ export function HeroEditor() {
           </div>
         </div>
       </div>
-      <Editor.Frame className="[&_.notion-editor]:min-h-[18rem] [&_.notion-editor]:px-2 [&_.notion-editor]:pb-16 [&_.notion-editor>h1]:mt-4 pr-6">
+      <Editor.Frame className="[&_.blockcn-editor]:min-h-[18rem] [&_.blockcn-editor]:px-2 [&_.blockcn-editor]:pb-16 [&_.blockcn-editor>h1]:mt-4 pr-6">
         <Editor.Content />
         <Editor.Chrome>
           <Editor.SideMenu />

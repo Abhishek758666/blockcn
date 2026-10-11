@@ -19,12 +19,12 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
     extensions: {
       type: 'Extensions',
       default: 'core extensions',
-      description: 'Usually built with createEditorExtensions(). Keep the array stable: changing it recreates the editor.',
+      description: 'Usually built with createEditorExtensions(). Keep the array stable. The editor is not recreated when it changes unless you pass deps.',
     },
     content: {
       type: 'Content',
-      default: 'DEFAULT_EDITOR_CONTENT',
-      description: 'Starting document as Tiptap JSON or HTML. Pass "" for an empty document.',
+      default: '""',
+      description: 'Starting document. Empty by default. Pass DEFAULT_EDITOR_CONTENT for the demo, or your own Tiptap JSON or HTML.',
     },
     editable: {
       type: 'boolean',
@@ -37,11 +37,24 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
     },
     deps: {
       type: 'DependencyList',
-      default: '[extensions]',
-      description: 'Second argument. The editor is recreated when these change.',
+      default: '[]',
+      description: 'Second argument. The editor is created once. Pass deps to destroy and recreate it when they change. In development, changing the extensions array without deps logs a warning.',
     },
   }}
 />
+
+The editor element gets the class `blockcn-editor`, which `editor.css` styles. Set `editorProps.attributes.class` to replace it. Other attributes are merged, so a preset can keep `spellcheck` while a later call changes `class`.
+
+## createUseEditor
+
+```ts
+import { createUseEditor } from "@/components/editor/useEditor";
+
+const useReadonlyEditor = createUseEditor({ editable: false });
+const editor = useReadonlyEditor(options?, deps?);
+```
+
+Preset options sit under the options passed to the hook: defaults, then the preset, then that call. `editorProps` and `editorProps.attributes` are merged the same way as in `useEditor`, so one call can override a single attribute without dropping the rest.
 
 ## createEditorExtensions
 

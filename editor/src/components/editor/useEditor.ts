@@ -1,4 +1,4 @@
-import { useEffect, type DependencyList } from "react";
+import { useEffect, useRef, type DependencyList } from "react";
 import {
   useEditor as useTiptapEditor,
   type UseEditorOptions as TiptapUseEditorOptions,
@@ -9,9 +9,22 @@ import { DEFAULT_EDITOR_CONTENT } from "@/editor-core/schema/demoContent";
 
 export { DEFAULT_EDITOR_CONTENT };
 
+/**
+ * Root class on the editor element. `editor.css` styles this class.
+ * Replace it with `editorProps.attributes.class`; other attributes are kept.
+ */
+export const EDITOR_CLASS_NAME = "blockcn-editor";
+
 export type UseEditorOptions = TiptapUseEditorOptions;
 
-function mergeEditorOptions(
+const EMPTY_DEPS: DependencyList = [];
+
+/**
+ * Deep-merge two option objects. Top-level fields and `editorProps` keys
+ * from `override` win. `editorProps.attributes` are merged key by key, with
+ * `EDITOR_CLASS_NAME` as the default class when neither side sets one.
+ */
+export function mergeEditorOptions(
   base: UseEditorOptions,
   override: UseEditorOptions = {},
 ): UseEditorOptions {
@@ -22,7 +35,7 @@ function mergeEditorOptions(
       ...base.editorProps,
       ...override.editorProps,
       attributes: {
-        class: "notion-editor",
+        class: EDITOR_CLASS_NAME,
         ...base.editorProps?.attributes,
         ...override.editorProps?.attributes,
       },
@@ -32,27 +45,42 @@ function mergeEditorOptions(
 
 const DEFAULT_OPTIONS: UseEditorOptions = {
   extensions: editorExtensions,
-  content: DEFAULT_EDITOR_CONTENT,
+  content: "",
   editable: true,
   editorProps: {
     attributes: {
-      class: "notion-editor",
+      class: EDITOR_CLASS_NAME,
     },
   },
 };
 
-/**
- * Create a Tiptap editor with this project's default schema. Call this
- * outside the UI so extensions, content, and editable can be swapped
- * per consumer.
- */
-export function useEditor(
-  options: UseEditorOptions = {},
-  deps?: DependencyList,
+/** defaults < preset < per-call options, each step merged with mergeEditorOptions. */
+function resolveEditorOptions(preset: UseEditorOptions, options: UseEditorOptions) {
+  return mergeEditorOptions(mergeEditorOptions(DEFAULT_OPTIONS, preset), options);
+}
+
+function useResolvedEditor(
+  preset: UseEditorOptions,
+  options: UseEditorOptions,
+  deps: DependencyList | undefined,
 ): Editor | null {
-  const merged = mergeEditorOptions(DEFAULT_OPTIONS, options);
+  const merged = resolveEditorOptions(preset, options);
   const editable = merged.editable ?? true;
-  const editor = useTiptapEditor(merged, deps ?? [merged.extensions]);
+  const omittedDeps = deps === undefined;
+  const extensions = merged.extensions;
+  const seenExtensions = useRef<typeof extensions | null>(null);
+  const editor = useTiptapEditor(merged, deps ?? EMPTY_DEPS);
+
+  useEffect(() => {
+    const previous = seenExtensions.current;
+    seenExtensions.current = extensions;
+    if (!import.meta.env.DEV || !omittedDeps || previous === null) return;
+    if (previous !== extensions) {
+      console.warn(
+        "useEditor: extensions changed between renders without deps. The editor is created once; pass deps to recreate it when extensions change.",
+      );
+    }
+  }, [extensions, omittedDeps]);
 
   useEffect(() => {
     if (!editor) return;
@@ -63,8 +91,25 @@ export function useEditor(
 }
 
 /**
- * Bind defaults once at module scope, then use the returned hook in any
- * component.
+ * Create a Tiptap editor with the blockcn defaults: the core schema, an empty
+ * document, and the `blockcn-editor` root class.
+ *
+ * The editor is created once. Pass `deps` to destroy and recreate it when
+ * those values change. In development, changing the extensions array without
+ * `deps` logs a warning and leaves the first editor in place.
+ */
+export function useEditor(
+  options: UseEditorOptions = {},
+  deps?: DependencyList,
+): Editor | null {
+  return useResolvedEditor({}, options, deps);
+}
+
+/**
+ * Bind a preset, then use the returned hook in any component.
+ * Preset options sit under the options passed to each call. `editorProps`
+ * and `editorProps.attributes` are deep-merged, so a call can override one
+ * attribute without dropping the rest of the preset.
  *
  * @example
  * const useReadonlyEditor = createUseEditor({ editable: false });
@@ -74,6 +119,6 @@ export function createUseEditor(preset: UseEditorOptions = {}) {
     options: UseEditorOptions = {},
     deps?: DependencyList,
   ) {
-    return useEditor(mergeEditorOptions(preset, options), deps);
+    return useResolvedEditor(preset, options, deps);
   };
 }

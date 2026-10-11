@@ -71,7 +71,7 @@ function App() {
 }
 
 function LocalEditorPage() {
-  const editor = useEditor({ extensions: LOCAL_EXTENSIONS,content: DEFAULT_EDITOR_CONTENT });
+  const editor = useEditor({ extensions: LOCAL_EXTENSIONS, content: DEFAULT_EDITOR_CONTENT });
   return <EditorPage editor={editor} />;
 }
 
@@ -109,7 +109,7 @@ function CollaborativeEditor({
     ],
     [session, user],
   );
-  const editor = useEditor({ extensions, content: "" });
+  const editor = useEditor({ extensions, content: "" }, [extensions]);
   useSeedCollaborativeContent(editor, collaboration, DEFAULT_EDITOR_CONTENT);
 
   return (

@@ -64,7 +64,7 @@ export const ToggleBlock = Node.create({
   },
 });
 
-export function toggleContent(inner?: JSONContent, open = true): JSONContent {
+function toggleContent(inner?: JSONContent, open = true): JSONContent {
   return {
     type: "toggle",
     attrs: { open },

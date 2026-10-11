@@ -3,16 +3,16 @@ import { ReactRenderer } from "@tiptap/react";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
 
-export interface SuggestionEntry {
+interface SuggestionEntry {
   id: string;
   label: string;
 }
 
-export interface SuggestionListHandle {
+interface SuggestionListHandle {
   onKeyDown: (props: SuggestionKeyDownProps) => boolean;
 }
 
-export const SuggestionList = forwardRef<
+const SuggestionList = forwardRef<
   SuggestionListHandle,
   { items: SuggestionEntry[]; command: (item: SuggestionEntry) => void }
 >(function SuggestionList({ items, command }, ref) {

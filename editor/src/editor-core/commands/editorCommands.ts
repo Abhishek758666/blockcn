@@ -24,10 +24,6 @@ declare module "@tiptap/core" {
   }
 }
 
-export function moveBlock(editor: Editor, direction: "up" | "down"): boolean {
-  return direction === "up" ? editor.commands.moveBlockUp() : editor.commands.moveBlockDown();
-}
-
 function shiftBlock(tr: Transaction, direction: "up" | "down"): boolean {
   const $pos = tr.doc.resolve(tr.selection.from);
   if ($pos.depth < 1) return false;

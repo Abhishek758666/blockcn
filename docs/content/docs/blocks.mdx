@@ -148,7 +148,25 @@ createMediaExtensions({
 
 ## Math, columns, mentions and contents
 
-These are opt-in because they pull in KaTeX, or they are layout blocks most documents do not need. Spread the extension array and pass the slash category, the same way as media:
+These are separate registry items. `editor-shell` does not copy them. Install the ones you want:
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/math.json
+```
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/columns.json
+```
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/mentions.json
+```
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/toc.json
+```
+
+Math pulls in KaTeX. Columns, mentions and the table of contents are layout and reference blocks most documents do not need. Spread the extension array and pass the slash category, the same way as media:
 
 ```tsx
 import { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";

@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
     "build": "next build",
+    "dev": "next dev",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint --max-warnings 0",
+    "typecheck": "tsc --noEmit --pretty false",
+    "test": "echo \"No automated tests in this package\""
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

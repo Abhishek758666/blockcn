@@ -27,7 +27,7 @@ type ExportMenuProps = {
   hooks?: UseExportOptions;
 };
 
-export function FileMenu({ editor, hooks }: ExportMenuProps) {
+function FileMenu({ editor, hooks }: ExportMenuProps) {
   const {
     exportAs,
     importFile,

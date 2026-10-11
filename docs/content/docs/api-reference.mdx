@@ -241,11 +241,14 @@ import { CollaborationPresence } from "@/components/editor/collaboration/Collabo
   type={{
     url: { type: 'string', required: true, description: 'Hocuspocus WebSocket URL.' },
     room: { type: 'string', required: true, description: 'Document name. Same room means same document.' },
-    token: { type: 'string', description: 'Sent to the server for onAuthenticate.' },
+    token: { type: 'string | (() => string | Promise<string>)', description: 'Sent on authenticate. A function runs on every connect and reconnect.' },
+    onAuthenticationFailed: { type: '(reason: string) => void', description: 'Called when the server rejects the token. reason is "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room" or "server-misconfigured".' },
   }}
 />
 
-Returns `{ session, status, synced }`. `session` is `{ doc, provider }`, or `null` until it's created. The session is recreated when `url`, `room` or `token` changes.
+`token` may be a string or `() => string | Promise<string>`. A function runs on every connect and reconnect. `onAuthenticationFailed(reason)` runs when the server rejects the token.
+
+Returns `{ session, status, synced, connection, readOnly, authError }`. `session` is `{ doc, provider }`, or `null` until it's created. The session is recreated when `url`, `room` or a string `token` changes. `connection` is `"connecting"`, `"connected"`, `"reconnecting"`, `"offline"` or `"unauthorized"`. `readOnly` is true when the server granted read-only access. `authError` is the rejection reason, or `null`.
 
 ### Helpers
 
@@ -261,6 +264,8 @@ Returns `{ session, status, synced }`. `session` is `{ doc, provider }`, or `nul
   type={{
     session: { type: 'CollaborationSession', required: true, description: 'From useCollaboration.' },
     status: { type: 'WebSocketStatus', required: true, description: 'From useCollaboration.' },
+    connection: { type: 'CollaborationConnection', description: 'From useCollaboration. Adds reconnecting, offline and unauthorized to the socket status.' },
+    readOnly: { type: 'boolean', default: 'false', description: 'Shows a Read-only badge. Pass useCollaboration().readOnly.' },
     max: { type: 'number', default: '4', description: 'Avatars shown before "+N".' },
     className: { type: 'string', description: 'Extra classes.' },
   }}

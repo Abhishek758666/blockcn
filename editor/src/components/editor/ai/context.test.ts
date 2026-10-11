@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@tiptap/core";
-import { clampAskAIContext, collectAskAIContext } from "@/components/editor/ai/context";
+import { clampAskAIContext, collectAskAIContext } from "@/components/editor/ai/documentContext";
 import { createEditor, doc, h, p, text } from "@/test/editor";
 
 let editor: Editor | null = null;

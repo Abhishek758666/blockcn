@@ -49,5 +49,5 @@ export {
   type HttpTransportOptions,
   type SseTransportOptions,
 } from "@/components/editor/ai/transport";
-export { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/context";
+export { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
 export type { JSONContent } from "@tiptap/core";

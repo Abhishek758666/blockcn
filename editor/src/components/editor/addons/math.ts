@@ -21,7 +21,7 @@ function replaceWithBlockMath(editor: Editor, block: TopLevelBlock) {
     .run();
 }
 
-export const MATH_TURN_INTO: TurnIntoItem[] = [
+const MATH_TURN_INTO: TurnIntoItem[] = [
   {
     id: "blockMath",
     label: "Math block",

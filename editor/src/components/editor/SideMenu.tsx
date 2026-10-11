@@ -140,10 +140,10 @@ function SideMenuHandle({
     [],
   );
 
-  const setMenuOpenLocked = (open: boolean) => {
+  const setMenuOpenLocked = useCallback((open: boolean) => {
     setMenuOpen(open);
     editor.commands.setMeta("lockDragHandle", open);
-  };
+  }, [editor]);
 
   useEffect(() => {
     if (menuRequest === seenMenu.current) return;
@@ -153,7 +153,7 @@ function SideMenuHandle({
     setCurrent(block);
     revealBlockHandle(editor, block);
     setMenuOpenLocked(true);
-  }, [editor, menuRequest]);
+  }, [editor, menuRequest, setMenuOpenLocked]);
 
   const registered = editor.storage.editorCommands?.turnInto ?? [];
   const items =
@@ -233,6 +233,4 @@ function revealBlockHandle(editor: Editor, block: TopLevelBlock) {
   }
 }
 
-export const SideMenu = Object.assign(SideMenuView, {
-  defaultItems: defaultSideMenuItems,
-});
+export const SideMenu = SideMenuView;

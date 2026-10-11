@@ -114,7 +114,7 @@ export function createCollaboration({ storage, auth }: CollaborationOptions): Co
       hocuspocus.flushPendingStores();
       await nextTick();
       if (pendingStores.size) {
-        await Promise.allSettled([...pendingStores]);
+        await Promise.allSettled(pendingStores);
         continue;
       }
       if (!storesBusy()) return;

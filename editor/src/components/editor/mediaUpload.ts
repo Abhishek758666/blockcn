@@ -10,8 +10,6 @@ import {
   type UploadFileResult,
 } from "@/lib/mediaUpload";
 
-export const UPLOAD_NODE_TYPES = ["image", "videoBlock", "audioBlock", "fileBlock"] as const;
-
 /**
  * Transient attr linking a placeholder block to its upload task. Not rendered
  * to HTML; a block whose id has no task in this tab (a collaborator's

@@ -51,9 +51,9 @@ Pass `onAskAI` to `Editor.FormattingToolbar`. If you use `Editor.Chrome` with no
 
 - Open the browser network tab and check the `POST` to your endpoint.
 - `404`: the `endpoint` prop is wrong, or there's no `/api/ai` route on the same origin.
-- `500` from the example server: `GEMINI_API_KEY` is missing from `server/.env`.
+- `500` from the example server: the API key for `AI_PROVIDER` is missing from `server/.env` (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`).
 - A CORS error: your own backend must allow your app's origin.
-- The response must be streamed **plain text**, not JSON or SSE.
+- With the default transport, the response must be streamed **plain text**, not JSON. Use `sseTransport` or `aiSdkTransport` for those formats.
 
 </Accordion>
 <Accordion title="Collaboration: the document is duplicated or the console warns about history">

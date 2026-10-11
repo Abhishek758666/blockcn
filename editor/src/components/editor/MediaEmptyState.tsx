@@ -29,7 +29,7 @@ const BOX_CLASS =
   "flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground";
 
 /** Progress, cancel, and error/retry for a block whose file is uploading. */
-export function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask }) {
+function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask }) {
   const manager = getUploadManager(editor);
   const failed = task.status === "error";
 
@@ -96,7 +96,7 @@ interface MediaFileFieldsProps {
 }
 
 /** File input + drop zone used by the Upload tab. */
-export function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
+function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const [error, setError] = useState<string | null>(null);

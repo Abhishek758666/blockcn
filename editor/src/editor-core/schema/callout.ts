@@ -51,7 +51,7 @@ export const Callout = Node.create({
   },
 });
 
-export function calloutContent(inner?: JSONContent): JSONContent {
+function calloutContent(inner?: JSONContent): JSONContent {
   return {
     type: "callout",
     attrs: { emoji: "💡", color: "yellow" },

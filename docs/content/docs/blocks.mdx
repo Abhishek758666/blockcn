@@ -1,0 +1,97 @@
+---
+title: Blocks and export
+description: Compose media, tables, the Excalidraw whiteboard, and HTML or Markdown export into the editor.
+---
+
+`editor-shell` already copied the media, whiteboard, and export files into your project. Tables are a separate install. None of them appear until you register their extensions and, for slash-menu items, pass their category into `createEditorExtensions`.
+
+Install tables if you have not already:
+
+```bash
+npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
+```
+
+## Compose the extensions
+
+Each addon exports two things:
+
+- an extensions array (`mediaExtensions`, `tableExtensions`, `excalidrawExtensions`) — spread it next to `createEditorExtensions`
+- a slash category (`MEDIA_SLASH_CATEGORY`, `TABLE_SLASH_CATEGORY`, `EXCALIDRAW_SLASH_CATEGORY`) — pass it in `slashCategories` so `/` lists the block
+
+```tsx
+"use client";
+
+import { Editor } from "@/components/editor/Editor";
+import { useEditor } from "@/components/editor/useEditor";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { mediaExtensions } from "@/components/editor/mediaExtensions";
+import { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
+import { MediaToolbars } from "@/components/editor/MediaToolbars";
+import { tableExtensions } from "@/components/editor/tableExtensions";
+import { TABLE_SLASH_CATEGORY } from "@/components/editor/tableSlashItems";
+import { TableToolbar } from "@/components/editor/TableToolbar";
+import { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
+import { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
+
+const extensions = [
+  ...createEditorExtensions({
+    slashCategories: [
+      MEDIA_SLASH_CATEGORY,
+      TABLE_SLASH_CATEGORY,
+      EXCALIDRAW_SLASH_CATEGORY,
+    ],
+  }),
+  ...mediaExtensions,
+  ...tableExtensions,
+  ...excalidrawExtensions,
+];
+
+export function BlockEditor() {
+  const editor = useEditor({ extensions });
+  if (!editor) return null;
+
+  return (
+    <Editor editor={editor}>
+      <div className="mb-4 flex justify-end">
+        <Editor.Export />
+      </div>
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome>
+          <Editor.SideMenu />
+          <Editor.FormattingToolbar />
+          <MediaToolbars />
+          <TableToolbar editor={editor} />
+        </Editor.Chrome>
+      </Editor.Frame>
+      <Editor.Outline />
+    </Editor>
+  );
+}
+```
+
+`MediaToolbars` reads the editor from `Editor` context, so it has to render inside `Editor`. `TableToolbar` takes the editor as a prop. `Editor.Export` downloads the document as HTML or Markdown. Excalidraw scenes are flattened to PNG data URLs in that export.
+
+Skip a block by leaving out its extensions, its slash category, and its toolbar. The files can stay in the repo.
+
+## Light and dark
+
+The whiteboard follows `next-themes`. Wrap the tree in `ThemeProvider` with `attribute="class"` so Excalidraw and the rest of the page share one theme. `next-themes` is already a dependency of `excalidraw-block`.
+
+```tsx
+import { ThemeProvider } from "next-themes";
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      {children}
+    </ThemeProvider>
+  );
+}
+```
+
+In Next.js, put `suppressHydrationWarning` on `<html>` when you use `next-themes`.
+
+Image, video, audio, file, and link blocks store a URL. They do not upload files. Point them at a URL you already host.
+
+Next: [Ask AI](/docs/ai), or jump to the [backend](/docs/backend) if you want the server running first.

@@ -1,0 +1,110 @@
+---
+title: Collaboration
+description: Edit one blockcn document from several browsers with Yjs and a Hocuspocus server.
+---
+
+The collaboration addon syncs the document with Yjs and draws remote carets. It is a client. You point `url` at a Hocuspocus WebSocket. The example server in this repo serves that socket at `ws://localhost:8001/collaboration`. Run it from [Backend](/docs/backend) before you open a room.
+
+```bash
+npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json
+```
+
+## Rules that differ from a local editor
+
+- Call `createEditorExtensions({ history: false })`. The collaboration extension brings its own undo and redo. Leaving StarterKit history on logs a warning and fights Yjs.
+- Pass `content: ""` to `useEditor`. If every client passed a document, each one would insert it.
+- Seed a new room with `useSeedCollaborativeContent` after the first sync. It writes the starter document only when the shared doc is still empty.
+- Wait until `useCollaboration` returns a `session` before creating the editor. The Y.Doc does not exist on the first render.
+
+## Wire it in
+
+This example is the core editor plus collaboration. Add media, tables, the whiteboard, or Ask AI the same way as on the [blocks](/docs/blocks) and [Ask AI](/docs/ai) pages: spread their extensions into the list below, and include their slash categories in `createEditorExtensions`.
+
+```tsx
+"use client";
+
+import { useMemo, useState } from "react";
+import { Editor } from "@/components/editor/Editor";
+import { useEditor } from "@/components/editor/useEditor";
+import { DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import {
+  useCollaboration,
+  useSeedCollaborativeContent,
+} from "@/components/editor/collaboration/useCollaboration";
+import {
+  createCollaborationExtensions,
+  createRandomCollaborationUser,
+} from "@/components/editor/collaboration/collaborationExtensions";
+import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
+
+const COLLAB_URL = "ws://localhost:8001/collaboration";
+
+export function CollaborativeEditor({ room }: { room: string }) {
+  const collaboration = useCollaboration({ url: COLLAB_URL, room });
+  const [user] = useState(createRandomCollaborationUser);
+
+  if (!collaboration.session) return null;
+
+  return (
+    <Room
+      room={room}
+      user={user}
+      session={collaboration.session}
+      collaboration={collaboration}
+    />
+  );
+}
+
+function Room({
+  room,
+  user,
+  session,
+  collaboration,
+}: {
+  room: string;
+  user: ReturnType<typeof createRandomCollaborationUser>;
+  session: NonNullable<ReturnType<typeof useCollaboration>["session"]>;
+  collaboration: ReturnType<typeof useCollaboration>;
+}) {
+  const extensions = useMemo(
+    () => [
+      ...createEditorExtensions({ history: false }),
+      ...createCollaborationExtensions(session, user),
+    ],
+    [session, user],
+  );
+  const editor = useEditor({ extensions, content: "" });
+  useSeedCollaborativeContent(editor, collaboration, DEFAULT_EDITOR_CONTENT);
+
+  return (
+    <Editor editor={editor}>
+      <div className="mb-4 flex items-center gap-3">
+        <CollaborationPresence session={session} status={collaboration.status} />
+        <span className="text-xs text-muted-foreground">Room: {room}</span>
+      </div>
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome />
+      </Editor.Frame>
+      <Editor.Outline />
+    </Editor>
+  );
+}
+```
+
+`createRandomCollaborationUser` picks a demo name and color. Replace it with the signed-in user. The `color` field is a hex string; remote selections use it.
+
+`useCollaboration` also accepts `token`. The example server ignores it. Pass a token when you add an `onAuthenticate` hook on the server.
+
+## Try two browsers
+
+Read a room name from the query string and render `CollaborativeEditor` only when it is present. Without a room, keep the local editor from the previous pages.
+
+```tsx
+const room = new URLSearchParams(window.location.search).get("room");
+```
+
+Open `http://localhost:3000/?room=demo` in two tabs. Both should show the same document, a presence avatar, and the other caret. A room name is the document id: everyone in `demo` shares one doc, and `other` is a different doc.
+
+The socket has no login. Do not expose it on the public internet until you add authentication, which the backend page covers.

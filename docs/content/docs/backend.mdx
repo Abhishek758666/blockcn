@@ -1,0 +1,87 @@
+---
+title: Backend
+description: Run the example server that streams Ask AI responses and hosts collaborative rooms.
+---
+
+Ask AI and collaboration ship as clients. This repo includes one Express server that implements both:
+
+- `POST /api/ai` — streamed plain text for the Ask AI panel, using Gemini
+- `ws://<host>/collaboration` — a Hocuspocus socket for the collaboration addon
+
+Documents are stored as one Yjs file per room under `data/` (or `COLLAB_DATA_DIR`), so a room survives a restart.
+
+The server is not part of the shadcn install. Clone this repository and run it beside your Next.js or React app.
+
+## 1. Configure
+
+```bash
+cd server
+pnpm install
+cp .env.example .env
+```
+
+Edit `server/.env`:
+
+```bash
+GEMINI_API_KEY=your-key-here
+GEMINI_MODEL=gemini-3.6-flash
+PORT=8001
+COLLAB_DATA_DIR=data
+```
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Yes, for Ask AI | Google AI key. Ask AI returns 500 if it is missing. Collaboration does not use it. |
+| `GEMINI_MODEL` | No | Defaults to `gemini-3.6-flash`. |
+| `PORT` | No | Defaults to `8001`. The HTTP API and the WebSocket share this port. |
+| `COLLAB_DATA_DIR` | No | Directory for persisted rooms. Defaults to `data`. |
+
+Do not commit `.env`. The key stays on the server.
+
+## 2. Start it
+
+```bash
+pnpm dev
+```
+
+You should see:
+
+```txt
+Ask AI (Gemini) server listening on http://localhost:8001
+Collaboration (Hocuspocus) on ws://localhost:8001/collaboration
+```
+
+`pnpm build` then `pnpm start` runs the compiled server.
+
+## 3. Point the editor at it
+
+In the Ask AI panel:
+
+```tsx
+<AskAI endpoint="http://localhost:8001/api/ai" />
+```
+
+In the collaboration hook:
+
+```tsx
+useCollaboration({
+  url: "ws://localhost:8001/collaboration",
+  room: "demo",
+});
+```
+
+The server enables CORS, so a Vite app on another port can call `/api/ai` directly. A Next.js app can do the same, or you can proxy `/api/ai` to `http://localhost:8001/api/ai` and leave the panel on its default endpoint.
+
+## Ask AI contract
+
+`POST /api/ai` with JSON `{ action, text?, instruction?, param? }`. `action` must be one of the ids listed on the [Ask AI](/docs/ai) page. The body of a successful response is `text/plain`, written in chunks as Gemini streams. Unknown actions return `400`.
+
+## Collaboration contract
+
+Clients connect to `ws://localhost:8001/collaboration`. The room name you pass to `useCollaboration` is the document name. On first load the server applies the saved Yjs update if that file exists. On each store it writes the document back to disk.
+
+<Callout type="warn" title="No authentication">
+  Anyone who can reach this server can open and edit any room. Add a Hocuspocus `onAuthenticate` hook before you expose it. The client already forwards `token` from `useCollaboration({ token })` for that hook.
+</Callout>
+
+Shutting the process down with `SIGINT` or `SIGTERM` flushes rooms that have not been written yet.

@@ -36,7 +36,7 @@ const AUDIO_EXT = new Set([
   "oga",
 ]);
 
-export function isHttpUrl(value: string): boolean {
+function isHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(normalizeMediaUrl(value));
     return parsed.protocol === "http:" || parsed.protocol === "https:";
@@ -66,7 +66,7 @@ export function hostnameFromUrl(url: string): string {
 const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
 /** Adds https:// when a pasted URL is missing a protocol. */
-export function normalizeMediaUrl(value: string): string {
+function normalizeMediaUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
   if (SCHEME_RE.test(trimmed)) return trimmed;
@@ -132,6 +132,8 @@ function vimeoIdFromUrl(url: URL): string | null {
 /** Classifies a video URL as YouTube, Vimeo, or a direct file. */
 export function parseVideoUrl(url: string): VideoEmbed | null {
   const trimmed = normalizeMediaUrl(url);
+  // Object URLs from the upload fallback have no extension to sniff.
+  if (trimmed.startsWith("blob:")) return { kind: "file", src: trimmed };
   if (!trimmed || !isHttpUrl(trimmed)) return null;
 
   try {

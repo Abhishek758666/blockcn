@@ -39,9 +39,15 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       text(", "),
       text("strike", [{ type: "strike" }]),
       text(", "),
-      text("highlight", [{ type: "highlight", attrs: { color: "#fef08a" } }]),
+      text("underline", [{ type: "underline" }]),
       text(", "),
-      text("color", [{ type: "textStyle", attrs: { color: "#2563eb" } }]),
+      text("sub", [{ type: "subscript" }]),
+      text(", "),
+      text("sup", [{ type: "superscript" }]),
+      text(", "),
+      text("highlight", [{ type: "highlight", attrs: { color: "var(--blockcn-highlight-yellow)" } }]),
+      text(", "),
+      text("color", [{ type: "textStyle", attrs: { color: "var(--blockcn-text-blue)" } }]),
       text(", and a "),
       text("link", [{ type: "link", attrs: { href: "https://tiptap.dev" } }]),
       text("."),
@@ -110,7 +116,20 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       ],
     },
 
-    heading(2, "Quote, code, divider"),
+    heading(2, "Quote, callout, toggle, code, divider"),
+    {
+      type: "callout",
+      attrs: { emoji: "💡", color: "yellow" },
+      content: [paragraph([text("A callout keeps an emoji, a colour and nested blocks.")])],
+    },
+    {
+      type: "toggle",
+      attrs: { open: true },
+      content: [
+        paragraph([text("Toggle summary")]),
+        paragraph([text("Hidden when the toggle is closed.")]),
+      ],
+    },
     {
       type: "blockquote",
       content: [
@@ -119,11 +138,40 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
     },
     {
       type: "codeBlock",
-      attrs: { language: "ts" },
+      attrs: { language: "typescript" },
       content: [
         text(`function greet(name: string) {\n  return \`Hello, \${name}\`;\n}`),
       ],
     },
     { type: "horizontalRule" },
+
+    heading(2, "Math, columns, mention"),
+    {
+      type: "paragraph",
+      content: [
+        text("Inline "),
+        { type: "inlineMath", attrs: { latex: "a^2+b^2=c^2" } },
+        text(" and "),
+        { type: "mention", attrs: { id: "ada", label: "Ada Lovelace" } },
+        text("."),
+      ],
+    },
+    { type: "blockMath", attrs: { latex: "E = mc^2" } },
+    {
+      type: "columns",
+      content: [
+        {
+          type: "column",
+          attrs: { width: 50 },
+          content: [paragraph([text("Left column")])],
+        },
+        {
+          type: "column",
+          attrs: { width: 50 },
+          content: [paragraph([text("Right column")])],
+        },
+      ],
+    },
+    { type: "tocBlock" },
   ],
 };

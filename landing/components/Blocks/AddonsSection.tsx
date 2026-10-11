@@ -10,7 +10,7 @@ const items = [
     item: "editor-shell",
     description: "The editor itself — install this first.",
     features: [
-      "Paragraphs, headings, lists, to-dos, quotes, code",
+      "Paragraphs, headings, lists, to-dos, quotes, callouts, toggles, code",
       "Slash menu, drag handle and block menu",
       "Floating formatting toolbar and outline nav",
       "Media blocks and Excalidraw whiteboards",

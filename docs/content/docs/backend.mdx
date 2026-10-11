@@ -8,10 +8,11 @@ Ask AI and collaboration ship as clients only. This repo includes one Express se
 
 | Endpoint | Used by |
 | --- | --- |
-| `POST /api/ai` | Ask AI. Streams plain text from Gemini. |
+| `POST /api/ai` | Ask AI. Streams plain text (or SSE) from Gemini, Claude or OpenAI. |
 | `ws://<host>/collaboration` | Collaboration. A Hocuspocus WebSocket. |
+| `POST /api/upload` | Media uploads. Off unless `ENABLE_UPLOADS=true`. |
 
-Each room is saved as a Yjs file under `data/`, so documents survive a restart.
+Each room is saved as a Yjs file under `data/` (or in SQLite), so documents survive a restart.
 
 <Callout title="Optional">
   You don't need this server for the basic editor, blocks or export. It isn't installed by `shadcn add`. Clone the repo and run it next to your app, or treat it as a reference for your own backend.
@@ -40,18 +41,47 @@ cp .env.example .env
 Then edit `server/.env`:
 
 ```bash title="server/.env"
+AI_PROVIDER=gemini
 GEMINI_API_KEY=your-key-here
 GEMINI_MODEL=gemini-3.6-flash
 PORT=8001
+COLLAB_ALLOW_ANONYMOUS=true
 COLLAB_DATA_DIR=data
+ENABLE_UPLOADS=true
 ```
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | For Ask AI | A [Google AI Studio](https://aistudio.google.com/apikey) key. Ask AI returns `500` without it. Collaboration doesn't need it. |
+| `AI_PROVIDER` | No | `gemini` (default), `anthropic` or `openai`. |
+| `GEMINI_API_KEY` | With `gemini` | A [Google AI Studio](https://aistudio.google.com/apikey) key. Ask AI returns `500` without its provider's key. Collaboration doesn't need one. |
 | `GEMINI_MODEL` | No | Defaults to `gemini-3.6-flash`. |
+| `ANTHROPIC_API_KEY` | With `anthropic` | A [Claude Console](https://platform.claude.com) key. |
+| `ANTHROPIC_MODEL` | No | Defaults to `claude-opus-5-5`. |
+| `ANTHROPIC_EFFORT` | No | `low`, `medium` (default) or `high`. Lower is faster and cheaper. |
+| `ANTHROPIC_FALLBACKS` | No | Set to `off` to stop re-running declined requests on a fallback model (needed with some proxies). |
+| `OPENAI_API_KEY` | With `openai` | An OpenAI API key. |
+| `OPENAI_MODEL` | No | Defaults to `gpt-5-mini`. |
+| `AI_MAX_OUTPUT_TOKENS` | No | Output cap per response. Defaults to `4096`. With Claude it includes thinking. |
+| `AI_LONG_FORM_MAX_OUTPUT_TOKENS` | No | Cap for `blog-post` and `outline`. Defaults to `16384`. |
+| `AI_MAX_TEXT_CHARS` / `AI_MAX_INSTRUCTION_CHARS` | No | Longest selection and prompt accepted. Default `12000` / `2000`; longer returns `413`. |
+| `AI_MAX_CONTEXT_CHARS` | No | Document context is trimmed to this. Defaults to `8000`. |
+| `AI_MAX_BODY` | No | Largest JSON body. Defaults to `64kb`. |
+| `AI_RATE_LIMIT` / `AI_RATE_LIMIT_WINDOW_MS` | No | Requests per IP per window. Default `20` per `60000` ms; over the limit returns `429`. |
+| `CORS_ORIGINS` | No | Comma-separated browser origins allowed to call the server, or `*`. Unset allows `localhost` origins only. |
+| `TRUST_PROXY` | No | Behind a reverse proxy, set to the number of proxy hops (e.g. `1`) so rate limits see client IPs. |
 | `PORT` | No | Defaults to `8001`. HTTP and WebSocket share it. |
-| `COLLAB_DATA_DIR` | No | Where rooms are saved. Defaults to `data`. |
+| `COLLAB_SECRET` | For collaboration | HS256 key, 32+ characters, for room tokens. See [Authentication](/docs/collaboration#authentication). |
+| `COLLAB_ALLOW_ANONYMOUS` | No | `true` accepts connections without a token, with write access. For local development only. Without it or a secret, every connection is rejected. |
+| `COLLAB_JWT_ISSUER` / `COLLAB_JWT_AUDIENCE` | No | Also require these `iss` / `aud` claims. |
+| `COLLAB_STORAGE` | No | `file` (default) or `sqlite`. |
+| `COLLAB_DATA_DIR` | No | Where `file` storage saves rooms. Defaults to `data`. |
+| `COLLAB_SQLITE_PATH` | No | The `sqlite` database. Defaults to `data/collab.sqlite`. |
+| `COLLAB_SHUTDOWN_TIMEOUT_MS` | No | How long shutdown waits for document writes. Defaults to `10000`. |
+| `ENABLE_UPLOADS` | No | `true` turns on `POST /api/upload` and serves files from `/uploads`. Off by default. |
+| `UPLOAD_DIR` | No | Where uploads are written. Defaults to `uploads`. |
+| `UPLOAD_MAX_BYTES` | No | Largest accepted file. Defaults to `10485760` (10 MB). |
+| `UPLOAD_ALLOWED_TYPES` | No | Comma-separated MIME types, narrowed from the built-in list below. |
+| `UPLOAD_PUBLIC_URL` | No | Base URL in responses, e.g. a CDN in front of `/uploads`. Defaults to the request's host. |
 
 Never commit `.env`. The key must stay on the server.
 
@@ -67,9 +97,12 @@ pnpm dev
 You should see:
 
 ```txt
-Ask AI (Gemini) server listening on http://localhost:8001
-Collaboration (Hocuspocus) on ws://localhost:8001/collaboration
+Ask AI on POST /api/ai (gemini, gemini-3.6-flash) on http://localhost:8001
+Collaboration (Hocuspocus) on /collaboration: anonymous (dev), files in /…/server/data (ws://localhost:8001)
+Uploads on POST /api/upload (max 10 MB, saved to /…/server/uploads)
 ```
+
+The collaboration line says `anonymous (dev)` when `COLLAB_ALLOW_ANONYMOUS=true` and `COLLAB_SECRET` is unset. The paths are absolute. With `ENABLE_UPLOADS` left unset, the last line is `Uploads off (set ENABLE_UPLOADS=true to enable POST /api/upload)`.
 
 For production, run `pnpm build`, then `pnpm start`.
 
@@ -86,22 +119,35 @@ For production, run `pnpm build`, then `pnpm start`.
 useCollaboration({ url: "ws://localhost:8001/collaboration", room: "demo" });
 ```
 
-CORS is enabled for all origins, so an app on another port can call the server directly. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint.
+```tsx
+createMediaExtensions({
+  uploadFile: createUploadFile({ endpoint: "http://localhost:8001/api/upload" }),
+});
+```
+
+In this repo's demo app, set `VITE_UPLOAD_URL=http://localhost:8001/api/upload` in `editor/.env.local` instead.
+
+Browsers on `localhost` can call the server directly. For anything else, list your app's origin in `CORS_ORIGINS`. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint. The demo app's Vite dev server already proxies `/api` to port 8001.
 
 </Step>
 </Steps>
 
 ## How it behaves
 
-- **Ask AI:** `POST /api/ai` with `{ action, text?, instruction?, param? }` ([full contract](/docs/ai#backend-contract)). Unknown actions return `400`. A successful response is `text/plain`, written in chunks as Gemini streams.
-- **Collaboration:** the room name passed to `useCollaboration` is the document name. On first load the server applies the saved file if it exists, and it writes the document back on each store. `SIGINT`/`SIGTERM` flush pending writes before exit.
+- **Ask AI:** `POST /api/ai` with `{ action, text?, instruction?, param?, context? }` ([full contract](/docs/ai#backend-contract)). Unknown actions, a missing or malformed `param` and bad JSON return `400`. Errors are JSON `{ error }`. A successful response is `text/plain`, written in chunks as the model streams; send `Accept: text/event-stream` (what `sseTransport` does) to get `data: {"text": …}` events instead. The selection and document context go in the user message inside tags with a random per-request token, and the system prompt tells the model to treat them as data. Provider errors are logged on the server and returned as a generic message.
+- **Collaboration:** the room name passed to `useCollaboration` is the document name. The server checks the name, then the token, before it loads anything. It writes the document back a couple of seconds after edits stop. On `SIGINT`/`SIGTERM` it stops accepting connections, closes open ones, and waits for every pending write (up to `COLLAB_SHUTDOWN_TIMEOUT_MS`) before exiting. [Deployment checklist](/docs/collaboration#deploy).
+
+## Uploads
+
+`POST /api/upload` takes one file in a multipart field named `file`. It responds `201` with `{ url, name, size, mimeType }`. A file over `UPLOAD_MAX_BYTES` returns `413`. A type that isn't allowed returns `415`. Errors come back as `{ error }`, which the editor shows on the block. Files are saved under a random name with an extension picked from the MIME type, and served from `/uploads` with `nosniff` and a sandboxing CSP. Allowed by default: PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, QuickTime, MP3, WAV, Ogg, M4A, WebM audio, PDF, plain text and ZIP. SVG and HTML are excluded because they can run script.
 
 ## Security
 
-<Callout type="warn" title="No authentication">
-  Anyone who can reach this server can use your AI key and open or edit any room. Before you deploy it:
+<Callout type="warn" title="Before you deploy">
+  Rate limits and CORS slow down abuse, but they aren't authentication. CORS only binds browsers; any script can call the server. Anyone who can reach it can use your AI key. Before you deploy it:
 
-  - Add a Hocuspocus `onAuthenticate` hook. The client already sends `token` from `useCollaboration({ token })`.
-  - Put `/api/ai` behind your app's auth and add rate limiting.
-  - Restrict CORS to your own origins.
+  - Set `COLLAB_SECRET`, remove `COLLAB_ALLOW_ANONYMOUS`, and issue room tokens from your backend.
+  - Put `/api/ai` and `/api/upload` behind your app's auth and add rate limiting.
+  - The MIME type of an upload is what the browser reports. Check file contents if you accept files from untrusted users, and serve `/uploads` from a separate domain or object storage in production.
+  - Set `CORS_ORIGINS` to your own origins, and `TRUST_PROXY` if you run behind a proxy.
 </Callout>

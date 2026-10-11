@@ -32,11 +32,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Typecheck
+        working-directory: ${{ matrix.project }}
+        run: pnpm typecheck
+
+      - name: Lint
+        working-directory: ${{ matrix.project }}
+        run: pnpm lint
+
+      - name: Test
+        working-directory: ${{ matrix.project }}
+        run: pnpm test
+
       - name: Build
         working-directory: ${{ matrix.project }}
         run: pnpm build
-
-      - name: Test
-        if: matrix.project == 'editor'
-        working-directory: ${{ matrix.project }}
-        run: pnpm test

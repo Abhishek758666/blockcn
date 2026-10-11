@@ -8,7 +8,18 @@ export {
   DEFAULT_EDITOR_CONTENT,
 } from "@/components/editor/useEditor";
 export { createEditorExtensions } from "@/editor-core/schema/extensions";
-export { mediaExtensions } from "@/components/editor/mediaExtensions";
+export {
+  mediaExtensions,
+  createMediaExtensions,
+  type MediaExtensionsOptions,
+} from "@/components/editor/mediaExtensions";
+export { MediaUpload } from "@/components/editor/mediaUpload";
+export {
+  createUploadFile,
+  type UploadFileFn,
+  type UploadFileOptions,
+  type UploadFileResult,
+} from "@/lib/mediaUpload";
 export { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
 export { MediaToolbars } from "@/components/editor/MediaToolbars";
 export { tableExtensions } from "@/components/editor/tableExtensions";
@@ -16,4 +27,27 @@ export { TABLE_SLASH_CATEGORY } from "@/components/editor/tableSlashItems";
 export { TableToolbar } from "@/components/editor/TableToolbar";
 export { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
 export { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
+export { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "@/components/editor/addons/columns";
+export { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";
+export {
+  createMentionExtensions,
+  mentionExtensions,
+  MENTION_SLASH_CATEGORY,
+  defaultFetchMentions,
+  type FetchMentions,
+  type MentionItem,
+} from "@/components/editor/addons/mentions";
+export { tocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/toc";
+export {
+  plainTextTransport,
+  sseTransport,
+  aiSdkTransport,
+  AskAIError,
+  type AskAIContext,
+  type AskAIRequest,
+  type AskAITransport,
+  type HttpTransportOptions,
+  type SseTransportOptions,
+} from "@/components/editor/ai/transport";
+export { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
 export type { JSONContent } from "@tiptap/core";

@@ -7,10 +7,12 @@ type EditorContextValue = {
 
 export const EditorContext = createContext<EditorContextValue | null>(null);
 
-export function useEditorContext(): EditorInstance {
+/** The editor passed in, or the one from the surrounding `Editor`. */
+export function useEditorContext(override?: EditorInstance): EditorInstance {
   const value = useContext(EditorContext);
-  if (!value) {
+  const editor = override ?? value?.editor;
+  if (!editor) {
     throw new Error("Editor parts must be rendered inside Editor.Root");
   }
-  return value.editor;
+  return editor;
 }

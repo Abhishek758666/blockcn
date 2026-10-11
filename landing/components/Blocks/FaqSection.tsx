@@ -45,7 +45,7 @@ export function FaqSection() {
       icon: Sparkles,
       title: "Does Ask AI need a specific AI provider?",
       content:
-        "No. The Ask AI add-on ships the client only: point it at any endpoint that accepts { action, text, instruction, param } and streams plain text back. Use OpenAI, Anthropic, Gemini, or a local model — your key stays on your server.",
+        "No. The Ask AI add-on ships the client only: point it at any endpoint that accepts { action, text, instruction, param, context } and streams plain text back. Use OpenAI, Anthropic, Gemini, or a local model — your key stays on your server.",
     },
     {
       icon: Users,

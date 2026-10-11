@@ -1,80 +1,74 @@
-import { useCallback, useRef, useState } from "react";
-import type { AskAIActionId } from "@/components/editor/ai/actions";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  plainTextTransport,
+  type AskAIRequest,
+  type AskAITransport,
+  type HttpTransportOptions,
+} from "@/components/editor/ai/transport";
+
+export type { AskAIRequest, AskAITransport };
 
 export type AskAIStatus = "idle" | "streaming" | "done" | "error";
 
-export interface AskAIRequest {
-  action: AskAIActionId;
-  /** Selected text the action applies to; omitted for pure-generation actions. */
-  text?: string;
-  /** Free-text user prompt, either standalone ("custom") or refining another action. */
-  instruction?: string;
-  /** Tone/language variant for "tone" and "translate". */
-  param?: string;
+export interface UseAskAIOptions {
+  /** How requests reach your backend. Defaults to `plainTextTransport(endpoint, { headers })`. */
+  transport?: AskAITransport;
+  /** POST endpoint for the default plain-text transport. Ignored when `transport` is set. */
+  endpoint?: string;
+  /** Headers for the default transport, e.g. an auth token. Ignored when `transport` is set. */
+  headers?: HttpTransportOptions["headers"];
 }
 
-export interface UseAskAIOptions {
-  /** POST endpoint that streams the completion back as plain text chunks. Point this at your own backend. */
-  endpoint?: string;
+function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
 }
 
 /**
- * Streams a completion from `endpoint` and accumulates it into `output`.
- * The wire format is intentionally plain text (not SSE/JSON) so any backend
- * that streams a text body works without a client-side parser.
+ * Streams a completion through `transport` and accumulates it into
+ * `output`. The latest options are read on each run, so inline objects
+ * don't need memoizing.
  */
-export function useAskAI({ endpoint = "/api/ai" }: UseAskAIOptions = {}) {
+export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIOptions = {}) {
   const [status, setStatus] = useState<AskAIStatus>("idle");
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const optionsRef = useRef({ transport, endpoint, headers });
+  useEffect(() => {
+    optionsRef.current = { transport, endpoint, headers };
+  }, [transport, endpoint, headers]);
 
-  const run = useCallback(
-    async (request: AskAIRequest) => {
-      controllerRef.current?.abort();
-      const controller = new AbortController();
-      controllerRef.current = controller;
+  const run = useCallback(async (request: AskAIRequest) => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
 
-      setStatus("streaming");
-      setOutput("");
-      setError(null);
+    setStatus("streaming");
+    setOutput("");
+    setError(null);
 
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(request),
-          signal: controller.signal,
-        });
+    const options = optionsRef.current;
+    const send =
+      options.transport ?? plainTextTransport(options.endpoint, { headers: options.headers });
 
-        if (!response.ok || !response.body) {
-          throw new Error(`Ask AI request failed (${response.status})`);
-        }
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          setOutput((prev) => prev + decoder.decode(value, { stream: true }));
-        }
-
-        setStatus("done");
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Something went wrong");
-        setStatus("error");
+    try {
+      for await (const chunk of send(request, { signal: controller.signal })) {
+        if (controller.signal.aborted) return;
+        setOutput((prev) => prev + chunk);
       }
-    },
-    [endpoint],
-  );
+      if (!controller.signal.aborted) setStatus("done");
+    } catch (err) {
+      if (controller.signal.aborted || isAbort(err)) return;
+      setError(err instanceof Error ? err.message : "Something went wrong");
+      setStatus("error");
+    }
+  }, []);
 
   /** Aborts the request, keeping whatever output already arrived. */
   const stop = useCallback(() => {
     controllerRef.current?.abort();
-    // The aborted fetch's catch deliberately leaves status alone (so a new
-    // run() aborting the old one doesn't clobber it) — settle it here.
+    // The aborted run deliberately leaves status alone (so a new run()
+    // aborting the old one doesn't clobber it) — settle it here.
     setStatus((current) => (current === "streaming" ? "done" : current));
   }, []);
 

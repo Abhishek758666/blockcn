@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+/* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
@@ -15,47 +16,118 @@ import {
   DropdownMenuTrigger,
 } from "@/components/editor/ui/dropdown-menu";
 import {
-  deleteBlock,
-  duplicateBlock,
-  insertParagraphAfter,
-  turnBlockInto,
-  TURN_INTO_TYPES,
+  getTopLevelBlockAt,
+  mergeTurnIntoItems,
   type TopLevelBlock,
+  type TurnIntoItem,
 } from "@/editor-core/commands/blockCommands";
-import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
+import { insertParagraphAndOpenSlash } from "@/editor-core/commands/editorCommands";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { EditorContext, useEditorContext } from "@/editor-core/context";
 import {
-  isOutlineBlock,
-  readOutlineRole,
-  setBlockOutline,
-} from "@/editor-core/outline/OutlineRole";
+  defaultSideMenuItems,
+  SideMenuBlockContext,
+  type SideMenuItem,
+} from "@/components/editor/sideMenuItems";
 
-interface SideMenuProps {
-  editor: Editor;
-}
+export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "@/components/editor/sideMenuItems";
 
 const COMPUTE_POSITION = {
   placement: "left-start" as const,
   strategy: "absolute" as const,
 };
 
+interface SideMenuProps {
+  /** Overrides the editor from context. */
+  editor?: Editor;
+  /** Extra turn-into actions used by the default menu. An item with the same id replaces a core one. */
+  turnInto?: TurnIntoItem[];
+  /** Replaces the default block dropdown items. */
+  menuItems?: SideMenuItem[] | ((editor: Editor, block: TopLevelBlock | null) => SideMenuItem[]);
+  /** Replaces the dropdown contents. Use `useSideMenuBlock` to read the hovered block. */
+  children?: ReactNode;
+  /** Replaces the + button. Defaults to a new paragraph with the slash menu open. */
+  onAdd?: (editor: Editor, block: TopLevelBlock) => void;
+}
+
+function SideMenuEntries({
+  items,
+  editor,
+  block,
+}: {
+  items: SideMenuItem[];
+  editor: Editor;
+  block: TopLevelBlock | null;
+}) {
+  const visible = items.filter((item) => item.when?.(editor, block) ?? true);
+  return visible.map((item, index) => {
+    const Icon = item.icon;
+    return (
+      <Fragment key={item.id}>
+        {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
+        {item.items ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{item.label}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <SideMenuEntries items={item.items} editor={editor} block={block} />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : (
+          <DropdownMenuItem
+            variant={item.variant}
+            aria-current={item.isActive?.(editor) ? "true" : undefined}
+            onClick={() => block && item.onSelect?.(editor, block)}
+          >
+            {Icon ? <Icon /> : null}
+            {item.label}
+          </DropdownMenuItem>
+        )}
+      </Fragment>
+    );
+  });
+}
+
 /**
  * Block chrome on the left of the hovered node: TipTap DragHandle owns
  * positioning + HTML5 drag-reorder; we only render + / grip / block menu.
  * Hidden entirely while the editor is locked (e.g. pending AI content).
  */
-export function SideMenu({ editor }: SideMenuProps) {
+function SideMenuView({ editor: editorProp, turnInto, menuItems, children, onAdd }: SideMenuProps) {
+  const editor = useEditorContext(editorProp);
   const locked = useEditorState({
     editor,
     selector: ({ editor: current }) => isEditorLocked(current),
   });
   if (locked) return null;
-  return <SideMenuHandle editor={editor} />;
+  return (
+    <EditorContext.Provider value={{ editor }}>
+      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} onAdd={onAdd}>
+        {children}
+      </SideMenuHandle>
+    </EditorContext.Provider>
+  );
 }
 
-function SideMenuHandle({ editor }: SideMenuProps) {
+function SideMenuHandle({
+  editor,
+  turnInto,
+  menuItems,
+  children,
+  onAdd,
+}: {
+  editor: Editor;
+  turnInto?: TurnIntoItem[];
+  menuItems?: SideMenuProps["menuItems"];
+  children?: ReactNode;
+  onAdd?: SideMenuProps["onAdd"];
+}) {
   const [current, setCurrent] = useState<TopLevelBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRequest = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) => currentEditor.storage.editorCommands?.blockMenuRequest ?? 0,
+  });
+  const seenMenu = useRef(menuRequest);
 
   const onNodeChange = useCallback(
     ({ node, pos }: { node: PMNode | null; pos: number }) => {
@@ -68,120 +140,97 @@ function SideMenuHandle({ editor }: SideMenuProps) {
     [],
   );
 
-  const setMenuOpenLocked = (open: boolean) => {
+  const setMenuOpenLocked = useCallback((open: boolean) => {
     setMenuOpen(open);
     editor.commands.setMeta("lockDragHandle", open);
-  };
+  }, [editor]);
 
-  const canPin = current != null && isOutlineBlock(current.node);
-  const isPinned = current != null && readOutlineRole(current.node) != null;
+  useEffect(() => {
+    if (menuRequest === seenMenu.current) return;
+    seenMenu.current = menuRequest;
+    const block = getTopLevelBlockAt(editor.view, editor.state.selection.from);
+    if (!block) return;
+    setCurrent(block);
+    revealBlockHandle(editor, block);
+    setMenuOpenLocked(true);
+  }, [editor, menuRequest, setMenuOpenLocked]);
+
+  const registered = editor.storage.editorCommands?.turnInto ?? [];
+  const items =
+    typeof menuItems === "function"
+      ? menuItems(editor, current)
+      : (menuItems ?? defaultSideMenuItems({ turnInto: mergeTurnIntoItems(registered, turnInto ?? []) }));
 
   return (
-    <DragHandle
-      editor={editor}
-      className="drag-handle pr-1"
-      computePositionConfig={COMPUTE_POSITION}
-      onNodeChange={onNodeChange}
-    >
-      <div className="flex items-start">
-        <button
-          type="button"
-          // size={"xs"}
-          // variant={"ghost"}
-          onMouseDown={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-          }}
-          className="cursor-pointer flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
-          onClick={() => current && insertParagraphAfter(editor, current)}
-          aria-label="Insert block below"
-        >
-          <Plus className="size-4" />
-        </button>
-
-        <div className="">
+    <SideMenuBlockContext.Provider value={current}>
+      <DragHandle
+        editor={editor}
+        className="drag-handle pr-1"
+        computePositionConfig={COMPUTE_POSITION}
+        onNodeChange={onNodeChange}
+      >
+        <div className="flex items-start">
           <button
             type="button"
-            className="cursor-grab flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label="Open block menu / drag to reorder"
-            onClick={() => setMenuOpenLocked(true)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" && event.key !== " ") return;
+            onMouseDown={(event) => {
               event.preventDefault();
-              setMenuOpenLocked(true);
+              event.stopPropagation();
             }}
+            className="cursor-pointer flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
+            onClick={() => current && (onAdd ?? insertParagraphAndOpenSlash)(editor, current)}
+            aria-label="Insert block below"
           >
-            <GripVertical className="size-4" />
+            <Plus className="size-4" />
           </button>
 
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpenLocked}>
-            <DropdownMenuTrigger
-              className="pointer-events-none absolute inset-0"
-              tabIndex={-1}
-              aria-hidden="true"
-            />
-            <DropdownMenuContent align="start" side="right">
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Turn into</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {TURN_INTO_TYPES.map((type) => (
-                    <DropdownMenuItem
-                      key={type}
-                      onClick={() =>
-                        current && turnBlockInto(editor, current, type)
-                      }
-                    >
-                      {BLOCK_TYPE_META[type].label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuItem
-                onClick={() => current && duplicateBlock(editor, current)}
-              >
-                Duplicate
-              </DropdownMenuItem>
-              {canPin && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={() =>
-                      current && setBlockOutline(editor, current, "section")
-                    }
-                  >
-                    Add as section
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      current && setBlockOutline(editor, current, "item")
-                    }
-                  >
-                    Add as subsection
-                  </DropdownMenuItem>
-                  {isPinned && (
-                    <DropdownMenuItem
-                      onClick={() =>
-                        current && setBlockOutline(editor, current, null)
-                      }
-                    >
-                      Remove from outline
-                    </DropdownMenuItem>
-                  )}
-                </>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => current && deleteBlock(editor, current)}
-              >
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div>
+            <button
+              type="button"
+              className="cursor-grab flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="Open block menu / drag to reorder"
+              onClick={() => setMenuOpenLocked(true)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                setMenuOpenLocked(true);
+              }}
+            >
+              <GripVertical className="size-4" />
+            </button>
+
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpenLocked}>
+              <DropdownMenuTrigger
+                className="pointer-events-none absolute inset-0"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+              <DropdownMenuContent align="start" side="right">
+                {children ?? <SideMenuEntries items={items} editor={editor} block={current} />}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
-      </div>
-    </DragHandle>
+      </DragHandle>
+    </SideMenuBlockContext.Provider>
   );
 }
+
+function revealBlockHandle(editor: Editor, block: TopLevelBlock) {
+  const dom = editor.view.nodeDOM(block.pos);
+  const handle = editor.view.dom.parentElement?.querySelector<HTMLElement>(".drag-handle");
+  if (!(dom instanceof HTMLElement) || !handle) return;
+  const rect = dom.getBoundingClientRect();
+  const parent = handle.offsetParent instanceof HTMLElement ? handle.offsetParent : handle.parentElement;
+  const parentRect = parent?.getBoundingClientRect();
+  handle.style.visibility = "";
+  handle.style.pointerEvents = "auto";
+  handle.style.position = "absolute";
+  if (parentRect) {
+    handle.style.top = `${rect.top - parentRect.top}px`;
+    handle.style.left = `${rect.left - parentRect.left - handle.offsetWidth - 8}px`;
+  }
+}
+
+export const SideMenu = SideMenuView;

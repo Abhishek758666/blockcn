@@ -1,5 +1,6 @@
-import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -16,6 +17,14 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
+import { Markdown } from "@tiptap/markdown";
+import { MarkdownPaste } from "@/editor-core/paste/markdownPaste";
+import { EditorCommands } from "@/editor-core/commands/editorCommands";
+import {
+  calloutExtension,
+  codeBlockExtension,
+  toggleExtension,
+} from "@/components/editor/blocks/coreBlocks";
 
 /**
  * The core block-based document schema, expressed as a flat list of Tiptap
@@ -23,27 +32,18 @@ import TextAlign from "@tiptap/extension-text-align";
  * views it wires up) so it can be unit-tested headlessly — see
  * editor-core/README.md.
  *
- * Only the basic nodes (paragraph, headings, lists, blockquote, code block,
- * divider) live here. Media, tables, Excalidraw, and Ask AI are optional
- * addons — see `createEditorExtensions` to compose their slash categories
- * in, and spread each addon's own `*Extensions` array alongside this one.
+ * Paragraphs, headings, lists, to-dos, quotes, callouts, toggles, the
+ * syntax-highlighted code block and a divider live here. Math, columns,
+ * mentions and the table of contents are optional addons.
  *
  * DragHandle (React) registers its own plugin at runtime; NodeRange is
  * required so dragged block ranges can be selected/moved.
  */
-const NativeSelectAll = Extension.create({
-  name: "nativeSelectAll",
-  priority: 1000,
-  addKeyboardShortcuts() {
-    return {
-      "Mod-a": () => this.editor.commands.selectAll(),
-    };
-  },
-});
 
 function coreExtensions({ history = true }: { history?: boolean } = {}) {
   return [
     StarterKit.configure({
+      codeBlock: false,
       heading: { levels: [1, 2, 3, 4] },
       link: { openOnClick: false, autolink: true },
       dropcursor: {
@@ -53,7 +53,12 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
       },
       ...(history ? {} : { undoRedo: false as const }),
     }),
-    NativeSelectAll,
+    codeBlockExtension,
+    calloutExtension,
+    toggleExtension,
+    Subscript,
+    Superscript,
+    EditorCommands,
     EditorLock,
     OutlineRoleExtension,
     TextStyle,
@@ -65,6 +70,8 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
       types: ["heading", "paragraph"],
       defaultAlignment: "left",
     }),
+    Markdown,
+    MarkdownPaste,
     NodeRange,
     TaskList,
     TaskItem.configure({ nested: true }),

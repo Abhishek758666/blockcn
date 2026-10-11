@@ -11,6 +11,8 @@ allowBuilds:
   esbuild: true
   "@google/genai": true
   protobufjs: true
+  # Ships prebuilt binaries; its install script only compiles from source (needs make).
+  better-sqlite3: false
 
 # Keep the editor on the versions its previous lockfile resolved.
 # Nested TipTap packages use caret ranges, so the pin has to cover the whole tree.

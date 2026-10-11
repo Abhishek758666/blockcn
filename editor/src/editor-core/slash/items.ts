@@ -1,8 +1,10 @@
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 import {
+  ChevronRight,
   Code2,
   Heading1,
+  Lightbulb,
   Heading2,
   Heading3,
   List,
@@ -12,15 +14,29 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
-import type { BlockType } from "@/editor-core/schema/types";
-import { BLOCK_TYPE_META } from "@/editor-core/schema/types";
+import { getTopLevelBlockAt } from "@/editor-core/commands/blockCommands";
+import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
 
-export type SlashCategoryId = "ai" | "basic" | "media" | "advanced";
+/** Any category id. Built-in ids are the `SLASH_CATEGORY_*` constants. */
+export type SlashCategoryId = string;
+
+export const SLASH_CATEGORY_BASIC = "basic";
+export const SLASH_CATEGORY_MEDIA = "media";
+export const SLASH_CATEGORY_ADVANCED = "advanced";
+export const SLASH_CATEGORY_AI = "ai";
+
+/** Lower numbers sort first. Categories without `order` follow these. */
+export const SLASH_CATEGORY_ORDER = {
+  [SLASH_CATEGORY_BASIC]: 0,
+  [SLASH_CATEGORY_MEDIA]: 10,
+  [SLASH_CATEGORY_ADVANCED]: 20,
+  [SLASH_CATEGORY_AI]: 30,
+} as const;
 
 export interface SlashItem {
   id: string;
   /** Set when the item maps to a real editor block command. */
-  type: BlockType | null;
+  type: string | null;
   label: string;
   description: string;
   keywords: string[];
@@ -33,7 +49,11 @@ export interface SlashItem {
 export interface SlashCategory {
   id: SlashCategoryId;
   title: string;
+  /** Lower numbers appear first. Omitted categories keep their relative order after numbered ones. */
+  order?: number;
   items: SlashItem[];
+  /** Drop these item ids from the merged category, including ones added earlier. */
+  remove?: readonly string[];
 }
 
 /** Deletes `range` and inserts an atomic block node — shared by addons that contribute their own slash items. */
@@ -59,7 +79,7 @@ export function insertAtomBlock(
   }
 }
 
-const blockCommands: Record<BlockType, SlashItem["command"]> = {
+const blockCommands: Record<CoreBlockType, SlashItem["command"]> = {
   paragraph: (editor, range) =>
     editor.chain().focus().deleteRange(range).setParagraph().run(),
   heading1: (editor, range) =>
@@ -102,10 +122,30 @@ const blockCommands: Record<BlockType, SlashItem["command"]> = {
     editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   horizontalRule: (editor, range) =>
     editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
+  callout: (editor, range) => wrapCurrentBlock(editor, range, "callout", { emoji: "💡", color: "yellow" }),
+  toggle: (editor, range) => wrapCurrentBlock(editor, range, "toggle", { open: true }),
 };
 
+function wrapCurrentBlock(
+  editor: Editor,
+  range: { from: number; to: number },
+  type: string,
+  attrs: Record<string, unknown>,
+) {
+  editor.chain().focus().deleteRange(range).run();
+  const block = getTopLevelBlockAt(editor.view, editor.state.selection.from);
+  if (!block) return;
+  editor
+    .chain()
+    .insertContentAt(
+      { from: block.pos, to: block.end },
+      { type, attrs, content: [block.node.toJSON()] },
+    )
+    .run();
+}
+
 export function blockItem(
-  type: BlockType,
+  type: CoreBlockType,
   icon: LucideIcon,
   category: SlashCategoryId,
   overrides?: Partial<Pick<SlashItem, "label" | "description" | "keywords">>,
@@ -126,41 +166,88 @@ export function blockItem(
 /** Core slash menu catalog — just the always-available basic blocks. Addons contribute their own categories. */
 export const CORE_SLASH_CATEGORIES: SlashCategory[] = [
   {
-    id: "basic",
+    id: SLASH_CATEGORY_BASIC,
     title: "Basic",
+    order: SLASH_CATEGORY_ORDER[SLASH_CATEGORY_BASIC],
     items: [
-      blockItem("paragraph", Pilcrow, "basic"),
-      blockItem("heading1", Heading1, "basic"),
-      blockItem("heading2", Heading2, "basic"),
-      blockItem("heading3", Heading3, "basic"),
-      blockItem("bulletList", List, "basic", { label: "Bullet list" }),
-      blockItem("orderedList", ListOrdered, "basic", {
+      blockItem("paragraph", Pilcrow, SLASH_CATEGORY_BASIC),
+      blockItem("heading1", Heading1, SLASH_CATEGORY_BASIC),
+      blockItem("heading2", Heading2, SLASH_CATEGORY_BASIC),
+      blockItem("heading3", Heading3, SLASH_CATEGORY_BASIC),
+      blockItem("bulletList", List, SLASH_CATEGORY_BASIC, { label: "Bullet list" }),
+      blockItem("orderedList", ListOrdered, SLASH_CATEGORY_BASIC, {
         label: "Numbered list",
       }),
-      blockItem("blockquote", Quote, "basic", { label: "Quote" }),
-      blockItem("codeBlock", Code2, "basic", { label: "Code" }),
-      blockItem("taskList", ListTodo, "basic", { label: "To-do list" }),
-      blockItem("horizontalRule", Minus, "basic", { label: "Separator" }),
+      blockItem("blockquote", Quote, SLASH_CATEGORY_BASIC, { label: "Quote" }),
+      blockItem("codeBlock", Code2, SLASH_CATEGORY_BASIC, { label: "Code" }),
+      blockItem("callout", Lightbulb, SLASH_CATEGORY_BASIC),
+      blockItem("toggle", ChevronRight, SLASH_CATEGORY_BASIC),
+      blockItem("taskList", ListTodo, SLASH_CATEGORY_BASIC, { label: "To-do list" }),
+      blockItem("horizontalRule", Minus, SLASH_CATEGORY_BASIC, { label: "Separator" }),
     ],
   },
 ];
 
-/** Combines category lists by `id`, concatenating items — lets each addon contribute to a shared category (e.g. "advanced"). */
+function mergeSlashItems(base: readonly SlashItem[], incoming: readonly SlashItem[], remove: readonly string[] = []): SlashItem[] {
+  const items = [...base];
+  const indexById = new Map(items.map((item, index) => [item.id, index]));
+
+  for (const item of incoming) {
+    const index = indexById.get(item.id);
+    if (index === undefined) {
+      indexById.set(item.id, items.length);
+      items.push(item);
+    } else {
+      items[index] = item;
+    }
+  }
+
+  if (remove.length === 0) return items;
+  const drop = new Set(remove);
+  return items.filter((item) => !drop.has(item.id));
+}
+
+/**
+ * Combines category lists by `id`. Items with the same id are replaced in
+ * place; `remove` drops those item ids. Categories are sorted by `order`,
+ * then by the order they were first seen.
+ */
 export function mergeSlashCategories(
   categoryLists: SlashCategory[][],
 ): SlashCategory[] {
-  const byId = new Map<SlashCategoryId, SlashCategory>();
+  const byId = new Map<SlashCategoryId, { category: SlashCategory; seen: number }>();
+  let seen = 0;
+
   for (const categories of categoryLists) {
     for (const category of categories) {
       const existing = byId.get(category.id);
-      if (existing) {
-        existing.items = [...existing.items, ...category.items];
-      } else {
-        byId.set(category.id, { ...category, items: [...category.items] });
+      if (!existing) {
+        byId.set(category.id, {
+          seen,
+          category: {
+            ...category,
+            items: mergeSlashItems([], category.items, category.remove),
+          },
+        });
+        seen += 1;
+        continue;
       }
+      existing.category = {
+        ...existing.category,
+        order: category.order ?? existing.category.order,
+        items: mergeSlashItems(existing.category.items, category.items, category.remove),
+      };
     }
   }
-  return [...byId.values()];
+
+  return [...byId.values()]
+    .sort((a, b) => {
+      const aOrder = a.category.order ?? Number.POSITIVE_INFINITY;
+      const bOrder = b.category.order ?? Number.POSITIVE_INFINITY;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return a.seen - b.seen;
+    })
+    .map((entry) => entry.category);
 }
 
 function matchesQuery(item: SlashItem, query: string) {
@@ -193,7 +280,5 @@ export function filterSlashItems(
   categories: SlashCategory[],
   query: string,
 ): SlashItem[] {
-  return filterSlashCategories(categories, query).flatMap(
-    (category) => category.items,
-  );
+  return filterSlashCategories(categories, query).flatMap((category) => category.items);
 }

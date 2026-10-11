@@ -1,0 +1,302 @@
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
+import { AlertCircle, Upload, X, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/editor/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/editor/ui/popover";
+import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
+import { getUploadManager, type UploadTask } from "@/components/editor/mediaUpload";
+import { acceptForKind, validateUploadFile } from "@/lib/mediaUpload";
+import { validateMediaUrl, type MediaKind } from "@/lib/mediaUrl";
+import { cn } from "@/lib/utils";
+
+const noopSubscribe = () => () => {};
+
+/** The upload task behind a block's `uploadId`, re-rendering on progress. */
+function useUploadTask(editor: Editor, uploadId: string | null): UploadTask | undefined {
+  const manager = getUploadManager(editor);
+  return useSyncExternalStore(
+    manager?.subscribe ?? noopSubscribe,
+    () => manager?.get(uploadId),
+  );
+}
+
+const BOX_CLASS =
+  "flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground";
+
+/** Progress, cancel, and error/retry for a block whose file is uploading. */
+function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask }) {
+  const manager = getUploadManager(editor);
+  const failed = task.status === "error";
+
+  return (
+    <div className={cn(BOX_CLASS, "flex-col items-stretch gap-2")} role="status">
+      <div className="flex items-center gap-2">
+        {failed ? (
+          <AlertCircle className="size-4 shrink-0 text-destructive" />
+        ) : (
+          <Upload className="size-4 shrink-0" />
+        )}
+        <span className="min-w-0 flex-1 truncate">
+          {failed ? `Couldn’t upload ${task.file.name}` : `Uploading ${task.file.name}…`}
+        </span>
+        {!failed ? <span className="tabular-nums">{task.progress}%</span> : null}
+        {failed ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => manager?.retry(task.id)}
+          >
+            Retry
+          </Button>
+        ) : null}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="size-8 p-0"
+          aria-label={failed ? "Dismiss upload" : "Cancel upload"}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => manager?.cancel(task.id)}
+        >
+          <X className="size-4" />
+        </Button>
+      </div>
+      {failed ? (
+        <p className="text-xs text-destructive" role="alert">
+          {task.error}
+        </p>
+      ) : (
+        <div
+          className="h-1 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+          aria-label={`Uploading ${task.file.name}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={task.progress}
+        >
+          <div
+            className="h-full bg-primary transition-[width]"
+            style={{ width: `${task.progress}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface MediaFileFieldsProps {
+  kind: MediaKind;
+  label: string;
+  onFile: (file: File) => void;
+}
+
+/** File input + drop zone used by the Upload tab. */
+function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    const problem = validateUploadFile(kind, file);
+    setError(problem);
+    if (!problem) onFile(file);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        aria-describedby={error ? errorId : undefined}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          pick(event.dataTransfer.files[0]);
+        }}
+        className={cn(
+          "flex flex-col items-center gap-1 rounded-md border border-dashed border-border px-3 py-6 text-sm text-muted-foreground transition-colors hover:bg-muted",
+          dragging && "border-ring bg-muted",
+        )}
+      >
+        <Upload className="size-4" />
+        <span>Drop {label} here or click to browse</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        hidden
+        accept={acceptForKind(kind)}
+        onChange={(event) => {
+          pick(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      {error ? (
+        <p id={errorId} className="text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+interface MediaEmptyStateProps {
+  editor: Editor;
+  kind: MediaKind;
+  icon: LucideIcon;
+  /** Trigger text, e.g. "Add an image". */
+  label: string;
+  /** Noun used in copy, e.g. "image". */
+  noun: string;
+  /** What the drop zone asks for, e.g. "an image". */
+  fileLabel: string;
+  placeholder: string;
+  hint?: ReactNode;
+  selected: boolean;
+  uploadId: string | null;
+  getPos: () => number | undefined;
+  /** Called with a validated URL from the Embed link tab. */
+  onEmbed: (url: string) => void;
+}
+
+type Tab = "upload" | "link";
+
+/**
+ * Empty media block: a trigger that opens Upload / Embed link tabs, or the
+ * upload's progress while a file is on its way.
+ */
+export function MediaEmptyState({
+  editor,
+  kind,
+  icon: Icon,
+  label,
+  noun,
+  fileLabel,
+  placeholder,
+  hint,
+  selected,
+  uploadId,
+  getPos,
+  onEmbed,
+}: MediaEmptyStateProps) {
+  const task = useUploadTask(editor, uploadId);
+  const canUpload = getUploadManager(editor) !== null;
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>(canUpload ? "upload" : "link");
+  const [draftUrl, setDraftUrl] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
+
+  useEffect(() => {
+    if (!task && selected && editable) setOpen(true);
+  }, [task, selected, editable]);
+
+  if (task) return <MediaUploadStatus editor={editor} task={task} />;
+
+  const applyUrl = () => {
+    const result = validateMediaUrl(kind, draftUrl);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    onEmbed(result.url);
+    setOpen(false);
+  };
+
+  const upload = (file: File) => {
+    const pos = getPos();
+    if (pos === undefined) return;
+    getUploadManager(editor)?.uploadToNode(pos, file);
+    setOpen(false);
+  };
+
+  const tabs: { id: Tab; label: string }[] = canUpload
+    ? [
+        { id: "upload", label: "Upload" },
+        { id: "link", label: "Embed link" },
+      ]
+    : [{ id: "link", label: "Embed link" }];
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setError(null);
+      }}
+    >
+      <PopoverTrigger
+        type="button"
+        disabled={!editable}
+        onMouseDown={(event) => event.preventDefault()}
+        className={cn(BOX_CLASS, "transition-colors hover:bg-muted disabled:pointer-events-none")}
+      >
+        <Icon className="size-4" />
+        {label}
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-80 p-3"
+        align="start"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <div className="flex flex-col gap-3">
+          <div role="tablist" className="flex gap-1 border-b border-border">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  "-mb-px border-b-2 px-2 pb-1.5 text-sm transition-colors",
+                  tab === item.id
+                    ? "border-primary font-medium text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {tab === "upload" ? (
+            <MediaFileFields kind={kind} label={fileLabel} onFile={upload} />
+          ) : (
+            <>
+              {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+              <MediaUrlFields
+                value={draftUrl}
+                error={error}
+                placeholder={placeholder}
+                submitLabel={`Embed ${noun}`}
+                kind={kind}
+                onChange={(value) => {
+                  setDraftUrl(value);
+                  setError(null);
+                }}
+                onSubmit={applyUrl}
+              />
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

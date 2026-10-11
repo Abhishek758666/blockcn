@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { Check, Copy, Download, FileCode, FileText } from "lucide-react";
+import { Check, Copy, Download, FileCode, FileText, FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/editor/ui/button";
 import {
   Dialog,
@@ -27,15 +27,17 @@ type ExportMenuProps = {
   hooks?: UseExportOptions;
 };
 
-export function ExportMenu({ editor, hooks }: ExportMenuProps) {
+function FileMenu({ editor, hooks }: ExportMenuProps) {
   const {
     exportAs,
+    importFile,
     pending,
     htmlPreview,
     closeHtmlPreview,
     downloadHtmlPreview,
   } = useExport(editor, hooks);
   const [copied, setCopied] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const copyHtml = async () => {
     if (!htmlPreview) return;
@@ -52,11 +54,22 @@ export function ExportMenu({ editor, hooks }: ExportMenuProps) {
           disabled={pending !== null}
         >
           <Download />
-          {pending ? "Exporting…" : "Export"}
+          {pending ? "Exporting…" : "File"}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Document</DropdownMenuLabel>
+            <DropdownMenuItem
+              onSelect={() => {
+                window.setTimeout(() => fileInput.current?.click(), 0);
+              }}
+            >
+              <FileUp />
+              Import…
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Export</DropdownMenuLabel>
             <DropdownMenuItem
               disabled={pending !== null}
               onSelect={() => void exportAs("html")}
@@ -64,10 +77,6 @@ export function ExportMenu({ editor, hooks }: ExportMenuProps) {
               <FileCode />
               HTML
             </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Markdown</DropdownMenuLabel>
             <DropdownMenuItem
               disabled={pending !== null}
               onSelect={() => void exportAs("markdown")}
@@ -75,9 +84,31 @@ export function ExportMenu({ editor, hooks }: ExportMenuProps) {
               <FileText />
               Markdown (.md)
             </DropdownMenuItem>
+            {hooks?.formats?.map((format) => (
+              <DropdownMenuItem
+                key={format.id}
+                disabled={pending !== null}
+                onSelect={() => void exportAs(format.id)}
+              >
+                <FileText />
+                {format.label}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".md,.markdown,.html,.htm,text/markdown,text/html"
+        className="hidden"
+        aria-label="Import a Markdown or HTML file"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void importFile(file);
+        }}
+      />
 
       <Dialog
         open={htmlPreview !== null}
@@ -117,3 +148,6 @@ export function ExportMenu({ editor, hooks }: ExportMenuProps) {
     </>
   );
 }
+
+/** File menu: import Markdown or HTML, and export the document. */
+export const ExportMenu = FileMenu;

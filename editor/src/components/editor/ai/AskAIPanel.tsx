@@ -35,20 +35,40 @@ import {
 } from "@/editor-core/ai/AskAIExtension";
 import { editorLockPluginKey } from "@/editor-core/lock/EditorLock";
 import {
-  ASK_AI_GENERATE_GROUP,
-  ASK_AI_REWRITE_ACTIONS,
-  ASK_AI_SELECTION_GROUPS,
+  ASK_AI_ACTIONS,
+  actionRewrites,
+  groupAskAIActions,
   type AskAIAction,
   type AskAIActionId,
 } from "@/components/editor/ai/actions";
-import { useAskAI, type AskAIRequest } from "@/components/editor/ai/useAskAI";
+import { useAskAI } from "@/components/editor/ai/useAskAI";
+import type {
+  AskAIRequest,
+  AskAITransport,
+  HttpTransportOptions,
+} from "@/components/editor/ai/transport";
+import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
 import { useTypewriter } from "@/components/editor/ai/useTypewriter";
 import "@/components/editor/ai/ai.css";
 
 export interface AskAIPanelProps {
   editor: Editor;
-  /** POST endpoint that streams the completion back as plain text. Defaults to "/api/ai" — point this at your own backend. */
+  /**
+   * How requests reach your backend: `plainTextTransport`, `sseTransport`,
+   * `aiSdkTransport`, or your own. Defaults to `plainTextTransport(endpoint, { headers })`.
+   */
+  transport?: AskAITransport;
+  /** POST endpoint for the default transport. Defaults to "/api/ai". Ignored when `transport` is set. */
   endpoint?: string;
+  /** Headers for the default transport, e.g. `{ Authorization: "Bearer …" }`. Ignored when `transport` is set. */
+  headers?: HttpTransportOptions["headers"];
+  /**
+   * Surrounding document text sent as `context` with each request. Pass
+   * options to change how many blocks and characters go, or `false` to send none.
+   */
+  context?: AskAIContextOptions | false;
+  /** Menu actions. Defaults to the built-in list. The server must know each id. */
+  actions?: readonly AskAIAction[];
 }
 
 const FLOATING_MIDDLEWARE = [offset(8), flip(), shift({ padding: 8 })];
@@ -125,7 +145,14 @@ function releaseAskAI(editor: Editor) {
  * the panel then becomes a control bar under that preview to Accept or
  * Reject it. Nothing is written to the document until Accept.
  */
-export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
+export function AskAIPanel({
+  editor,
+  transport,
+  endpoint,
+  headers,
+  context,
+  actions = ASK_AI_ACTIONS,
+}: AskAIPanelProps) {
   const aiState = useEditorState({
     editor,
     // Storage is mutated in place, so copy the fields — returning the same
@@ -136,13 +163,15 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
     },
   });
 
-  const { status, output, error, run, stop, reset } = useAskAI({ endpoint });
+  const { status, output, error, run, stop, reset } = useAskAI({ transport, endpoint, headers });
   const { visible, caughtUp } = useTypewriter(output);
   const [prompt, setPrompt] = useState("");
   const [positioned, setPositioned] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastRequestRef = useRef<AskAIRequest | null>(null);
+  const queuedRef = useRef<{ id: string; param?: string } | null>(null);
+  const startQueuedRef = useRef<(queued: { id: string; param?: string }) => void>(() => {});
 
   const { open, mode, from, to } = aiState;
   const previewing = status !== "idle";
@@ -164,12 +193,26 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
   }, [editor, reset]);
 
   useEffect(() => {
+    if (open) {
+      const queued = editor.storage.askAI.queuedAction;
+      if (queued) {
+        queuedRef.current = queued;
+        editor.storage.askAI.queuedAction = null;
+      }
+    }
     setPrompt("");
     setPositioned(false);
     reset();
     // Closed some other way (e.g. a direct closeAskAI call) — never leave
     // the editor locked behind a panel that's no longer showing.
-    if (!open) releaseAskAI(editor);
+    if (!open) {
+      queuedRef.current = null;
+      releaseAskAI(editor);
+      return;
+    }
+    // StrictMode runs this twice; keep the queued action so the second pass
+    // starts the request again after reset() aborts the first one.
+    if (queuedRef.current) startQueuedRef.current(queuedRef.current);
     // Only when the panel transitions open/closed — not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -260,10 +303,16 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
 
   if (!open) return null;
 
-  const previewTarget = (action: AskAIActionId): AskAIPreview => {
+  const rewritesSelection = (actionId: string) => {
+    if (actionId === "custom") return true;
+    const action = actions.find((entry) => entry.id === actionId);
+    return action ? actionRewrites(action) : false;
+  };
+
+  const previewTarget = (actionId: string): AskAIPreview => {
     if (mode === "selection" && selectedText) {
       return {
-        placement: ASK_AI_REWRITE_ACTIONS.has(action) ? "replace" : "below",
+        placement: rewritesSelection(actionId) ? "replace" : "below",
         from,
         to,
       };
@@ -278,7 +327,11 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
     return { placement: "below", from, to: from };
   };
 
-  const runRequest = (request: AskAIRequest) => {
+  const runRequest = (base: AskAIRequest) => {
+    const request: AskAIRequest =
+      context === false
+        ? base
+        : { ...base, context: collectAskAIContext(editor.state.doc, from, to, context) };
     lastRequestRef.current = request;
     editor
       .chain()
@@ -294,12 +347,12 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
     runRequest({ action: "custom", text: selectedText || undefined, instruction });
   };
 
-  const runAction = (action: AskAIAction) => {
+  startQueuedRef.current = (queued) => {
+    if (!actions.some((entry) => entry.id === queued.id)) return;
     runRequest({
-      action: action.id,
+      action: queued.id,
+      param: queued.param,
       text: selectedText || undefined,
-      param: action.param,
-      instruction: prompt.trim() || undefined,
     });
   };
 
@@ -340,8 +393,7 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
       .run();
   };
 
-  const groups =
-    mode === "selection" && selectedText ? ASK_AI_SELECTION_GROUPS : [ASK_AI_GENERATE_GROUP];
+  const groups = groupAskAIActions(actions, mode === "selection" && selectedText.length > 0);
   const placement = getAskAIPreview(editor.state)?.placement;
 
   const panel = (
@@ -397,15 +449,22 @@ export function AskAIPanel({ editor, endpoint }: AskAIPanelProps) {
                   <div key={group.id}>
                     {index > 0 && <CommandSeparator className="my-1" />}
                     <CommandGroup heading={group.title}>
-                      {group.items.map((action, itemIndex) => (
+                      {group.items.map((entry) => (
                         <CommandItem
-                          key={`${action.id}-${action.param ?? itemIndex}`}
-                          value={`${group.title} ${action.label}`}
-                          onSelect={() => runAction(action)}
+                          key={`${entry.id}-${entry.param ?? entry.label}`}
+                          value={`${group.title} ${entry.label}`}
+                          onSelect={() =>
+                            runRequest({
+                              action: entry.id,
+                              param: entry.param,
+                              text: selectedText || undefined,
+                              instruction: prompt.trim() || undefined,
+                            })
+                          }
                           className="gap-2"
                         >
-                          <action.icon className="size-4 text-muted-foreground" />
-                          {action.label}
+                          <entry.icon className="size-4 text-muted-foreground" />
+                          {entry.label}
                         </CommandItem>
                       ))}
                     </CommandGroup>

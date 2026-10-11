@@ -2,7 +2,6 @@ import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
-import { Markdown } from "@tiptap/markdown";
 
 export type AskAIMode = "selection" | "block";
 
@@ -30,6 +29,8 @@ interface AskAIStorage extends AskAIState {
   previewText: string;
   previewTyping: boolean;
   previewElement: HTMLElement | null;
+  /** Set by a slash item so the panel runs this action as soon as it opens. */
+  queuedAction: { id: string; param?: string } | null;
 }
 
 /** EditorLock owner id the Ask AI panel locks the editor under. */
@@ -51,6 +52,9 @@ declare module "@tiptap/core" {
         mode: AskAIMode;
         from?: number;
         to?: number;
+        /** Run this action as soon as the panel opens. */
+        actionId?: string;
+        param?: string;
       }) => ReturnType;
       closeAskAI: () => ReturnType;
       /** Shows the in-document preview block that pending AI output types into. */
@@ -160,10 +164,6 @@ export function setAskAIPreviewContent(editor: Editor, text: string, typing: boo
 export const AskAI = Extension.create({
   name: "askAI",
 
-  addExtensions() {
-    return [Markdown];
-  },
-
   addStorage(): AskAIStorage {
     return {
       open: false,
@@ -173,6 +173,7 @@ export const AskAI = Extension.create({
       previewText: "",
       previewTyping: false,
       previewElement: null,
+      queuedAction: null,
     };
   },
 
@@ -187,6 +188,9 @@ export const AskAI = Extension.create({
             mode: options.mode,
             from: options.from ?? from,
             to: options.to ?? to,
+            queuedAction: options.actionId
+              ? { id: options.actionId, param: options.param }
+              : null,
           });
           if (dispatch) dispatch(tr.setMeta("askAI", true));
           return true;
@@ -194,7 +198,13 @@ export const AskAI = Extension.create({
       closeAskAI:
         () =>
         ({ editor, tr, dispatch }) => {
-          Object.assign(editor.storage.askAI, { open: false, mode: "block", from: 0, to: 0 });
+          Object.assign(editor.storage.askAI, {
+            open: false,
+            mode: "block",
+            from: 0,
+            to: 0,
+            queuedAction: null,
+          });
           if (dispatch) dispatch(tr.setMeta("askAI", true));
           return true;
         },

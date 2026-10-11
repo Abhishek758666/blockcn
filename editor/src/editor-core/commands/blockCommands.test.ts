@@ -6,7 +6,9 @@ import {
   duplicateBlock,
   getTopLevelBlockAt,
   insertParagraphAfter,
+  mergeTurnIntoItems,
   turnBlockInto,
+  type TurnIntoItem,
 } from "@/editor-core/commands/blockCommands";
 import { createEditor, doc, h, p, text } from "@/test/editor";
 
@@ -58,6 +60,31 @@ describe("getTopLevelBlockAt", () => {
   });
 });
 
+describe("mergeTurnIntoItems", () => {
+  const item = (id: string, label: string): TurnIntoItem => ({
+    id,
+    label,
+    icon: (() => null) as unknown as TurnIntoItem["icon"],
+    isActive: () => false,
+    apply: () => {},
+  });
+
+  it("appends new ids and replaces an existing id in place", () => {
+    const paragraph = item("paragraph", "Paragraph");
+    const text = item("paragraph", "Text");
+    const callout = item("callout", "Callout");
+    const merged = mergeTurnIntoItems([paragraph, item("heading1", "Heading 1")], [text, callout]);
+
+    expect(merged.map((entry) => [entry.id, entry.label])).toEqual([
+      ["paragraph", "Text"],
+      ["heading1", "Heading 1"],
+      ["callout", "Callout"],
+    ]);
+    expect(merged[0]).toBe(text);
+    expect(TURN_INTO_TYPES).toContain("paragraph");
+  });
+});
+
 describe("turnBlockInto", () => {
   it("exposes the text-like conversions", () => {
     expect(TURN_INTO_TYPES).toEqual([
@@ -70,6 +97,8 @@ describe("turnBlockInto", () => {
       "taskList",
       "blockquote",
       "codeBlock",
+      "callout",
+      "toggle",
     ]);
   });
 
@@ -158,6 +187,49 @@ describe("turnBlockInto", () => {
     expect(outline()).toEqual([
       ["paragraph", "a"],
       ["paragraph", "b"],
+      ["paragraph", "end"],
+    ]);
+  });
+
+  it.each([
+    ["callout", { emoji: "💡", color: "yellow" }],
+    ["toggle", { open: true }],
+  ] as const)("%s wraps the whole block with default attrs, and unwraps when applied again", (type, attrs) => {
+    setup(doc(ul("a", "b"), p(text("end"))));
+    turnBlockInto(editor, blockAt(), type);
+    const wrapped = editor.state.doc.child(0);
+    expect(wrapped.type.name).toBe(type);
+    expect(wrapped.attrs).toMatchObject(attrs);
+    expect(wrapped.childCount).toBe(1);
+    expect(wrapped.child(0).type.name).toBe("bulletList");
+    expect(outline()).toEqual([
+      [type, "ab"],
+      ["paragraph", "end"],
+    ]);
+
+    turnBlockInto(editor, blockAt(), type);
+    expect(outline()).toEqual([
+      ["bulletList", "ab"],
+      ["paragraph", "end"],
+    ]);
+  });
+
+  it("wraps a paragraph in a callout and unwraps it back to the same paragraph", () => {
+    setup(doc(p(text("one")), p(text("two"))));
+    const before = editor.getJSON();
+    turnBlockInto(editor, blockAt(), "callout");
+    expect(outline()[0]).toEqual(["callout", "one"]);
+    turnBlockInto(editor, blockAt(), "callout");
+    expect(editor.getJSON()).toEqual(before);
+  });
+
+  // Same bug as the list case: the heading is created inside the callout, so
+  // the top-level block is still a callout.
+  it.fails("turns a callout into a top-level heading", () => {
+    setup(doc({ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [p(text("c"))] }, p(text("end"))));
+    turnBlockInto(editor, blockAt(), "heading1");
+    expect(outline()).toEqual([
+      ["heading1", "c"],
       ["paragraph", "end"],
     ]);
   });

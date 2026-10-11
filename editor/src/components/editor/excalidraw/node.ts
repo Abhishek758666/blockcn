@@ -1,4 +1,5 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { mergeAttributes } from "@tiptap/core";
+import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
 
 const alignAttribute = {
   default: "center",
@@ -18,8 +19,9 @@ const backgroundAttribute = {
 };
 
 /** Excalidraw whiteboard schema node. Scene JSON lives in `data-scene`. */
-export const ExcalidrawBlockNode = Node.create({
+export const ExcalidrawBlockNode = defineBlockcnNode({
   name: "excalidrawBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   /** Reorder via the side-menu grip; native drag on the node steals drawing. */
   draggable: false,
@@ -54,5 +56,11 @@ export const ExcalidrawBlockNode = Node.create({
       "div",
       mergeAttributes({ "data-type": "excalidrawBlock" }, HTMLAttributes),
     ];
+  },
+
+  renderMarkdown(node) {
+    const src = node.attrs?.exportSrc;
+    if (typeof src === "string" && src) return `![Drawing](${src})`;
+    return "*[Drawing]*";
   },
 });

@@ -1,4 +1,16 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { mergeAttributes, type JSONContent } from "@tiptap/core";
+import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
+import { uploadIdAttribute } from "@/components/editor/mediaUpload";
+import { formatFileSize } from "@/lib/mediaUpload";
+
+/** Markdown link for a media block. Empty when there is no src (upload placeholder). */
+function markdownMediaLink(node: JSONContent, extra = ""): string {
+  const src = node.attrs?.src;
+  if (typeof src !== "string" || !src) return "";
+  const name = node.attrs?.name;
+  const label = typeof name === "string" && name ? name : src;
+  return `[${label}](${src})${extra}`;
+}
 
 const mediaAttributes = {
   src: {
@@ -33,11 +45,13 @@ const mediaAttributes = {
     renderHTML: (attributes: { background?: string | null }) =>
       attributes.background ? { "data-background": attributes.background } : {},
   },
+  uploadId: uploadIdAttribute,
 };
 
 /** Block embeds. Names avoid native HTML `video` / `audio` tags. */
-export const VideoBlock = Node.create({
+export const VideoBlock = defineBlockcnNode({
   name: "videoBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -59,10 +73,15 @@ export const VideoBlock = Node.create({
       mergeAttributes({ "data-type": "videoBlock" }, HTMLAttributes),
     ];
   },
+
+  renderMarkdown(node) {
+    return markdownMediaLink(node);
+  },
 });
 
-export const AudioBlock = Node.create({
+export const AudioBlock = defineBlockcnNode({
   name: "audioBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -72,6 +91,7 @@ export const AudioBlock = Node.create({
       src: mediaAttributes.src,
       align: mediaAttributes.align,
       background: mediaAttributes.background,
+      uploadId: mediaAttributes.uploadId,
     };
   },
 
@@ -88,10 +108,15 @@ export const AudioBlock = Node.create({
       mergeAttributes({ "data-type": "audioBlock" }, HTMLAttributes),
     ];
   },
+
+  renderMarkdown(node) {
+    return markdownMediaLink(node);
+  },
 });
 
-export const FileBlock = Node.create({
+export const FileBlock = defineBlockcnNode({
   name: "fileBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -106,8 +131,25 @@ export const FileBlock = Node.create({
         renderHTML: (attributes: { name?: string | null }) =>
           attributes.name ? { "data-name": attributes.name } : {},
       },
+      size: {
+        default: null as number | null,
+        parseHTML: (element: HTMLElement) => {
+          const value = Number(element.getAttribute("data-size"));
+          return Number.isFinite(value) && value > 0 ? value : null;
+        },
+        renderHTML: (attributes: { size?: number | null }) =>
+          attributes.size ? { "data-size": attributes.size } : {},
+      },
+      mimeType: {
+        default: null as string | null,
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute("data-mime-type") || null,
+        renderHTML: (attributes: { mimeType?: string | null }) =>
+          attributes.mimeType ? { "data-mime-type": attributes.mimeType } : {},
+      },
       align: mediaAttributes.align,
       background: mediaAttributes.background,
+      uploadId: mediaAttributes.uploadId,
     };
   },
 
@@ -124,10 +166,17 @@ export const FileBlock = Node.create({
       mergeAttributes({ "data-type": "fileBlock" }, HTMLAttributes),
     ];
   },
+
+  renderMarkdown(node) {
+    const size = node.attrs?.size;
+    const extra = typeof size === "number" && size > 0 ? ` (${formatFileSize(size)})` : "";
+    return markdownMediaLink(node, extra);
+  },
 });
 
-export const LinkBlock = Node.create({
+export const LinkBlock = defineBlockcnNode({
   name: "linkBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -152,5 +201,9 @@ export const LinkBlock = Node.create({
       "div",
       mergeAttributes({ "data-type": "linkBlock" }, HTMLAttributes),
     ];
+  },
+
+  renderMarkdown(node) {
+    return markdownMediaLink(node);
   },
 });

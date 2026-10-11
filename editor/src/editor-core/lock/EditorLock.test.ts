@@ -90,6 +90,35 @@ describe("EditorLock", () => {
     expect(owners()).toEqual(["ai"]);
   });
 
+  it("drops an unlock chained with a doc change, since the whole transaction is rejected", () => {
+    // Callers unlock in a transaction of their own (see AskAIPanel's accept).
+    editor.commands.lockEditor("ai");
+    editor.chain().insertContentAt(1, "X").unlockEditor("ai").run();
+    expect(docText()).toBe("hello");
+    expect(owners()).toEqual(["ai"]);
+  });
+
+  it("can() checks the lock commands without changing state", () => {
+    expect(editor.can().lockEditor("ai")).toBe(true);
+    expect(owners()).toEqual([]);
+    editor.commands.lockEditor("ai");
+    expect(editor.can().unlockEditor("ai")).toBe(true);
+    expect(owners()).toEqual(["ai"]);
+  });
+
+  it("rejects transactions other plugins append to a remote change", () => {
+    // TrailingNode would add a paragraph after the new last-block heading, but
+    // its appended transaction carries no "y-sync$" meta.
+    editor.commands.lockEditor("ai");
+    editor.view.dispatch(
+      editor.state.tr
+        .setBlockType(0, editor.state.doc.content.size, editor.schema.nodes.heading!, { level: 1 })
+        .setMeta("y-sync$", { isChangeOrigin: true }),
+    );
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.state.doc.child(0).type.name).toBe("heading");
+  });
+
   it("marks the editor DOM while locked", () => {
     editor.commands.lockEditor("ai");
     expect(editor.view.dom.getAttribute("data-locked")).toBe("true");

@@ -37,11 +37,11 @@ export function BlockEditor() {
 }
 ```
 
-<Callout type="warn" title="Define extensions outside the component">
-  `useEditor` recreates the editor whenever the `extensions` array changes. Declare it at module level, or wrap it in `useMemo` if it depends on props.
+<Callout type="warn" title="Keep extensions stable">
+  `useEditor` creates the editor once. Declare the extensions array outside the component, or pass it in `deps` when it should be rebuilt. In development, changing the array without `deps` logs a warning and leaves the first editor in place.
 </Callout>
 
-This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, code blocks and a divider. Text supports bold, italic, links, color, highlight and alignment.
+This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, callouts, toggles, syntax-highlighted code blocks and a divider. Text supports bold, italic, underline (Mod-U), strikethrough, subscript, superscript, inline code, links, color, highlight and alignment. Mod-K opens the link popover and Mod-Shift-K removes the link. Mod-Shift-ArrowUp and Mod-Shift-ArrowDown move the current block, Mod-D duplicates it, and Mod-/ opens the block menu. The side menu + button inserts a paragraph and opens the slash menu there.
 
 ## Anatomy
 
@@ -52,7 +52,7 @@ This uses only the core schema: paragraphs, headings (H1–H4), bulleted and num
 | `Editor.Content` | The editable document. |
 | `Editor.Chrome` | Floating UI. With no children it renders `Editor.SideMenu` and `Editor.FormattingToolbar`. Hidden when the editor is read-only. |
 | `Editor.Outline` | A heading list for quick navigation. Leave it out if you don't want it. |
-| `Editor.Export` | An HTML/Markdown export menu (see [Blocks and export](/docs/blocks)). |
+| `Editor.Export` | A file menu for import and HTML/Markdown export (see [Blocks and export](/docs/blocks)). |
 
 If you pass children to `Editor.Chrome`, you choose exactly what renders. Include `Editor.SideMenu` and `Editor.FormattingToolbar` yourself:
 

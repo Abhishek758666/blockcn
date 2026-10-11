@@ -1,11 +1,12 @@
-import type { JSONContent } from "@tiptap/core";
+import { Node, type Extensions, type JSONContent } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
+import { importHTML, importMarkdown } from "@/lib/export/import";
 import {
   serializeHtmlBody,
   serializeHtmlDocument,
   serializeMarkdown,
 } from "@/lib/export/serialize";
-import { createEditor, doc, h, p, text } from "@/test/editor";
+import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
 
 /** Round-trips content through a headless editor so the JSON carries real schema defaults. */
 function editorJson(content: JSONContent): JSONContent {
@@ -15,10 +16,22 @@ function editorJson(content: JSONContent): JSONContent {
   return json;
 }
 
-const html = (content: JSONContent, drawings?: string[]) =>
-  serializeHtmlBody(editorJson(content), drawings);
-const md = (content: JSONContent, drawings?: string[]) =>
-  serializeMarkdown(editorJson(content), drawings);
+const html = (content: JSONContent, drawings?: string[], extensions?: Extensions) => {
+  const editor = createEditor(content, extensions);
+  try {
+    return serializeHtmlBody(editor.getJSON(), drawings, editor.schema);
+  } finally {
+    editor.destroy();
+  }
+};
+const md = (content: JSONContent, drawings?: string[], extensions?: Extensions) => {
+  const editor = createEditor(content, extensions);
+  try {
+    return serializeMarkdown(editor.getJSON(), drawings, editor);
+  } finally {
+    editor.destroy();
+  }
+};
 
 const li = (...content: JSONContent[]): JSONContent => ({ type: "listItem", content });
 const task = (checked: boolean, ...content: JSONContent[]): JSONContent => ({
@@ -115,9 +128,9 @@ describe("serialize: snapshots", () => {
 });
 
 describe("serialize: blocks", () => {
-  it("paragraphs: empty ones keep a <br>, Markdown drops them", () => {
+  it("paragraphs: empty ones keep a <br>, and a blank line in Markdown", () => {
     expect(html(doc(p()))).toBe('<p style="margin:0 0 16px"><br></p>');
-    expect(md(doc(p(text("a")), p(), p(text("b"))))).toBe("a\n\nb\n");
+    expect(md(doc(p(text("a")), p(), p(text("b"))))).toBe("a\n\n\n\nb\n");
   });
 
   it("paragraphs carry non-left alignment as inline style", () => {
@@ -164,7 +177,7 @@ describe("serialize: blocks", () => {
 
   it("blockquote", () => {
     const quote = { type: "blockquote", content: [p(text("a")), p(text("b"))] };
-    expect(md(doc(quote))).toBe("> a\n> \n> b\n");
+    expect(md(doc(quote))).toBe("> a\n>\n> b\n");
     expect(html(doc(quote))).toMatch(/^<blockquote [^>]+><p [^>]+>a<\/p>\n<p [^>]+>b<\/p><\/blockquote>$/);
   });
 
@@ -172,6 +185,21 @@ describe("serialize: blocks", () => {
     const code = { type: "codeBlock", attrs: { language: "js" }, content: [text("a < b && c")] };
     expect(md(doc(code))).toBe("```js\na < b && c\n```\n");
     expect(html(doc(code))).toMatch(/^<pre [^>]+>a &lt; b &amp;&amp; c<\/pre>$/);
+    expect(html(doc(code))).toContain(' data-language="js"');
+  });
+
+  // Bug: the fence is always three backticks, so code that itself contains
+  // ``` closes the block early and the rest becomes ordinary Markdown. The
+  // fence must be longer than any backtick run inside the code.
+  it.fails("code block containing a ``` fence stays one block", () => {
+    const code = { type: "codeBlock", content: [text("```\ninner\n```")] };
+    expect(md(doc(code))).toBe("````\n```\ninner\n```\n````\n");
+  });
+
+  it("clamps heading levels outside 1-4 in HTML", () => {
+    const raw = (level: number) => doc({ type: "heading", attrs: { level }, content: [text("x")] });
+    expect(serializeHtmlBody(raw(6))).toMatch(/^<h4 /);
+    expect(serializeHtmlBody(raw(0))).toMatch(/^<h1 /);
   });
 
   it("horizontal rule", () => {
@@ -179,7 +207,7 @@ describe("serialize: blocks", () => {
     expect(html(doc({ type: "horizontalRule" }, p()))).toMatch(/^<hr style="[^"]+">/);
   });
 
-  it("table: first row becomes the Markdown header, pipes are escaped", () => {
+  it("table: header row, column padding, and marks inside cells", () => {
     const table = {
       type: "table",
       content: [
@@ -187,7 +215,7 @@ describe("serialize: blocks", () => {
         row(cell("tableCell", p(text("a|b"))), cell("tableCell", p(text("c", [{ type: "bold" }])))),
       ],
     };
-    expect(md(doc(table))).toBe("| H1 | H2 |\n| --- | --- |\n| a\\|b | c |\n");
+    expect(md(doc(table))).toBe("| H1  | H2    |\n| --- | ----- |\n| a|b | **c** |\n");
     const out = html(doc(table));
     expect(out.match(/<th /g)).toHaveLength(2);
     expect(out.match(/<td /g)).toHaveLength(2);
@@ -196,28 +224,68 @@ describe("serialize: blocks", () => {
 
   it("table with a single row still gets a divider", () => {
     const table = { type: "table", content: [row(cell("tableCell", p(text("only"))))] };
-    expect(md(doc(table))).toBe("| only |\n| --- |\n");
+    expect(md(doc(table))).toBe("|      |\n| ---- |\n| only |\n");
   });
 
-  // Bug: Markdown cells use nodeText(), which joins child paragraphs with no
-  // separator, so a cell with two paragraphs "a" and "b" exports as "ab".
-  it.fails("separates multiple paragraphs inside a table cell", () => {
+  it("joins multiple paragraphs inside a table cell with <br>", () => {
     const table = { type: "table", content: [row(cell("tableCell", p(text("a")), p(text("b"))))] };
-    expect(md(doc(table))).toBe("| a b |\n| --- |\n");
+    expect(md(doc(table))).toBe("|        |\n| ------ |\n| a<br>b |\n");
+    expect(html(doc(table))).toMatch(/<td [^>]+><p [^>]+>a<\/p>\n<p [^>]+>b<\/p><\/td>/);
+  });
+
+  // Bug: serializeListItemHtml joins a list item's paragraphs with "", so an
+  // item with paragraphs "a" and "b" exports as <li>ab</li>. Markdown keeps
+  // them apart; HTML should too.
+  it.fails("keeps multiple paragraphs in a list item apart in HTML", () => {
+    const list = bulletList(li(p(text("a")), p(text("b"))));
+    expect(md(doc(list))).toBe("- a\n\n  b\n");
+    expect(html(doc(list))).not.toMatch(/>ab<\/li>/);
   });
 
   it("image", () => {
     const image = { type: "image", attrs: { src: "https://x.test/a.png", alt: "Alt" } };
     expect(md(doc(image))).toBe("![Alt](https://x.test/a.png)\n");
-    expect(html(doc(image))).toMatch(/^<img src="https:\/\/x.test\/a.png" alt="Alt" style="[^"]*text-align:center">$/);
+    expect(html(doc(image))).toBe(
+      '<figure style="margin:0 0 16px"><img src="https://x.test/a.png" alt="Alt" style="max-width:100%;height:auto;display:block;margin:0 auto"></figure>',
+    );
+  });
+
+  it("image width, alignment and caption", () => {
+    const image = {
+      type: "image",
+      attrs: { src: "https://x.test/a.png", alt: "Alt", width: 320.4, align: "right", caption: 'A "quoted" <cap>' },
+    };
+    const out = html(doc(image));
+    expect(out).toContain("margin:0 0 0 auto;width:320px");
+    expect(out).toContain(">A &quot;quoted&quot; &lt;cap&gt;</figcaption></figure>");
+    expect(md(doc(image))).toBe('![Alt](https://x.test/a.png "A \\"quoted\\" <cap>")\n');
+    expect(html(doc({ type: "image", attrs: { src: "https://x.test/a.png", align: "left" } }))).toContain(
+      "margin:0 auto 0 0",
+    );
+  });
+
+  it("image caption and width survive an HTML round trip", () => {
+    const editor = createEditor(
+      '<img src="https://x.test/a.png" width="240" data-align="left" data-caption="Hello">',
+    );
+    const image = editor.getJSON().content?.[0];
+    editor.destroy();
+    expect(image?.attrs).toMatchObject({ width: 240, align: "left", caption: "Hello" });
   });
 
   it("video: files use <video>, YouTube uses an embed iframe", () => {
     const file = { type: "videoBlock", attrs: { src: "https://x.test/a.mp4" } };
     const youtube = { type: "videoBlock", attrs: { src: "https://youtu.be/dQw4w9WgXcQ" } };
-    expect(html(doc(file))).toMatch(/^<video src="https:\/\/x.test\/a.mp4" controls /);
+    expect(html(doc(file))).toMatch(/^<figure [^>]+><video src="https:\/\/x.test\/a.mp4" controls /);
     expect(html(doc(youtube))).toMatch(/^<iframe src="https:\/\/www.youtube(-nocookie)?.com\/embed\/dQw4w9WgXcQ[^"]*"/);
     expect(md(doc(file))).toBe("[https://x.test/a.mp4](https://x.test/a.mp4)\n");
+  });
+
+  it("video width", () => {
+    const file = { type: "videoBlock", attrs: { src: "https://x.test/a.mp4", width: 400 } };
+    const youtube = { type: "videoBlock", attrs: { src: "https://youtu.be/dQw4w9WgXcQ", width: 400 } };
+    expect(html(doc(file))).toContain("margin:0 auto;width:400px");
+    expect(html(doc(youtube))).toContain("max-width:100%;margin:0 auto;width:400px");
   });
 
   it("audio", () => {
@@ -232,6 +300,34 @@ describe("serialize: blocks", () => {
     expect(md(doc(named))).toBe("[Report](https://x.test/r.pdf)\n");
     expect(md(doc(unnamed))).toBe("[https://x.test/r.pdf](https://x.test/r.pdf)\n");
     expect(html(doc(named))).toMatch(/<a [^>]+ href="https:\/\/x.test\/r.pdf">Report<\/a>/);
+  });
+
+  it("file block shows an uploaded file's size", () => {
+    const file = {
+      type: "fileBlock",
+      attrs: { src: "https://x.test/r.pdf", name: "Report.pdf", size: 1536, mimeType: "application/pdf" },
+    };
+    expect(md(doc(file))).toBe("[Report.pdf](https://x.test/r.pdf) (1.5 KB)\n");
+    expect(html(doc(file))).toContain(">Report.pdf</a> (1.5 KB)</p>");
+  });
+
+  it("upload placeholders are not exported", () => {
+    const placeholder = { type: "image", attrs: { src: null, uploadId: "upload-1" } };
+    expect(html(doc(placeholder, p(text("after"))))).toBe('<p style="margin:0 0 16px">after</p>');
+    const editor = createEditor(doc({ type: "fileBlock", attrs: { src: null, uploadId: "upload-1" } }));
+    expect(editor.getHTML()).not.toContain("upload-1");
+    editor.destroy();
+  });
+
+  // Bug: the exported HTML escapes hrefs but never checks their scheme, so a
+  // javascript: URL from a link mark or link block becomes a live link in the
+  // downloaded file. `editor.getHTML()` blanks it (Link's isAllowedUri); the
+  // export should drop it the same way.
+  it.fails("does not export javascript: hrefs", () => {
+    const linked = doc(p(text("x", [{ type: "link", attrs: { href: "javascript:alert(1)" } }])));
+    const block = doc({ type: "linkBlock", attrs: { src: "javascript:alert(1)" } });
+    expect(html(linked)).not.toContain('href="javascript:');
+    expect(html(block)).not.toContain('href="javascript:');
   });
 
   it("link block escapes the URL in HTML", () => {
@@ -282,9 +378,9 @@ describe("serialize: marks", () => {
     expect(html(mark("<b>", [{ type: "code" }]))).toMatch(/<code [^>]+>&lt;b&gt;<\/code>/);
   });
 
-  // Bug: a backtick inside inline code is written as "\`", but backslash
-  // escapes don't apply in Markdown code spans, so the span ends early
-  // ("`a\`b`" parses as <code>a\</code>b`). It needs a longer fence: ``a`b``.
+  // Bug: a backtick inside inline code is written as-is inside a single-backtick
+  // span ("`a`b`"), so the span ends at the inner backtick and parses as
+  // <code>a</code>b`. It needs a longer fence: ``a`b``.
   it.fails("inline code containing a backtick stays a single code span", () => {
     expect(md(mark("a`b", [{ type: "code" }]))).toBe("``a`b``\n");
   });
@@ -303,6 +399,15 @@ describe("serialize: marks", () => {
     expect(md(mark("x", [{ type: "highlight", attrs: { color: "#fecaca" } }]))).toBe("==x==\n");
   });
 
+  it("resolves theme color tokens to light colours in HTML", () => {
+    const colored = mark("x", [{ type: "textStyle", attrs: { color: "var(--blockcn-text-red)" } }]);
+    const highlighted = mark("y", [{ type: "highlight", attrs: { color: "var(--blockcn-highlight-yellow)" } }]);
+    expect(html(colored)).toContain('<span style="color:#d44c47">x</span>');
+    expect(html(highlighted)).toContain("background:#fbf3db");
+    expect(html(colored)).not.toContain("var(--blockcn");
+    expect(md(colored)).toBe("x\n");
+  });
+
   it("textStyle color is HTML-only", () => {
     const colored = mark("x", [{ type: "textStyle", attrs: { color: "#ff0000" } }]);
     expect(html(colored)).toContain('<span style="color:#ff0000">x</span>');
@@ -318,14 +423,45 @@ describe("serialize: marks", () => {
     expect(html(mark("x", [{ type: "bold" }, { type: "italic" }]))).toMatch(/^<p [^>]+><em [^>]+><strong [^>]+>x<\/strong><\/em><\/p>$/);
   });
 
-  // Bug: the schema has an underline mark (StarterKit, bound to Mod-U), but
-  // wrapHtmlMark has no case for it, so underlined text exports as plain text.
-  it.fails("underline survives HTML export", () => {
+  it("underline survives HTML export", () => {
     expect(html(mark("x", [{ type: "underline" }]))).toContain("<u");
   });
 
   it("escapes Markdown control characters in plain text", () => {
-    expect(md(doc(p(text("a*b_c[d]#e`f\\g"))))).toBe("a\\*b\\_c\\[d\\]\\#e\\`f\\\\g\n");
+    expect(md(doc(p(text("a*b_c[d]#e`f\\g"))))).toBe("a\\*b\\_c\\[d\\]#e\\`f\\\\g\n");
+  });
+
+  it("keeps a custom node that declares renderMarkdown, and an unknown node as HTML", () => {
+    const Note = Node.create({
+      name: "note",
+      group: "block",
+      content: "inline*",
+      renderHTML: () => ["section", { "data-type": "note" }, 0],
+      renderMarkdown: (node, helpers) => `:::note\n${helpers.renderChildren(node.content ?? [])}\n:::`,
+    });
+    const Banner = Node.create({
+      name: "banner",
+      group: "block",
+      content: "inline*",
+      parseHTML: () => [{ tag: 'aside[data-type="banner"]' }],
+      renderHTML: () => ["aside", { "data-type": "banner" }, 0],
+    });
+    const extensions = [...fullSchemaExtensions, Note, Banner];
+    const content = doc(
+      { type: "note", content: [text("kept")] },
+      { type: "banner", content: [text("also")] },
+    );
+    const htmlOut = html(content, undefined, extensions);
+    const mdOut = md(content, undefined, extensions);
+    expect(htmlOut).toContain('data-type="note"');
+    expect(htmlOut).toContain("kept");
+    expect(htmlOut).toContain('data-type="banner"');
+    expect(htmlOut).toContain("also");
+    expect(mdOut).toContain(":::note");
+    expect(mdOut).toContain("kept");
+    expect(mdOut).toContain('data-type="banner"');
+    expect(mdOut).toContain("also");
+    expect(mdOut).not.toBe("\n");
   });
 
   it("escapes HTML in plain text", () => {
@@ -336,5 +472,18 @@ describe("serialize: marks", () => {
     const broken = doc(p(text("a"), { type: "hardBreak" }, text("b")));
     expect(html(broken)).toContain("a<br>b");
     expect(md(broken)).toBe("a  \nb\n");
+  });
+});
+
+describe("import", () => {
+  it("replaces the document from Markdown and HTML", () => {
+    const editor = createEditor(doc(p(text("old"))));
+    importMarkdown(editor, "# Imported\n\nHello");
+    expect(editor.getJSON().content?.[0]).toMatchObject({ type: "heading", attrs: { level: 1 } });
+    expect(editor.getText()).toContain("Hello");
+    importHTML(editor, "<h2>From HTML</h2><p>Body</p>");
+    expect(editor.getJSON().content?.[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
+    expect(editor.getText()).toContain("Body");
+    editor.destroy();
   });
 });

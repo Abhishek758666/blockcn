@@ -1,5 +1,10 @@
-import type { JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { MarkdownManager } from "@tiptap/markdown";
+import { DOMSerializer, type Schema } from "@tiptap/pm/model";
+import { resolvePaletteColor } from "@/lib/colorPalette";
+import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
 import { parseVideoUrl } from "@/lib/mediaUrl";
+import { formatFileSize } from "@/lib/mediaUpload";
 
 function escapeHtml(value: string): string {
   return value
@@ -7,10 +12,6 @@ function escapeHtml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function escapeMd(value: string): string {
-  return value.replace(/([\\`*_[\]#])/g, "\\$1");
 }
 
 function attrString(node: JSONContent, key: string): string | null {
@@ -49,7 +50,25 @@ export function slugifyFilename(title: string): string {
 type SerializeCtx = {
   drawings: string[];
   i: number;
+  schema?: Schema;
+  root?: JSONContent;
 };
+
+/**
+ * The schema's own `renderHTML`, which is what `editor.getHTML()` uses.
+ * Palette tokens are resolved so a standalone file does not depend on editor CSS.
+ */
+function nodeHtmlFromSchema(schema: Schema | undefined, node: JSONContent): string {
+  if (!schema || !node.type || !schema.nodes[node.type] || typeof document === "undefined") return "";
+  try {
+    const pmNode = schema.nodeFromJSON(node);
+    const container = document.createElement("div");
+    container.appendChild(DOMSerializer.fromSchema(schema).serializeNode(pmNode));
+    return container.innerHTML.replace(/var\(--blockcn-[a-z0-9-]+\)/g, (token) => resolvePaletteColor(token));
+  } catch {
+    return "";
+  }
+}
 
 function takeDrawing(ctx: SerializeCtx): string | null {
   const url = ctx.drawings[ctx.i] ?? "";
@@ -75,7 +94,9 @@ const CSS = {
   code: "font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.875em;background:#f1f5f9;border-radius:4px;padding:2px 6px",
   a: "color:#2563eb;text-decoration:underline",
   img: "max-width:100%;height:auto;display:block;margin:0 0 16px",
-  video: "max-width:100%;display:block;margin:0 0 16px",
+  media: "max-width:100%;height:auto;display:block",
+  figure: "margin:0 0 16px",
+  figcaption: "margin:8px 0 0;font-size:0.875em;color:#64748b;text-align:center",
   audio: "width:100%;margin:0 0 16px",
   iframe: "width:100%;aspect-ratio:16/9;border:0;margin:0 0 16px",
   table: "width:100%;border-collapse:collapse;margin:0 0 16px",
@@ -104,6 +125,27 @@ function withAlign(style: string, node: JSONContent): string {
   return `${style};text-align:${escapeHtml(align)}`;
 }
 
+const MEDIA_MARGIN = {
+  left: "0 auto 0 0",
+  center: "0 auto",
+  right: "0 0 0 auto",
+} as const;
+
+/** Width and left/center/right placement for a block-level img/video/iframe. */
+function mediaBoxStyle(node: JSONContent, base: string): string {
+  const align = attrString(node, "align");
+  const margin = MEDIA_MARGIN[align === "left" || align === "right" ? align : "center"];
+  const width = attrNumber(node, "width");
+  const widthStyle = width && width > 0 ? `;width:${Math.round(width)}px` : "";
+  return `${base};margin:${margin}${widthStyle}`;
+}
+
+/** Wraps a media element in a figure, with a caption when there is one. */
+function figure(inner: string, caption: string | null): string {
+  const figcaption = caption ? tag("figcaption", CSS.figcaption, escapeHtml(caption)) : "";
+  return tag("figure", CSS.figure, inner + figcaption);
+}
+
 function wrapHtmlMark(html: string, mark: Mark): string {
   switch (mark.type) {
     case "bold":
@@ -114,6 +156,12 @@ function wrapHtmlMark(html: string, mark: Mark): string {
       return tag("s", CSS.s, html);
     case "code":
       return tag("code", CSS.code, html);
+    case "underline":
+      return tag("u", "text-decoration:underline", html);
+    case "subscript":
+      return tag("sub", "vertical-align:sub", html);
+    case "superscript":
+      return tag("sup", "vertical-align:super", html);
     case "link": {
       const href = escapeHtml(String(mark.attrs?.href ?? ""));
       return tag("a", CSS.a, html, ` href="${href}"`);
@@ -122,63 +170,39 @@ function wrapHtmlMark(html: string, mark: Mark): string {
       const color = mark.attrs?.color;
       const style =
         typeof color === "string"
-          ? `${CSS.mark};background:${escapeHtml(color)}`
+          ? `${CSS.mark};background:${escapeHtml(resolvePaletteColor(color))}`
           : CSS.mark;
       return tag("mark", style, html);
     }
     case "textStyle": {
       const color = mark.attrs?.color;
       if (typeof color !== "string") return html;
-      return tag("span", `color:${escapeHtml(color)}`, html);
+      return tag("span", `color:${escapeHtml(resolvePaletteColor(color))}`, html);
     }
     default:
       return html;
   }
 }
 
-function wrapMdMark(text: string, mark: Mark): string {
-  switch (mark.type) {
-    case "bold":
-      return `**${text}**`;
-    case "italic":
-      return `*${text}*`;
-    case "strike":
-      return `~~${text}~~`;
-    case "code":
-      return `\`${text.replace(/`/g, "\\`")}\``;
-    case "link": {
-      const href = String(mark.attrs?.href ?? "");
-      return `[${text}](${href})`;
-    }
-    case "highlight":
-      return `==${text}==`;
-    default:
-      return text;
-  }
-}
-
-function serializeInlineHtml(nodes: JSONContent[] | undefined): string {
+function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema): string {
   return (nodes ?? [])
     .map((node) => {
       if (node.type === "hardBreak") return "<br>";
-      if (node.type !== "text") return serializeInlineHtml(node.content);
+      if (node.type === "mention") {
+        const label = attrString(node, "label") ?? attrString(node, "id") ?? "";
+        return `<span class="mention">@${escapeHtml(label)}</span>`;
+      }
+      if (node.type === "inlineMath") {
+        return `<code>${escapeHtml(attrString(node, "latex") ?? "")}</code>`;
+      }
+      if (node.type !== "text") {
+        const fromSchema = nodeHtmlFromSchema(schema, node);
+        if (fromSchema) return fromSchema;
+        return serializeInlineHtml(node.content, schema);
+      }
       let html = escapeHtml(node.text ?? "");
       for (const mark of node.marks ?? []) html = wrapHtmlMark(html, mark);
       return html;
-    })
-    .join("");
-}
-
-function serializeInlineMd(nodes: JSONContent[] | undefined): string {
-  return (nodes ?? [])
-    .map((node) => {
-      if (node.type === "hardBreak") return "  \n";
-      if (node.type !== "text") return serializeInlineMd(node.content);
-      const raw = node.text ?? "";
-      const hasCode = node.marks?.some((mark) => mark.type === "code");
-      let text = hasCode ? raw : escapeMd(raw);
-      for (const mark of node.marks ?? []) text = wrapMdMark(text, mark);
-      return text;
     })
     .join("");
 }
@@ -194,7 +218,7 @@ function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
   const inner = item.content ?? [];
   const html = inner
     .map((child) => {
-      if (child.type === "paragraph") return serializeInlineHtml(child.content);
+      if (child.type === "paragraph") return serializeInlineHtml(child.content, ctx.schema);
       return serializeBlockHtml(child, ctx);
     })
     .filter(Boolean)
@@ -215,18 +239,48 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
     case "doc":
       return serializeBlocksHtml(node.content, ctx);
     case "paragraph": {
-      const inner = serializeInlineHtml(node.content);
+      const inner = serializeInlineHtml(node.content, ctx.schema);
       return tag("p", withAlign(CSS.p, node), inner || "<br>");
     }
     case "heading": {
       const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 4);
       const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4"];
-      return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content));
+      return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema));
     }
     case "blockquote":
       return tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx));
-    case "codeBlock":
-      return tag("pre", CSS.pre, escapeHtml(nodeText(node)));
+    case "codeBlock": {
+      const language = attrString(node, "language");
+      const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
+      return `<pre style="${CSS.pre}"${langAttr}>${escapeHtml(nodeText(node))}</pre>`;
+    }
+    case "callout": {
+      const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
+      const color = attrString(node, "color") ?? "yellow";
+      const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
+      return `<aside style="display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
+    }
+    case "toggle": {
+      const open = node.attrs?.open !== false;
+      return `<details${open ? " open" : ""} style="margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</details>`;
+    }
+    case "columns":
+      return `<div style="display:flex;gap:16px;margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</div>`;
+    case "column": {
+      const width = attrNumber(node, "width") ?? 50;
+      return `<div style="flex:1 1 ${width}%">${serializeBlocksHtml(node.content, ctx)}</div>`;
+    }
+    case "blockMath":
+      return tag("pre", CSS.pre, escapeHtml(attrString(node, "latex") ?? ""));
+    case "tocBlock": {
+      const items = ctx.schema && ctx.root
+        ? collectOutline(ctx.schema.nodeFromJSON(ctx.root), readOutlineLevels())
+        : [];
+      const list = items
+        .map((item) => `<li style="margin-left:${(item.depth - 1) * 16}px">${escapeHtml(item.text)}</li>`)
+        .join("");
+      return `<nav style="margin:0 0 16px"><p style="font-weight:600;margin:0 0 8px">Contents</p><ul style="list-style:none;padding:0;margin:0">${list}</ul></nav>`;
+    }
     case "horizontalRule":
       return `<hr style="${CSS.hr}">`;
     case "bulletList":
@@ -270,16 +324,23 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       const src = attrString(node, "src");
       if (!src) return "";
       const alt = escapeHtml(attrString(node, "alt") ?? "");
-      return `<img src="${escapeHtml(src)}" alt="${alt}" style="${withAlign(CSS.img, node)}">`;
+      const img = `<img src="${escapeHtml(src)}" alt="${alt}" style="${mediaBoxStyle(node, CSS.media)}">`;
+      return figure(img, attrString(node, "caption"));
     }
     case "videoBlock": {
       const src = attrString(node, "src");
       if (!src) return "";
       const embed = parseVideoUrl(src);
       if (embed?.kind === "youtube" || embed?.kind === "vimeo") {
-        return `<iframe src="${escapeHtml(embed.embedSrc)}" title="Video" allowfullscreen style="${CSS.iframe}"></iframe>`;
+        const style = attrNumber(node, "width")
+          ? mediaBoxStyle(node, `${CSS.iframe};max-width:100%`)
+          : CSS.iframe;
+        return `<iframe src="${escapeHtml(embed.embedSrc)}" title="Video" allowfullscreen style="${style}"></iframe>`;
       }
-      return `<video src="${escapeHtml(src)}" controls style="${CSS.video}"></video>`;
+      return figure(
+        `<video src="${escapeHtml(src)}" controls style="${mediaBoxStyle(node, CSS.media)}"></video>`,
+        null,
+      );
     }
     case "audioBlock": {
       const src = attrString(node, "src");
@@ -290,7 +351,9 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       const src = attrString(node, "src");
       if (!src) return "";
       const name = escapeHtml(attrString(node, "name") ?? src);
-      return tag("p", CSS.p, tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`));
+      const size = attrNumber(node, "size");
+      const sizeText = size ? ` (${formatFileSize(size)})` : "";
+      return tag("p", CSS.p, tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) + sizeText);
     }
     case "linkBlock": {
       const src = attrString(node, "src");
@@ -305,156 +368,88 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       }
       return tag("p", CSS.drawing, "Drawing");
     }
-    default:
+    default: {
+      // Known nodes stay on the inline-styled path above so a downloaded file
+      // looks right without the editor stylesheet, and so media and drawings
+      // can become <video>, embeds, and PNGs. `editor.getHTML()` would drop
+      // that: media renderHTML is an empty data-div, and palette tokens would
+      // not resolve. Nodes this switch does not know use that same renderHTML.
+      const fromSchema = nodeHtmlFromSchema(ctx.schema, node);
+      if (fromSchema) return fromSchema;
       if (node.content) return serializeBlocksHtml(node.content, ctx);
       return "";
+    }
   }
 }
 
-function serializeBlocksMd(
-  nodes: JSONContent[] | undefined,
-  ctx: SerializeCtx,
-  indent = "",
-): string {
-  return (nodes ?? [])
-    .map((node) => serializeBlockMd(node, ctx, indent))
-    .filter(Boolean)
-    .join("\n\n");
+/** Gives each drawing block the PNG from `drawings`, in document order. */
+function withDrawingSources(doc: JSONContent, drawings: string[]): JSONContent {
+  let index = 0;
+  const walk = (node: JSONContent): JSONContent => {
+    const next: JSONContent = node.content ? { ...node, content: node.content.map(walk) } : { ...node };
+    if (next.type !== "excalidrawBlock") return next;
+    const src = drawings[index] ?? "";
+    index += 1;
+    return { ...next, attrs: { ...next.attrs, exportSrc: src } };
+  };
+  return walk(doc);
 }
 
-function serializeListMd(
-  node: JSONContent,
-  ctx: SerializeCtx,
-  ordered: boolean,
-  indent: string,
-): string {
-  const start = attrNumber(node, "start") ?? 1;
-  return (node.content ?? [])
-    .map((item, index) => {
-      const checked = item.attrs?.checked;
-      const marker =
-        typeof checked === "boolean"
-          ? `- [${checked ? "x" : " "}] `
-          : ordered
-            ? `${start + index}. `
-            : "- ";
-      const children = item.content ?? [];
-      const lines: string[] = [];
-      for (const child of children) {
-        if (child.type === "paragraph") {
-          lines.push(indent + marker + serializeInlineMd(child.content));
-        } else if (
-          child.type === "bulletList" ||
-          child.type === "orderedList" ||
-          child.type === "taskList"
-        ) {
-          lines.push(serializeBlockMd(child, ctx, indent + "  "));
-        } else {
-          const nested = serializeBlockMd(child, ctx, indent + "  ");
-          if (nested) lines.push(nested);
-        }
-      }
-      if (!lines.length) lines.push(indent + marker.trimEnd());
-      return lines.join("\n");
-    })
-    .join("\n");
-}
-
-function serializeTableMd(node: JSONContent): string {
-  const rows = node.content ?? [];
-  const cellsOf = (row: JSONContent) =>
-    (row.content ?? []).map((cell) =>
-      nodeText(cell).replace(/\|/g, "\\|").replace(/\n/g, " ").trim(),
-    );
-  const rendered = rows.map((row) => `| ${cellsOf(row).join(" | ")} |`);
-  if (!rendered.length) return "";
-  const colCount = Math.max(1, rows[0]?.content?.length ?? 1);
-  const divider = `| ${Array.from({ length: colCount }, () => "---").join(" | ")} |`;
-  if (rendered.length === 1) return [rendered[0], divider].join("\n");
-  return [rendered[0], divider, ...rendered.slice(1)].join("\n");
-}
-
-function serializeBlockMd(
-  node: JSONContent,
-  ctx: SerializeCtx,
-  indent = "",
-): string {
-  switch (node.type) {
-    case "doc":
-      return serializeBlocksMd(node.content, ctx);
-    case "paragraph":
-      return indent + serializeInlineMd(node.content);
-    case "heading": {
-      const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 4);
-      return `${indent}${"#".repeat(level)} ${serializeInlineMd(node.content)}`;
-    }
-    case "blockquote": {
-      const inner = serializeBlocksMd(node.content, ctx);
-      return inner
-        .split("\n")
-        .map((line) => `${indent}> ${line}`)
-        .join("\n");
-    }
-    case "codeBlock": {
-      const lang = attrString(node, "language") ?? "";
-      return `${indent}\`\`\`${lang}\n${nodeText(node)}\n${indent}\`\`\``;
-    }
-    case "horizontalRule":
-      return `${indent}---`;
-    case "bulletList":
-      return serializeListMd(node, ctx, false, indent);
-    case "orderedList":
-      return serializeListMd(node, ctx, true, indent);
-    case "taskList":
-      return serializeListMd(node, ctx, false, indent);
-    case "table":
-      return serializeTableMd(node);
-    case "image": {
-      const src = attrString(node, "src");
-      if (!src) return "";
-      const alt = attrString(node, "alt") ?? "";
-      return `${indent}![${alt}](${src})`;
-    }
-    case "videoBlock":
-    case "audioBlock":
-    case "fileBlock":
-    case "linkBlock": {
-      const src = attrString(node, "src");
-      if (!src) return "";
-      const name = attrString(node, "name") ?? src;
-      return `${indent}[${name}](${src})`;
-    }
-    case "excalidrawBlock": {
-      const src = takeDrawing(ctx);
-      if (src) return `${indent}![Drawing](${src})`;
-      return `${indent}*[Drawing]*`;
-    }
-    default:
-      if (node.content) return serializeBlocksMd(node.content, ctx, indent);
-      return "";
-  }
+function markdownManager(editor: Editor): MarkdownManager {
+  if (editor.markdown) return editor.markdown;
+  return new MarkdownManager({ extensions: editor.extensionManager.extensions });
 }
 
 export function serializeHtmlBody(
   doc: JSONContent,
   drawings: string[] = [],
+  schema?: Schema,
 ): string {
-  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0 });
+  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0, schema, root: doc });
 }
 
+/**
+ * Markdown from each node's `renderMarkdown`. A node with no serializer becomes
+ * an HTML block from its `renderHTML`, so it is not dropped. Pass the editor
+ * whose schema registered those serializers.
+ */
 export function serializeMarkdown(
   doc: JSONContent,
   drawings: string[] = [],
+  editor?: Editor | null,
 ): string {
-  return serializeBlocksMd(doc.content ?? [doc], { drawings, i: 0 }).trim() + "\n";
+  if (!editor) return `${nodeText(doc).trim()}\n`;
+  const manager = markdownManager(editor);
+  const prepared = withDrawingSources(doc, drawings);
+  const original = manager.renderNodeToMarkdown;
+  const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
+  manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {
+    if (node?.type === "tocBlock") {
+      const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
+      return items.map((item) => `${"  ".repeat(Math.max(0, item.depth - 1))}- ${item.text}`).join("\n");
+    }
+    if (node?.type && node.type !== "text" && !handlerFor(node.type)) {
+      const html = nodeHtmlFromSchema(editor.schema, node);
+      if (html) return html;
+      return nodeText(node);
+    }
+    return original.call(manager, node, parentNode, index, level, meta);
+  };
+  try {
+    const rendered = manager.serialize(prepared).trim();
+    return rendered ? `${rendered}\n` : "\n";
+  } finally {
+    manager.renderNodeToMarkdown = original;
+  }
 }
 
 export function serializeHtmlDocument(
   doc: JSONContent,
   title: string,
   drawings: string[] = [],
+  schema?: Schema,
 ): string {
-  const body = serializeHtmlBody(doc, drawings);
+  const body = serializeHtmlBody(doc, drawings, schema);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

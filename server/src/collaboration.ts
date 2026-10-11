@@ -1,41 +1,40 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import type { IncomingMessage, Server as HttpServer } from "node:http";
 import { WebSocketServer, type RawData } from "ws";
 import { Hocuspocus } from "@hocuspocus/server";
 import * as Y from "yjs";
+import {
+  CollabAuthError,
+  authenticateCollab,
+  collabAuthConfigFromEnv,
+  collabAuthConfigProblem,
+  type CollabAuthConfig,
+} from "./collab/auth.js";
+import { assertValidRoomName, isValidRoomName } from "./collab/rooms.js";
+import { createStorage, describeStorage, type Storage } from "./collab/storage.js";
 
 export const COLLABORATION_PATH = "/collaboration";
 
-const DATA_DIR = path.resolve(process.env.COLLAB_DATA_DIR || "data");
-
-// encodeURIComponent leaves no path separators, so a room name can't escape DATA_DIR.
-function documentFile(documentName: string): string {
-  return path.join(DATA_DIR, `${encodeURIComponent(documentName)}.bin`);
+/** What `onAuthenticate` adds to each connection's context, for your own hooks. */
+export interface CollabContext {
+  user: { id: string | null; name: string | null; readOnly: boolean };
 }
 
-/**
- * Yjs sync + awareness for the editor's collaboration addon. Documents are
- * persisted as Yjs update files under DATA_DIR so rooms survive restarts.
- * There is no authentication: anyone who can reach this server can open and
- * edit any room — add an `onAuthenticate` hook before exposing it publicly.
- */
-const hocuspocus = new Hocuspocus({
-  quiet: true,
-  async onLoadDocument({ documentName, document }) {
-    try {
-      const update = await readFile(documentFile(documentName));
-      Y.applyUpdate(document, new Uint8Array(update));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
-    return document;
-  },
-  async onStoreDocument({ documentName, document }) {
-    await mkdir(DATA_DIR, { recursive: true });
-    await writeFile(documentFile(documentName), Y.encodeStateAsUpdate(document));
-  },
-});
+export interface CollaborationOptions {
+  storage: Storage;
+  auth: CollabAuthConfig;
+}
+
+export interface Collaboration {
+  hocuspocus: Hocuspocus<CollabContext>;
+  /** Serves Hocuspocus on `ws://<host>/collaboration`, sharing the HTTP server's port. */
+  attach(server: HttpServer): void;
+  /**
+   * Stops accepting connections, closes the open ones, and waits until every
+   * pending store has been written. Pair with a timeout; see index.ts.
+   */
+  close(): Promise<void>;
+  describe(): string;
+}
 
 // Hocuspocus v4 takes a Fetch-API Request rather than Node's IncomingMessage.
 function toWebRequest(request: IncomingMessage): Request {
@@ -54,29 +53,125 @@ function toUint8Array(data: RawData): Uint8Array {
   return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 }
 
-/** Serves Hocuspocus on `ws://<host>/collaboration`, sharing the given HTTP server's port. */
-export function attachCollaboration(server: HttpServer): void {
-  const wss = new WebSocketServer({ noServer: true });
+const nextTick = () => new Promise<void>((resolve) => setImmediate(resolve));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-  server.on("upgrade", (request, socket, head) => {
-    const { pathname } = new URL(request.url ?? "/", "http://localhost");
-    if (pathname !== COLLABORATION_PATH) {
-      socket.destroy();
-      return;
-    }
+/**
+ * Yjs sync + awareness for the editor's collaboration add-on.
+ *
+ * - Room names are validated before anything else runs (`invalid-room`).
+ * - `onAuthenticate` verifies a JWT for the room; `read` tokens get
+ *   read-only connections, which Hocuspocus enforces by ignoring their edits.
+ * - Documents load from and store to `storage`.
+ */
+export function createCollaboration({ storage, auth }: CollaborationOptions): Collaboration {
+  const pendingStores = new Set<Promise<void>>();
+  let accepting = true;
 
-    wss.handleUpgrade(request, socket, head, (websocket) => {
-      const connection = hocuspocus.handleConnection(websocket, toWebRequest(request));
-      websocket.on("message", (data) => connection.handleMessage(toUint8Array(data)));
-      websocket.on("close", (code, reason) =>
-        connection.handleClose({ code, reason: reason.toString() }),
-      );
-      websocket.on("error", (error) => console.error("Collaboration socket error:", error));
-    });
+  const hocuspocus = new Hocuspocus<CollabContext>({
+    quiet: true,
+    async onConnect({ documentName }) {
+      if (!isValidRoomName(documentName)) {
+        throw new CollabAuthError("invalid-room", "Room names are 1-128 letters, digits, _ - . or :.");
+      }
+    },
+    async onAuthenticate({ token, documentName, connectionConfig }) {
+      const result = await authenticateCollab(token, documentName, auth);
+      connectionConfig.readOnly = result.readOnly;
+      return { user: { id: result.userId, name: result.name, readOnly: result.readOnly } };
+    },
+    async onLoadDocument({ documentName, document }) {
+      assertValidRoomName(documentName);
+      const update = await storage.load(documentName);
+      if (update) Y.applyUpdate(document, update);
+      return document;
+    },
+    async onStoreDocument({ documentName, document }) {
+      const store = storage.store(documentName, Y.encodeStateAsUpdate(document));
+      pendingStores.add(store);
+      try {
+        await store;
+      } finally {
+        pendingStores.delete(store);
+      }
+    },
   });
+
+  /** True while any loaded document has a debounced or running store. */
+  const storesBusy = () =>
+    [...hocuspocus.documents.values()].some((document) => {
+      const id = `onStoreDocument-${document.name}`;
+      return hocuspocus.debouncer.isDebounced(id) || hocuspocus.debouncer.isCurrentlyExecuting(id);
+    });
+
+  /**
+   * flushPendingStores() starts the debounced stores but doesn't return them,
+   * and closing connections schedules more. Keep flushing and awaiting until
+   * nothing is queued, running or in our own pending set.
+   */
+  async function drainStores() {
+    for (;;) {
+      hocuspocus.flushPendingStores();
+      await nextTick();
+      if (pendingStores.size) {
+        await Promise.allSettled(pendingStores);
+        continue;
+      }
+      if (!storesBusy()) return;
+      await sleep(10);
+    }
+  }
+
+  return {
+    hocuspocus,
+
+    attach(server) {
+      const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
+
+      server.on("upgrade", (request, socket, head) => {
+        const { pathname } = new URL(request.url ?? "/", "http://localhost");
+        if (pathname !== COLLABORATION_PATH) {
+          socket.destroy();
+          return;
+        }
+        if (!accepting) {
+          socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
+          return;
+        }
+
+        wss.handleUpgrade(request, socket, head, (websocket) => {
+          const connection = hocuspocus.handleConnection(websocket, toWebRequest(request));
+          websocket.on("message", (data) => connection.handleMessage(toUint8Array(data)));
+          websocket.on("close", (code, reason) =>
+            connection.handleClose({ code, reason: reason.toString() }),
+          );
+          websocket.on("error", (error) => console.error("Collaboration socket error:", error));
+        });
+      });
+    },
+
+    async close() {
+      accepting = false;
+      hocuspocus.closeConnections();
+      await drainStores();
+      await storage.close?.();
+    },
+
+    describe() {
+      const access = auth.allowAnonymous
+        ? auth.secret
+          ? "tokens or anonymous"
+          : "anonymous (dev)"
+        : "tokens required";
+      return `Collaboration (Hocuspocus) on ${COLLABORATION_PATH}: ${access}, ${describeStorage(storage)}`;
+    },
+  };
 }
 
-/** Writes any debounced, not-yet-stored document changes to disk before exit. */
-export function flushCollaboration(): void {
-  hocuspocus.flushPendingStores();
+/** The server's instance, configured from env (COLLAB_SECRET, COLLAB_ALLOW_ANONYMOUS, COLLAB_STORAGE, ...). */
+export function createCollaborationFromEnv(env: NodeJS.ProcessEnv = process.env): Collaboration {
+  const auth = collabAuthConfigFromEnv(env);
+  const problem = collabAuthConfigProblem(auth);
+  if (problem) console.warn(`Collaboration: ${problem}`);
+  return createCollaboration({ storage: createStorage(env), auth });
 }

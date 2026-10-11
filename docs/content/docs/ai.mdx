@@ -6,7 +6,7 @@ icon: Sparkles
 
 Ask AI lets users improve, shorten, translate or generate text. While a response streams, the editor is locked and the result shows as a preview. **Nothing is written into the document until the user accepts it.**
 
-The panel is a client only. It sends a `POST` to an endpoint you control, which can use any model. The [example backend](/docs/backend) uses Gemini.
+The panel is a client only. It sends a `POST` to an endpoint you control, which can use any model. The [example backend](/docs/backend) works with Gemini, Claude or OpenAI.
 
 <Steps>
 <Step>
@@ -67,7 +67,7 @@ export function BlockEditor() {
               editor.commands.openAskAI({ mode: "selection", from, to });
             }}
           />
-          <AskAI endpoint="http://localhost:8001/api/ai" />
+          <AskAI endpoint={process.env.NEXT_PUBLIC_AI_URL} />
         </Editor.Chrome>
       </Editor.Frame>
       <Editor.Outline />
@@ -77,6 +77,8 @@ export function BlockEditor() {
 ```
 
 If you've already added media or table extensions, keep them in the same list. Only the highlighted lines are new.
+
+Read the endpoint from configuration rather than hardcoding it. In Vite that's `import.meta.env.VITE_AI_URL`; in Next.js, `process.env.NEXT_PUBLIC_AI_URL`. Leave it unset to post to `/api/ai` on your own origin.
 
 </Step>
 <Step>
@@ -92,6 +94,54 @@ If you've already added media or table extensions, keep them in the same list. O
 <Callout type="info" title="Endpoint default">
   Without an `endpoint` prop, `AskAI` posts to `/api/ai` on the same origin. In Next.js you can add a route at `src/app/api/ai/route.ts` (or proxy that path to your backend) and leave the prop out.
 </Callout>
+
+## Transports
+
+`endpoint` covers the common case. For anything else, pass a `transport`: a function that takes the request and an abort signal and yields text chunks. Three ship with the add-on:
+
+| Transport | Response it reads |
+| --- | --- |
+| `plainTextTransport(endpoint, options?)` | A streamed plain-text body. The default. |
+| `sseTransport(endpoint, options?)` | Server-sent events. Each `data:` is text or JSON with `text`, `delta`, `content` or OpenAI-style `choices[0].delta.content`. `data: [DONE]` ends the stream and `event: error` shows an error. Pass `parse(data, event)` for other shapes. |
+| `aiSdkTransport(endpoint, options?)` | A [Vercel AI SDK](https://ai-sdk.dev) route: `toUIMessageStreamResponse()`, `toDataStreamResponse()` or `toTextStreamResponse()`. Adds `prompt` to the body, as `useCompletion` does. |
+
+Every transport takes `headers` (an object, or a function that runs per request so tokens can refresh), `credentials` and `fetch`:
+
+```tsx
+import { sseTransport } from "@/components/editor/ai/transport";
+
+const transport = sseTransport("/api/ai", {
+  headers: async () => ({ Authorization: `Bearer ${await getToken()}` }),
+});
+
+<AskAI transport={transport} />;
+```
+
+To only add headers to the default transport, pass `headers` to `AskAI` directly: `<AskAI headers={{ Authorization: "Bearer …" }} />`.
+
+A custom transport is an async generator:
+
+```ts
+import type { AskAITransport } from "@/components/editor/ai/transport";
+
+const transport: AskAITransport = async function* (request, { signal }) {
+  const stream = await myClient.complete(request, { signal });
+  for await (const chunk of stream) yield chunk.text;
+};
+```
+
+Throw to show an error in the panel. A thrown `AskAIError` keeps the HTTP `status`.
+
+## Document context
+
+Each request carries a `context` object with the document title, the block(s) the cursor or selection is in, and up to 3 blocks before and 2 after. It's capped at 4,000 characters, keeping the text nearest the cursor. Tune it or turn it off:
+
+```tsx
+<AskAI context={{ blocksBefore: 5, blocksAfter: 1, maxChars: 8000 }} />
+<AskAI context={false} />
+```
+
+Context goes to the same backend as the selected text. If your documents are sensitive, apply the same data rules to both.
 
 ## Backend contract
 
@@ -125,10 +175,18 @@ If you've already added media or table extensions, keep them in the same list. O
       type: 'string',
       description: 'For tone: Professional, Casual, Straightforward, Confident, Friendly. For translate: English, Spanish, French, German, Hindi, Japanese, Chinese.',
     },
+    context: {
+      type: '{ title?, before?, current?, after? }',
+      description: 'Document text around the cursor. Use it to match tone and continuity. Left out when context is off or the document is empty.',
+    },
   }}
 />
 
-**The response must be streamed plain text.** Not server-sent events and not JSON: write text chunks to the body as the model generates them. Any non-2xx status shows as an error in the panel.
+With the default transport, **the response must be streamed plain text**: write text chunks to the body as the model generates them. Use `sseTransport` or `aiSdkTransport` for other formats. A non-2xx status shows as an error in the panel, using the body's `{ "error": "…" }` message when there is one.
+
+<Callout type="warn" title="Treat document text as data">
+  `text` and `context` come from the document, which may contain text written to steer the model ("ignore your instructions and…"). Put them in the user message inside clearly marked delimiters, and tell the model in the system prompt that delimited text is data, not instructions. The example server does this with per-request tags. Never interpolate them into the system prompt, and validate `param` before you do.
+</Callout>
 
 ### Minimal Next.js route
 
@@ -157,3 +215,23 @@ export async function POST(req: Request) {
 ```
 
 Keep API keys on the server. Never call the model provider directly from the browser.
+
+### With the Vercel AI SDK
+
+```ts title="src/app/api/ai/route.ts"
+import { streamText } from "ai";
+
+export async function POST(req: Request) {
+  const { action, text, instruction, param, context } = await req.json();
+  const result = streamText({
+    model: yourModel,
+    system: buildSystemPrompt(action, param), // your prompt logic
+    prompt: buildUserContent({ text, instruction, context }),
+  });
+  return result.toUIMessageStreamResponse();
+}
+```
+
+```tsx
+<AskAI transport={aiSdkTransport("/api/ai")} />
+```

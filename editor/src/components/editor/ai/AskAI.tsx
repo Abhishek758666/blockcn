@@ -1,8 +1,9 @@
+import type { Editor } from "@tiptap/core";
 import { useEditorContext } from "@/editor-core/context";
 import { AskAIPanel, type AskAIPanelProps } from "@/components/editor/ai/AskAIPanel";
 
-/** Context-wrapped Ask AI panel, reading the editor from `Editor.Root` context. */
-export function AskAI(props: Omit<AskAIPanelProps, "editor">) {
-  const editor = useEditorContext();
-  return <AskAIPanel editor={editor} {...props} />;
+/** Ask AI panel. `editor` overrides the `Editor` context. */
+export function AskAI({ editor, ...props }: Omit<AskAIPanelProps, "editor"> & { editor?: Editor }) {
+  const resolved = useEditorContext(editor);
+  return <AskAIPanel editor={resolved} {...props} />;
 }

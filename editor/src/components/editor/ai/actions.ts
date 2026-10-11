@@ -15,35 +15,40 @@ import {
   Wand2,
 } from "lucide-react";
 
-/** Identifies which server-side prompt template to run. `param` carries the tone/language variant for "tone" and "translate". */
-export type AskAIActionId =
-  | "improve"
-  | "fix-grammar"
-  | "shorter"
-  | "longer"
-  | "simplify"
-  | "tone"
-  | "translate"
-  | "explain"
-  | "action-items"
-  | "summarize"
-  | "continue"
-  | "brainstorm"
-  | "outline"
-  | "blog-post"
-  | "custom";
+/** Action id sent to the server. Any string; the server accepts ids in its own prompt map. */
+export type AskAIActionId = string;
 
 export interface AskAIAction {
   id: AskAIActionId;
   label: string;
   icon: LucideIcon;
+  /** Menu heading. Actions that share a group stay together, in list order. */
+  group: string;
+  /** Shown when text is selected. Generate actions set this false. */
+  needsSelection: boolean;
+  /** Choices expanded into one menu row each. Sent as `param` on the request. */
+  params?: readonly string[];
+  /**
+   * When true, the result replaces the selection. Defaults to `needsSelection`.
+   * Review actions set this false so the result is inserted below.
+   */
+  rewrites?: boolean;
+}
+
+/** One row in the Ask AI menu, after `params` have been expanded. */
+export interface AskAIMenuEntry {
+  id: string;
+  label: string;
+  icon: LucideIcon;
   param?: string;
+  needsSelection: boolean;
+  rewrites: boolean;
 }
 
 export interface AskAIActionGroup {
   id: string;
   title: string;
-  items: AskAIAction[];
+  items: AskAIMenuEntry[];
 }
 
 export const ASK_AI_TONE_OPTIONS = [
@@ -64,75 +69,71 @@ export const ASK_AI_LANGUAGE_OPTIONS = [
   "Chinese",
 ];
 
-/** Shown when there's a text selection to act on — mirrors Notion's selection "Ask AI" menu. */
-export const ASK_AI_SELECTION_GROUPS: AskAIActionGroup[] = [
-  {
-    id: "edit",
-    title: "Edit",
-    items: [
-      { id: "improve", label: "Improve writing", icon: Wand2 },
-      { id: "fix-grammar", label: "Fix spelling & grammar", icon: SpellCheck2 },
-      { id: "longer", label: "Make longer", icon: ArrowUpWideNarrow },
-      { id: "shorter", label: "Make shorter", icon: ArrowDownWideNarrow },
-      { id: "simplify", label: "Simplify language", icon: Eraser },
-    ],
-  },
+/** Built-in actions. Pass a replacement list to `AskAI` and `aiSlashItems`. */
+export const ASK_AI_ACTIONS: AskAIAction[] = [
+  { id: "improve", label: "Improve writing", icon: Wand2, group: "Edit", needsSelection: true },
+  { id: "fix-grammar", label: "Fix spelling & grammar", icon: SpellCheck2, group: "Edit", needsSelection: true },
+  { id: "longer", label: "Make longer", icon: ArrowUpWideNarrow, group: "Edit", needsSelection: true },
+  { id: "shorter", label: "Make shorter", icon: ArrowDownWideNarrow, group: "Edit", needsSelection: true },
+  { id: "simplify", label: "Simplify language", icon: Eraser, group: "Edit", needsSelection: true },
   {
     id: "tone",
-    title: "Change tone",
-    items: ASK_AI_TONE_OPTIONS.map((tone) => ({
-      id: "tone" as const,
-      label: tone,
-      icon: MessageSquareText,
-      param: tone,
-    })),
+    label: "Change tone",
+    icon: MessageSquareText,
+    group: "Change tone",
+    needsSelection: true,
+    params: ASK_AI_TONE_OPTIONS,
   },
   {
     id: "translate",
-    title: "Translate",
-    items: ASK_AI_LANGUAGE_OPTIONS.map((language) => ({
-      id: "translate" as const,
-      label: language,
-      icon: Languages,
-      param: language,
-    })),
+    label: "Translate",
+    icon: Languages,
+    group: "Translate",
+    needsSelection: true,
+    params: ASK_AI_LANGUAGE_OPTIONS,
   },
-  {
-    id: "review",
-    title: "Review",
-    items: [
-      { id: "explain", label: "Explain this", icon: FileText },
-      { id: "action-items", label: "Find action items", icon: ListChecks },
-      { id: "summarize", label: "Summarize", icon: FileText },
-    ],
-  },
+  { id: "explain", label: "Explain this", icon: FileText, group: "Review", needsSelection: true, rewrites: false },
+  { id: "action-items", label: "Find action items", icon: ListChecks, group: "Review", needsSelection: true, rewrites: false },
+  { id: "summarize", label: "Summarize", icon: FileText, group: "Review", needsSelection: true, rewrites: false },
+  { id: "continue", label: "Continue writing", icon: PenLine, group: "Generate", needsSelection: false },
+  { id: "brainstorm", label: "Brainstorm ideas", icon: Lightbulb, group: "Generate", needsSelection: false },
+  { id: "outline", label: "Outline", icon: ListTree, group: "Generate", needsSelection: false },
+  { id: "blog-post", label: "Blog post", icon: Newspaper, group: "Generate", needsSelection: false },
 ];
 
-/** Shown on an empty block or via the "/ai" slash command — generates new content instead of transforming a selection. */
-export const ASK_AI_GENERATE_GROUP: AskAIActionGroup = {
-  id: "generate",
-  title: "Generate",
-  items: [
-    { id: "continue", label: "Continue writing", icon: PenLine },
-    { id: "brainstorm", label: "Brainstorm ideas", icon: Lightbulb },
-    { id: "outline", label: "Outline", icon: ListTree },
-    { id: "blog-post", label: "Blog post", icon: Newspaper },
-  ],
-};
+export function actionRewrites(action: Pick<AskAIAction, "needsSelection" | "rewrites">): boolean {
+  return action.rewrites ?? action.needsSelection;
+}
 
-/**
- * Selection actions whose result is a rewrite of the selected text, so the
- * pending output is previewed (and accepted) as a replacement. Everything
- * else — Explain, Summarize, Find action items — is previewed as new content
- * below the selection.
- */
-export const ASK_AI_REWRITE_ACTIONS: ReadonlySet<AskAIActionId> = new Set<AskAIActionId>([
-  "improve",
-  "fix-grammar",
-  "shorter",
-  "longer",
-  "simplify",
-  "tone",
-  "translate",
-  "custom",
-]);
+/** Groups `actions` for the menu. `needsSelection` selects the selection menu or the generate menu. */
+export function groupAskAIActions(
+  actions: readonly AskAIAction[],
+  needsSelection: boolean,
+): AskAIActionGroup[] {
+  const groups: AskAIActionGroup[] = [];
+  const byTitle = new Map<string, AskAIActionGroup>();
+
+  for (const action of actions) {
+    if (action.needsSelection !== needsSelection) continue;
+    let group = byTitle.get(action.group);
+    if (!group) {
+      group = { id: action.group, title: action.group, items: [] };
+      byTitle.set(action.group, group);
+      groups.push(group);
+    }
+    const rewrites = actionRewrites(action);
+    const params = action.params?.length ? action.params : [undefined];
+    for (const param of params) {
+      group.items.push({
+        id: action.id,
+        label: param ?? action.label,
+        icon: action.icon,
+        param,
+        needsSelection: action.needsSelection,
+        rewrites,
+      });
+    }
+  }
+
+  return groups;
+}

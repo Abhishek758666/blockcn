@@ -23,7 +23,7 @@ function item(id: string, overrides: Partial<SlashItem> = {}): SlashItem {
   };
 }
 
-const ids = (items: SlashItem[]) => items.map((entry) => entry.id);
+const ids = (items: { id: string }[]) => items.map((entry) => entry.id);
 
 describe("filterSlashItems", () => {
   it("returns every item in category order for an empty or blank query", () => {
@@ -39,6 +39,8 @@ describe("filterSlashItems", () => {
       "orderedList",
       "blockquote",
       "codeBlock",
+      "callout",
+      "toggle",
       "taskList",
       "horizontalRule",
     ]);
@@ -131,11 +133,74 @@ describe("mergeSlashCategories", () => {
   it("keeps the core catalog intact when composed with addons", () => {
     const merged = mergeSlashCategories([CORE_SLASH_CATEGORIES, [{ id: "basic", title: "Basic", items: [a] }]]);
     expect(ids(merged[0]!.items).at(-1)).toBe("a");
-    expect(CORE_SLASH_CATEGORIES[0]!.items).toHaveLength(10);
+    expect(CORE_SLASH_CATEGORIES[0]!.items).toHaveLength(12);
   });
 
   it("returns an empty list for no input", () => {
     expect(mergeSlashCategories([])).toEqual([]);
     expect(mergeSlashCategories([[], []])).toEqual([]);
+  });
+
+  it("replaces an item that shares an id and keeps its position", () => {
+    const image = item("image", { label: "Image" });
+    const video = item("video", { label: "Video" });
+    const picture = item("image", { label: "Picture" });
+    const merged = mergeSlashCategories([
+      [{ id: "media", title: "Media", items: [image, video] }],
+      [{ id: "media", title: "Media", items: [picture] }],
+    ]);
+
+    expect(merged[0]!.items.map((entry) => entry.label)).toEqual(["Picture", "Video"]);
+    expect(merged[0]!.items[0]).toBe(picture);
+  });
+
+  it("removes an item by id", () => {
+    const merged = mergeSlashCategories([
+      [{ id: "media", title: "Media", items: [a, b] }],
+      [{ id: "media", title: "Media", items: [], remove: ["a"] }],
+    ]);
+
+    expect(ids(merged[0]!.items)).toEqual(["b"]);
+  });
+
+  it("applies remove to the category's own items, and a later list can add the id back at the end", () => {
+    const merged = mergeSlashCategories([
+      [{ id: "media", title: "Media", items: [a, b], remove: ["a"] }],
+      [{ id: "media", title: "Media", items: [a] }],
+    ]);
+    expect(ids(merged[0]!.items)).toEqual(["b", "a"]);
+  });
+
+  it("can remove core items, leaving an empty category in place", () => {
+    const allBasic = ids(CORE_SLASH_CATEGORIES[0]!.items);
+    const merged = mergeSlashCategories([CORE_SLASH_CATEGORIES, [{ id: "basic", title: "Basic", items: [], remove: allBasic }]]);
+    expect(merged.map((category) => [category.id, category.items.length])).toEqual([["basic", 0]]);
+    expect(filterSlashCategories(merged, "")).toEqual(merged);
+    expect(filterSlashCategories(merged, "x")).toEqual([]);
+  });
+
+  it("accepts a category id outside the built-in set and sorts by order", () => {
+    const merged = mergeSlashCategories([
+      [{ id: "embeds", title: "Embeds", order: 15, items: [item("embed", { category: "embeds" })] }],
+      [{ id: "media", title: "Media", order: 10, items: [a] }],
+      [{ id: "notes", title: "Notes", items: [item("note", { category: "notes" })] }],
+    ]);
+
+    expect(merged.map((category) => category.id)).toEqual(["media", "embeds", "notes"]);
+  });
+
+  it("lets a later category set the order", () => {
+    const merged = mergeSlashCategories([
+      [
+        { id: "media", title: "Media", items: [a] },
+        { id: "advanced", title: "Advanced", order: 5, items: [c] },
+      ],
+      [{ id: "media", title: "Ignored", order: 0, items: [b] }],
+    ]);
+
+    expect(merged.map((category) => [category.id, category.title, category.order])).toEqual([
+      ["media", "Media", 0],
+      ["advanced", "Advanced", 5],
+    ]);
   });
 });

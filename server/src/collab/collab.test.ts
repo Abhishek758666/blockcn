@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { CollabAuthError, authenticateCollab, collabAuthConfigProblem, signCollabToken } from "./auth.js";
+import { isValidRoomName } from "./rooms.js";
+import { FileStorage, SqliteStorage, createStorage, type Storage } from "./storage.js";
+
+const SECRET = "test-secret-that-is-at-least-32-chars!!";
+const auth = { secret: SECRET, allowAnonymous: false };
+
+describe("room names", () => {
+  it("accepts ids and namespaced names", () => {
+    for (const name of ["demo", "Doc-1", "team:doc_2", "a.b", "x".repeat(128)]) {
+      assert.ok(isValidRoomName(name), name);
+    }
+  });
+  it("rejects paths, traversal, spaces, empty and long names", () => {
+    for (const name of ["", "../etc/passwd", "a/b", "a\\b", "..", "a..b", ".hidden", "-x", "has space", "é", "x".repeat(129), "a\0b"]) {
+      assert.equal(isValidRoomName(name), false, JSON.stringify(name));
+    }
+    assert.equal(isValidRoomName(42), false);
+  });
+});
+
+describe("authenticateCollab", () => {
+  const reason = async (promise: Promise<unknown>) => {
+    try {
+      await promise;
+    } catch (error) {
+      assert.ok(error instanceof CollabAuthError);
+      return error.reason;
+    }
+    assert.fail("expected a rejection");
+  };
+
+  it("grants write or read-only access from the permission claim", async () => {
+    const write = await signCollabToken({ room: "demo", permission: "write", sub: "u1", name: "Ada" }, SECRET);
+    assert.deepEqual(await authenticateCollab(write, "demo", auth), { readOnly: false, userId: "u1", name: "Ada" });
+    const read = await signCollabToken({ room: "demo", permission: "read" }, SECRET);
+    assert.equal((await authenticateCollab(read, "demo", auth)).readOnly, true);
+  });
+
+  it("rejects missing, forged, expired, wrong-room and permission-less tokens", async () => {
+    assert.equal(await reason(authenticateCollab("", "demo", auth)), "missing-token");
+    const forged = await signCollabToken({ room: "demo", permission: "write" }, "another-secret-that-is-32-chars-long!!");
+    assert.equal(await reason(authenticateCollab(forged, "demo", auth)), "invalid-token");
+    const expired = await signCollabToken({ room: "demo", permission: "write" }, SECRET, { expiresIn: Math.floor(Date.now() / 1000) - 60 });
+    assert.equal(await reason(authenticateCollab(expired, "demo", auth)), "token-expired");
+    const other = await signCollabToken({ room: "other", permission: "write" }, SECRET);
+    assert.equal(await reason(authenticateCollab(other, "demo", auth)), "room-mismatch");
+    const bad = await signCollabToken({ room: "demo", permission: "admin" as "write" }, SECRET);
+    assert.equal(await reason(authenticateCollab(bad, "demo", auth)), "invalid-token");
+    assert.equal(await reason(authenticateCollab("not.a.jwt", "demo", auth)), "invalid-token");
+  });
+
+  it("rejects tokens without exp and alg=none", async () => {
+    const { SignJWT, UnsecuredJWT } = await import("jose");
+    const noExp = await new SignJWT({ room: "demo", permission: "write" })
+      .setProtectedHeader({ alg: "HS256" })
+      .sign(new TextEncoder().encode(SECRET));
+    assert.equal(await reason(authenticateCollab(noExp, "demo", auth)), "invalid-token");
+    const unsigned = new UnsecuredJWT({ room: "demo", permission: "write" }).setExpirationTime("1h").encode();
+    assert.equal(await reason(authenticateCollab(unsigned, "demo", auth)), "invalid-token");
+  });
+
+  it("checks issuer and audience when configured", async () => {
+    const config = { ...auth, issuer: "app", audience: "collab" };
+    const good = await signCollabToken({ room: "demo", permission: "write" }, SECRET, { issuer: "app", audience: "collab" });
+    assert.equal((await authenticateCollab(good, "demo", config)).readOnly, false);
+    const wrong = await signCollabToken({ room: "demo", permission: "write" }, SECRET, { issuer: "evil", audience: "collab" });
+    assert.equal(await reason(authenticateCollab(wrong, "demo", config)), "invalid-token");
+  });
+
+  it("allows anonymous write access only when enabled, and still honours tokens then", async () => {
+    const dev = { allowAnonymous: true };
+    assert.deepEqual(await authenticateCollab(undefined, "demo", dev), { readOnly: false, userId: null, name: null });
+    const read = await signCollabToken({ room: "demo", permission: "read" }, SECRET);
+    assert.equal(await reason(authenticateCollab(read, "demo", dev)), "server-misconfigured");
+    assert.equal((await authenticateCollab(read, "demo", { ...dev, secret: SECRET })).readOnly, true);
+  });
+
+  it("reports unusable config", () => {
+    assert.match(collabAuthConfigProblem({ allowAnonymous: false }) ?? "", /COLLAB_SECRET is not set/);
+    assert.match(collabAuthConfigProblem({ allowAnonymous: false, secret: "short" }) ?? "", /at least 32/);
+    assert.equal(collabAuthConfigProblem(auth), null);
+    assert.equal(collabAuthConfigProblem({ allowAnonymous: true }), null);
+  });
+});
+
+describe("storage", () => {
+  let dir: string;
+  before(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "blockcn-collab-"));
+  });
+  after(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  for (const [label, make] of [
+    ["file", () => new FileStorage(path.join(dir, "files"))],
+    ["sqlite", () => new SqliteStorage(path.join(dir, "db", "collab.sqlite"))],
+  ] as const) {
+    it(`${label}: round-trips updates, returns null for new rooms, rejects bad names`, async () => {
+      const storage: Storage = make();
+      assert.equal(await storage.load("new-room"), null);
+      await storage.store("team:doc", new Uint8Array([1, 2, 3]));
+      await storage.store("team:doc", new Uint8Array([4, 5]));
+      assert.deepEqual(await storage.load("team:doc"), new Uint8Array([4, 5]));
+      await assert.rejects(storage.store("../escape", new Uint8Array([1])), /Invalid room name/);
+      await assert.rejects(storage.load("a/b"), /Invalid room name/);
+      await storage.close?.();
+    });
+  }
+
+  it("file storage keeps the old file names and leaves no temp files", async () => {
+    const files = path.join(dir, "legacy");
+    const storage = new FileStorage(files);
+    await storage.store("demo", new Uint8Array([9]));
+    await storage.store("team:doc", new Uint8Array([8]));
+    assert.deepEqual((await readdir(files)).sort(), ["demo.bin", "team%3Adoc.bin"]);
+    await writeFile(path.join(files, "old.bin"), new Uint8Array([7]));
+    assert.deepEqual(await storage.load("old"), new Uint8Array([7]));
+  });
+
+  it("sqlite storage persists across instances", async () => {
+    const file = path.join(dir, "persist.sqlite");
+    const first = new SqliteStorage(file);
+    await first.store("demo", new Uint8Array([1, 1]));
+    first.close();
+    const second = new SqliteStorage(file);
+    assert.deepEqual(await second.load("demo"), new Uint8Array([1, 1]));
+    second.close();
+  });
+
+  it("createStorage picks the backend from env", () => {
+    assert.ok(createStorage({ COLLAB_DATA_DIR: dir }) instanceof FileStorage);
+    const sqlite = createStorage({ COLLAB_STORAGE: "sqlite", COLLAB_SQLITE_PATH: path.join(dir, "env.sqlite") });
+    assert.ok(sqlite instanceof SqliteStorage);
+    sqlite.close?.();
+    assert.throws(() => createStorage({ COLLAB_STORAGE: "redis" }), /Unknown COLLAB_STORAGE/);
+  });
+});

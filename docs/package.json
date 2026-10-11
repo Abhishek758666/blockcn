@@ -6,7 +6,10 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
-    "types:check": "next typegen && tsc --noEmit"
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "next typegen && tsc --noEmit --pretty false",
+    "types:check": "pnpm typecheck",
+    "test": "echo \"No automated tests in this package\""
   },
   "dependencies": {
     "cn": "^0.4.0",
@@ -26,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "oxlint": "^1.71.0"
   }
 }

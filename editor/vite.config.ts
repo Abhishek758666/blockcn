@@ -10,6 +10,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    // Several React versions live in the pnpm store; force one copy so
+    // pre-bundled deps (e.g. Excalidraw) don't inline their own.
+    dedupe: ['react', 'react-dom'],
   },
   define: {
     "process.env.IS_PREACT": JSON.stringify("false"),

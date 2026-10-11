@@ -1,0 +1,141 @@
+import { Pilcrow } from "lucide-react";
+import { describe, expect, it } from "vitest";
+import {
+  CORE_SLASH_CATEGORIES,
+  filterSlashCategories,
+  filterSlashItems,
+  mergeSlashCategories,
+  type SlashCategory,
+  type SlashItem,
+} from "@/editor-core/slash/items";
+
+function item(id: string, overrides: Partial<SlashItem> = {}): SlashItem {
+  return {
+    id,
+    type: null,
+    label: id,
+    description: "",
+    keywords: [],
+    icon: Pilcrow,
+    category: "media",
+    command: () => {},
+    ...overrides,
+  };
+}
+
+const ids = (items: SlashItem[]) => items.map((entry) => entry.id);
+
+describe("filterSlashItems", () => {
+  it("returns every item in category order for an empty or blank query", () => {
+    const all = ids(CORE_SLASH_CATEGORIES.flatMap((category) => category.items));
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, ""))).toEqual(all);
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, "   "))).toEqual(all);
+    expect(all).toEqual([
+      "paragraph",
+      "heading1",
+      "heading2",
+      "heading3",
+      "bulletList",
+      "orderedList",
+      "blockquote",
+      "codeBlock",
+      "taskList",
+      "horizontalRule",
+    ]);
+  });
+
+  it("matches labels case-insensitively and trims the query", () => {
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, "  QUOTE "))).toEqual(["blockquote"]);
+  });
+
+  it("matches keywords", () => {
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, "todo"))).toEqual(["taskList"]);
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, "divider"))).toEqual(["horizontalRule"]);
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, "h2"))).toEqual(["heading2"]);
+  });
+
+  it("matches descriptions", () => {
+    expect(ids(filterSlashItems(CORE_SLASH_CATEGORIES, "snippet"))).toEqual(["codeBlock"]);
+  });
+
+  it("matches ids", () => {
+    const categories: SlashCategory[] = [
+      { id: "media", title: "Media", items: [item("videoBlock", { label: "Video" })] },
+    ];
+    expect(ids(filterSlashItems(categories, "videob"))).toEqual(["videoBlock"]);
+  });
+
+  it("matches substrings across categories, keeping category order", () => {
+    const categories: SlashCategory[] = [
+      ...CORE_SLASH_CATEGORIES,
+      { id: "media", title: "Media", items: [item("image", { label: "Image", keywords: ["list"] })] },
+    ];
+    expect(ids(filterSlashItems(categories, "list"))).toEqual(["bulletList", "orderedList", "taskList", "image"]);
+  });
+
+  it("returns nothing when nothing matches", () => {
+    expect(filterSlashItems(CORE_SLASH_CATEGORIES, "zzz")).toEqual([]);
+  });
+
+  it("filterSlashCategories drops categories left empty", () => {
+    const categories: SlashCategory[] = [
+      ...CORE_SLASH_CATEGORIES,
+      { id: "media", title: "Media", items: [item("image", { label: "Image" })] },
+    ];
+    expect(filterSlashCategories(categories, "image").map((category) => category.id)).toEqual(["media"]);
+  });
+
+  // Bug: the query is lowercased, as are labels, descriptions, and ids, but
+  // keywords are compared as written, so an addon keyword like "PDF" can
+  // never match.
+  it.fails("matches keywords that contain capitals", () => {
+    const categories: SlashCategory[] = [
+      { id: "media", title: "Media", items: [item("file", { label: "File", keywords: ["PDF"] })] },
+    ];
+    expect(ids(filterSlashItems(categories, "pdf"))).toEqual(["file"]);
+  });
+});
+
+describe("mergeSlashCategories", () => {
+  const a = item("a", { category: "media" });
+  const b = item("b", { category: "media" });
+  const c = item("c", { category: "advanced" });
+  const d = item("d", { category: "advanced" });
+
+  it("concatenates items of categories that share an id, in input order", () => {
+    const merged = mergeSlashCategories([
+      [{ id: "media", title: "Media", items: [a] }],
+      [
+        { id: "advanced", title: "Advanced", items: [c] },
+        { id: "media", title: "Media (addon)", items: [b] },
+      ],
+      [{ id: "advanced", title: "Advanced", items: [d] }],
+    ]);
+
+    expect(merged.map((category) => [category.id, category.title, ids(category.items)])).toEqual([
+      ["media", "Media", ["a", "b"]],
+      ["advanced", "Advanced", ["c", "d"]],
+    ]);
+  });
+
+  it("does not mutate its inputs", () => {
+    const media: SlashCategory = { id: "media", title: "Media", items: [a] };
+    const more: SlashCategory = { id: "media", title: "Media", items: [b] };
+    const merged = mergeSlashCategories([[media], [more]]);
+
+    expect(ids(media.items)).toEqual(["a"]);
+    expect(ids(more.items)).toEqual(["b"]);
+    expect(merged[0]).not.toBe(media);
+  });
+
+  it("keeps the core catalog intact when composed with addons", () => {
+    const merged = mergeSlashCategories([CORE_SLASH_CATEGORIES, [{ id: "basic", title: "Basic", items: [a] }]]);
+    expect(ids(merged[0]!.items).at(-1)).toBe("a");
+    expect(CORE_SLASH_CATEGORIES[0]!.items).toHaveLength(10);
+  });
+
+  it("returns an empty list for no input", () => {
+    expect(mergeSlashCategories([])).toEqual([]);
+    expect(mergeSlashCategories([[], []])).toEqual([]);
+  });
+});

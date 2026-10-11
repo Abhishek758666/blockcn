@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { AudioLines } from "lucide-react";
 import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
@@ -33,7 +33,10 @@ export function AudioBlockView({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const editable = editor.isEditable;
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
 
   useEffect(() => {
     setDraftUrl(src ?? "");

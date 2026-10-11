@@ -163,6 +163,22 @@ describe("mergeSlashCategories", () => {
     expect(ids(merged[0]!.items)).toEqual(["b"]);
   });
 
+  it("applies remove to the category's own items, and a later list can add the id back at the end", () => {
+    const merged = mergeSlashCategories([
+      [{ id: "media", title: "Media", items: [a, b], remove: ["a"] }],
+      [{ id: "media", title: "Media", items: [a] }],
+    ]);
+    expect(ids(merged[0]!.items)).toEqual(["b", "a"]);
+  });
+
+  it("can remove core items, leaving an empty category in place", () => {
+    const allBasic = ids(CORE_SLASH_CATEGORIES[0]!.items);
+    const merged = mergeSlashCategories([CORE_SLASH_CATEGORIES, [{ id: "basic", title: "Basic", items: [], remove: allBasic }]]);
+    expect(merged.map((category) => [category.id, category.items.length])).toEqual([["basic", 0]]);
+    expect(filterSlashCategories(merged, "")).toEqual(merged);
+    expect(filterSlashCategories(merged, "x")).toEqual([]);
+  });
+
   it("accepts a category id outside the built-in set and sorts by order", () => {
     const merged = mergeSlashCategories([
       [{ id: "embeds", title: "Embeds", order: 15, items: [item("embed", { category: "embeds" })] }],

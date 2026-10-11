@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import {
   Command,
   CommandEmpty,
@@ -43,14 +43,24 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
     );
 
     const [selectedIndex, setSelectedIndex] = useState(0);
+    const rootRef = useRef<HTMLDivElement>(null);
+    // Only keyboard navigation should scroll the list; hovering must not.
+    const scrollOnSelect = useRef(false);
 
+    // Suggestion re-sends a fresh `items` array on every editor transaction
+    // (including remote collaboration updates), so reset only when the
+    // visible items actually change, not on every new array.
+    const itemsKey = flatItems.map((item) => item.id).join("\n");
     useEffect(() => {
       const firstEnabled = flatItems.findIndex((item) => !item.disabled);
       setSelectedIndex(firstEnabled >= 0 ? firstEnabled : 0);
-    }, [flatItems]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [itemsKey]);
 
     useEffect(() => {
-      const selected = document.querySelector<HTMLElement>(
+      if (!scrollOnSelect.current) return;
+      scrollOnSelect.current = false;
+      const selected = rootRef.current?.querySelector<HTMLElement>(
         '[data-slot="command-item"][data-selected="true"]',
       );
       selected?.scrollIntoView({ block: "nearest" });
@@ -69,6 +79,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
         next = (next + delta + flatItems.length) % flatItems.length;
         if (!flatItems[next]?.disabled) break;
       }
+      scrollOnSelect.current = true;
       setSelectedIndex(next);
     };
 
@@ -94,7 +105,15 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
 
     return (
       <Command
+        ref={rootRef}
         shouldFilter={false}
+        // Keep cmdk's own selection (which drives data-selected and follows
+        // the pointer) in sync with ours so there is a single source of truth.
+        value={flatItems[selectedIndex]?.id ?? ""}
+        onValueChange={(value) => {
+          const index = flatItems.findIndex((item) => item.id === value);
+          if (index >= 0 && !flatItems[index].disabled) setSelectedIndex(index);
+        }}
         className="w-80 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
       >
         <ScrollArea className="h-[min(20rem,50vh)]">
@@ -110,18 +129,12 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
                   {category.items.map((item) => {
                     const index = runningIndex++;
                     const Icon = item.icon;
-                    const isSelected = index === selectedIndex;
-
                     return (
                       <CommandItem
                         key={item.id}
                         value={item.id}
                         disabled={item.disabled}
                         onSelect={() => select(index)}
-                        onMouseEnter={() => {
-                          if (!item.disabled) setSelectedIndex(index);
-                        }}
-                        data-selected={isSelected}
                         className="cursor-pointer gap-3 rounded-lg px-2 py-2 aria-selected:bg-accent data-[selected=true]:bg-accent data-[disabled=true]:opacity-45"
                       >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-xs">

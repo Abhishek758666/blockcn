@@ -37,8 +37,8 @@ export function BlockEditor() {
 }
 ```
 
-<Callout type="warn" title="Define extensions outside the component">
-  `useEditor` recreates the editor whenever the `extensions` array changes. Declare it at module level, or wrap it in `useMemo` if it depends on props.
+<Callout type="warn" title="Keep extensions stable">
+  `useEditor` creates the editor once. Declare the extensions array outside the component, or pass it in `deps` when it should be rebuilt. In development, changing the array without `deps` logs a warning and leaves the first editor in place.
 </Callout>
 
 This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, code blocks and a divider. Text supports bold, italic, links, color, highlight and alignment.

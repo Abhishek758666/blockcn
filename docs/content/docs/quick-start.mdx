@@ -70,14 +70,15 @@ Create `src/components/block-editor.tsx`:
 "use client";
 
 import { Editor } from "@/components/editor/Editor";
-import { useEditor } from "@/components/editor/useEditor";
+import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 
-// Keep this outside the component so the editor isn't recreated on every render.
+// Keep this outside the component. The editor is created once; pass deps
+// to useEditor when this array should be rebuilt.
 const extensions = createEditorExtensions();
 
 export function BlockEditor() {
-  const editor = useEditor({ extensions });
+  const editor = useEditor({ extensions, content: DEFAULT_EDITOR_CONTENT });
 
   return (
     <Editor editor={editor}>
@@ -147,7 +148,7 @@ export default function App() {
 npm run dev
 ```
 
-You should see a demo document. Type <kbd>/</kbd> on an empty line to insert a block, select text to format it, and drag the handle on the left to move blocks.
+You should see a demo document. Omit `content` to start from an empty page instead. Type <kbd>/</kbd> on an empty line to insert a block, select text to format it, and drag the handle on the left to move blocks.
 
 </Step>
 </Steps>

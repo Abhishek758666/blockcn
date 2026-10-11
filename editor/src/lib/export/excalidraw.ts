@@ -15,7 +15,7 @@ function blobToDataUrl(blob: Blob) {
   });
 }
 
-export async function sceneToPngDataUrl(
+async function sceneToPngDataUrl(
   sceneJson: string | null,
 ): Promise<string | null> {
   if (!sceneJson) return null;

@@ -150,7 +150,7 @@ function ColumnsView({ editor, getPos, node }: NodeViewProps) {
   );
 }
 
-export const Column = Node.create({
+const Column = Node.create({
   name: "column",
   content: "block+",
   isolating: true,
@@ -175,7 +175,7 @@ export const Column = Node.create({
   },
 });
 
-export const Columns = Node.create({
+const Columns = Node.create({
   name: "columns",
   group: "block",
   content: "column+",
@@ -230,7 +230,7 @@ function wrapInColumns(editor: Editor, block: TopLevelBlock) {
   editor.chain().focus().insertContentAt({ from: block.pos, to: block.end }, json).run();
 }
 
-export const COLUMNS_TURN_INTO: TurnIntoItem[] = [
+const COLUMNS_TURN_INTO: TurnIntoItem[] = [
   {
     id: "columns",
     label: "Columns",

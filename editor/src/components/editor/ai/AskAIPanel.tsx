@@ -47,7 +47,7 @@ import type {
   AskAITransport,
   HttpTransportOptions,
 } from "@/components/editor/ai/transport";
-import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/context";
+import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
 import { useTypewriter } from "@/components/editor/ai/useTypewriter";
 import "@/components/editor/ai/ai.css";
 

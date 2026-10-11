@@ -52,7 +52,7 @@ function TocView({ editor }: NodeViewProps) {
   );
 }
 
-export const TocBlock = Node.create({
+const TocBlock = Node.create({
   name: "tocBlock",
   group: "block",
   atom: true,
@@ -94,7 +94,7 @@ function replaceWithToc(editor: Editor, block: TopLevelBlock) {
   editor.chain().focus().insertContentAt({ from: block.pos, to: block.end }, { type: "tocBlock" }).run();
 }
 
-export const TOC_TURN_INTO: TurnIntoItem[] = [
+const TOC_TURN_INTO: TurnIntoItem[] = [
   {
     id: "tocBlock",
     label: "Table of contents",

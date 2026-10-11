@@ -98,8 +98,11 @@ You should see:
 
 ```txt
 Ask AI on POST /api/ai (gemini, gemini-3.6-flash) on http://localhost:8001
-Collaboration (Hocuspocus) on ws://localhost:8001/collaboration
+Collaboration (Hocuspocus) on /collaboration: anonymous (dev), files in /…/server/data (ws://localhost:8001)
+Uploads on POST /api/upload (max 10 MB, saved to /…/server/uploads)
 ```
+
+The collaboration line says `anonymous (dev)` when `COLLAB_ALLOW_ANONYMOUS=true` and `COLLAB_SECRET` is unset. The paths are absolute. With `ENABLE_UPLOADS` left unset, the last line is `Uploads off (set ENABLE_UPLOADS=true to enable POST /api/upload)`.
 
 For production, run `pnpm build`, then `pnpm start`.
 

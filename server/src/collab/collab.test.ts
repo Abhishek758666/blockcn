@@ -5,7 +5,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { CollabAuthError, authenticateCollab, collabAuthConfigProblem, signCollabToken } from "./auth.js";
 import { isValidRoomName } from "./rooms.js";
-import { FileStorage, SqliteStorage, createStorage } from "./storage.js";
+import { FileStorage, SqliteStorage, createStorage, type Storage } from "./storage.js";
 
 const SECRET = "test-secret-that-is-at-least-32-chars!!";
 const auth = { secret: SECRET, allowAnonymous: false };
@@ -103,7 +103,7 @@ describe("storage", () => {
     ["sqlite", () => new SqliteStorage(path.join(dir, "db", "collab.sqlite"))],
   ] as const) {
     it(`${label}: round-trips updates, returns null for new rooms, rejects bad names`, async () => {
-      const storage = make();
+      const storage: Storage = make();
       assert.equal(await storage.load("new-room"), null);
       await storage.store("team:doc", new Uint8Array([1, 2, 3]));
       await storage.store("team:doc", new Uint8Array([4, 5]));

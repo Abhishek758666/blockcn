@@ -20,7 +20,7 @@ export interface MentionItem {
 
 export type FetchMentions = (query: string) => MentionItem[] | Promise<MentionItem[]>;
 
-export const DEMO_MENTIONS: MentionItem[] = [
+const DEMO_MENTIONS: MentionItem[] = [
   { id: "ada", label: "Ada Lovelace" },
   { id: "grace", label: "Grace Hopper" },
   { id: "katherine", label: "Katherine Johnson" },
@@ -129,7 +129,7 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
 
 export const mentionExtensions = createMentionExtensions();
 
-export const MENTION_TURN_INTO: TurnIntoItem[] = [
+const MENTION_TURN_INTO: TurnIntoItem[] = [
   {
     id: "mention",
     label: "Mention",

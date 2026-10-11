@@ -82,7 +82,7 @@
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the basic block set (paragraph, headings, lists, blockquote, code, divider), plus the slash-menu popup itself and the shared editor context. No media, table, Excalidraw, or AI wiring — install those addons separately and compose their extensions/slash categories in via `createEditorExtensions`.",
+      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider), plus the slash-menu popup and the shared editor context. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring — install those and compose their extensions and slash categories with createEditorExtensions.",
       "files": [
         {
           "path": "src/editor-core/schema/types.ts",
@@ -138,6 +138,61 @@
           "path": "src/editor-core/outline/collectOutline.ts",
           "type": "registry:lib",
           "target": "src/editor-core/outline/collectOutline.ts"
+        },
+        {
+          "path": "src/editor-core/commands/editorCommands.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/commands/editorCommands.ts"
+        },
+        {
+          "path": "src/editor-core/paste/markdownPaste.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/paste/markdownPaste.ts"
+        },
+        {
+          "path": "src/editor-core/schema/blockcnNode.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/blockcnNode.ts"
+        },
+        {
+          "path": "src/editor-core/schema/callout.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/callout.ts"
+        },
+        {
+          "path": "src/editor-core/schema/toggleBlock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/toggleBlock.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/coreBlocks.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/coreBlocks.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/CalloutView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/CalloutView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/CodeBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/CodeBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/ToggleView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/ToggleView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/languages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/languages.ts"
+        },
+        {
+          "path": "src/lib/emoji.ts",
+          "type": "registry:lib",
+          "target": "src/lib/emoji.ts"
         }
       ],
       "registryDependencies": [
@@ -158,14 +213,19 @@
         "@tiptap/extension-text-align",
         "@tiptap/suggestion",
         "@floating-ui/dom",
-        "lucide-react"
+        "lucide-react",
+        "@tiptap/extension-code-block-lowlight",
+        "@tiptap/extension-subscript",
+        "@tiptap/extension-superscript",
+        "@tiptap/markdown",
+        "lowlight"
       ]
     },
     {
       "name": "editor-shell",
       "type": "registry:block",
       "title": "Editor Shell",
-      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), floating formatting toolbar, and outline nav. Requires editor-core for the schema, slash-menu popup, and shared editor context. Media/table/Excalidraw/AI chrome is opt-in — install those addons and compose them into Editor.Chrome yourself.",
+      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), floating formatting toolbar, and outline nav. Installs editor-core, editor-ui, and export-menu (which brings media blocks and the Excalidraw whiteboard). Tables, Ask AI, collaboration, math, columns, mentions, and the table of contents are separate installs. Extra chrome stays out of the editor until you compose it into Editor.Chrome and register its extensions.",
       "files": [
         {
           "path": "src/components/editor/Editor.tsx",
@@ -196,6 +256,11 @@
           "path": "src/components/editor/editor.css",
           "type": "registry:file",
           "target": "src/components/editor/editor.css"
+        },
+        {
+          "path": "src/components/editor/sideMenuItems.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/sideMenuItems.ts"
         }
       ],
       "registryDependencies": [
@@ -302,7 +367,9 @@
       "dependencies": [
         "@tiptap/react",
         "@tiptap/extension-image",
-        "lucide-react"
+        "lucide-react",
+        "@tiptap/core",
+        "@tiptap/pm"
       ]
     },
     {
@@ -353,7 +420,8 @@
       "dependencies": [
         "@tiptap/react",
         "@excalidraw/excalidraw",
-        "next-themes"
+        "next-themes",
+        "@tiptap/core"
       ]
     },
     {
@@ -385,7 +453,8 @@
       "dependencies": [
         "@tiptap/react",
         "@tiptap/extension-table",
-        "lucide-react"
+        "lucide-react",
+        "@tiptap/core"
       ]
     },
     {
@@ -418,15 +487,28 @@
           "path": "src/lib/export/excalidraw.ts",
           "type": "registry:lib",
           "target": "src/lib/export/excalidraw.ts"
+        },
+        {
+          "path": "src/lib/colorPalette.ts",
+          "type": "registry:lib",
+          "target": "src/lib/colorPalette.ts"
+        },
+        {
+          "path": "src/lib/export/import.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/import.ts"
         }
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/excalidraw-block.json",
         "https://blockycn.vercel.app/r/media-blocks.json",
-        "https://blockycn.vercel.app/r/editor-ui.json"
+        "https://blockycn.vercel.app/r/editor-ui.json",
+        "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core"
+        "@tiptap/core",
+        "@tiptap/markdown",
+        "@tiptap/pm"
       ]
     },
     {
@@ -447,13 +529,15 @@
         },
         {
           "path": "src/components/editor/ai/transport.ts",
-          "type": "registry:hook",
+          "type": "registry:lib",
           "target": "src/components/editor/ai/transport.ts"
-        },        {
-          "path": "src/components/editor/ai/context.ts",
-          "type": "registry:hook",
-          "target": "src/components/editor/ai/context.ts"
-        },        {
+        },
+        {
+          "path": "src/components/editor/ai/documentContext.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/documentContext.ts"
+        },
+        {
           "path": "src/components/editor/ai/useAskAI.ts",
           "type": "registry:hook",
           "target": "src/components/editor/ai/useAskAI.ts"
@@ -534,6 +618,100 @@
         "@tiptap/y-tiptap",
         "yjs",
         "@hocuspocus/provider",
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "math",
+      "type": "registry:component",
+      "title": "Math",
+      "description": "KaTeX inline math and math blocks. Contributes mathExtensions (spread into your extensions array) and MATH_SLASH_CATEGORY (pass into createEditorExtensions({ slashCategories })). Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/math.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/math.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core",
+        "@tiptap/extension-mathematics",
+        "katex",
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "columns",
+      "type": "registry:component",
+      "title": "Columns",
+      "description": "A 2–4 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/columns.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/addons/columns.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core",
+        "@tiptap/react",
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "mentions",
+      "type": "registry:component",
+      "title": "Mentions and emoji",
+      "description": "@ mentions and a : emoji list. Contributes createMentionExtensions({ fetchMentions }) and MENTION_SLASH_CATEGORY. fetchMentions returns { id, label }[]. The default list is a few sample names. Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/mentions.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/addons/mentions.tsx"
+        },
+        {
+          "path": "src/components/editor/suggestionList.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/suggestionList.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core",
+        "@tiptap/pm",
+        "@tiptap/react",
+        "@tiptap/extension-mention",
+        "@tiptap/suggestion",
+        "@floating-ui/dom",
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "toc",
+      "type": "registry:component",
+      "title": "Table of contents",
+      "description": "A table-of-contents block that lists headings from collectOutline, the same source as the outline nav. Contributes tocExtensions and TOC_SLASH_CATEGORY. Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/toc.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/addons/toc.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core",
+        "@tiptap/react",
         "lucide-react"
       ]
     }

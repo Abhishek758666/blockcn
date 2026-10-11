@@ -140,6 +140,6 @@ importMarkdown(editor, markdown);
 importHTML(editor, "<p>Hello</p>");
 ```
 
-Excalidraw drawings appear as placeholders unless you pass rendered PNGs. Use `collectDrawingDataUrls(doc)` from `@/lib/export/excalidraw` and pass the result as the last argument.
+Excalidraw drawings appear as placeholders unless you pass rendered PNGs as the `drawings` argument: the second argument of `serializeMarkdown`, and the third of `serializeHtmlDocument` (after the title). `collectDrawingDataUrls(doc)` from `@/lib/export/excalidraw` returns that list.
 
 Next: [tables, media and export](/docs/blocks).

@@ -137,22 +137,3 @@ export function groupAskAIActions(
 
   return groups;
 }
-
-/** Shown when there's a text selection to act on. */
-export const ASK_AI_SELECTION_GROUPS: AskAIActionGroup[] = groupAskAIActions(ASK_AI_ACTIONS, true);
-
-/** Shown on an empty block or via the slash menu. */
-export const ASK_AI_GENERATE_GROUP: AskAIActionGroup = groupAskAIActions(ASK_AI_ACTIONS, false)[0] ?? {
-  id: "Generate",
-  title: "Generate",
-  items: [],
-};
-
-/**
- * Selection actions whose result replaces the selected text. Everything else
- * is inserted below. `custom` is the free-text prompt, which also replaces.
- */
-export const ASK_AI_REWRITE_ACTIONS: ReadonlySet<AskAIActionId> = new Set<AskAIActionId>([
-  ...ASK_AI_ACTIONS.filter((action) => action.needsSelection && actionRewrites(action)).map((action) => action.id),
-  "custom",
-]);

@@ -156,7 +156,7 @@ const collaboration = useCollaboration({
   // A function runs on every connect and reconnect, so it can fetch a fresh token.
   token: () => fetch(`/api/collab-token?room=${room}`).then((r) => r.text()),
   onAuthenticationFailed: (reason) => {
-    // "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room"
+    // "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room", "server-misconfigured"
     if (reason === "token-expired") router.refresh();
   },
 });

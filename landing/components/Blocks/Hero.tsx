@@ -49,7 +49,6 @@ const Hero = () => {
               radial-gradient(circle 500px at 20% 100%, rgba(139,92,246,0.3), transparent),
               radial-gradient(circle 500px at 100% 80%, rgba(59,130,246,0.3), transparent)
             `,
-          // backgroundSize: "48px 48px, 48px 48px, 100% 100%, 100% 100%",
         }}
       />
 
@@ -62,7 +61,6 @@ const Hero = () => {
             radial-gradient(circle 500px at 20% 100%, rgba(124,58,237,0.18), transparent),
             radial-gradient(circle 500px at 100% 80%, rgba(37,99,235,0.18), transparent)
           `,
-          // backgroundSize: "48px 48px, 48px 48px, 100% 100%, 100% 100%",
         }}
       />
 

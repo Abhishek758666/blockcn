@@ -92,6 +92,22 @@ npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json
 npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json
 ```
 
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/math.json
+```
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/columns.json
+```
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/mentions.json
+```
+
+```npm
+npx shadcn@latest add https://blockycn.vercel.app/r/toc.json
+```
+
 Installing a feature only copies its files. It appears in the editor once you register it, which each guide explains.
 
 </Step>
@@ -104,20 +120,27 @@ Installing a feature only copies its files. It appears in the editor once you re
     <Folder name="editor-core" defaultOpen>
       <Folder name="schema">
         <File name="extensions.ts" />
+        <File name="types.ts" />
+        <File name="callout.ts" />
+        <File name="toggleBlock.ts" />
         <File name="demoContent.ts" />
       </Folder>
       <Folder name="slash" />
       <Folder name="commands" />
       <Folder name="outline" />
+      <Folder name="paste" />
+      <Folder name="lock" />
       <Folder name="ai" />
       <File name="context.tsx" />
     </Folder>
     <Folder name="components" defaultOpen>
       <Folder name="editor" defaultOpen>
         <Folder name="ui" />
+        <Folder name="blocks" />
         <Folder name="ai" />
         <Folder name="collaboration" />
         <Folder name="excalidraw" />
+        <Folder name="addons" />
         <File name="Editor.tsx" />
         <File name="useEditor.ts" />
         <File name="editor.css" />
@@ -126,6 +149,9 @@ Installing a feature only copies its files. It appears in the editor once you re
     <Folder name="lib">
       <Folder name="export" />
       <File name="mediaUrl.ts" />
+      <File name="mediaUpload.ts" />
+      <File name="emoji.ts" />
+      <File name="colorPalette.ts" />
       <File name="utils.ts (from shadcn init)" />
     </Folder>
   </Folder>

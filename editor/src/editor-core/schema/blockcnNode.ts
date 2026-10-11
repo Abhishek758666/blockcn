@@ -55,7 +55,7 @@ function storageHidesTextToolbar(storage: unknown): boolean {
 }
 
 /** True when an active node asked the text toolbar to stay hidden. */
-export function activeNodeHidesTextToolbar(editor: Editor): boolean {
+function activeNodeHidesTextToolbar(editor: Editor): boolean {
   const extensions = editor.extensionManager?.extensions;
   if (!extensions) return false;
   return extensions.some(

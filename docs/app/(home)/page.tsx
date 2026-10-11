@@ -38,7 +38,7 @@ const features: { icon: ReactNode; title: string; body: string; href: string }[]
   {
     icon: <Blocks />,
     title: 'Core blocks',
-    body: 'Headings, lists, to-dos, quotes, code, slash menu, drag handle and outline.',
+    body: 'Headings, lists, to-dos, quotes, callouts, toggles, highlighted code, slash menu, drag handle and outline.',
     href: '/docs/basic',
   },
   {
@@ -149,7 +149,7 @@ export default function HomePage() {
         <div className="mx-auto w-full max-w-5xl px-4 py-16">
           <h2 className="text-center text-2xl font-semibold tracking-tight">Start small, add what you need</h2>
           <p className="mt-2 text-center text-fd-muted-foreground">
-            Every feature is a separate registry item. Install it, register its extension, and you are done.
+            editor-shell includes media, the whiteboard and export. Tables, math, columns, mentions, a table of contents, Ask AI and collaboration are separate installs. Register each extension before it shows up.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (

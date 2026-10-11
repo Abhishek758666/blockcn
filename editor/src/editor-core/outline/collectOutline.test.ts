@@ -53,6 +53,20 @@ describe("collectOutline", () => {
     ]);
   });
 
+  it("ignores the order and duplicates of the levels list", () => {
+    const content = doc(h(1, "A"), h(2, "B"), h(1, "C"));
+    expect(outline(content, [2, 1, 2])).toEqual(outline(content, [1, 2]));
+  });
+
+  it("uses each block's document position as pos and id", () => {
+    const content = doc(h(1, "A"), p(text("body")), h(2, "B"));
+    const items = collectOutline(pmDoc(content), [1, 2]);
+    expect(items.map((item) => [item.pos, item.id])).toEqual([
+      [0, "0"],
+      [9, "9"],
+    ]);
+  });
+
   it("skipped levels don't create gaps in depth", () => {
     expect(outline(doc(h(1, "A"), h(4, "deep")), [1, 2, 3, 4])).toEqual([
       ["A", 0],

@@ -191,6 +191,49 @@ describe("turnBlockInto", () => {
     ]);
   });
 
+  it.each([
+    ["callout", { emoji: "💡", color: "yellow" }],
+    ["toggle", { open: true }],
+  ] as const)("%s wraps the whole block with default attrs, and unwraps when applied again", (type, attrs) => {
+    setup(doc(ul("a", "b"), p(text("end"))));
+    turnBlockInto(editor, blockAt(), type);
+    const wrapped = editor.state.doc.child(0);
+    expect(wrapped.type.name).toBe(type);
+    expect(wrapped.attrs).toMatchObject(attrs);
+    expect(wrapped.childCount).toBe(1);
+    expect(wrapped.child(0).type.name).toBe("bulletList");
+    expect(outline()).toEqual([
+      [type, "ab"],
+      ["paragraph", "end"],
+    ]);
+
+    turnBlockInto(editor, blockAt(), type);
+    expect(outline()).toEqual([
+      ["bulletList", "ab"],
+      ["paragraph", "end"],
+    ]);
+  });
+
+  it("wraps a paragraph in a callout and unwraps it back to the same paragraph", () => {
+    setup(doc(p(text("one")), p(text("two"))));
+    const before = editor.getJSON();
+    turnBlockInto(editor, blockAt(), "callout");
+    expect(outline()[0]).toEqual(["callout", "one"]);
+    turnBlockInto(editor, blockAt(), "callout");
+    expect(editor.getJSON()).toEqual(before);
+  });
+
+  // Same bug as the list case: the heading is created inside the callout, so
+  // the top-level block is still a callout.
+  it.fails("turns a callout into a top-level heading", () => {
+    setup(doc({ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [p(text("c"))] }, p(text("end"))));
+    turnBlockInto(editor, blockAt(), "heading1");
+    expect(outline()).toEqual([
+      ["heading1", "c"],
+      ["paragraph", "end"],
+    ]);
+  });
+
   // Same bug: the heading is created inside the blockquote, so the top-level
   // block is still a quote.
   it.fails("turns a blockquote into a top-level heading", () => {

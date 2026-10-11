@@ -1,0 +1,217 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  AskAIError,
+  aiSdkTransport,
+  defaultSseText,
+  plainTextTransport,
+  readServerSentEvents,
+  sseTransport,
+  type AskAITransport,
+} from "@/components/editor/ai/transport";
+
+const encoder = new TextEncoder();
+
+/** A body that emits each string as its own chunk, so parsers see arbitrary splits. */
+function streamOf(chunks: (string | Uint8Array)[]) {
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const next = chunks.shift();
+      if (next === undefined) controller.close();
+      else controller.enqueue(typeof next === "string" ? encoder.encode(next) : next);
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  return { stream, wasCancelled: () => cancelled };
+}
+
+function mockFetch(
+  chunks: (string | Uint8Array)[],
+  init: { status?: number; headers?: Record<string, string> } = {},
+) {
+  const body = streamOf(chunks);
+  const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    new Response(body.stream, { status: init.status ?? 200, headers: init.headers }),
+  );
+  return { fetch: fetch as unknown as typeof globalThis.fetch & typeof fetch, body };
+}
+
+async function collect(transport: AskAITransport, signal = new AbortController().signal) {
+  const out: string[] = [];
+  for await (const chunk of transport({ action: "improve", text: "hi" }, { signal })) out.push(chunk);
+  return out;
+}
+
+function sentInit(fetch: ReturnType<typeof mockFetch>["fetch"]) {
+  return fetch.mock.calls[0][1] as RequestInit & { headers: Headers };
+}
+
+describe("plainTextTransport", () => {
+  it("posts JSON and yields the body as it streams, across split UTF-8", async () => {
+    const euro = encoder.encode("€");
+    const { fetch } = mockFetch(["Hel", "lo ", euro.slice(0, 2), euro.slice(2), "!"]);
+    const out = await collect(plainTextTransport("/api/ai", { fetch }));
+
+    expect(out.join("")).toBe("Hello €!");
+    const init = sentInit(fetch);
+    expect(fetch.mock.calls[0][0]).toBe("/api/ai");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ action: "improve", text: "hi" });
+    expect(init.headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it("sends custom headers, including ones computed per request", async () => {
+    let token = 0;
+    const { fetch } = mockFetch(["ok"]);
+    await collect(
+      plainTextTransport("/api/ai", {
+        fetch,
+        headers: async () => ({ Authorization: `Bearer t${++token}` }),
+      }),
+    );
+    expect(sentInit(fetch).headers.get("Authorization")).toBe("Bearer t1");
+  });
+
+  it("turns error responses into AskAIError with the server's message", async () => {
+    const { fetch } = mockFetch([JSON.stringify({ error: "Too many Ask AI requests." })], { status: 429 });
+    const error = await collect(plainTextTransport("/api/ai", { fetch })).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AskAIError);
+    expect(error).toMatchObject({ message: "Too many Ask AI requests.", status: 429 });
+
+    const html = mockFetch(["<html>Bad gateway</html>"], { status: 502 });
+    await expect(collect(plainTextTransport("/x", { fetch: html.fetch }))).rejects.toThrow(
+      "Ask AI request failed (502)",
+    );
+  });
+
+  it("cancels the body when the consumer stops early", async () => {
+    const { fetch, body } = mockFetch(["a", "b", "c"]);
+    for await (const chunk of plainTextTransport("/api/ai", { fetch })(
+      { action: "improve" },
+      { signal: new AbortController().signal },
+    )) {
+      expect(chunk).toBe("a");
+      break;
+    }
+    expect(body.wasCancelled()).toBe(true);
+  });
+
+  it("passes the abort signal to fetch", async () => {
+    const { fetch } = mockFetch(["a"]);
+    const controller = new AbortController();
+    await collect(plainTextTransport("/api/ai", { fetch }), controller.signal);
+    expect(sentInit(fetch).signal).toBe(controller.signal);
+  });
+});
+
+describe("readServerSentEvents", () => {
+  it("handles CRLF, multi-line data, comments, named events and lines split across chunks", async () => {
+    const { stream } = streamOf([
+      ": keep-alive\r\n",
+      "data: one\r\n\r\nevent: custom\ndata: two\nda",
+      "ta: lines\n\nid: 7\ndata: last",
+    ]);
+    const events = [];
+    for await (const event of readServerSentEvents(stream)) events.push(event);
+    expect(events).toEqual([
+      { event: "message", data: "one" },
+      { event: "custom", data: "two\nlines" },
+      { event: "message", data: "last" },
+    ]);
+  });
+});
+
+describe("sseTransport", () => {
+  it("reads JSON text events until [DONE] and asks for an event stream", async () => {
+    const { fetch } = mockFetch([
+      'data: {"text":"Hel',
+      'lo"}\n\n',
+      'data: " world"\n\n',
+      "data: [DONE]\n\n",
+      'data: {"text":"ignored"}\n\n',
+    ]);
+    expect((await collect(sseTransport("/api/ai", { fetch }))).join("")).toBe("Hello world");
+    expect(sentInit(fetch).headers.get("Accept")).toBe("text/event-stream");
+  });
+
+  it("throws on an error event, keeping chunks that already arrived", async () => {
+    const { fetch } = mockFetch(['data: {"text":"partial"}\n\n', 'event: error\ndata: {"error":"Model overloaded"}\n\n']);
+    const out: string[] = [];
+    const run = async () => {
+      for await (const chunk of sseTransport("/api/ai", { fetch })({ action: "x" }, { signal: new AbortController().signal })) {
+        out.push(chunk);
+      }
+    };
+    await expect(run()).rejects.toThrow("Model overloaded");
+    expect(out).toEqual(["partial"]);
+  });
+
+  it("accepts a custom parser", async () => {
+    const { fetch } = mockFetch(['event: token\ndata: {"t":"a"}\n\n', 'event: ping\ndata: {}\n\n', 'event: token\ndata: {"t":"b"}\n\n']);
+    const parse = (data: string, event: string) => (event === "token" ? (JSON.parse(data) as { t: string }).t : null);
+    expect(await collect(sseTransport("/api/ai", { fetch, parse }))).toEqual(["a", "b"]);
+  });
+
+  it("default parser understands common payload shapes", () => {
+    expect(defaultSseText("plain")).toBe("plain");
+    expect(defaultSseText('{"delta":"d"}')).toBe("d");
+    expect(defaultSseText('{"choices":[{"delta":{"content":"c"}}]}')).toBe("c");
+    expect(defaultSseText('{"other":1}')).toBeNull();
+    expect(() => defaultSseText('{"error":"nope"}')).toThrow("nope");
+  });
+});
+
+describe("aiSdkTransport", () => {
+  it("sends useCompletion's prompt field alongside the request", async () => {
+    const { fetch } = mockFetch(["text"]);
+    await aiSdkTransport("/api/completion", { fetch })(
+      { action: "custom", text: "selected", instruction: "make it fun" },
+      { signal: new AbortController().signal },
+    )[Symbol.asyncIterator]().next();
+    expect(JSON.parse(sentInit(fetch).body as string)).toEqual({
+      prompt: "make it fun",
+      action: "custom",
+      text: "selected",
+      instruction: "make it fun",
+    });
+  });
+
+  it("reads a UI message stream (toUIMessageStreamResponse)", async () => {
+    const { fetch } = mockFetch(
+      [
+        'data: {"type":"start"}\n\n',
+        'data: {"type":"text-start","id":"t"}\n\n',
+        'data: {"type":"text-delta","id":"t","delta":"Hi "}\n\n',
+        'data: {"type":"text-delta","id":"t","delta":"there"}\n\n',
+        'data: {"type":"finish"}\n\n',
+        "data: [DONE]\n\n",
+      ],
+      { headers: { "Content-Type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" } },
+    );
+    expect((await collect(aiSdkTransport("/api/completion", { fetch }))).join("")).toBe("Hi there");
+  });
+
+  it("surfaces UI message stream errors", async () => {
+    const { fetch } = mockFetch(['data: {"type":"error","errorText":"Quota exceeded"}\n\n'], {
+      headers: { "Content-Type": "text/event-stream" },
+    });
+    await expect(collect(aiSdkTransport("/api/completion", { fetch }))).rejects.toThrow("Quota exceeded");
+  });
+
+  it("reads the data stream protocol (toDataStreamResponse)", async () => {
+    const { fetch } = mockFetch(['f:{"messageId":"m"}\n0:"Hel', 'lo"\n0:" again"\ne:{"finishReason":"stop"}\n'], {
+      headers: { "x-vercel-ai-data-stream": "v1" },
+    });
+    expect((await collect(aiSdkTransport("/api/completion", { fetch }))).join("")).toBe("Hello again");
+
+    const failing = mockFetch(['0:"a"\n3:"Rate limited"\n'], { headers: { "x-vercel-ai-data-stream": "v1" } });
+    await expect(collect(aiSdkTransport("/x", { fetch: failing.fetch }))).rejects.toThrow("Rate limited");
+  });
+
+  it("falls back to plain text (toTextStreamResponse)", async () => {
+    const { fetch } = mockFetch(["just ", "text"], { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    expect((await collect(aiSdkTransport("/api/completion", { fetch }))).join("")).toBe("just text");
+  });
+});

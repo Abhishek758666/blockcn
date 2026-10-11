@@ -2,6 +2,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "@/lib/colorPalette";
+import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
 import { parseVideoUrl } from "@/lib/mediaUrl";
 import { formatFileSize } from "@/lib/mediaUpload";
 
@@ -50,6 +51,7 @@ type SerializeCtx = {
   drawings: string[];
   i: number;
   schema?: Schema;
+  root?: JSONContent;
 };
 
 /**
@@ -154,6 +156,12 @@ function wrapHtmlMark(html: string, mark: Mark): string {
       return tag("s", CSS.s, html);
     case "code":
       return tag("code", CSS.code, html);
+    case "underline":
+      return tag("u", "text-decoration:underline", html);
+    case "subscript":
+      return tag("sub", "vertical-align:sub", html);
+    case "superscript":
+      return tag("sup", "vertical-align:super", html);
     case "link": {
       const href = escapeHtml(String(mark.attrs?.href ?? ""));
       return tag("a", CSS.a, html, ` href="${href}"`);
@@ -180,6 +188,13 @@ function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema):
   return (nodes ?? [])
     .map((node) => {
       if (node.type === "hardBreak") return "<br>";
+      if (node.type === "mention") {
+        const label = attrString(node, "label") ?? attrString(node, "id") ?? "";
+        return `<span class="mention">@${escapeHtml(label)}</span>`;
+      }
+      if (node.type === "inlineMath") {
+        return `<code>${escapeHtml(attrString(node, "latex") ?? "")}</code>`;
+      }
       if (node.type !== "text") {
         const fromSchema = nodeHtmlFromSchema(schema, node);
         if (fromSchema) return fromSchema;
@@ -234,8 +249,38 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
     }
     case "blockquote":
       return tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx));
-    case "codeBlock":
-      return tag("pre", CSS.pre, escapeHtml(nodeText(node)));
+    case "codeBlock": {
+      const language = attrString(node, "language");
+      const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
+      return `<pre style="${CSS.pre}"${langAttr}>${escapeHtml(nodeText(node))}</pre>`;
+    }
+    case "callout": {
+      const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
+      const color = attrString(node, "color") ?? "yellow";
+      const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
+      return `<aside style="display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
+    }
+    case "toggle": {
+      const open = node.attrs?.open !== false;
+      return `<details${open ? " open" : ""} style="margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</details>`;
+    }
+    case "columns":
+      return `<div style="display:flex;gap:16px;margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</div>`;
+    case "column": {
+      const width = attrNumber(node, "width") ?? 50;
+      return `<div style="flex:1 1 ${width}%">${serializeBlocksHtml(node.content, ctx)}</div>`;
+    }
+    case "blockMath":
+      return tag("pre", CSS.pre, escapeHtml(attrString(node, "latex") ?? ""));
+    case "tocBlock": {
+      const items = ctx.schema && ctx.root
+        ? collectOutline(ctx.schema.nodeFromJSON(ctx.root), readOutlineLevels())
+        : [];
+      const list = items
+        .map((item) => `<li style="margin-left:${(item.depth - 1) * 16}px">${escapeHtml(item.text)}</li>`)
+        .join("");
+      return `<nav style="margin:0 0 16px"><p style="font-weight:600;margin:0 0 8px">Contents</p><ul style="list-style:none;padding:0;margin:0">${list}</ul></nav>`;
+    }
     case "horizontalRule":
       return `<hr style="${CSS.hr}">`;
     case "bulletList":
@@ -360,7 +405,7 @@ export function serializeHtmlBody(
   drawings: string[] = [],
   schema?: Schema,
 ): string {
-  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0, schema });
+  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0, schema, root: doc });
 }
 
 /**
@@ -379,6 +424,10 @@ export function serializeMarkdown(
   const original = manager.renderNodeToMarkdown;
   const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
   manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {
+    if (node?.type === "tocBlock") {
+      const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
+      return items.map((item) => `${"  ".repeat(Math.max(0, item.depth - 1))}- ${item.text}`).join("\n");
+    }
     if (node?.type && node.type !== "text" && !handlerFor(node.type)) {
       const html = nodeHtmlFromSchema(editor.schema, node);
       if (html) return html;

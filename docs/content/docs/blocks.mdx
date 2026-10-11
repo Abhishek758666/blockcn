@@ -146,6 +146,33 @@ createMediaExtensions({
   `mediaExtensions` (and `createMediaExtensions()` without `uploadFile`) keep files as object URLs (`blob:…`). They only work in the tab that added them, and only until it reloads. Collaborators can't see them, and exports point at nothing. In development the editor logs a warning on the first upload. Configure `uploadFile` before you ship.
 </Callout>
 
+## Math, columns, mentions and contents
+
+These are opt-in because they pull in KaTeX, or they are layout blocks most documents do not need. Spread the extension array and pass the slash category, the same way as media:
+
+```tsx
+import { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";
+import { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "@/components/editor/addons/columns";
+import { createMentionExtensions, MENTION_SLASH_CATEGORY } from "@/components/editor/addons/mentions";
+import { tocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/toc";
+
+const extensions = [
+  ...createEditorExtensions({
+    slashCategories: [MATH_SLASH_CATEGORY, COLUMNS_SLASH_CATEGORY, MENTION_SLASH_CATEGORY, TOC_SLASH_CATEGORY],
+  }),
+  ...mathExtensions,
+  ...columnsExtensions,
+  ...createMentionExtensions({
+    fetchMentions: async (query) => searchPeople(query),
+  }),
+  ...tocExtensions,
+];
+```
+
+`fetchMentions` returns `{ id, label }[]` (or a promise of that). The default list is a few sample names. Typing `@` opens the list; typing `:` opens the emoji list. Columns accept 2–4 columns and drag to resize. The table of contents block reads the same heading list as the outline (`collectOutline`). Each of these also registers a Turn into action.
+
+Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so they are already in `createEditorExtensions`.
+
 ## Export
 
 `Editor.Export` opens a file menu. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. Excalidraw drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.

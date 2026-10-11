@@ -41,7 +41,7 @@ export function BlockEditor() {
   `useEditor` creates the editor once. Declare the extensions array outside the component, or pass it in `deps` when it should be rebuilt. In development, changing the array without `deps` logs a warning and leaves the first editor in place.
 </Callout>
 
-This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, code blocks and a divider. Text supports bold, italic, links, color, highlight and alignment.
+This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, callouts, toggles, syntax-highlighted code blocks and a divider. Text supports bold, italic, underline (Mod-U), strikethrough, subscript, superscript, inline code, links, color, highlight and alignment. Mod-K opens the link popover and Mod-Shift-K removes the link. Mod-Shift-ArrowUp and Mod-Shift-ArrowDown move the current block, Mod-D duplicates it, and Mod-/ opens the block menu. The side menu + button inserts a paragraph and opens the slash menu there.
 
 ## Anatomy
 

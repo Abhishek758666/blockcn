@@ -3,8 +3,10 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { LucideIcon } from "lucide-react";
 import {
+  ChevronRight,
   Code2,
   Heading1,
+  Lightbulb,
   Heading2,
   Heading3,
   List,
@@ -118,7 +120,37 @@ export const CORE_TURN_INTO_ITEMS: TurnIntoItem[] = [
   textTurnInto("codeBlock", Code2, (editor) => activeTopLevel(editor, "codeBlock"), (editor) =>
     editor.chain().toggleCodeBlock().run(),
   ),
+  containerTurnInto("callout", Lightbulb, { emoji: "💡", color: "yellow" }),
+  containerTurnInto("toggle", ChevronRight, { open: true }),
 ];
+
+function containerTurnInto(
+  id: "callout" | "toggle",
+  icon: LucideIcon,
+  attrs: Record<string, unknown>,
+): TurnIntoItem {
+  return {
+    id,
+    label: BLOCK_TYPE_META[id].label,
+    icon,
+    isActive: (editor) => activeTopLevel(editor, id),
+    apply(editor, block) {
+      if (block.node.type.name === id) {
+        const inner = block.node.content.size > 0 ? block.node.content.toJSON() : [{ type: "paragraph" }];
+        editor.chain().focus().insertContentAt({ from: block.pos, to: block.end }, inner).run();
+        return;
+      }
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(
+          { from: block.pos, to: block.end },
+          { type: id, attrs, content: [block.node.toJSON()] },
+        )
+        .run();
+    },
+  };
+}
 
 /** Ids of `CORE_TURN_INTO_ITEMS`, in menu order. */
 export const TURN_INTO_TYPES: string[] = CORE_TURN_INTO_ITEMS.map((item) => item.id);

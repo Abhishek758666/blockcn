@@ -72,6 +72,18 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     description: "Capture a code snippet",
     keywords: ["code", "snippet", "basic"],
   },
+  callout: {
+    type: "callout",
+    label: "Callout",
+    description: "Highlight a note with an emoji",
+    keywords: ["callout", "note", "aside", "basic"],
+  },
+  toggle: {
+    type: "toggle",
+    label: "Toggle",
+    description: "A collapsible block",
+    keywords: ["toggle", "collapse", "details", "basic"],
+  },
   horizontalRule: {
     type: "horizontalRule",
     label: "Separator",

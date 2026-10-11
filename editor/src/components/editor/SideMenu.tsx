@@ -1,5 +1,5 @@
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
-import { Fragment, useCallback, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
@@ -16,10 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/editor/ui/dropdown-menu";
 import {
-  insertParagraphAfter,
+  getTopLevelBlockAt,
+  mergeTurnIntoItems,
   type TopLevelBlock,
   type TurnIntoItem,
 } from "@/editor-core/commands/blockCommands";
+import { insertParagraphAndOpenSlash } from "@/editor-core/commands/editorCommands";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
 import {
@@ -44,7 +46,7 @@ interface SideMenuProps {
   menuItems?: SideMenuItem[] | ((editor: Editor, block: TopLevelBlock | null) => SideMenuItem[]);
   /** Replaces the dropdown contents. Use `useSideMenuBlock` to read the hovered block. */
   children?: ReactNode;
-  /** Replaces the + button. Defaults to inserting an empty paragraph below. */
+  /** Replaces the + button. Defaults to a new paragraph with the slash menu open. */
   onAdd?: (editor: Editor, block: TopLevelBlock) => void;
 }
 
@@ -121,6 +123,11 @@ function SideMenuHandle({
 }) {
   const [current, setCurrent] = useState<TopLevelBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRequest = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) => currentEditor.storage.editorCommands?.blockMenuRequest ?? 0,
+  });
+  const seenMenu = useRef(menuRequest);
 
   const onNodeChange = useCallback(
     ({ node, pos }: { node: PMNode | null; pos: number }) => {
@@ -138,10 +145,21 @@ function SideMenuHandle({
     editor.commands.setMeta("lockDragHandle", open);
   };
 
+  useEffect(() => {
+    if (menuRequest === seenMenu.current) return;
+    seenMenu.current = menuRequest;
+    const block = getTopLevelBlockAt(editor.view, editor.state.selection.from);
+    if (!block) return;
+    setCurrent(block);
+    revealBlockHandle(editor, block);
+    setMenuOpenLocked(true);
+  }, [editor, menuRequest]);
+
+  const registered = editor.storage.editorCommands?.turnInto ?? [];
   const items =
     typeof menuItems === "function"
       ? menuItems(editor, current)
-      : (menuItems ?? defaultSideMenuItems({ turnInto }));
+      : (menuItems ?? defaultSideMenuItems({ turnInto: mergeTurnIntoItems(registered, turnInto ?? []) }));
 
   return (
     <SideMenuBlockContext.Provider value={current}>
@@ -159,7 +177,7 @@ function SideMenuHandle({
               event.stopPropagation();
             }}
             className="cursor-pointer flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
-            onClick={() => current && (onAdd ?? insertParagraphAfter)(editor, current)}
+            onClick={() => current && (onAdd ?? insertParagraphAndOpenSlash)(editor, current)}
             aria-label="Insert block below"
           >
             <Plus className="size-4" />
@@ -197,6 +215,22 @@ function SideMenuHandle({
       </DragHandle>
     </SideMenuBlockContext.Provider>
   );
+}
+
+function revealBlockHandle(editor: Editor, block: TopLevelBlock) {
+  const dom = editor.view.nodeDOM(block.pos);
+  const handle = editor.view.dom.parentElement?.querySelector<HTMLElement>(".drag-handle");
+  if (!(dom instanceof HTMLElement) || !handle) return;
+  const rect = dom.getBoundingClientRect();
+  const parent = handle.offsetParent instanceof HTMLElement ? handle.offsetParent : handle.parentElement;
+  const parentRect = parent?.getBoundingClientRect();
+  handle.style.visibility = "";
+  handle.style.pointerEvents = "auto";
+  handle.style.position = "absolute";
+  if (parentRect) {
+    handle.style.top = `${rect.top - parentRect.top}px`;
+    handle.style.left = `${rect.left - parentRect.left - handle.offsetWidth - 8}px`;
+  }
 }
 
 export const SideMenu = Object.assign(SideMenuView, {

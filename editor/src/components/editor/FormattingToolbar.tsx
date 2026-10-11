@@ -1,5 +1,5 @@
 /* oxlint-disable react/only-export-components -- compound component */
-import { useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -12,8 +12,12 @@ import {
   Code,
   Italic,
   Link2,
+  RemoveFormatting,
   Sparkles,
   Strikethrough,
+  Subscript,
+  Superscript,
+  Underline,
   Highlighter,
   Palette,
 } from "lucide-react";
@@ -306,6 +310,18 @@ function LinkPopover() {
   });
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const linkRequest = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.storage.editorCommands?.linkPopover ?? 0,
+  });
+  const seenLink = useRef(linkRequest);
+
+  useEffect(() => {
+    if (linkRequest === seenLink.current) return;
+    seenLink.current = linkRequest;
+    setDraft(link.href);
+    setOpen(true);
+  }, [linkRequest, link.href]);
 
   const applyLink = () => {
     const next = normalizeLinkHref(draft);
@@ -357,6 +373,22 @@ function LinkPopover() {
   );
 }
 
+function ClearFormatting() {
+  const editor = useEditorContext();
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="size-8 px-0"
+      aria-label="Clear formatting"
+      onMouseDown={keepSelection}
+      onClick={() => editor.chain().focus().unsetAllMarks().run()}
+    >
+      <RemoveFormatting className="size-4" />
+    </Button>
+  );
+}
+
 function AskAIButton({ onAskAI }: { onAskAI: () => void }) {
   return (
     <Toggle size="sm" pressed={false} aria-label="Ask AI" onPressedChange={onAskAI}>
@@ -389,10 +421,14 @@ function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
           <ToolbarSeparator />
         </>
       )}
-      <MarkToggle mark="bold" icon={Bold} label="Bold" />
-      <MarkToggle mark="italic" icon={Italic} label="Italic" />
+      <MarkToggle mark="bold" icon={Bold} label="Bold" shortcut="Mod-B" />
+      <MarkToggle mark="italic" icon={Italic} label="Italic" shortcut="Mod-I" />
+      <MarkToggle mark="underline" icon={Underline} label="Underline" shortcut="Mod-U" />
       <MarkToggle mark="strike" icon={Strikethrough} label="Strikethrough" />
       <MarkToggle mark="code" icon={Code} label="Inline code" />
+      <MarkToggle mark="subscript" icon={Subscript} label="Subscript" />
+      <MarkToggle mark="superscript" icon={Superscript} label="Superscript" />
+      <ClearFormatting />
       <ToolbarSeparator />
       <AlignToggle align="left" icon={AlignLeft} label="Align left" />
       <AlignToggle align="center" icon={AlignCenter} label="Align center" />

@@ -97,6 +97,8 @@ describe("turnBlockInto", () => {
       "taskList",
       "blockquote",
       "codeBlock",
+      "callout",
+      "toggle",
     ]);
   });
 

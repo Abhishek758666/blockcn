@@ -433,7 +433,7 @@
       "name": "ai-menu",
       "type": "registry:component",
       "title": "Ask AI Menu",
-      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param? }).",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
@@ -446,6 +446,14 @@
           "target": "src/components/editor/ai/actions.ts"
         },
         {
+          "path": "src/components/editor/ai/transport.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/ai/transport.ts"
+        },        {
+          "path": "src/components/editor/ai/context.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/ai/context.ts"
+        },        {
           "path": "src/components/editor/ai/useAskAI.ts",
           "type": "registry:hook",
           "target": "src/components/editor/ai/useAskAI.ts"
@@ -493,7 +501,7 @@
       "name": "collaboration",
       "type": "registry:component",
       "title": "Real-time Collaboration",
-      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room })` owns the Y.Doc/provider lifecycle; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
       "files": [
         {
           "path": "src/components/editor/collaboration/useCollaboration.ts",
@@ -525,7 +533,8 @@
         "@tiptap/extension-collaboration-caret",
         "@tiptap/y-tiptap",
         "yjs",
-        "@hocuspocus/provider"
+        "@hocuspocus/provider",
+        "lucide-react"
       ]
     }
   ]

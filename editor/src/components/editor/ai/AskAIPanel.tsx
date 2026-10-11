@@ -41,14 +41,32 @@ import {
   type AskAIAction,
   type AskAIActionId,
 } from "@/components/editor/ai/actions";
-import { useAskAI, type AskAIRequest } from "@/components/editor/ai/useAskAI";
+import { useAskAI } from "@/components/editor/ai/useAskAI";
+import type {
+  AskAIRequest,
+  AskAITransport,
+  HttpTransportOptions,
+} from "@/components/editor/ai/transport";
+import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/context";
 import { useTypewriter } from "@/components/editor/ai/useTypewriter";
 import "@/components/editor/ai/ai.css";
 
 export interface AskAIPanelProps {
   editor: Editor;
-  /** POST endpoint that streams the completion back as plain text. Defaults to "/api/ai" — point this at your own backend. */
+  /**
+   * How requests reach your backend: `plainTextTransport`, `sseTransport`,
+   * `aiSdkTransport`, or your own. Defaults to `plainTextTransport(endpoint, { headers })`.
+   */
+  transport?: AskAITransport;
+  /** POST endpoint for the default transport. Defaults to "/api/ai". Ignored when `transport` is set. */
   endpoint?: string;
+  /** Headers for the default transport, e.g. `{ Authorization: "Bearer …" }`. Ignored when `transport` is set. */
+  headers?: HttpTransportOptions["headers"];
+  /**
+   * Surrounding document text sent as `context` with each request. Pass
+   * options to change how many blocks and characters go, or `false` to send none.
+   */
+  context?: AskAIContextOptions | false;
   /** Menu actions. Defaults to the built-in list. The server must know each id. */
   actions?: readonly AskAIAction[];
 }
@@ -127,7 +145,14 @@ function releaseAskAI(editor: Editor) {
  * the panel then becomes a control bar under that preview to Accept or
  * Reject it. Nothing is written to the document until Accept.
  */
-export function AskAIPanel({ editor, endpoint, actions = ASK_AI_ACTIONS }: AskAIPanelProps) {
+export function AskAIPanel({
+  editor,
+  transport,
+  endpoint,
+  headers,
+  context,
+  actions = ASK_AI_ACTIONS,
+}: AskAIPanelProps) {
   const aiState = useEditorState({
     editor,
     // Storage is mutated in place, so copy the fields — returning the same
@@ -138,7 +163,7 @@ export function AskAIPanel({ editor, endpoint, actions = ASK_AI_ACTIONS }: AskAI
     },
   });
 
-  const { status, output, error, run, stop, reset } = useAskAI({ endpoint });
+  const { status, output, error, run, stop, reset } = useAskAI({ transport, endpoint, headers });
   const { visible, caughtUp } = useTypewriter(output);
   const [prompt, setPrompt] = useState("");
   const [positioned, setPositioned] = useState(false);
@@ -302,7 +327,11 @@ export function AskAIPanel({ editor, endpoint, actions = ASK_AI_ACTIONS }: AskAI
     return { placement: "below", from, to: from };
   };
 
-  const runRequest = (request: AskAIRequest) => {
+  const runRequest = (base: AskAIRequest) => {
+    const request: AskAIRequest =
+      context === false
+        ? base
+        : { ...base, context: collectAskAIContext(editor.state.doc, from, to, context) };
     lastRequestRef.current = request;
     editor
       .chain()

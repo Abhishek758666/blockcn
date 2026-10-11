@@ -1,8 +1,10 @@
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 import {
+  ChevronRight,
   Code2,
   Heading1,
+  Lightbulb,
   Heading2,
   Heading3,
   List,
@@ -12,6 +14,7 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
+import { getTopLevelBlockAt } from "@/editor-core/commands/blockCommands";
 import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
 
 /** Any category id. Built-in ids are the `SLASH_CATEGORY_*` constants. */
@@ -119,7 +122,27 @@ const blockCommands: Record<CoreBlockType, SlashItem["command"]> = {
     editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   horizontalRule: (editor, range) =>
     editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
+  callout: (editor, range) => wrapCurrentBlock(editor, range, "callout", { emoji: "💡", color: "yellow" }),
+  toggle: (editor, range) => wrapCurrentBlock(editor, range, "toggle", { open: true }),
 };
+
+function wrapCurrentBlock(
+  editor: Editor,
+  range: { from: number; to: number },
+  type: string,
+  attrs: Record<string, unknown>,
+) {
+  editor.chain().focus().deleteRange(range).run();
+  const block = getTopLevelBlockAt(editor.view, editor.state.selection.from);
+  if (!block) return;
+  editor
+    .chain()
+    .insertContentAt(
+      { from: block.pos, to: block.end },
+      { type, attrs, content: [block.node.toJSON()] },
+    )
+    .run();
+}
 
 export function blockItem(
   type: CoreBlockType,
@@ -157,6 +180,8 @@ export const CORE_SLASH_CATEGORIES: SlashCategory[] = [
       }),
       blockItem("blockquote", Quote, SLASH_CATEGORY_BASIC, { label: "Quote" }),
       blockItem("codeBlock", Code2, SLASH_CATEGORY_BASIC, { label: "Code" }),
+      blockItem("callout", Lightbulb, SLASH_CATEGORY_BASIC),
+      blockItem("toggle", ChevronRight, SLASH_CATEGORY_BASIC),
       blockItem("taskList", ListTodo, SLASH_CATEGORY_BASIC, { label: "To-do list" }),
       blockItem("horizontalRule", Minus, SLASH_CATEGORY_BASIC, { label: "Separator" }),
     ],

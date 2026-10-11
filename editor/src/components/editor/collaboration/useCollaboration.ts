@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Content, Editor } from "@tiptap/core";
 import * as Y from "yjs";
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
@@ -8,14 +8,35 @@ export interface CollaborationSession {
   provider: HocuspocusProvider;
 }
 
+export type CollaborationToken = string | (() => string | Promise<string>);
+
 export interface UseCollaborationOptions {
   /** Hocuspocus WebSocket URL, e.g. "ws://localhost:8001/collaboration". */
   url: string;
   /** Document name — everyone connected to the same room edits the same document. */
   room: string;
-  /** Sent to the server's `onAuthenticate` hook, if you add one. */
-  token?: string;
+  /**
+   * Sent to the server's `onAuthenticate` hook. A function is called on every
+   * (re)connect, so it can fetch a fresh token; it doesn't need memoizing.
+   */
+  token?: CollaborationToken;
+  /** Called when the server rejects the token, with its reason (e.g. "token-expired"). */
+  onAuthenticationFailed?: (reason: string) => void;
 }
+
+/**
+ * - `connecting`: first connection attempt
+ * - `connected`: connected and authenticated
+ * - `reconnecting`: lost the connection and retrying; edits are kept locally
+ * - `offline`: the browser has no network; edits sync when it comes back
+ * - `unauthorized`: the server rejected the token
+ */
+export type CollaborationConnection =
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "offline"
+  | "unauthorized";
 
 export interface UseCollaborationResult {
   /** `null` until the provider is created (first effect run). */
@@ -23,6 +44,47 @@ export interface UseCollaborationResult {
   status: WebSocketStatus;
   /** True once the initial document state has been received from the server. */
   synced: boolean;
+  /** Connection state for UI, combining socket status, reconnects and auth. */
+  connection: CollaborationConnection;
+  /** True when the server granted read-only access. Make the editor non-editable. */
+  readOnly: boolean;
+  /** The server's rejection reason, or null. */
+  authError: string | null;
+}
+
+export function collaborationConnection({
+  status,
+  everConnected,
+  authError,
+  online = true,
+}: {
+  status: WebSocketStatus;
+  everConnected: boolean;
+  authError: string | null;
+  /** `navigator.onLine`. */
+  online?: boolean;
+}): CollaborationConnection {
+  if (authError) return "unauthorized";
+  if (status === WebSocketStatus.Connected) return "connected";
+  if (!online) return "offline";
+  // The provider retries forever, flipping between Disconnected and Connecting.
+  return everConnected ? "reconnecting" : "connecting";
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
 }
 
 /**
@@ -35,10 +97,25 @@ export function useCollaboration({
   url,
   room,
   token,
+  onAuthenticationFailed,
 }: UseCollaborationOptions): UseCollaborationResult {
   const [session, setSession] = useState<CollaborationSession | null>(null);
   const [status, setStatus] = useState<WebSocketStatus>(WebSocketStatus.Connecting);
   const [synced, setSynced] = useState(false);
+  const [everConnected, setEverConnected] = useState(false);
+  const [readOnly, setReadOnly] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const online = useOnline();
+
+  // Latest callbacks without reconnecting when their identity changes.
+  const tokenRef = useRef(token);
+  const onFailedRef = useRef(onAuthenticationFailed);
+  useEffect(() => {
+    tokenRef.current = token;
+    onFailedRef.current = onAuthenticationFailed;
+  });
+  // A string token is part of the connection; a function is read on each connect.
+  const tokenKey = typeof token === "string" ? token : typeof token;
 
   useEffect(() => {
     const doc = new Y.Doc();
@@ -46,22 +123,46 @@ export function useCollaboration({
       url,
       name: room,
       document: doc,
-      token: token ?? null,
-      onStatus: ({ status }) => setStatus(status),
+      token: async () => {
+        const current = tokenRef.current;
+        return (typeof current === "function" ? await current() : current) ?? "";
+      },
+      onStatus: ({ status }) => {
+        setStatus(status);
+        if (status === WebSocketStatus.Connected) setEverConnected(true);
+      },
       onSynced: ({ state }) => setSynced(state),
+      onAuthenticated: ({ scope }) => {
+        setReadOnly(scope === "readonly");
+        setAuthError(null);
+      },
+      onAuthenticationFailed: ({ reason }) => {
+        setAuthError(reason || "permission-denied");
+        onFailedRef.current?.(reason);
+      },
     });
 
     setSession({ doc, provider });
     setSynced(false);
+    setEverConnected(false);
+    setReadOnly(false);
+    setAuthError(null);
 
     return () => {
       provider.destroy();
       doc.destroy();
       setSession(null);
     };
-  }, [url, room, token]);
+  }, [url, room, tokenKey]);
 
-  return { session, status, synced };
+  return {
+    session,
+    status,
+    synced,
+    connection: collaborationConnection({ status, everConnected, authError, online }),
+    readOnly,
+    authError,
+  };
 }
 
 /**

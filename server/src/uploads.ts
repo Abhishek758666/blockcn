@@ -8,6 +8,7 @@ import express, {
   type Response,
 } from "express";
 import multer from "multer";
+import { rateLimit } from "express-rate-limit";
 
 export const UPLOAD_PATH = "/api/upload";
 export const UPLOADS_URL_PATH = "/uploads";
@@ -129,6 +130,13 @@ export function attachUploads(app: Express) {
 
   app.post(
     UPLOAD_PATH,
+    rateLimit({
+      windowMs: Number(process.env.UPLOAD_RATE_LIMIT_WINDOW_MS) || 60_000,
+      limit: Number(process.env.UPLOAD_RATE_LIMIT) || 30,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: { error: "Too many uploads. Try again in a minute." },
+    }),
     upload.single("file"),
     (req: Request, res: Response) => {
       const file = req.file;

@@ -1,11 +1,12 @@
-import type { JSONContent } from "@tiptap/core";
+import { Node, type Extensions, type JSONContent } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
+import { importHTML, importMarkdown } from "@/lib/export/import";
 import {
   serializeHtmlBody,
   serializeHtmlDocument,
   serializeMarkdown,
 } from "@/lib/export/serialize";
-import { createEditor, doc, h, p, text } from "@/test/editor";
+import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
 
 /** Round-trips content through a headless editor so the JSON carries real schema defaults. */
 function editorJson(content: JSONContent): JSONContent {
@@ -15,10 +16,22 @@ function editorJson(content: JSONContent): JSONContent {
   return json;
 }
 
-const html = (content: JSONContent, drawings?: string[]) =>
-  serializeHtmlBody(editorJson(content), drawings);
-const md = (content: JSONContent, drawings?: string[]) =>
-  serializeMarkdown(editorJson(content), drawings);
+const html = (content: JSONContent, drawings?: string[], extensions?: Extensions) => {
+  const editor = createEditor(content, extensions);
+  try {
+    return serializeHtmlBody(editor.getJSON(), drawings, editor.schema);
+  } finally {
+    editor.destroy();
+  }
+};
+const md = (content: JSONContent, drawings?: string[], extensions?: Extensions) => {
+  const editor = createEditor(content, extensions);
+  try {
+    return serializeMarkdown(editor.getJSON(), drawings, editor);
+  } finally {
+    editor.destroy();
+  }
+};
 
 const li = (...content: JSONContent[]): JSONContent => ({ type: "listItem", content });
 const task = (checked: boolean, ...content: JSONContent[]): JSONContent => ({
@@ -115,9 +128,9 @@ describe("serialize: snapshots", () => {
 });
 
 describe("serialize: blocks", () => {
-  it("paragraphs: empty ones keep a <br>, Markdown drops them", () => {
+  it("paragraphs: empty ones keep a <br>, and a blank line in Markdown", () => {
     expect(html(doc(p()))).toBe('<p style="margin:0 0 16px"><br></p>');
-    expect(md(doc(p(text("a")), p(), p(text("b"))))).toBe("a\n\nb\n");
+    expect(md(doc(p(text("a")), p(), p(text("b"))))).toBe("a\n\n\n\nb\n");
   });
 
   it("paragraphs carry non-left alignment as inline style", () => {
@@ -164,7 +177,7 @@ describe("serialize: blocks", () => {
 
   it("blockquote", () => {
     const quote = { type: "blockquote", content: [p(text("a")), p(text("b"))] };
-    expect(md(doc(quote))).toBe("> a\n> \n> b\n");
+    expect(md(doc(quote))).toBe("> a\n>\n> b\n");
     expect(html(doc(quote))).toMatch(/^<blockquote [^>]+><p [^>]+>a<\/p>\n<p [^>]+>b<\/p><\/blockquote>$/);
   });
 
@@ -179,7 +192,7 @@ describe("serialize: blocks", () => {
     expect(html(doc({ type: "horizontalRule" }, p()))).toMatch(/^<hr style="[^"]+">/);
   });
 
-  it("table: first row becomes the Markdown header, pipes are escaped", () => {
+  it("table: header row, column padding, and marks inside cells", () => {
     const table = {
       type: "table",
       content: [
@@ -187,7 +200,7 @@ describe("serialize: blocks", () => {
         row(cell("tableCell", p(text("a|b"))), cell("tableCell", p(text("c", [{ type: "bold" }])))),
       ],
     };
-    expect(md(doc(table))).toBe("| H1 | H2 |\n| --- | --- |\n| a\\|b | c |\n");
+    expect(md(doc(table))).toBe("| H1  | H2    |\n| --- | ----- |\n| a|b | **c** |\n");
     const out = html(doc(table));
     expect(out.match(/<th /g)).toHaveLength(2);
     expect(out.match(/<td /g)).toHaveLength(2);
@@ -196,7 +209,7 @@ describe("serialize: blocks", () => {
 
   it("table with a single row still gets a divider", () => {
     const table = { type: "table", content: [row(cell("tableCell", p(text("only"))))] };
-    expect(md(doc(table))).toBe("| only |\n| --- |\n");
+    expect(md(doc(table))).toBe("|      |\n| ---- |\n| only |\n");
   });
 
   // Bug: Markdown cells use nodeText(), which joins child paragraphs with no
@@ -383,7 +396,40 @@ describe("serialize: marks", () => {
   });
 
   it("escapes Markdown control characters in plain text", () => {
-    expect(md(doc(p(text("a*b_c[d]#e`f\\g"))))).toBe("a\\*b\\_c\\[d\\]\\#e\\`f\\\\g\n");
+    expect(md(doc(p(text("a*b_c[d]#e`f\\g"))))).toBe("a\\*b\\_c\\[d\\]#e\\`f\\\\g\n");
+  });
+
+  it("keeps a custom node that declares renderMarkdown, and an unknown node as HTML", () => {
+    const Note = Node.create({
+      name: "note",
+      group: "block",
+      content: "inline*",
+      renderHTML: () => ["section", { "data-type": "note" }, 0],
+      renderMarkdown: (node, helpers) => `:::note\n${helpers.renderChildren(node.content ?? [])}\n:::`,
+    });
+    const Callout = Node.create({
+      name: "callout",
+      group: "block",
+      content: "inline*",
+      parseHTML: () => [{ tag: 'aside[data-type="callout"]' }],
+      renderHTML: () => ["aside", { "data-type": "callout" }, 0],
+    });
+    const extensions = [...fullSchemaExtensions, Note, Callout];
+    const content = doc(
+      { type: "note", content: [text("kept")] },
+      { type: "callout", content: [text("also")] },
+    );
+    const htmlOut = html(content, undefined, extensions);
+    const mdOut = md(content, undefined, extensions);
+    expect(htmlOut).toContain('data-type="note"');
+    expect(htmlOut).toContain("kept");
+    expect(htmlOut).toContain('data-type="callout"');
+    expect(htmlOut).toContain("also");
+    expect(mdOut).toContain(":::note");
+    expect(mdOut).toContain("kept");
+    expect(mdOut).toContain('data-type="callout"');
+    expect(mdOut).toContain("also");
+    expect(mdOut).not.toBe("\n");
   });
 
   it("escapes HTML in plain text", () => {
@@ -394,5 +440,18 @@ describe("serialize: marks", () => {
     const broken = doc(p(text("a"), { type: "hardBreak" }, text("b")));
     expect(html(broken)).toContain("a<br>b");
     expect(md(broken)).toBe("a  \nb\n");
+  });
+});
+
+describe("import", () => {
+  it("replaces the document from Markdown and HTML", () => {
+    const editor = createEditor(doc(p(text("old"))));
+    importMarkdown(editor, "# Imported\n\nHello");
+    expect(editor.getJSON().content?.[0]).toMatchObject({ type: "heading", attrs: { level: 1 } });
+    expect(editor.getText()).toContain("Hello");
+    importHTML(editor, "<h2>From HTML</h2><p>Body</p>");
+    expect(editor.getJSON().content?.[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
+    expect(editor.getText()).toContain("Body");
+    editor.destroy();
   });
 });

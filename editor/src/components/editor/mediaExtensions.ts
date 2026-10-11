@@ -54,6 +54,16 @@ const ImageBlock = Image.extend({
       uploadId: uploadIdAttribute,
     };
   },
+  renderMarkdown(node) {
+    const src = node.attrs?.src;
+    if (typeof src !== "string" || !src) return "";
+    const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
+    const title = node.attrs?.title || node.attrs?.caption;
+    if (typeof title === "string" && title) {
+      return `![${alt}](${src} "${title.replace(/(["\\])/g, "\\$1")}")`;
+    }
+    return `![${alt}](${src})`;
+  },
   addNodeView() {
     return ReactNodeViewRenderer(ImageBlockView);
   },

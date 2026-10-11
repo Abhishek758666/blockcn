@@ -2,7 +2,6 @@ import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
-import { Markdown } from "@tiptap/markdown";
 
 export type AskAIMode = "selection" | "block";
 
@@ -164,10 +163,6 @@ export function setAskAIPreviewContent(editor: Editor, text: string, typing: boo
  */
 export const AskAI = Extension.create({
   name: "askAI",
-
-  addExtensions() {
-    return [Markdown];
-  },
 
   addStorage(): AskAIStorage {
     return {

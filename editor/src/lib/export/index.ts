@@ -1,4 +1,5 @@
-import type { JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
+import type { Schema } from "@tiptap/pm/model";
 import {
   documentTitle,
   serializeHtmlDocument,
@@ -7,7 +8,26 @@ import {
 } from "./serialize";
 import { collectDrawingDataUrls } from "./excalidraw";
 
-export type ExportFormat = "html" | "markdown";
+export type ExportFormat = "html" | "markdown" | (string & {});
+
+export type ExportFormatDefinition = {
+  id: string;
+  label: string;
+  mime: string;
+  /** File extension without the leading dot. */
+  extension: string;
+  serialize: (
+    doc: JSONContent,
+    context: { title: string; drawings: string[]; editor: Editor },
+  ) => string | Promise<string>;
+};
+
+export type ExportResult = {
+  format: string;
+  filename: string;
+  content: string;
+  doc: JSONContent;
+};
 
 export type HtmlPreview = {
   filename: string;
@@ -36,6 +56,10 @@ export type ExportHandlers = {
   ) => string;
   serializeMarkdown?: (doc: JSONContent, drawings: string[]) => string;
   download?: (filename: string, content: string, mime: string) => void;
+  /** Extra download formats, each with its own serializer. */
+  formats?: readonly ExportFormatDefinition[];
+  /** Called with the file contents after a format is built, including HTML and Markdown. */
+  onExport?: (result: ExportResult) => void;
 };
 
 function defaultFilename(title: string, format: ExportFormat): string {
@@ -46,25 +70,36 @@ function defaultFilename(title: string, format: ExportFormat): string {
 export async function buildHtmlPreview(
   doc: JSONContent,
   handlers: ExportHandlers = {},
+  schema?: Schema,
 ): Promise<HtmlPreview> {
   const title = documentTitle(doc);
   const drawings = await collectDrawingDataUrls(doc);
-  const toHtml = handlers.serializeHtml ?? serializeHtmlDocument;
-  return {
+  const content = handlers.serializeHtml
+    ? handlers.serializeHtml(doc, title, drawings)
+    : serializeHtmlDocument(doc, title, drawings, schema);
+  const preview = {
     title,
     filename: (handlers.getFilename ?? defaultFilename)(title, "html"),
-    content: toHtml(doc, title, drawings),
+    content,
   };
+  handlers.onExport?.({ format: "html", filename: preview.filename, content, doc });
+  return preview;
 }
 
 export async function exportMarkdown(
   doc: JSONContent,
   handlers: ExportHandlers = {},
+  editor?: Editor | null,
 ) {
   const title = documentTitle(doc);
   const filename = (handlers.getFilename ?? defaultFilename)(title, "markdown");
   const drawings = await collectDrawingDataUrls(doc);
-  const toMarkdown = handlers.serializeMarkdown ?? serializeMarkdown;
+  const content = handlers.serializeMarkdown
+    ? handlers.serializeMarkdown(doc, drawings)
+    : serializeMarkdown(doc, drawings, editor);
   const download = handlers.download ?? downloadText;
-  download(filename, toMarkdown(doc, drawings), "text/markdown");
+  handlers.onExport?.({ format: "markdown", filename, content, doc });
+  download(filename, content, "text/markdown");
 }
+
+export { importDocumentFile, importHTML, importMarkdown } from "./import";

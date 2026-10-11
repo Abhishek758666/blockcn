@@ -148,7 +148,7 @@ createMediaExtensions({
 
 ## Export
 
-`Editor.Export` opens a menu to download the document as **Markdown** or preview and download it as **HTML**. Excalidraw drawings become embedded PNGs.
+`Editor.Export` opens a file menu. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. Excalidraw drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.
 
 To change the filename, serialization or download, pass `hooks`:
 

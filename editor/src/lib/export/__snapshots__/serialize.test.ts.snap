@@ -47,6 +47,8 @@ Plain paragraph
 
 Centered
 
+
+
 - one
   - nested
 - two
@@ -59,7 +61,7 @@ Centered
   - [ ] sub
 
 > quoted
-> 
+>
 > second line
 
 \`\`\`ts
@@ -69,9 +71,11 @@ let b = a;
 
 ---
 
+
 | Name | Role |
-| --- | --- |
-| Ada | a\\|b |
+| ---- | ---- |
+| Ada  | a|b  |
+
 
 ![A cat](https://example.com/cat.png)
 

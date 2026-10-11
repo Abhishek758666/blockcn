@@ -17,6 +17,8 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
+import { Markdown } from "@tiptap/markdown";
+import { MarkdownPaste } from "@/editor-core/paste/markdownPaste";
 
 /**
  * The core block-based document schema, expressed as a flat list of Tiptap
@@ -83,6 +85,8 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
       types: ["heading", "paragraph"],
       defaultAlignment: "left",
     }),
+    Markdown,
+    MarkdownPaste,
     NodeRange,
     TaskList,
     TaskItem.configure({ nested: true }),

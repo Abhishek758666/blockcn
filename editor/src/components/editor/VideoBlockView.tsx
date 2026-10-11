@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { Video } from "lucide-react";
 import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
@@ -39,7 +39,10 @@ export function VideoBlockView({
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const editable = editor.isEditable;
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
   const embed = src ? parseVideoUrl(src) : null;
 
   useEffect(() => {

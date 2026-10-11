@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
-import type { ReactNodeViewProps } from "@tiptap/react";
+import { useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import type {
   AppState,
   BinaryFileData,
@@ -271,11 +271,11 @@ export type ExcalidrawBlockMeta = {
 
 export function getExcalidrawBlockMeta(
   props: Pick<ReactNodeViewProps, "node" | "selected" | "editor">,
+  editable = props.editor.isEditable,
 ): ExcalidrawBlockMeta {
   const sceneJson = (props.node.attrs.scene as string | null) ?? EMPTY_SCENE;
   const align = (props.node.attrs.align as MediaAlign | null) ?? "center";
   const background = (props.node.attrs.background as string | null) ?? null;
-  const editable = props.editor.isEditable;
   return {
     sceneJson,
     align,
@@ -310,7 +310,12 @@ export function useExcalidrawBlock(
 ): ExcalidrawBlockValue {
   const useScene = config.useScene ?? useExcalidrawScene;
   const useTheme = config.useTheme ?? useExcalidrawTheme;
-  const meta = getExcalidrawBlockMeta(props);
+  const editable = useEditorState({
+    editor: props.editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
+  const meta = getExcalidrawBlockMeta(props, editable);
+  const interactive = editable && props.selected;
   const updateAttributesRef = useRef(props.updateAttributes);
   updateAttributesRef.current = props.updateAttributes;
 
@@ -318,12 +323,12 @@ export function useExcalidrawBlock(
   const scene = useScene({
     sceneJson: meta.sceneJson,
     onPersist: (next) => updateAttributesRef.current({ scene: next }),
-    enabled: meta.interactive,
+    enabled: interactive,
     ...(config.debounceMs != null ? { debounceMs: config.debounceMs } : {}),
     ...(config.parse ? { parse: config.parse } : {}),
     ...(config.serialize ? { serialize: config.serialize } : {}),
     ...(config.pickAppState ? { pickAppState: config.pickAppState } : {}),
   });
 
-  return { ...meta, theme, scene };
+  return { ...meta, editable, interactive, theme, scene };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
 import {
   Popover,
@@ -40,7 +40,10 @@ export function ImageBlockView({
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
-  const editable = editor.isEditable;
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
 
   useEffect(() => {
     setDraftUrl(src ?? "");

@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
-import { EditorContent } from "@tiptap/react";
+import { EditorContent, useEditorState } from "@tiptap/react";
 import { SideMenu } from "@/components/editor/SideMenu";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { OutlineNav } from "@/components/editor/OutlineNav";
@@ -79,7 +79,11 @@ function EditorExport(
 /** Block chrome + floating toolbars, hidden while the editor is read-only. */
 function EditorChrome({ children }: { children?: ReactNode }) {
   const editor = useEditorContext();
-  if (!editor.isEditable) return null;
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
+  if (!editable) return null;
   return (
     <>
       {children ?? (

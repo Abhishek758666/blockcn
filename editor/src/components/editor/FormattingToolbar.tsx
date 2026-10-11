@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
 import {
@@ -57,6 +58,31 @@ function shouldShowTextToolbar({
   return true;
 }
 
+const TEXT_ALIGNMENTS = ["center", "right", "left"] as const;
+
+function readFormattingState(current: Editor) {
+  const align =
+    TEXT_ALIGNMENTS.find((value) => current.isActive({ textAlign: value })) ??
+    null;
+  const textColor = current.getAttributes("textStyle").color;
+  const highlightColor = current.getAttributes("highlight").color;
+  let highlight: string | null = null;
+  if (current.isActive("highlight")) {
+    highlight = typeof highlightColor === "string" ? highlightColor : "";
+  }
+  return {
+    bold: current.isActive("bold"),
+    italic: current.isActive("italic"),
+    strike: current.isActive("strike"),
+    code: current.isActive("code"),
+    link: current.isActive("link"),
+    linkHref: (current.getAttributes("link").href as string | undefined) ?? "",
+    align,
+    color: typeof textColor === "string" ? textColor : null,
+    highlight,
+  };
+}
+
 /**
  * Floating toolbar shown on text selection, positioned by Tiptap's
  * BubbleMenu (it owns the floating-ui positioning/flip/shift logic
@@ -65,6 +91,14 @@ function shouldShowTextToolbar({
 export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
+  const format = useEditorState({
+    editor,
+    selector: ({ editor: current }) => readFormattingState(current),
+  });
+
+  const keepSelection = (event: MouseEvent) => {
+    event.preventDefault();
+  };
 
   const applyLink = () => {
     const next = normalizeLinkHref(linkDraft);
@@ -107,7 +141,8 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
 
       <Toggle
         size="sm"
-        pressed={editor.isActive("bold")}
+        pressed={format.bold}
+        onMouseDown={keepSelection}
         onPressedChange={() => editor.chain().focus().toggleBold().run()}
         aria-label="Bold"
       >
@@ -115,7 +150,8 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
       </Toggle>
       <Toggle
         size="sm"
-        pressed={editor.isActive("italic")}
+        pressed={format.italic}
+        onMouseDown={keepSelection}
         onPressedChange={() => editor.chain().focus().toggleItalic().run()}
         aria-label="Italic"
       >
@@ -123,7 +159,8 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
       </Toggle>
       <Toggle
         size="sm"
-        pressed={editor.isActive("strike")}
+        pressed={format.strike}
+        onMouseDown={keepSelection}
         onPressedChange={() => editor.chain().focus().toggleStrike().run()}
         aria-label="Strikethrough"
       >
@@ -131,7 +168,8 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
       </Toggle>
       <Toggle
         size="sm"
-        pressed={editor.isActive("code")}
+        pressed={format.code}
+        onMouseDown={keepSelection}
         onPressedChange={() => editor.chain().focus().toggleCode().run()}
         aria-label="Inline code"
       >
@@ -142,30 +180,36 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
 
       <Toggle
         size="sm"
-        pressed={editor.isActive({ textAlign: "left" })}
+        pressed={format.align === "left"}
+        onMouseDown={keepSelection}
         onPressedChange={() =>
           editor.chain().focus().setTextAlign("left").run()
         }
+        aria-label="Align left"
       >
         <AlignLeft className="size-4" />
       </Toggle>
 
       <Toggle
         size="sm"
-        pressed={editor.isActive({ textAlign: "center" })}
+        pressed={format.align === "center"}
+        onMouseDown={keepSelection}
         onPressedChange={() =>
           editor.chain().focus().setTextAlign("center").run()
         }
+        aria-label="Align center"
       >
         <AlignCenter className="size-4" />
       </Toggle>
 
       <Toggle
         size="sm"
-        pressed={editor.isActive({ textAlign: "right" })}
+        pressed={format.align === "right"}
+        onMouseDown={keepSelection}
         onPressedChange={() =>
           editor.chain().focus().setTextAlign("right").run()
         }
+        aria-label="Align right"
       >
         <AlignRight className="size-4" />
       </Toggle>
@@ -177,7 +221,7 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
         <PopoverTrigger
           className={toggleVariants({ size: "sm" })}
           aria-label="Text color"
-          aria-pressed={!!editor.getAttributes("textStyle").color}
+          aria-pressed={!!format.color}
         >
           <Palette className="size-4" />
         </PopoverTrigger>
@@ -211,7 +255,7 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
 
               <input
                 type="color"
-                value={editor.getAttributes("textStyle").color ?? "#000000"}
+                value={format.color ?? "#000000"}
                 className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
                 onChange={(e) =>
                   editor.chain().focus().setColor(e.target.value).run()
@@ -238,6 +282,7 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
         <PopoverTrigger
           className={toggleVariants({ size: "sm" })}
           aria-label="Highlight"
+          aria-pressed={format.highlight !== null}
           onMouseDown={(e) => e.preventDefault()}
         >
           <Highlighter className="size-4" />
@@ -299,12 +344,12 @@ export function FormattingToolbar({ editor, onAskAI }: FormattingToolbarProps) {
         open={linkOpen}
         onOpenChange={(open) => {
           setLinkOpen(open);
-          if (open) setLinkDraft(editor.getAttributes("link").href ?? "");
+          if (open) setLinkDraft(format.linkHref);
         }}
       >
         <PopoverTrigger
           className={toggleVariants({ size: "sm" })}
-          aria-pressed={editor.isActive("link")}
+          aria-pressed={format.link}
           aria-label="Link"
         >
           <Link2 className="size-4" />

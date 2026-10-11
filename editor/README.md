@@ -1,4 +1,4 @@
-# Architecture & Build Docs — notion-shadcn-editor
+# Architecture & Build Docs — @blockcn/editor
 
 A Notion/BlockNote-style block editor built from scratch, with **shadcn/ui**
 owning 100% of the visual chrome and **Tiptap** (a wrapper around

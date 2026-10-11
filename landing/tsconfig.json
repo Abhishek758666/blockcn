@@ -19,6 +19,11 @@
       }
     ],
     "paths": {
+      "@blockcn/editor": ["../editor/src/index.ts"],
+      "@/components/editor/*": ["../editor/src/components/editor/*"],
+      "@/editor-core/*": ["../editor/src/editor-core/*"],
+      "@/lib/mediaUrl": ["../editor/src/lib/mediaUrl.ts"],
+      "@/lib/export": ["../editor/src/lib/export/index.ts"],
       "@/*": ["./*"]
     }
   },

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
 import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import {
@@ -33,7 +33,10 @@ export function FileBlockView({
   const [draftUrl, setDraftUrl] = useState(src ?? "");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const editable = editor.isEditable;
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
   const displayName = name || (src ? fileNameFromUrl(src) : "");
 
   useEffect(() => {

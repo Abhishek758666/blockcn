@@ -1,17 +1,19 @@
 "use client";
 
-import type { JSONContent } from "@tiptap/core";
-import { Editor } from "@/components/editor/Editor";
-import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { mediaExtensions } from "@/components/editor/mediaExtensions";
-import { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
-import { MediaToolbars } from "@/components/editor/MediaToolbars";
-import { tableExtensions } from "@/components/editor/tableExtensions";
-import { TABLE_SLASH_CATEGORY } from "@/components/editor/tableSlashItems";
-import { TableToolbar } from "@/components/editor/TableToolbar";
-import { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
-import { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
+import {
+  Editor,
+  useEditor,
+  createEditorExtensions,
+  mediaExtensions,
+  MEDIA_SLASH_CATEGORY,
+  MediaToolbars,
+  tableExtensions,
+  TABLE_SLASH_CATEGORY,
+  TableToolbar,
+  excalidrawExtensions,
+  EXCALIDRAW_SLASH_CATEGORY,
+  type JSONContent,
+} from "@blockcn/editor";
 import { CopyCommand } from "./copy-command";
 import { installCommand } from "@/lib/registry";
 

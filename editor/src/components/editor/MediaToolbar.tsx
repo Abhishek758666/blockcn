@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
   AlignCenter,
@@ -102,10 +103,17 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const [urlError, setUrlError] = useState<string | null>(null);
   const copy = MEDIA_COPY[nodeType];
 
-  const attrs = editor.getAttributes(nodeType);
-  const align = (attrs.align as MediaAlign | null) ?? "center";
-  const background = (attrs.background as string | null) ?? null;
-  const src = (attrs.src as string | null) ?? "";
+  const { align, background, src } = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const attrs = current.getAttributes(nodeType);
+      return {
+        align: (attrs.align as MediaAlign | null) ?? "center",
+        background: (attrs.background as string | null) ?? null,
+        src: (attrs.src as string | null) ?? "",
+      };
+    },
+  });
 
   const applyUrl = () => {
     const result = validateMediaUrl(copy.kind, urlDraft);

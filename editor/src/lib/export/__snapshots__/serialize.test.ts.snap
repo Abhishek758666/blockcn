@@ -24,8 +24,8 @@ exports[`serialize: snapshots > renders every node type to HTML 1`] = `
 let b = a;</pre>
 <hr style="border:none;border-top:1px solid #cbd5e1;margin:24px 0">
 <table style="width:100%;border-collapse:collapse;margin:0 0 16px"><tr><th style="border:1px solid #cbd5e1;padding:8px 10px;background:#f1f5f9;font-weight:600;text-align:left;vertical-align:top"><p style="margin:0 0 16px">Name</p></th><th style="border:1px solid #cbd5e1;padding:8px 10px;background:#f1f5f9;font-weight:600;text-align:left;vertical-align:top"><p style="margin:0 0 16px">Role</p></th></tr><tr><td style="border:1px solid #cbd5e1;padding:8px 10px;vertical-align:top"><p style="margin:0 0 16px">Ada</p></td><td style="border:1px solid #cbd5e1;padding:8px 10px;vertical-align:top"><p style="margin:0 0 16px">a|b</p></td></tr></table>
-<img src="https://example.com/cat.png" alt="A cat" style="max-width:100%;height:auto;display:block;margin:0 0 16px;text-align:center">
-<video src="https://example.com/clip.mp4" controls style="max-width:100%;display:block;margin:0 0 16px"></video>
+<figure style="margin:0 0 16px"><img src="https://example.com/cat.png" alt="A cat" style="max-width:100%;height:auto;display:block;margin:0 auto"></figure>
+<figure style="margin:0 0 16px"><video src="https://example.com/clip.mp4" controls style="max-width:100%;height:auto;display:block;margin:0 auto"></video></figure>
 <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Video" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;margin:0 0 16px"></iframe>
 <audio src="https://example.com/song.mp3" controls style="width:100%;margin:0 0 16px"></audio>
 <p style="margin:0 0 16px"><a style="color:#2563eb;text-decoration:underline" href="https://example.com/report.pdf">Report.pdf</a></p>

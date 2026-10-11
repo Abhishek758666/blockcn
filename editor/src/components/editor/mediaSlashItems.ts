@@ -1,5 +1,7 @@
 import { AudioLines, File, Image as ImageIcon, Link2, Video } from "lucide-react";
 import {
+  SLASH_CATEGORY_MEDIA,
+  SLASH_CATEGORY_ORDER,
   insertAtomBlock,
   type SlashCategory,
   type SlashItem,
@@ -13,7 +15,7 @@ function mediaItem(
   return {
     id,
     type: null,
-    category: "media",
+    category: SLASH_CATEGORY_MEDIA,
     ...overrides,
     command: (editor, range) =>
       insertAtomBlock(editor, range, nodeType, { src: null }),
@@ -22,8 +24,9 @@ function mediaItem(
 
 /** Slash menu entries contributed by media-blocks — merge into `createEditorExtensions({ slashCategories })`. */
 export const MEDIA_SLASH_CATEGORY: SlashCategory = {
-  id: "media",
+  id: SLASH_CATEGORY_MEDIA,
   title: "Media",
+  order: SLASH_CATEGORY_ORDER[SLASH_CATEGORY_MEDIA],
   items: [
     mediaItem("image", "image", {
       label: "Image",

@@ -132,6 +132,8 @@ function vimeoIdFromUrl(url: URL): string | null {
 /** Classifies a video URL as YouTube, Vimeo, or a direct file. */
 export function parseVideoUrl(url: string): VideoEmbed | null {
   const trimmed = normalizeMediaUrl(url);
+  // Object URLs from the upload fallback have no extension to sniff.
+  if (trimmed.startsWith("blob:")) return { kind: "file", src: trimmed };
   if (!trimmed || !isHttpUrl(trimmed)) return null;
 
   try {

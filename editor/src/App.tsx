@@ -7,7 +7,8 @@ import { Editor } from "@/components/editor/Editor";
 import { DEFAULT_EDITOR_CONTENT, useEditor } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { AskAI as AskAIExtension } from "@/editor-core/ai/AskAIExtension";
-import { mediaExtensions } from "@/components/editor/mediaExtensions";
+import { createMediaExtensions } from "@/components/editor/mediaExtensions";
+import { createUploadFile } from "@/lib/mediaUpload";
 import { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
 import { MediaToolbars } from "@/components/editor/MediaToolbars";
 import { tableExtensions } from "@/components/editor/tableExtensions";
@@ -37,8 +38,14 @@ const SLASH_CATEGORIES = [
   AI_SLASH_CATEGORY,
 ];
 
+// Set VITE_UPLOAD_URL=http://localhost:8001/api/upload (server with
+// ENABLE_UPLOADS=true) to store files; otherwise they stay as object URLs.
+const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL as string | undefined;
+
 const ADDON_EXTENSIONS = [
-  ...mediaExtensions,
+  ...createMediaExtensions({
+    uploadFile: UPLOAD_URL ? createUploadFile({ endpoint: UPLOAD_URL }) : undefined,
+  }),
   ...tableExtensions,
   ...excalidrawExtensions,
   AskAIExtension,
@@ -155,7 +162,7 @@ function EditorPage({
                 }}
               />
               <MediaToolbars />
-              <TableToolbar editor={editor!} />
+              <TableToolbar />
               <AskAI endpoint="http://localhost:8001/api/ai" />
             </Editor.Chrome>
           </Editor.Frame>

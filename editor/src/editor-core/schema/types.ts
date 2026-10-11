@@ -1,23 +1,11 @@
 /**
- * Block type identifiers used across the side menu, slash menu, and
- * "turn into" conversions. Keep this in sync with the extensions
- * registered in `extensions.ts`.
+ * Open block id. Core blocks are `CoreBlockType`; addons can use any string.
+ * The side menu's "Turn into" list is a `TurnIntoItem` registry, not this type.
  */
-export type BlockType =
-  | "paragraph"
-  | "heading1"
-  | "heading2"
-  | "heading3"
-  | "heading4"
-  | "bulletList"
-  | "orderedList"
-  | "taskList"
-  | "blockquote"
-  | "codeBlock"
-  | "horizontalRule";
+export type BlockType = string;
 
 export interface BlockTypeMeta {
-  type: BlockType;
+  type: string;
   label: string;
   description: string;
   keywords: string[];
@@ -91,3 +79,6 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
     keywords: ["divider", "hr", "separator", "basic"],
   },
 };
+
+/** Ids that `BLOCK_TYPE_META` and the core slash items know about. */
+export type CoreBlockType = keyof typeof BLOCK_TYPE_META;

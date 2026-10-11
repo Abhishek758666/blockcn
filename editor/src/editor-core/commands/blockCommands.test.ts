@@ -6,7 +6,9 @@ import {
   duplicateBlock,
   getTopLevelBlockAt,
   insertParagraphAfter,
+  mergeTurnIntoItems,
   turnBlockInto,
+  type TurnIntoItem,
 } from "@/editor-core/commands/blockCommands";
 import { createEditor, doc, h, p, text } from "@/test/editor";
 
@@ -55,6 +57,31 @@ describe("getTopLevelBlockAt", () => {
     expect(getTopLevelBlockAt(editor.view, -1)).toBeNull();
     expect(getTopLevelBlockAt(editor.view, 0)).toBeNull();
     expect(getTopLevelBlockAt(editor.view, 999)).toBeNull();
+  });
+});
+
+describe("mergeTurnIntoItems", () => {
+  const item = (id: string, label: string): TurnIntoItem => ({
+    id,
+    label,
+    icon: (() => null) as unknown as TurnIntoItem["icon"],
+    isActive: () => false,
+    apply: () => {},
+  });
+
+  it("appends new ids and replaces an existing id in place", () => {
+    const paragraph = item("paragraph", "Paragraph");
+    const text = item("paragraph", "Text");
+    const callout = item("callout", "Callout");
+    const merged = mergeTurnIntoItems([paragraph, item("heading1", "Heading 1")], [text, callout]);
+
+    expect(merged.map((entry) => [entry.id, entry.label])).toEqual([
+      ["paragraph", "Text"],
+      ["heading1", "Heading 1"],
+      ["callout", "Callout"],
+    ]);
+    expect(merged[0]).toBe(text);
+    expect(TURN_INTO_TYPES).toContain("paragraph");
   });
 });
 

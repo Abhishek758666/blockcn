@@ -67,7 +67,7 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
     slashCategories: {
       type: 'SlashCategory[]',
       default: '[]',
-      description: 'Extra slash-menu groups added after the core blocks, e.g. MEDIA_SLASH_CATEGORY or AI_SLASH_CATEGORY.',
+      description: 'Extra slash-menu groups, e.g. MEDIA_SLASH_CATEGORY or AI_SLASH_CATEGORY. Category ids are strings. Set order to place a group; an item id replaces an earlier one, and remove drops item ids.',
     },
     history: {
       type: 'boolean',
@@ -89,13 +89,40 @@ import { Editor } from "@/components/editor/Editor";
 | `Editor.Frame` | `className?`, `children` | Positioned wrapper with room for the drag handle. |
 | `Editor.Content` | Tiptap `EditorContent` props (except `editor`) | The editable document. |
 | `Editor.Chrome` | `children?` | Floating UI. With no children it renders `SideMenu` and `FormattingToolbar`. Hidden when read-only. |
-| `Editor.SideMenu` | none | Drag handle and block insert button. |
-| `Editor.FormattingToolbar` | `onAskAI?: () => void` | Toolbar shown on text selection. The Ask AI button appears only when `onAskAI` is set. |
+| `Editor.SideMenu` | `turnInto?`, `menuItems?`, `children?`, `onAdd?`, `editor?` | Drag handle and block menu. `menuItems` replaces the dropdown (`defaultSideMenuItems()`). `children` replaces it with your own items. `onAdd` replaces the + button. `turnInto` still adds or replaces "Turn into" actions in the default menu. |
+| `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. Parts: `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`, `Separator`. |
 | `Editor.Outline` | none | Heading navigation. |
 | `Editor.Export` | `hooks?: ExportHandlers` | HTML/Markdown export menu. |
 | `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
 
-`useEditorContext()` from `@/editor-core/context` returns the editor inside any `Editor` child.
+`useEditorContext(editor?)` from `@/editor-core/context` returns the editor you pass, or the one from `Editor`. `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
+
+### Custom toolbar
+
+`children` replaces the default buttons. Each part reads the editor from context:
+
+```tsx
+import { Bold, Italic } from "lucide-react";
+
+<Editor.FormattingToolbar>
+  <Editor.FormattingToolbar.MarkToggle mark="bold" icon={Bold} label="Bold" shortcut="Mod-B" />
+  <Editor.FormattingToolbar.MarkToggle mark="italic" icon={Italic} label="Italic" shortcut="Mod-I" />
+  <Editor.FormattingToolbar.Separator />
+  <Editor.FormattingToolbar.LinkPopover />
+</Editor.FormattingToolbar>
+```
+
+`shouldShow` on `Editor.FormattingToolbar` (or `.Root`) replaces the default check, which hides the toolbar on a node selection and on any node with `storage.blockcn.hideTextToolbar`.
+
+`ColorPicker` and `HighlightPicker` accept a `colors` list. The built-in swatches are named colors (Default, Gray, Brown, Orange, Yellow, Green, Blue, Purple, Pink, Red). A named color is stored as `var(--blockcn-text-red)` or `var(--blockcn-highlight-red)`, so it follows the light and dark theme. Default clears the color. The custom color input still stores a hex value. HTML export replaces the tokens with the light-theme color.
+
+To drop Delete from the block menu:
+
+```tsx
+import { defaultSideMenuItems } from "@/components/editor/SideMenu";
+
+<Editor.SideMenu menuItems={defaultSideMenuItems().filter((item) => item.id !== "delete")} />
+```
 
 ### ExportHandlers
 
@@ -112,10 +139,41 @@ import { Editor } from "@/components/editor/Editor";
 
 | Add-on | Extensions | Slash category | UI |
 | --- | --- | --- | --- |
-| Media (`@/components/editor/…`) | `mediaExtensions` from `mediaExtensions` | `MEDIA_SLASH_CATEGORY` from `mediaSlashItems` | `<MediaToolbars />` from `MediaToolbars` |
-| Tables | `tableExtensions` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar editor={editor} />` from `TableToolbar` |
+| Media (`@/components/editor/…`) | `mediaExtensions` or `createMediaExtensions({ uploadFile })` from `mediaExtensions` | `MEDIA_SLASH_CATEGORY` from `mediaSlashItems` | `<MediaToolbars />` from `MediaToolbars` |
+| Tables | `tableExtensions` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar />` from `TableToolbar` |
 | Whiteboard | `excalidrawExtensions` from `excalidrawExtensions` | `EXCALIDRAW_SLASH_CATEGORY` from `excalidrawSlashItems` | none |
-| Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` from `ai/aiSlashItems` | `<AskAI />` from `ai/AskAI` |
+| Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` or `aiSlashItems(actions)` from `ai/aiSlashItems` | `<AskAI actions? />` from `ai/AskAI` |
+
+## createMediaExtensions
+
+```tsx
+import { createMediaExtensions } from "@/components/editor/mediaExtensions";
+import { createUploadFile } from "@/lib/mediaUpload";
+```
+
+<TypeTable
+  type={{
+    uploadFile: {
+      type: '(file: File, opts: { onProgress(pct: number): void; signal: AbortSignal }) => Promise<{ url: string; name?: string; size?: number; mimeType?: string }>',
+      default: 'object URLs (demo only)',
+      description: 'Stores one file and resolves with its URL. Call onProgress with 0–100. Stop when signal aborts. Reject to show the error.',
+    },
+  }}
+/>
+
+Returns the media extensions, including `MediaUpload` (file paste and drop). `mediaExtensions` is the same as `createMediaExtensions()`.
+
+`createUploadFile({ endpoint, fieldName?, headers?, withCredentials? })` builds an `uploadFile` that POSTs `multipart/form-data` with progress and cancel. It expects a JSON response of `{ url, name?, size?, mimeType? }`, or `{ error }` with a non-2xx status.
+
+New block attributes:
+
+| Block | Attribute | Description |
+| --- | --- | --- |
+| `image` | `width` | Pixel width from the resize handles. `null` is natural size. |
+| `image` | `align` | `"left"`, `"center"` (default) or `"right"`. |
+| `image` | `caption` | Caption text, or `null`. |
+| `fileBlock` | `size`, `mimeType` | Filled in from the upload result. |
+| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId` | Set while an upload is running. Never rendered to HTML. |
 
 ## AskAI
 
@@ -130,14 +188,23 @@ import { AskAI } from "@/components/editor/ai/AskAI";
       default: '"/api/ai"',
       description: 'URL that receives the POST and streams plain text back.',
     },
+    actions: {
+      type: 'AskAIAction[]',
+      default: 'ASK_AI_ACTIONS',
+      description: 'Menu actions. Each has id, label, icon, group, needsSelection, and optional params and rewrites. Pass the same list to aiSlashItems(). Add the id to your server prompt map or the example server returns 400.',
+    },
   }}
 />
+
+`AskAIAction` is `{ id, label, icon, group, needsSelection, params?, rewrites? }`. `needsSelection` chooses the selection menu or the generate menu. `params` expands one action into a row per choice (tone, language). `rewrites: false` inserts the result below the selection; otherwise a selection action replaces it.
+
+Built-in slash category ids are `SLASH_CATEGORY_BASIC`, `SLASH_CATEGORY_MEDIA`, `SLASH_CATEGORY_ADVANCED`, and `SLASH_CATEGORY_AI` (`"basic"`, `"media"`, `"advanced"`, `"ai"`). Any other string is a valid category id.
 
 The extension also adds these commands:
 
 | Command | Description |
 | --- | --- |
-| `editor.commands.openAskAI({ mode, from?, to? })` | Opens the panel. `mode` is `"selection"` or `"block"`. `from`/`to` default to the current selection. |
+| `editor.commands.openAskAI({ mode, from?, to?, actionId?, param? })` | Opens the panel. `mode` is `"selection"` or `"block"`. `from`/`to` default to the current selection. `actionId` runs that action immediately. |
 | `editor.commands.closeAskAI()` | Closes the panel. |
 
 ## Collaboration

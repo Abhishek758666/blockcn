@@ -1,7 +1,19 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
-import type { BlockType } from "@/editor-core/schema/types";
+import type { LucideIcon } from "lucide-react";
+import {
+  Code2,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  ListTodo,
+  Pilcrow,
+  Quote,
+} from "lucide-react";
+import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
 
 export interface TopLevelBlock {
   node: PMNode;
@@ -42,24 +54,97 @@ export function duplicateBlock(editor: Editor, block: TopLevelBlock) {
     .run();
 }
 
-const TEXT_LIKE_TURN_INTO: Partial<Record<BlockType, (editor: Editor) => void>> = {
-  paragraph: (editor) => editor.chain().setParagraph().run(),
-  heading1: (editor) => editor.chain().setNode("heading", { level: 1 }).run(),
-  heading2: (editor) => editor.chain().setNode("heading", { level: 2 }).run(),
-  heading3: (editor) => editor.chain().setNode("heading", { level: 3 }).run(),
-  bulletList: (editor) => editor.chain().toggleBulletList().run(),
-  orderedList: (editor) => editor.chain().toggleOrderedList().run(),
-  taskList: (editor) => editor.chain().toggleTaskList().run(),
-  blockquote: (editor) => editor.chain().toggleBlockquote().run(),
-  codeBlock: (editor) => editor.chain().toggleCodeBlock().run(),
-};
+export interface TurnIntoItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  isActive: (editor: Editor) => boolean;
+  apply: (editor: Editor, block: TopLevelBlock) => void;
+}
 
-/** Block types that can be converted into from an existing text block via the side menu. */
-export const TURN_INTO_TYPES = Object.keys(TEXT_LIKE_TURN_INTO) as BlockType[];
+function activeTopLevel(editor: Editor, name: string, attrs?: Record<string, unknown>) {
+  const { $from } = editor.state.selection;
+  if ($from.depth < 1) return false;
+  const node = $from.node(1);
+  if (node.type.name !== name) return false;
+  if (!attrs) return true;
+  return Object.entries(attrs).every(([key, value]) => node.attrs[key] === value);
+}
 
-export function turnBlockInto(editor: Editor, block: TopLevelBlock, type: BlockType) {
-  const apply = TEXT_LIKE_TURN_INTO[type];
-  if (!apply) return;
-  editor.chain().focus().setTextSelection(block.pos + 1).run();
-  apply(editor);
+function textTurnInto(
+  id: CoreBlockType,
+  icon: LucideIcon,
+  isActive: (editor: Editor) => boolean,
+  run: (editor: Editor) => void,
+): TurnIntoItem {
+  return {
+    id,
+    label: BLOCK_TYPE_META[id].label,
+    icon,
+    isActive,
+    apply(editor, block) {
+      editor.chain().focus().setTextSelection(block.pos + 1).run();
+      run(editor);
+    },
+  };
+}
+
+/** Built-in "Turn into" actions. Pass extras to `SideMenu` to add or replace by id. */
+export const CORE_TURN_INTO_ITEMS: TurnIntoItem[] = [
+  textTurnInto("paragraph", Pilcrow, (editor) => activeTopLevel(editor, "paragraph"), (editor) =>
+    editor.chain().setParagraph().run(),
+  ),
+  textTurnInto("heading1", Heading1, (editor) => activeTopLevel(editor, "heading", { level: 1 }), (editor) =>
+    editor.chain().setNode("heading", { level: 1 }).run(),
+  ),
+  textTurnInto("heading2", Heading2, (editor) => activeTopLevel(editor, "heading", { level: 2 }), (editor) =>
+    editor.chain().setNode("heading", { level: 2 }).run(),
+  ),
+  textTurnInto("heading3", Heading3, (editor) => activeTopLevel(editor, "heading", { level: 3 }), (editor) =>
+    editor.chain().setNode("heading", { level: 3 }).run(),
+  ),
+  textTurnInto("bulletList", List, (editor) => activeTopLevel(editor, "bulletList"), (editor) =>
+    editor.chain().toggleBulletList().run(),
+  ),
+  textTurnInto("orderedList", ListOrdered, (editor) => activeTopLevel(editor, "orderedList"), (editor) =>
+    editor.chain().toggleOrderedList().run(),
+  ),
+  textTurnInto("taskList", ListTodo, (editor) => activeTopLevel(editor, "taskList"), (editor) =>
+    editor.chain().toggleTaskList().run(),
+  ),
+  textTurnInto("blockquote", Quote, (editor) => activeTopLevel(editor, "blockquote"), (editor) =>
+    editor.chain().toggleBlockquote().run(),
+  ),
+  textTurnInto("codeBlock", Code2, (editor) => activeTopLevel(editor, "codeBlock"), (editor) =>
+    editor.chain().toggleCodeBlock().run(),
+  ),
+];
+
+/** Ids of `CORE_TURN_INTO_ITEMS`, in menu order. */
+export const TURN_INTO_TYPES: string[] = CORE_TURN_INTO_ITEMS.map((item) => item.id);
+
+/**
+ * Later items with the same id replace earlier ones and keep their position.
+ * New ids are appended.
+ */
+export function mergeTurnIntoItems(
+  base: readonly TurnIntoItem[],
+  extra: readonly TurnIntoItem[] = [],
+): TurnIntoItem[] {
+  const items: TurnIntoItem[] = [];
+  const indexById = new Map<string, number>();
+  for (const item of [...base, ...extra]) {
+    const index = indexById.get(item.id);
+    if (index === undefined) {
+      indexById.set(item.id, items.length);
+      items.push(item);
+    } else {
+      items[index] = item;
+    }
+  }
+  return items;
+}
+
+export function turnBlockInto(editor: Editor, block: TopLevelBlock, type: string) {
+  CORE_TURN_INTO_ITEMS.find((item) => item.id === type)?.apply(editor, block);
 }

@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { Video } from "lucide-react";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { parseVideoUrl, validateMediaUrl } from "@/lib/mediaUrl";
+import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
+import { parseVideoUrl } from "@/lib/mediaUrl";
 
 const MIN_WIDTH = 160;
 
@@ -20,7 +15,7 @@ const ALIGN_CLASS: Record<MediaAlign, string> = {
 };
 
 /**
- * Video block NodeView: empty-state URL embed, YouTube/Vimeo iframe or
+ * Video block NodeView: empty-state upload / URL embed, YouTube/Vimeo iframe or
  * native video player, selection ring, and resize handles.
  */
 export function VideoBlockView({
@@ -28,14 +23,13 @@ export function VideoBlockView({
   updateAttributes,
   selected,
   editor,
+  getPos,
 }: ReactNodeViewProps) {
   const src = node.attrs.src as string | null;
   const width = node.attrs.width as number | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
-  const [draftUrl, setDraftUrl] = useState(src ?? "");
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -46,24 +40,8 @@ export function VideoBlockView({
   const embed = src ? parseVideoUrl(src) : null;
 
   useEffect(() => {
-    setDraftUrl(src ?? "");
     setLoadError(false);
   }, [src]);
-
-  useEffect(() => {
-    if (!src && selected && editable) setOpen(true);
-  }, [src, selected, editable]);
-
-  const applyUrl = () => {
-    const result = validateMediaUrl("video", draftUrl);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setError(null);
-    updateAttributes({ src: result.url });
-    setOpen(false);
-  };
 
   const startResize = (event: React.PointerEvent, corner: "left" | "right") => {
     if (!editable || !frameRef.current) return;
@@ -111,48 +89,20 @@ export function VideoBlockView({
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1 w-full">
-        <Popover
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next) setError(null);
-          }}
-        >
-          <PopoverTrigger
-              type="button"
-              disabled={!editable}
-              onMouseDown={(event) => event.preventDefault()}
-              className="flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none"
-            >
-              <Video className="size-4" />
-              Add a video
-            </PopoverTrigger>
-          <PopoverContent
-            className="w-80 p-3"
-            align="start"
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
-          >
-            <div className="flex flex-col gap-3">
-              <p className="text-sm font-medium">Embed video from URL</p>
-              <p className="text-xs text-muted-foreground">
-                Direct file, YouTube, or Vimeo.
-              </p>
-              <MediaUrlFields
-                value={draftUrl}
-                error={error}
-                placeholder="https://youtube.com/watch?v=… or video.mp4"
-                submitLabel="Embed video"
-                kind="video"
-                onChange={(value) => {
-                  setDraftUrl(value);
-                  setError(null);
-                }}
-                onSubmit={applyUrl}
-              />
-            </div>
-          </PopoverContent>
-        </Popover>
+        <MediaEmptyState
+          editor={editor}
+          kind="video"
+          icon={Video}
+          label="Add a video"
+          noun="video"
+          fileLabel="a video"
+          placeholder="https://youtube.com/watch?v=… or video.mp4"
+          hint="Direct file, YouTube, or Vimeo."
+          selected={selected}
+          uploadId={uploadId}
+          getPos={getPos}
+          onEmbed={(url) => updateAttributes({ src: url })}
+        />
       </NodeViewWrapper>
     );
   }

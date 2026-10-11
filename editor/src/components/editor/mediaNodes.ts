@@ -1,4 +1,6 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { mergeAttributes } from "@tiptap/core";
+import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
+import { uploadIdAttribute } from "@/components/editor/mediaUpload";
 
 const mediaAttributes = {
   src: {
@@ -33,11 +35,13 @@ const mediaAttributes = {
     renderHTML: (attributes: { background?: string | null }) =>
       attributes.background ? { "data-background": attributes.background } : {},
   },
+  uploadId: uploadIdAttribute,
 };
 
 /** Block embeds. Names avoid native HTML `video` / `audio` tags. */
-export const VideoBlock = Node.create({
+export const VideoBlock = defineBlockcnNode({
   name: "videoBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -61,8 +65,9 @@ export const VideoBlock = Node.create({
   },
 });
 
-export const AudioBlock = Node.create({
+export const AudioBlock = defineBlockcnNode({
   name: "audioBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -72,6 +77,7 @@ export const AudioBlock = Node.create({
       src: mediaAttributes.src,
       align: mediaAttributes.align,
       background: mediaAttributes.background,
+      uploadId: mediaAttributes.uploadId,
     };
   },
 
@@ -90,8 +96,9 @@ export const AudioBlock = Node.create({
   },
 });
 
-export const FileBlock = Node.create({
+export const FileBlock = defineBlockcnNode({
   name: "fileBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,
@@ -106,8 +113,25 @@ export const FileBlock = Node.create({
         renderHTML: (attributes: { name?: string | null }) =>
           attributes.name ? { "data-name": attributes.name } : {},
       },
+      size: {
+        default: null as number | null,
+        parseHTML: (element: HTMLElement) => {
+          const value = Number(element.getAttribute("data-size"));
+          return Number.isFinite(value) && value > 0 ? value : null;
+        },
+        renderHTML: (attributes: { size?: number | null }) =>
+          attributes.size ? { "data-size": attributes.size } : {},
+      },
+      mimeType: {
+        default: null as string | null,
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute("data-mime-type") || null,
+        renderHTML: (attributes: { mimeType?: string | null }) =>
+          attributes.mimeType ? { "data-mime-type": attributes.mimeType } : {},
+      },
       align: mediaAttributes.align,
       background: mediaAttributes.background,
+      uploadId: mediaAttributes.uploadId,
     };
   },
 
@@ -126,8 +150,9 @@ export const FileBlock = Node.create({
   },
 });
 
-export const LinkBlock = Node.create({
+export const LinkBlock = defineBlockcnNode({
   name: "linkBlock",
+  blockcn: { hideTextToolbar: true },
   group: "block",
   draggable: true,
   selectable: true,

@@ -209,15 +209,47 @@ describe("serialize: blocks", () => {
   it("image", () => {
     const image = { type: "image", attrs: { src: "https://x.test/a.png", alt: "Alt" } };
     expect(md(doc(image))).toBe("![Alt](https://x.test/a.png)\n");
-    expect(html(doc(image))).toMatch(/^<img src="https:\/\/x.test\/a.png" alt="Alt" style="[^"]*text-align:center">$/);
+    expect(html(doc(image))).toBe(
+      '<figure style="margin:0 0 16px"><img src="https://x.test/a.png" alt="Alt" style="max-width:100%;height:auto;display:block;margin:0 auto"></figure>',
+    );
+  });
+
+  it("image width, alignment and caption", () => {
+    const image = {
+      type: "image",
+      attrs: { src: "https://x.test/a.png", alt: "Alt", width: 320.4, align: "right", caption: 'A "quoted" <cap>' },
+    };
+    const out = html(doc(image));
+    expect(out).toContain("margin:0 0 0 auto;width:320px");
+    expect(out).toContain(">A &quot;quoted&quot; &lt;cap&gt;</figcaption></figure>");
+    expect(md(doc(image))).toBe('![Alt](https://x.test/a.png "A \\"quoted\\" <cap>")\n');
+    expect(html(doc({ type: "image", attrs: { src: "https://x.test/a.png", align: "left" } }))).toContain(
+      "margin:0 auto 0 0",
+    );
+  });
+
+  it("image caption and width survive an HTML round trip", () => {
+    const editor = createEditor(
+      '<img src="https://x.test/a.png" width="240" data-align="left" data-caption="Hello">',
+    );
+    const image = editor.getJSON().content?.[0];
+    editor.destroy();
+    expect(image?.attrs).toMatchObject({ width: 240, align: "left", caption: "Hello" });
   });
 
   it("video: files use <video>, YouTube uses an embed iframe", () => {
     const file = { type: "videoBlock", attrs: { src: "https://x.test/a.mp4" } };
     const youtube = { type: "videoBlock", attrs: { src: "https://youtu.be/dQw4w9WgXcQ" } };
-    expect(html(doc(file))).toMatch(/^<video src="https:\/\/x.test\/a.mp4" controls /);
+    expect(html(doc(file))).toMatch(/^<figure [^>]+><video src="https:\/\/x.test\/a.mp4" controls /);
     expect(html(doc(youtube))).toMatch(/^<iframe src="https:\/\/www.youtube(-nocookie)?.com\/embed\/dQw4w9WgXcQ[^"]*"/);
     expect(md(doc(file))).toBe("[https://x.test/a.mp4](https://x.test/a.mp4)\n");
+  });
+
+  it("video width", () => {
+    const file = { type: "videoBlock", attrs: { src: "https://x.test/a.mp4", width: 400 } };
+    const youtube = { type: "videoBlock", attrs: { src: "https://youtu.be/dQw4w9WgXcQ", width: 400 } };
+    expect(html(doc(file))).toContain("margin:0 auto;width:400px");
+    expect(html(doc(youtube))).toContain("max-width:100%;margin:0 auto;width:400px");
   });
 
   it("audio", () => {
@@ -232,6 +264,23 @@ describe("serialize: blocks", () => {
     expect(md(doc(named))).toBe("[Report](https://x.test/r.pdf)\n");
     expect(md(doc(unnamed))).toBe("[https://x.test/r.pdf](https://x.test/r.pdf)\n");
     expect(html(doc(named))).toMatch(/<a [^>]+ href="https:\/\/x.test\/r.pdf">Report<\/a>/);
+  });
+
+  it("file block shows an uploaded file's size", () => {
+    const file = {
+      type: "fileBlock",
+      attrs: { src: "https://x.test/r.pdf", name: "Report.pdf", size: 1536, mimeType: "application/pdf" },
+    };
+    expect(md(doc(file))).toBe("[Report.pdf](https://x.test/r.pdf) (1.5 KB)\n");
+    expect(html(doc(file))).toContain(">Report.pdf</a> (1.5 KB)</p>");
+  });
+
+  it("upload placeholders are not exported", () => {
+    const placeholder = { type: "image", attrs: { src: null, uploadId: "upload-1" } };
+    expect(html(doc(placeholder, p(text("after"))))).toBe('<p style="margin:0 0 16px">after</p>');
+    const editor = createEditor(doc({ type: "fileBlock", attrs: { src: null, uploadId: "upload-1" } }));
+    expect(editor.getHTML()).not.toContain("upload-1");
+    editor.destroy();
   });
 
   it("link block escapes the URL in HTML", () => {
@@ -301,6 +350,15 @@ describe("serialize: marks", () => {
       '<mark style="background:#fef08a;background:#fecaca">x</mark>',
     );
     expect(md(mark("x", [{ type: "highlight", attrs: { color: "#fecaca" } }]))).toBe("==x==\n");
+  });
+
+  it("resolves theme color tokens to light colours in HTML", () => {
+    const colored = mark("x", [{ type: "textStyle", attrs: { color: "var(--blockcn-text-red)" } }]);
+    const highlighted = mark("y", [{ type: "highlight", attrs: { color: "var(--blockcn-highlight-yellow)" } }]);
+    expect(html(colored)).toContain('<span style="color:#d44c47">x</span>');
+    expect(html(highlighted)).toContain("background:#fbf3db");
+    expect(html(colored)).not.toContain("var(--blockcn");
+    expect(md(colored)).toBe("x\n");
   });
 
   it("textStyle color is HTML-only", () => {

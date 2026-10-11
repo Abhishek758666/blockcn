@@ -1,12 +1,19 @@
 {
   "pages": [
+    "---Getting started---",
     "index",
+    "quick-start",
     "installation",
+    "---Guides---",
     "basic",
+    "content",
     "blocks",
     "---Add-ons---",
     "ai",
     "collaboration",
-    "backend"
+    "backend",
+    "---Reference---",
+    "api-reference",
+    "troubleshooting"
   ]
 }

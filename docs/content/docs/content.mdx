@@ -1,0 +1,141 @@
+---
+title: Save and load content
+description: Start from your own document, listen for changes, and persist them as JSON, HTML or Markdown.
+icon: Save
+---
+
+`useEditor` accepts every [Tiptap editor option](https://tiptap.dev/docs/editor/api/editor). The useful ones for content are `content` (where to start) and `onUpdate` (what changed). By default the editor opens a built-in demo document.
+
+## Start with your own content
+
+`content` accepts Tiptap JSON or an HTML string.
+
+<Tabs items={['Empty', 'JSON', 'HTML']}>
+<Tab value="Empty">
+
+```tsx
+const editor = useEditor({ extensions, content: "" });
+```
+
+</Tab>
+<Tab value="JSON">
+
+```tsx
+const editor = useEditor({
+  extensions,
+  content: {
+    type: "doc",
+    content: [
+      { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "My page" }] },
+      { type: "paragraph", content: [{ type: "text", text: "Start writing…" }] },
+    ],
+  },
+});
+```
+
+</Tab>
+<Tab value="HTML">
+
+```tsx
+const editor = useEditor({
+  extensions,
+  content: "<h1>My page</h1><p>Start writing…</p>",
+});
+```
+
+</Tab>
+</Tabs>
+
+<Callout title="Store JSON">
+  Save documents as JSON (`editor.getJSON()`). It keeps every block exactly, including to-dos, tables and drawings. Use HTML or Markdown for display and export.
+</Callout>
+
+## Listen for changes
+
+```tsx
+const editor = useEditor({
+  extensions,
+  content: initialDoc,
+  onUpdate: ({ editor }) => {
+    const json = editor.getJSON();
+    // save json
+  },
+});
+```
+
+`onUpdate` runs on every keystroke. When you save to a server, debounce it.
+
+## Example: autosave to an API
+
+```tsx title="src/components/block-editor.tsx"
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import type { JSONContent } from "@tiptap/core";
+import { Editor } from "@/components/editor/Editor";
+import { useEditor } from "@/components/editor/useEditor";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+
+const extensions = createEditorExtensions();
+
+export function BlockEditor({ docId, initialDoc }: { docId: string; initialDoc: JSONContent }) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const editor = useEditor({
+    extensions,
+    content: initialDoc,
+    onUpdate: ({ editor }) => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        fetch(`/api/docs/${docId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(editor.getJSON()),
+        });
+      }, 800);
+    },
+  });
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <Editor editor={editor}>
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome />
+      </Editor.Frame>
+    </Editor>
+  );
+}
+```
+
+Load `initialDoc` on the server or with your data-fetching library, and render `BlockEditor` once it's available. `content` is only read when the editor is created.
+
+## Read content on demand
+
+`useEditor` returns the Tiptap `Editor` (or `null` before it mounts), so the standard methods work:
+
+| Method | Returns |
+| --- | --- |
+| `editor.getJSON()` | The document as Tiptap JSON. Store this. |
+| `editor.getHTML()` | An HTML string. |
+| `editor.getText()` | Plain text, e.g. for search indexing. |
+| `editor.isEmpty` | `true` when the document has no content. |
+| `editor.commands.setContent(doc)` | Replaces the document. |
+| `editor.commands.clearContent()` | Empties the document. |
+
+## Convert to Markdown or standalone HTML
+
+The export helpers from `export-menu` (installed with `editor-shell`) also work outside the export menu, for example to store a Markdown copy next to the JSON:
+
+```ts
+import { serializeMarkdown, serializeHtmlDocument, documentTitle } from "@/lib/export/serialize";
+
+const doc = editor.getJSON();
+const markdown = serializeMarkdown(doc);
+const html = serializeHtmlDocument(doc, documentTitle(doc));
+```
+
+Excalidraw drawings appear as placeholders unless you pass rendered PNGs. Use `collectDrawingDataUrls(doc)` from `@/lib/export/excalidraw` and pass the result as the last argument.
+
+Next: [tables, media and export](/docs/blocks).

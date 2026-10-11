@@ -1,32 +1,40 @@
 ---
 title: Collaboration
-description: Edit one blockcn document from several browsers with Yjs and a Hocuspocus server.
+description: Let several people edit one document in real time with Yjs and a Hocuspocus server.
+icon: Users
 ---
 
-The collaboration addon syncs the document with Yjs and draws remote carets. It is a client. You point `url` at a Hocuspocus WebSocket. The example server in this repo serves that socket at `ws://localhost:8001/collaboration`. Run it from [Backend](/docs/backend) before you open a room.
+The collaboration add-on syncs the document with [Yjs](https://yjs.dev), and shows presence avatars and the other users' carets. It is a client: point it at a [Hocuspocus](https://tiptap.dev/docs/hocuspocus) WebSocket server. The [example backend](/docs/backend) serves one at `ws://localhost:8001/collaboration`.
 
-```bash
+<Steps>
+<Step>
+
+### Start a server
+
+Follow [Backend](/docs/backend), or use any Hocuspocus server you already run.
+
+</Step>
+<Step>
+
+### Install
+
+```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json
 ```
 
-## Rules that differ from a local editor
+</Step>
+<Step>
 
-- Call `createEditorExtensions({ history: false })`. The collaboration extension brings its own undo and redo. Leaving StarterKit history on logs a warning and fights Yjs.
-- Pass `content: ""` to `useEditor`. If every client passed a document, each one would insert it.
-- Seed a new room with `useSeedCollaborativeContent` after the first sync. It writes the starter document only when the shared doc is still empty.
-- Wait until `useCollaboration` returns a `session` before creating the editor. The Y.Doc does not exist on the first render.
+### Wire it in
 
-## Wire it in
+A collaborative editor is set up differently from a local one. Read [the rules](#rules-that-differ-from-a-local-editor) below before you change this example.
 
-This example is the core editor plus collaboration. Add media, tables, the whiteboard, or Ask AI the same way as on the [blocks](/docs/blocks) and [Ask AI](/docs/ai) pages: spread their extensions into the list below, and include their slash categories in `createEditorExtensions`.
-
-```tsx
+```tsx title="src/components/collaborative-editor.tsx"
 "use client";
 
 import { useMemo, useState } from "react";
 import { Editor } from "@/components/editor/Editor";
-import { useEditor } from "@/components/editor/useEditor";
-import { DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
+import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import {
   useCollaboration,
@@ -44,6 +52,7 @@ export function CollaborativeEditor({ room }: { room: string }) {
   const collaboration = useCollaboration({ url: COLLAB_URL, room });
   const [user] = useState(createRandomCollaborationUser);
 
+  // The Y.Doc doesn't exist on the first render.
   if (!collaboration.session) return null;
 
   return (
@@ -93,18 +102,41 @@ function Room({
 }
 ```
 
-`createRandomCollaborationUser` picks a demo name and color. Replace it with the signed-in user. The `color` field is a hex string; remote selections use it.
+To add media, tables, the whiteboard or Ask AI, spread their extensions into the same `useMemo` list and pass their slash categories to `createEditorExtensions`, as on the [blocks](/docs/blocks) and [Ask AI](/docs/ai) pages.
 
-`useCollaboration` also accepts `token`. The example server ignores it. Pass a token when you add an `onAuthenticate` hook on the server.
+</Step>
+<Step>
 
-## Try two browsers
+### Open it in two tabs
 
-Read a room name from the query string and render `CollaborativeEditor` only when it is present. Without a room, keep the local editor from the previous pages.
+Read the room from the query string:
 
 ```tsx
 const room = new URLSearchParams(window.location.search).get("room");
+
+return room ? <CollaborativeEditor room={room} /> : <BlockEditor />;
 ```
 
-Open `http://localhost:3000/?room=demo` in two tabs. Both should show the same document, a presence avatar, and the other caret. A room name is the document id: everyone in `demo` shares one doc, and `other` is a different doc.
+Open `http://localhost:3000/?room=demo` in two browser tabs. Both should show the same document, a presence avatar, and the other tab's caret.
 
-The socket has no login. Do not expose it on the public internet until you add authentication, which the backend page covers.
+</Step>
+</Steps>
+
+## Rules that differ from a local editor
+
+| Rule | Why |
+| --- | --- |
+| `createEditorExtensions({ history: false })` | Yjs brings its own undo/redo. Leaving the default history on logs a warning and conflicts with sync. |
+| `useEditor({ content: "" })` | If every client passed a starting document, each one would insert it again. |
+| Seed with `useSeedCollaborativeContent` | It writes the starter document once, after the first sync, and only if the room is empty. |
+| Wait for `collaboration.session` | The Y.Doc and provider are created in an effect, so the session is `null` on the first render. |
+
+## Rooms and users
+
+- **A room name is the document ID.** Everyone in `demo` shares one document, and `other` is a different one. Use your own document IDs.
+- **Replace `createRandomCollaborationUser`** with the signed-in user: `{ name: string; color: string }`. Use a hex `color`, which is used for their caret and selection.
+- **Pass `token`** to `useCollaboration({ url, room, token })` to authenticate. Your server checks it in Hocuspocus's `onAuthenticate` hook.
+
+<Callout type="warn" title="Add authentication before going public">
+  The example server accepts anyone who can reach it, for every room. Add an `onAuthenticate` hook before you expose it to the internet. See [Backend](/docs/backend#security).
+</Callout>

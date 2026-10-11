@@ -128,6 +128,16 @@
           "path": "src/editor-core/lock/EditorLock.ts",
           "type": "registry:lib",
           "target": "src/editor-core/lock/EditorLock.ts"
+        },
+        {
+          "path": "src/editor-core/outline/OutlineRole.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/outline/OutlineRole.ts"
+        },
+        {
+          "path": "src/editor-core/outline/collectOutline.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/outline/collectOutline.ts"
         }
       ],
       "registryDependencies": [

@@ -1,0 +1,167 @@
+---
+title: API reference
+description: Props and options for every public hook and component.
+icon: BookOpen
+---
+
+## useEditor
+
+```ts
+import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
+
+const editor = useEditor(options?, deps?); // Editor | null
+```
+
+It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/getting-started/install/react). These have blockcn defaults:
+
+<TypeTable
+  type={{
+    extensions: {
+      type: 'Extensions',
+      default: 'core extensions',
+      description: 'Usually built with createEditorExtensions(). Keep the array stable: changing it recreates the editor.',
+    },
+    content: {
+      type: 'Content',
+      default: 'DEFAULT_EDITOR_CONTENT',
+      description: 'Starting document as Tiptap JSON or HTML. Pass "" for an empty document.',
+    },
+    editable: {
+      type: 'boolean',
+      default: 'true',
+      description: 'Updates live. When false, Editor.Chrome is hidden.',
+    },
+    onUpdate: {
+      type: '({ editor }) => void',
+      description: 'Called on every change. See Save and load content.',
+    },
+    deps: {
+      type: 'DependencyList',
+      default: '[extensions]',
+      description: 'Second argument. The editor is recreated when these change.',
+    },
+  }}
+/>
+
+## createEditorExtensions
+
+```ts
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+```
+
+<TypeTable
+  type={{
+    slashCategories: {
+      type: 'SlashCategory[]',
+      default: '[]',
+      description: 'Extra slash-menu groups added after the core blocks, e.g. MEDIA_SLASH_CATEGORY or AI_SLASH_CATEGORY.',
+    },
+    history: {
+      type: 'boolean',
+      default: 'true',
+      description: 'Undo/redo. Set to false when using collaboration.',
+    },
+  }}
+/>
+
+## Editor
+
+```tsx
+import { Editor } from "@/components/editor/Editor";
+```
+
+| Component | Props | Notes |
+| --- | --- | --- |
+| `Editor` | `editor: Editor \| null`, `children` | Context provider. Renders nothing while `editor` is `null`. |
+| `Editor.Frame` | `className?`, `children` | Positioned wrapper with room for the drag handle. |
+| `Editor.Content` | Tiptap `EditorContent` props (except `editor`) | The editable document. |
+| `Editor.Chrome` | `children?` | Floating UI. With no children it renders `SideMenu` and `FormattingToolbar`. Hidden when read-only. |
+| `Editor.SideMenu` | none | Drag handle and block insert button. |
+| `Editor.FormattingToolbar` | `onAskAI?: () => void` | Toolbar shown on text selection. The Ask AI button appears only when `onAskAI` is set. |
+| `Editor.Outline` | none | Heading navigation. |
+| `Editor.Export` | `hooks?: ExportHandlers` | HTML/Markdown export menu. |
+| `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
+
+`useEditorContext()` from `@/editor-core/context` returns the editor inside any `Editor` child.
+
+### ExportHandlers
+
+<TypeTable
+  type={{
+    getFilename: { type: '(title: string, format: "html" | "markdown") => string', description: 'Download filename.' },
+    serializeHtml: { type: '(doc, title, drawings) => string', description: 'Replace the HTML serializer.' },
+    serializeMarkdown: { type: '(doc, drawings) => string', description: 'Replace the Markdown serializer.' },
+    download: { type: '(filename, content, mime) => void', description: 'Replace the download, e.g. to upload instead.' },
+  }}
+/>
+
+## Add-on exports
+
+| Add-on | Extensions | Slash category | UI |
+| --- | --- | --- | --- |
+| Media (`@/components/editor/…`) | `mediaExtensions` from `mediaExtensions` | `MEDIA_SLASH_CATEGORY` from `mediaSlashItems` | `<MediaToolbars />` from `MediaToolbars` |
+| Tables | `tableExtensions` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar editor={editor} />` from `TableToolbar` |
+| Whiteboard | `excalidrawExtensions` from `excalidrawExtensions` | `EXCALIDRAW_SLASH_CATEGORY` from `excalidrawSlashItems` | none |
+| Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` from `ai/aiSlashItems` | `<AskAI />` from `ai/AskAI` |
+
+## AskAI
+
+```tsx
+import { AskAI } from "@/components/editor/ai/AskAI";
+```
+
+<TypeTable
+  type={{
+    endpoint: {
+      type: 'string',
+      default: '"/api/ai"',
+      description: 'URL that receives the POST and streams plain text back.',
+    },
+  }}
+/>
+
+The extension also adds these commands:
+
+| Command | Description |
+| --- | --- |
+| `editor.commands.openAskAI({ mode, from?, to? })` | Opens the panel. `mode` is `"selection"` or `"block"`. `from`/`to` default to the current selection. |
+| `editor.commands.closeAskAI()` | Closes the panel. |
+
+## Collaboration
+
+```ts
+import { useCollaboration, useSeedCollaborativeContent } from "@/components/editor/collaboration/useCollaboration";
+import { createCollaborationExtensions, createRandomCollaborationUser } from "@/components/editor/collaboration/collaborationExtensions";
+import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
+```
+
+### useCollaboration(options)
+
+<TypeTable
+  type={{
+    url: { type: 'string', required: true, description: 'Hocuspocus WebSocket URL.' },
+    room: { type: 'string', required: true, description: 'Document name. Same room means same document.' },
+    token: { type: 'string', description: 'Sent to the server for onAuthenticate.' },
+  }}
+/>
+
+Returns `{ session, status, synced }`. `session` is `{ doc, provider }`, or `null` until it's created. The session is recreated when `url`, `room` or `token` changes.
+
+### Helpers
+
+| Function | Description |
+| --- | --- |
+| `createCollaborationExtensions(session, user)` | Collaboration and caret extensions. `user` is `{ name: string; color: string }` (hex). |
+| `useSeedCollaborativeContent(editor, collaboration, content)` | Inserts `content` once after the first sync, only if the room is empty. |
+| `createRandomCollaborationUser()` | A demo user with a random name and color. |
+
+### CollaborationPresence
+
+<TypeTable
+  type={{
+    session: { type: 'CollaborationSession', required: true, description: 'From useCollaboration.' },
+    status: { type: 'WebSocketStatus', required: true, description: 'From useCollaboration.' },
+    max: { type: 'number', default: '4', description: 'Avatars shown before "+N".' },
+    className: { type: 'string', description: 'Extra classes.' },
+  }}
+/>

@@ -213,7 +213,7 @@ const fr: PartialMessages = {
 - Keep the object stable: define it at module scope, or wrap it in `useMemo`.
 - `{name}`-style placeholders in messages, for example `"Uploading {name}…"`, are filled in by the editor.
 - Item lists are keyed by item id: `slash.items`, `turnInto.items`, `ai.actions`, `ai.params`, `colors` and `emoji.names`. Add keys for your own slash items and actions too. A missing key falls back to the item's own English text. Translated slash keywords are searched along with the English ones.
-- Components read messages with `useMessages()`. Code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`, which `Editor.Root` keeps in sync through the `I18n` core extension. Without `Editor.Root`, pass them to `createEditorExtensions({ messages })`.
+- Components read messages with `useMessages()`. Code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`, which `Editor.Root` keeps in sync through the `I18n` core extension. Without `Editor.Root`, pass them to `createEditorExtensions({ messages })`. `Editor.Root` without a `messages` prop leaves those in place and uses them for its components too; only an explicit prop replaces them.
 - `useAskAI({ failedMessage })` sets its generic error text. AI tone and language params are still sent to the server in English; `ai.params` only changes how they're shown.
 - Exported documents (HTML, Markdown) are content, not chrome, and stay as written.
 

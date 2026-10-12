@@ -159,7 +159,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - [x] S2 HTML export `lang` comes from the `lang` argument / `ExportHandlers.lang`, then `document.documentElement.lang`, then `en`. The existing direction test still expects `lang="en"` when neither is set.
 - [x] S3 `createCollaborationExtensions` drops StarterKit `undoRedo` before the editor view is built, so the Tiptap conflict warning stays quiet. `history: true` leaves it registered and the warning fires. Test: collaborationExtensions.test.ts.
 - [x] S4 `components/ui` is the only implementation. `components/editor/ui` re-exports it (12 files). Newer editor behaviour kept: logical `ps`/`pe`/`ms`/`me`/`border-s`/`end-2` on button, toggle, command, dropdown, input-group, scroll-area, tooltip; dialog close uses `buttonVariants` and `end-2`; tooltip wraps its own provider; dropdown submenu chevron flips in RTL. input, popover, separator, and textarea were already identical. `primitives.test.ts` fails if a duplicate implementation returns. `editor-ui` now also ships `components/ui/*`.
-- [ ] S5 Split oversized files touched this round
+- [x] S5 `mediaUpload.ts` is the paste/drop plugin (372 lines). `UploadManager` lives in `uploadManager.ts` and placeholder decisions in `placeholderStatus.ts` (`resolvePlaceholderStatus`). Column election and `normalizeColumns` live in `columnsRepair.ts`; `columns.tsx` is 467 lines. `fileSplit.test.ts` requires each of those files to stay at or under 500 lines. Existing upload and column tests pass unchanged.
 - [ ] S6 Skip full-document walks; benchmark 3k/10k blocks
 
 ## Phase F — Feature depth (after owner review)

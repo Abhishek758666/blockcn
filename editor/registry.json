@@ -500,6 +500,16 @@
           "target": "src/components/editor/mediaUpload.ts"
         },
         {
+          "path": "src/components/editor/uploadManager.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/uploadManager.ts"
+        },
+        {
+          "path": "src/components/editor/placeholderStatus.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/placeholderStatus.ts"
+        },
+        {
           "path": "src/lib/mediaUrl.ts",
           "type": "registry:lib",
           "target": "src/lib/mediaUrl.ts"
@@ -811,6 +821,11 @@
           "path": "src/components/editor/addons/columns.tsx",
           "type": "registry:component",
           "target": "src/components/editor/addons/columns.tsx"
+        },
+        {
+          "path": "src/components/editor/addons/columnsRepair.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsRepair.ts"
         }
       ],
       "registryDependencies": [

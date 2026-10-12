@@ -1,72 +1,240 @@
 import { Extension, type Editor } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
+import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
+import { closeHistory } from "@tiptap/pm/history";
+import { Plugin, type Transaction } from "@tiptap/pm/state";
 import { isEditorLocked } from "../lock/EditorLock";
 
-/** Markdown that never happens by accident: worth two signals on its own. */
-const FENCE = /^(?:```|~~~)/m;
-const TABLE = /^[ \t]*\|.+\|[ \t]*\n[ \t]*\|?[ \t]*:?-{1,}/m;
+/** How plain-text Markdown pastes are handled. `"auto"` converts only strong matches. */
+export type MarkdownPasteMode = "auto" | "prompt" | "off";
 
-/** Each kind of signal with every match it finds; a kind counts once per match, at most twice. */
-function signalCounts(sample: string, code: boolean): number[] {
-  const count = (re: RegExp) => sample.match(re)?.length ?? 0;
-  // Not `fns[key](x)` or `list[0](y)`: a link doesn't follow an identifier, `]` or `)`.
-  const links = count(/(?<![\w\])])\[[^\]\n]+\]\([^)\s]+\)/g);
-  // List items, but not YAML's `- key: value` (a lowercase key: `- name:`, `- uses:`).
-  const items = sample
-    .split("\n")
-    .filter((line) => /^[ \t]*(?:[-*+]|\d+[.)])\s+\S/.test(line) && !/^[ \t]*-\s+[a-z_][\w.-]*:(?:\s|$)/.test(line)).length;
-  // Bold, but not dunders (`__init__`, `__dict__`).
-  const bold = [...sample.matchAll(/(\*\*|__)(?=\S)([^\n]+?\S)\1/g)].filter(
-    (match) => !(match[1] === "__" && /^\w+$/.test(match[2])),
-  ).length;
-  return [
-    // In text that reads as code, `# …` lines are comments.
-    code ? 0 : count(/^#{1,6}\s+\S/gm),
-    count(/^>\s+\S/gm),
-    items,
-    links,
-    bold,
-    count(/(?:^|[^`])`[^`\n]+`(?!`)/g), // inline code
-    count(/^(?:-{3,}|\*{3,}|_{3,})\s*$/gm), // rule
-  ];
+/** `"markdown"` converts on paste. `"ambiguous"` pastes as text and asks. `"plain"` stays text. */
+export type MarkdownPasteClass = "markdown" | "ambiguous" | "plain";
+
+export interface MarkdownPastePrompt {
+  /** The clipboard text, so "Paste as Markdown" can parse what was inserted as text. */
+  text: string;
+  from: number;
+  to: number;
 }
 
-/**
- * True when plain text is clearly Markdown: at least two signals, counting
- * each kind (heading, quote, list item, link, bold, inline code, rule) once
- * per occurrence, at most twice. So two headings (an outline), a two-item
- * list, or a heading and a link are Markdown; one `# line`, `- item` or link
- * alone is not. A fence or a table is enough on its own. Code-only look-alikes
- * don't count: array calls (`fns[key](x)`), YAML `- key:` items, dunders, and
- * `#` comments in text that reads as code.
- */
-export function looksLikeMarkdown(text: string): boolean {
-  const sample = text.trim();
-  if (sample.length < 2) return false;
-  if (FENCE.test(sample) || TABLE.test(sample)) return true;
-  const score = signalCounts(sample, looksLikeCode(sample)).reduce((sum, n) => sum + Math.min(n, 2), 0);
-  return score >= 2;
+interface MarkdownPasteStorage {
+  prompt: MarkdownPastePrompt | null;
+  timer: ReturnType<typeof setTimeout> | null;
+  listeners: Set<() => void>;
 }
+
+declare module "@tiptap/core" {
+  interface Storage {
+    markdownPaste: MarkdownPasteStorage;
+  }
+}
+
+const PROMPT_MS = 8000;
+
+const HEADING = /^#{1,6}[ \t]+\S/;
+const BLOCKQUOTE = /^>[ \t]+\S/;
+const HR = /^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/;
+const TASK = /^[ \t]*[-*+][ \t]+\[[ xX]\][ \t]+\S/;
+const LIST = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\S/;
+const LINK = /\[[^\]\n]+\]\([^)\s]+\)/;
+const FENCE_LINE = /^[ \t]*(`{3,}|~{3,})(.*)$/;
+const TABLE_DELIM = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/;
 
 const CODE_LINE = [
   /^\s*(?:import|from|def|class|return|if|elif|else|for|while|try|except|with|async|await|function|const|let|var|export|package|fn|pub|use|struct|impl|func|public|private|protected|static|void|int|echo|set|cd|then|fi|do|done|case|esac)\b/,
-  /^#!/, // shebang
+  /^#!/,
   /^\s*#include\b/,
   /[;{}]\s*$/,
   /\)\s*(?::|=>|\{)?\s*$/,
-  /^\s*(?:\/\/|\/\*|\*\s|--\s)/, // comments
+  /^\s*(?:\/\/|\/\*|\*\s|--\s)/,
   /\b\w+\s*=\s*[^=]/,
+  // Shell, Dockerfile, and YAML/env lines. A `#` comment above these is not a heading.
+  /^\s*(?:npm|pnpm|yarn|bun|pip3?|python3?|node|git|curl|wget|sudo|apt(?:-get)?|brew|make|cargo|kubectl|mkdir|chmod|chown|source)\b/,
+  /^\s*(?:FROM|RUN|COPY|ADD|CMD|ENTRYPOINT|ENV|ARG|WORKDIR|EXPOSE|LABEL|VOLUME|USER|HEALTHCHECK|SHELL|STOPSIGNAL|ONBUILD)\b/,
+  /^\s*[A-Za-z_][\w.-]*:(?:[ \t]+\S|\s*$)/,
 ];
+
+function normalizeNewlines(text: string): string {
+  return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
+function hasClosingFence(sample: string): boolean {
+  const lines = sample.split("\n");
+  let open: { char: string; len: number } | null = null;
+  for (const line of lines) {
+    const match = FENCE_LINE.exec(line);
+    if (!match) continue;
+    const marker = match[1];
+    const rest = match[2];
+    if (!open) {
+      open = { char: marker[0], len: marker.length };
+      continue;
+    }
+    if (marker[0] === open.char && marker.length >= open.len && rest.trim() === "") return true;
+  }
+  return false;
+}
+
+function hasGfmTable(sample: string): boolean {
+  const lines = sample.split("\n");
+  for (let index = 0; index < lines.length - 1; index += 1) {
+    if (!TABLE_DELIM.test(lines[index + 1])) continue;
+    if (lines[index].includes("|")) return true;
+  }
+  return false;
+}
+
+function hasEmphasis(sample: string): boolean {
+  for (const match of sample.matchAll(/(?<!\*)(\*\*|__)(?=\S)([^\n]*?\S)\1(?!\*)/g)) {
+    if (match[1] === "__" && /^\w+$/.test(match[2] ?? "")) continue;
+    return true;
+  }
+  return /(?<![\w*])\*(?!\*)(\S(?:[^*\n]*?\S)?)\*(?!\*)/.test(sample);
+}
+
+/** Distinct Markdown kinds in `sample`. A repeated kind counts once. */
+function signalKinds(sample: string): Set<string> {
+  const kinds = new Set<string>();
+  for (const line of sample.split("\n")) {
+    if (HR.test(line)) kinds.add("hr");
+    else if (HEADING.test(line)) kinds.add("heading");
+    else if (BLOCKQUOTE.test(line)) kinds.add("blockquote");
+    else if (TASK.test(line)) kinds.add("task");
+    else if (LIST.test(line)) kinds.add("list");
+  }
+  if (LINK.test(sample)) kinds.add("link");
+  if (hasEmphasis(sample)) kinds.add("emphasis");
+  return kinds;
+}
+
+function lineLooksLikeCode(line: string): boolean {
+  return /^(?:\t| {2,})\S/.test(line) || CODE_LINE.some((pattern) => pattern.test(line));
+}
+
+/**
+ * True when every `# heading` line is followed by shell, Python, YAML, or
+ * similar, and the text has no Markdown kind other than those headings.
+ */
+function commentedCode(sample: string, kinds: Set<string>): boolean {
+  if ([...kinds].some((kind) => kind !== "heading")) return false;
+  const lines = sample.split("\n");
+  let sawHeading = false;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!HEADING.test(lines[index])) continue;
+    sawHeading = true;
+    let followed = false;
+    for (let next = index + 1; next < lines.length; next += 1) {
+      if (HEADING.test(lines[next])) break;
+      if (lines[next].trim() && lineLooksLikeCode(lines[next])) {
+        followed = true;
+        break;
+      }
+    }
+    if (!followed) return false;
+  }
+  return sawHeading;
+}
+
+/**
+ * Classifies plain text before a paste.
+ *
+ * `"markdown"` only for a closed fence, a GFM table (header plus `|---|`
+ * row), or at least three different kinds of signal. Repeats of one kind
+ * count once, so two headings or a two-item list are not enough.
+ * `"plain"` when the text reads as code, including `#` comments whose
+ * following lines are shell, Python, or YAML and that have no other
+ * Markdown kind. A `- key: value` line is still a list item.
+ * Anything else with a signal is `"ambiguous"`.
+ */
+export function classifyMarkdownPaste(text: string): MarkdownPasteClass {
+  const sample = normalizeNewlines(text).trim();
+  if (sample.length < 2) return "plain";
+  if (hasClosingFence(sample) || hasGfmTable(sample)) return "markdown";
+  const kinds = signalKinds(sample);
+  if (kinds.size >= 3) return "markdown";
+  if (looksLikeCode(sample) || commentedCode(sample, kinds)) return "plain";
+  if (kinds.size > 0) return "ambiguous";
+  return "plain";
+}
+
+/**
+ * True when plain text is clearly Markdown (see `classifyMarkdownPaste`).
+ * Kept so callers that only need the auto-convert decision stay simple.
+ */
+export function looksLikeMarkdown(text: string): boolean {
+  return classifyMarkdownPaste(text) === "markdown";
+}
 
 /**
  * True when plain text reads as source code: most non-empty lines are
- * indented or look like code (keywords, braces, semicolons, calls, comments).
+ * indented or look like code (keywords, braces, shell, Dockerfile, YAML).
  */
 export function looksLikeCode(text: string): boolean {
-  const lines = text.split(/\r?\n/).filter((line) => line.trim());
+  const lines = normalizeNewlines(text).split("\n").filter((line) => line.trim());
   if (lines.length < 2) return false;
-  const codeLike = lines.filter((line) => /^(?:\t| {2,})\S/.test(line) || CODE_LINE.some((re) => re.test(line)));
+  const codeLike = lines.filter((line) => lineLooksLikeCode(line));
   return codeLike.length / lines.length >= 0.6;
+}
+
+function storageOf(editor: Editor): MarkdownPasteStorage | null {
+  return editor.storage.markdownPaste ?? null;
+}
+
+function emit(editor: Editor) {
+  const storage = storageOf(editor);
+  if (!storage) return;
+  for (const listener of [...storage.listeners]) listener();
+}
+
+function clearPrompt(editor: Editor) {
+  const storage = storageOf(editor);
+  if (!storage) return;
+  if (storage.timer) clearTimeout(storage.timer);
+  storage.timer = null;
+  if (!storage.prompt) return;
+  storage.prompt = null;
+  emit(editor);
+}
+
+function setPrompt(editor: Editor, prompt: MarkdownPastePrompt) {
+  const storage = storageOf(editor);
+  if (!storage) return;
+  if (storage.timer) clearTimeout(storage.timer);
+  storage.prompt = prompt;
+  storage.timer = setTimeout(() => clearPrompt(editor), PROMPT_MS);
+  emit(editor);
+}
+
+export function getMarkdownPastePrompt(editor: Editor): MarkdownPastePrompt | null {
+  return storageOf(editor)?.prompt ?? null;
+}
+
+export function subscribeMarkdownPaste(editor: Editor, listener: () => void): () => void {
+  const storage = storageOf(editor);
+  if (!storage) return () => {};
+  storage.listeners.add(listener);
+  return () => storage.listeners.delete(listener);
+}
+
+export function dismissMarkdownPaste(editor: Editor) {
+  clearPrompt(editor);
+}
+
+/** Replaces the pasted plain-text range with parsed Markdown, in one transaction. */
+export function convertMarkdownPaste(editor: Editor): boolean {
+  const prompt = getMarkdownPastePrompt(editor);
+  if (!prompt) return false;
+  const { from, to, text } = prompt;
+  // The plain paste is its own undo step. Close that group so one undo
+  // returns to the pasted text instead of wiping it.
+  return editor
+    .chain()
+    .command(({ tr }) => {
+      closeHistory(tr);
+      return true;
+    })
+    .insertContentAt({ from, to }, normalizeNewlines(text), { contentType: "markdown" })
+    .run();
 }
 
 /** VS Code puts `{ mode: "<language>" }` in a `vscode-editor-data` clipboard entry. */
@@ -83,7 +251,7 @@ function vscodeLanguage(data: DataTransfer): string | null | undefined {
 
 function insertCodeBlock(editor: Editor, text: string, language: string | null): boolean {
   if (!editor.schema.nodes.codeBlock) return false;
-  const code = text.replace(/\r\n/g, "\n").replace(/\n$/, "");
+  const code = normalizeNewlines(text).replace(/\n$/, "");
   return editor
     .chain()
     .insertContent({ type: "codeBlock", attrs: { language }, content: code ? [{ type: "text", text: code }] : [] })
@@ -97,10 +265,33 @@ function richHtmlPaste(html: string): boolean {
 
 function insertMarkdown(editor: Editor, text: string): boolean {
   try {
-    return editor.chain().insertContent(text, { contentType: "markdown" }).run();
+    return editor.chain().insertContent(normalizeNewlines(text), { contentType: "markdown" }).run();
   } catch {
     return false;
   }
+}
+
+function plainSlice(schema: Schema, text: string): Slice {
+  const lines = normalizeNewlines(text).split("\n");
+  const nodes = lines.map((line) => schema.nodes.paragraph.create(null, line ? schema.text(line) : null));
+  return new Slice(Fragment.from(nodes), 0, 0);
+}
+
+function insertPlain(editor: Editor, text: string): boolean {
+  let range = { from: 0, to: 0 };
+  const ok = editor
+    .chain()
+    .command(({ tr, state }) => {
+      const { from, to } = state.selection;
+      tr.replaceSelection(plainSlice(state.schema, text));
+      range = { from: tr.mapping.map(from, -1), to: tr.mapping.map(to, 1) };
+      tr.scrollIntoView();
+      return true;
+    })
+    .run();
+  if (!ok) return false;
+  setPrompt(editor, { text, ...range });
+  return true;
 }
 
 /** How long after Mod-Shift-V the next paste is treated as "paste as plain text". */
@@ -108,17 +299,40 @@ const PLAIN_PASTE_WINDOW_MS = 1000;
 
 /**
  * Plain-text pastes: code (from VS Code, or text that reads as code) becomes a
- * code block; text that is clearly Markdown becomes document nodes. Mod-Shift-V
- * skips both and pastes the text as is.
+ * code block. Strong Markdown converts when `mode` is `"auto"`. Weaker
+ * Markdown is inserted as text and offered as "Paste as Markdown" (`"auto"`
+ * and `"prompt"`). `"off"` leaves Markdown to the default paste.
+ * Mod-Shift-V skips both and pastes the text as is.
  */
-export const MarkdownPaste = Extension.create({
+export const MarkdownPaste = Extension.create<{ mode: MarkdownPasteMode }, MarkdownPasteStorage>({
   name: "markdownPaste",
+
+  addOptions() {
+    return { mode: "auto" };
+  },
+
+  addStorage() {
+    return { prompt: null, timer: null, listeners: new Set() };
+  },
 
   addProseMirrorPlugins() {
     const editor = this.editor;
+    const mode = this.options.mode;
     let plainPasteUntil = 0;
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      if (transaction.docChanged) clearPrompt(editor);
+    };
+    editor.on("transaction", onTransaction);
     return [
       new Plugin({
+        view() {
+          return {
+            destroy() {
+              editor.off("transaction", onTransaction);
+              clearPrompt(editor);
+            },
+          };
+        },
         props: {
           handleKeyDown(_view, event) {
             if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
@@ -129,7 +343,6 @@ export const MarkdownPaste = Extension.create({
           handlePaste(view, event) {
             const plainPaste =
               Date.now() < plainPasteUntil ||
-              // ProseMirror tracks Shift for its own plain-text paste.
               Boolean((view as unknown as { input?: { shiftKey?: boolean } }).input?.shiftKey);
             plainPasteUntil = 0;
             if (plainPaste) return false;
@@ -139,16 +352,16 @@ export const MarkdownPaste = Extension.create({
             if (!data) return false;
             const text = data.getData("text/plain");
             if (!text) return false;
-            // Formatted HTML (a web page, a doc) carries more than the text: let ProseMirror parse it.
             if (richHtmlPaste(data.getData("text/html"))) return false;
             const vscode = vscodeLanguage(data);
-            // A word or line copied from VS Code is just text; several lines are code.
             if (vscode !== undefined && !text.trim().includes("\n")) return false;
-            if (vscode !== undefined || (looksLikeCode(text) && !looksLikeMarkdown(text))) {
+            const kind = classifyMarkdownPaste(text);
+            if (vscode !== undefined || (looksLikeCode(text) && kind !== "markdown")) {
               return insertCodeBlock(editor, text, vscode ?? null);
             }
-            if (!looksLikeMarkdown(text)) return false;
-            return insertMarkdown(editor, text);
+            if (mode === "off" || kind === "plain") return false;
+            if (kind === "markdown" && mode === "auto") return insertMarkdown(editor, text);
+            return insertPlain(editor, text);
           },
         },
       }),

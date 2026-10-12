@@ -138,3 +138,36 @@ Each item: failing test first, then the fix, then all gates (typecheck/lint/test
 - Decisions (conservative where the brief left a choice): R5 re-authenticates the closed document on the same socket via a `token-expired` auth failure; R7 identifies local Yjs undo by y-tiptap's `isUndoRedoOperation` (the origin object isn't exposed); R10 lets a fence or table count as two signals, reads `__word__` as a dunder, and treats only lowercase `- key:` items as YAML; R11 repairs remote layouts only on the lowest awareness clientID (no awareness → none); R12 hides text conversions instead of moving blocks; R14 gives no defaults to the object-URL fallback either.
 - Not available: the "round-4 review" referenced by R10 isn't in the repo; tests cover every case named in the brief.
 - Process notes: a stale second Claude process on this session edited in parallel during R6 (stopped by the owner; its edits reviewed and kept). During R14 an edit script truncated `components/editor/mediaUpload.ts`; it was restored from HEAD and the edit reapplied.
+
+# Round 5
+
+Branch: `fix/round-5` (from `fix/round-3`). Order: R → M → S, then stop for owner review before F.
+Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (error output) · `[ ]` todo.
+
+## Phase R — Regressions
+- [x] R1 Markdown paste classifier (`markdown` / `ambiguous` / `plain`). Strong signals only (closed fence, GFM table, or 3 distinct kinds). Ambiguous pastes stay text plus a Paste as Markdown notice (one undo back, dismiss, next edit, 8s). `- key:` list items count. `see[docs](url)` is a link. `markdownPaste: "auto" | "prompt" | "off"`. Tests: markdownPaste.test.ts (30 classifier rows including CRLF), MarkdownPasteNotice.test.tsx, e2e toast → convert → undo. There was no pre-existing `aria-live` node; the notice keeps a polite live region mounted in the editor chrome.
+- [ ] R2 Column layout repair: only editable clients lead
+- [ ] R3 Autosave state per editor instance
+
+## Phase M — Modularity and bundle
+- [ ] M1 editor-shell must not pull in Export/Excalidraw
+- [ ] M2 Core bundle headroom (≤ 380 KB gzip, fail above 390)
+- [ ] M3 Serializer registry
+
+## Phase S — Small fixes
+- [ ] S1 Don't cache failed grammar loads
+- [ ] S2 Export `lang` from an option, else the editor locale
+- [ ] S3 Collaboration sets history/undoRedo false unless explicitly enabled
+- [ ] S4 Merge forked UI primitives
+- [ ] S5 Split oversized files touched this round
+- [ ] S6 Skip full-document walks; benchmark 3k/10k blocks
+
+## Phase F — Feature depth (after owner review)
+- [ ] F1 Content validation and migrations
+- [ ] F2 Multi-block selection
+- [ ] F3 Preset and DX
+- [ ] F4 Static rendering
+- [ ] F5 Tables
+- [ ] F6 Media
+- [ ] F7 Block links
+- [~] Deferred: comments, version history, find and replace, word count (not this round; log reasons if still deferred at the end)

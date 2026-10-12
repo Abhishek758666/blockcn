@@ -384,6 +384,12 @@ export const defaultMessages = {
   notices: {
     dismiss: "Dismiss",
   },
+
+  paste: {
+    /** Announced when an ambiguous paste is kept as plain text. */
+    ambiguous: "Pasted as plain text. Paste as Markdown.",
+    asMarkdown: "Paste as Markdown",
+  },
 };
 
 export type Messages = typeof defaultMessages;

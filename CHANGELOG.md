@@ -4,6 +4,7 @@
 
 ### Added
 
+- Plain-text Markdown pastes are classified. A closed fence, a GFM table, or three different signals still convert. Weaker Markdown (one heading, a short list, `see[docs](url)`) is inserted as text with a **Paste as Markdown** notice; one undo returns to that text. Shell, Python, Dockerfile, YAML, and `.env` comments stay plain. `createEditorExtensions({ markdownPaste: "auto" | "prompt" | "off" })` controls it (`"auto"` by default).
 - `useEditor({ onChange(json, editor), onChangeDebounceMs, includeRemote })`: a debounced change callback that skips selection-only transactions and, unless `includeRemote` is set, collaborators' changes.
 - `useAutosave(editor, save, { debounceMs, flushOnUnmount, includeRemote })` returns `{ status, lastSavedAt, error, flush }`. It runs one save at a time, folds edits made during a save into one follow-up, and flushes on unmount, `beforeunload` and when the page is hidden.
 

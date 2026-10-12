@@ -112,6 +112,11 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       default: 'true',
       description: 'Undo/redo. Set to false when using collaboration.',
     },
+    markdownPaste: {
+      type: '"auto" | "prompt" | "off"',
+      default: '"auto"',
+      description: 'Plain-text Markdown pastes. "auto" converts a closed fence, a GFM table, or three different signals, and asks before converting anything weaker. "prompt" always asks. "off" pastes the text as is. The ask is a "Paste as Markdown" notice; one undo returns to the plain paste.',
+    },
   }}
 />
 

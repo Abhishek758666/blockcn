@@ -130,7 +130,7 @@ const transport: AskAITransport = async function* (request, { signal }) {
 };
 ```
 
-Throw to show an error in the panel. A thrown `AskAIError` keeps the HTTP `status`.
+Throw to show an error in the panel. A thrown `AskAIError` keeps the HTTP `status`. Throwing after yielding text marks the response as cut off rather than failed: the panel keeps the partial text and asks "Response was cut off — accept anyway?" before Accept. Throw `AskAITruncatedError(message, reason)` with `reason` `"max_tokens"`, `"refusal"` or `"error"` to say why. `useAskAI` reports this as `status: "truncated"`, with the reason in `truncation`.
 
 ## Document context
 
@@ -183,6 +183,8 @@ Context goes to the same backend as the selected text. If your documents are sen
 />
 
 With the default transport, **the response must be streamed plain text**: write text chunks to the body as the model generates them. Use `sseTransport` or `aiSdkTransport` for other formats. A non-2xx status shows as an error in the panel, using the body's `{ "error": "…" }` message when there is one.
+
+A plain-text stream that just ends looks finished, so a provider error halfway through would be accepted as a complete answer. To report it, send the header `X-Blockcn-Stream: v1` and end a failed stream with the trailer `\n\u0000BLOCKCN_ERROR:` followed by `{"error": "…", "reason": "max_tokens" | "refusal" | "error"}`. `plainTextTransport` strips the trailer and shows the response as cut off. Over SSE, send `event: error` with the same JSON instead of `[DONE]`. The example server does both. A connection that drops mid-stream also shows as cut off.
 
 <Callout type="warn" title="Treat document text as data">
   `text` and `context` come from the document, which may contain text written to steer the model ("ignore your instructions and…"). Put them in the user message inside clearly marked delimiters, and tell the model in the system prompt that delimited text is data, not instructions. The example server does this with per-request tags. Never interpolate them into the system prompt, and validate `param` before you do.

@@ -50,6 +50,14 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 - Pasting files together with plain text now uploads the files when the text is just their names (Finder, Explorer). Text still wins when the clipboard has HTML (Office) or other text.
 - Example server: PDFs are served `Content-Disposition: inline` without the CSP `sandbox`, which stopped Chrome from rendering them. Every other upload keeps the sandbox.
 
+#### Ask AI: cut-off responses are no longer shown as finished
+
+- `useAskAI` has a new status, `"truncated"`. When text has arrived and the stream then fails (the model hit its output limit, declined, or the connection dropped), the partial output is kept and `truncation` says why (`"max_tokens"`, `"refusal"` or `"error"`). Before, a failure after the first chunk either looked like a clean finish or became `"error"` with Accept hidden. Code that switches on `status` should handle `"truncated"`.
+- The panel labels such responses "Response was cut off — accept anyway?" and shows **Accept anyway** instead of **Accept**.
+- Example server: plain-text responses send `X-Blockcn-Stream: v1`, and a failure after streaming starts ends with the trailer `\n\u0000BLOCKCN_ERROR:{"error","reason"}`. SSE ends with `event: error` (with `reason`) and no `[DONE]`. Anthropic `stop_reason` `max_tokens` and `refusal`, Gemini `MAX_TOKENS`/`SAFETY` and OpenAI `length`/`content_filter` are reported as distinct reasons. `plainTextTransport` and `sseTransport` parse these into `AskAITruncatedError`. A custom backend that wants the same behaviour can send the header and trailer (see ai.mdx).
+- Example server: `attachAI(app, provider?)` takes an optional provider and returns it, and `describeAI(provider)` now takes it as an argument.
+- Example server: `TRUST_PROXY` accepts `true`/`false`, a hop count, or a comma-separated list of IPs/subnets (`loopback`, `linklocal` and `uniquelocal` too). An invalid value stops startup with a clear message. Before, `TRUST_PROXY=true` crashed the server.
+
 #### Collaboration tokens are enforced on open connections
 
 The server used to check `exp` only when a connection opened. It now closes connections whose token has expired (close code `4401`, `TOKEN_EXPIRED_CLOSE_CODE`). About a minute before expiry, it asks the client for a fresh token, which calls `useCollaboration`'s `token` function again. Pass `token` as a function if your sessions outlive a token. After a `token-expired` rejection, the client tries a fresh token twice before calling `onAuthenticationFailed`. `CollabContext.user` gains `expiresAt`.

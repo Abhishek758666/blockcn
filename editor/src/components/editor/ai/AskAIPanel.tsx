@@ -176,7 +176,9 @@ export function AskAIPanel({
   const { open, mode, from, to } = aiState;
   const previewing = status !== "idle";
   const typing = status === "streaming" || !caughtUp;
-  const finished = (status === "done" || status === "error") && caughtUp;
+  const finished = (status === "done" || status === "error" || status === "truncated") && caughtUp;
+  // Output arrived, then the stream failed: it's partial, so Accept needs a second look.
+  const truncated = status === "truncated";
 
   const selectedText = useMemo(() => {
     if (!open || mode !== "selection") return "";
@@ -475,7 +477,11 @@ export function AskAIPanel({
           </Command>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5 p-1.5">
-            {error ? (
+            {truncated && finished ? (
+              <span className="px-1.5 text-sm text-destructive" role="alert" title={error ?? undefined}>
+                Response was cut off — accept anyway?
+              </span>
+            ) : error && !truncated ? (
               <span className="px-1.5 text-sm text-destructive">{error}</span>
             ) : typing ? (
               <span className="flex items-center gap-2 px-1.5 text-sm text-muted-foreground">
@@ -491,11 +497,11 @@ export function AskAIPanel({
               </Button>
             )}
 
-            {finished && !error && output.trim() && (
+            {finished && (!error || truncated) && output.trim() && (
               <>
-                <Button type="button" size="sm" onClick={() => accept()}>
+                <Button type="button" size="sm" variant={truncated ? "outline" : "default"} onClick={() => accept()}>
                   <Check className="size-3.5" />
-                  Accept
+                  {truncated ? "Accept anyway" : "Accept"}
                 </Button>
                 {placement === "replace" && mode === "selection" && (
                   <Button

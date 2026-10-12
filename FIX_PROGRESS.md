@@ -31,8 +31,8 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] U5 PDFs: inline, nosniff, CSP without sandbox; others unchanged. Test: uploads.test.ts serving suite
 
 ## Phase A — AI
-- [ ] A1 Truncated output accepted
-- [ ] A2 TRUST_PROXY parsing
+- [x] A1 Providers throw `ProviderError(reason)` for refusal/max_tokens (Anthropic stop_reason, Gemini finishReason, OpenAI finish_reason); route sends `X-Blockcn-Stream: v1` + `\n\u0000BLOCKCN_ERROR:{error,reason}` trailer (plain) / `event: error` with reason (SSE); client `AskAITruncatedError`, trailer split-safe parsing, `status: "truncated"` + `truncation`; panel "Response was cut off — accept anyway?" + Accept anyway. Tests: server ai/route.test.ts, transport.test.ts (both transports), useAskAI.test.ts, AskAIPanel.test.tsx
+- [x] A2 `parseTrustProxy` (bool / hops / IP+CIDR+named list, clear startup error); index.ts exits 1 on invalid; backend.mdx + .env.example. Tests: trustProxy.test.ts; manual: TRUST_PROXY=true boots, =yes prints error
 
 ## Phase B — Blocks/editing
 - [ ] B1 TOC indent
@@ -74,3 +74,4 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - Phase C gate: all 16 green.
 - FormattingToolbar highlight test had the same rAF focus race as the color test; fixed the same way. Full suite 8/8 green.
 - Phase U gate: all 16 green.
+- Phase A gate: all 16 green.

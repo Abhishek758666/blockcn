@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AskAITruncatedError,
   plainTextTransport,
   type AskAIRequest,
   type AskAITransport,
+  type AskAITruncation,
   type HttpTransportOptions,
 } from "@/components/editor/ai/transport";
 
-export type { AskAIRequest, AskAITransport };
+export type { AskAIRequest, AskAITransport, AskAITruncation };
 
-export type AskAIStatus = "idle" | "streaming" | "done" | "error";
+/**
+ * `truncated`: output arrived, then the stream failed (cut off, declined, or
+ * the connection dropped). The partial output stays in `output`, and
+ * `truncation` says why. `error`: it failed before any output.
+ */
+export type AskAIStatus = "idle" | "streaming" | "done" | "error" | "truncated";
 
 export interface UseAskAIOptions {
   /** How requests reach your backend. Defaults to `plainTextTransport(endpoint, { headers })`. */
@@ -32,6 +39,7 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
   const [status, setStatus] = useState<AskAIStatus>("idle");
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [truncation, setTruncation] = useState<AskAITruncation | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const optionsRef = useRef({ transport, endpoint, headers });
   useEffect(() => {
@@ -46,6 +54,8 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
     setStatus("streaming");
     setOutput("");
     setError(null);
+    setTruncation(null);
+    let received = false;
 
     const options = optionsRef.current;
     const send =
@@ -54,13 +64,19 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
     try {
       for await (const chunk of send(request, { signal: controller.signal })) {
         if (controller.signal.aborted) return;
+        if (chunk) received = true;
         setOutput((prev) => prev + chunk);
       }
       if (!controller.signal.aborted) setStatus("done");
     } catch (err) {
       if (controller.signal.aborted || isAbort(err)) return;
       setError(err instanceof Error ? err.message : "Something went wrong");
-      setStatus("error");
+      if (received) {
+        setTruncation(err instanceof AskAITruncatedError ? err.reason : "error");
+        setStatus("truncated");
+      } else {
+        setStatus("error");
+      }
     }
   }, []);
 
@@ -77,7 +93,8 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
     setStatus("idle");
     setOutput("");
     setError(null);
+    setTruncation(null);
   }, []);
 
-  return { status, output, error, run, stop, reset };
+  return { status, output, error, truncation, run, stop, reset };
 }

@@ -4,24 +4,28 @@ import cors from "cors";
 import { createCollaborationFromEnv } from "./collaboration.js";
 import { attachAI, describeAI } from "./ai/route.js";
 import { corsOptions } from "./cors.js";
+import { parseTrustProxy } from "./trustProxy.js";
 import { attachUploads, describeUploads } from "./uploads.js";
 
 const PORT = Number(process.env.PORT) || 8001;
 
 const app = express();
 // Behind a proxy, set TRUST_PROXY (e.g. 1) so rate limits see the client's IP.
-if (process.env.TRUST_PROXY) {
-  const value = process.env.TRUST_PROXY;
-  app.set("trust proxy", /^\d+$/.test(value) ? Number(value) : value);
+try {
+  const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+  if (trustProxy !== undefined) app.set("trust proxy", trustProxy);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
 }
 app.use(cors(corsOptions()));
-attachAI(app);
+const aiProvider = attachAI(app);
 attachUploads(app);
 
 const collaboration = createCollaborationFromEnv();
 
 const server = app.listen(PORT, () => {
-  console.log(`${describeAI()} on http://localhost:${PORT}`);
+  console.log(`${describeAI(aiProvider)} on http://localhost:${PORT}`);
   console.log(`${collaboration.describe()} (ws://localhost:${PORT})`);
   console.log(describeUploads());
 });

@@ -17,8 +17,23 @@ export interface AIProvider {
   stream(request: CompletionRequest): AsyncIterable<string>;
 }
 
+/**
+ * Why a completion ended without finishing: the model declined (`refusal`),
+ * hit the output cap (`max_tokens`), or the request failed (`error`).
+ */
+export type StreamFailureReason = "refusal" | "max_tokens" | "error";
+
 /** A provider-side failure whose message is safe to show to the user. */
-export class ProviderError extends Error {}
+export class ProviderError extends Error {
+  reason: StreamFailureReason;
+  constructor(message: string, reason: StreamFailureReason = "error") {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+const REFUSED = "The model declined this request.";
+const CUT_OFF = "The response hit the output limit and was cut off.";
 
 function geminiProvider(): AIProvider {
   const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
@@ -34,8 +49,14 @@ function geminiProvider(): AIProvider {
         contents: user,
         config: { systemInstruction: system, maxOutputTokens, abortSignal: signal },
       });
+      let finish: string | undefined;
       for await (const chunk of stream) {
         if (chunk.text) yield chunk.text;
+        finish = chunk.candidates?.[0]?.finishReason ?? finish;
+      }
+      if (finish === "MAX_TOKENS") throw new ProviderError(CUT_OFF, "max_tokens");
+      if (finish === "SAFETY" || finish === "PROHIBITED_CONTENT" || finish === "BLOCKLIST") {
+        throw new ProviderError(REFUSED, "refusal");
       }
     },
   };
@@ -75,9 +96,9 @@ function anthropicProvider(): AIProvider {
         }
       }
       const message = await stream.finalMessage();
-      if (message.stop_reason === "refusal") {
-        throw new ProviderError("The model declined this request.");
-      }
+      // Check stop_reason: both of these end the stream normally but are not a finished answer.
+      if (message.stop_reason === "refusal") throw new ProviderError(REFUSED, "refusal");
+      if (message.stop_reason === "max_tokens") throw new ProviderError(CUT_OFF, "max_tokens");
     },
   };
 }
@@ -103,10 +124,14 @@ function openaiProvider(): AIProvider {
         },
         { signal },
       );
+      let finish: string | null | undefined;
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta?.content;
         if (text) yield text;
+        finish = chunk.choices[0]?.finish_reason ?? finish;
       }
+      if (finish === "length") throw new ProviderError(CUT_OFF, "max_tokens");
+      if (finish === "content_filter") throw new ProviderError(REFUSED, "refusal");
     },
   };
 }

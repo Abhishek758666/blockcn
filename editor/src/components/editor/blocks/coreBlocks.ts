@@ -100,16 +100,19 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
     const name = this.name;
     const lowlight = this.options.lowlight;
     const defaultLanguage = this.options.defaultLanguage;
-    const parent = (this.parent?.() ?? []).filter((plugin) => !String(plugin.key).startsWith("lowlight"));
+    const parent = (this.parent?.() ?? []).filter(
+      (plugin) => !String((plugin as { key?: unknown }).key).startsWith("lowlight"),
+    );
+    const language = defaultLanguage ?? null;
     return [
       ...parent,
       new Plugin({
         key: codeHighlightKey,
         state: {
-          init: (_, { doc }) => highlightDecorations(doc, name, lowlight, defaultLanguage),
+          init: (_, { doc }) => highlightDecorations(doc, name, lowlight, language),
           apply(tr, decorations) {
             if (!tr.docChanged || !transactionTouchesCode(tr, name)) return decorations.map(tr.mapping, tr.doc);
-            return highlightDecorations(tr.doc, name, lowlight, defaultLanguage);
+            return highlightDecorations(tr.doc, name, lowlight, language);
           },
         },
         props: {

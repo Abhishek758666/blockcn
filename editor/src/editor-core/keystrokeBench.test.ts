@@ -48,8 +48,12 @@ describe("S6: keystroke cost", () => {
       },
     });
     editors.push(editor);
-    expect(editor.state.plugins.some((plugin) => String(plugin.key).startsWith("lowlight"))).toBe(false);
-    const marks = editor.state.plugins.flatMap((plugin) => plugin.props.decorations?.(editor.state)?.find() ?? []);
+    expect(editor.state.plugins.some((plugin) => String((plugin as { key?: unknown }).key).startsWith("lowlight"))).toBe(false);
+    const marks = editor.state.plugins.flatMap((plugin) => {
+      const decorations = plugin.props.decorations?.call(plugin, editor.state);
+      if (!decorations || !("find" in decorations)) return [];
+      return (decorations.find as () => unknown[])();
+    });
     expect(marks.length).toBeGreaterThan(0);
   });
 

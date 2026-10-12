@@ -3,7 +3,7 @@ import { MarkdownManager } from "@tiptap/markdown";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "@/lib/colorPalette";
 import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
-import { parseVideoUrl } from "@/lib/mediaUrl";
+import { parseVideoUrl, safeUrl } from "@/lib/mediaUrl";
 import { formatFileSize } from "@/lib/mediaUpload";
 
 function escapeHtml(value: string): string {
@@ -45,6 +45,32 @@ export function slugifyFilename(title: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
   return slug || "untitled";
+}
+
+const MEDIA_SRC_NODES = new Set(["image", "videoBlock", "audioBlock"]);
+
+/**
+ * Drops every URL that `safeUrl` rejects before either exporter sees the doc:
+ * unsafe link marks become plain text, unsafe image/video/audio srcs are
+ * removed (the block is skipped), and unsafe link/file blocks become a
+ * paragraph with their label as text.
+ */
+export function sanitizeExportUrls(node: JSONContent): JSONContent {
+  const next: JSONContent = { ...node };
+  if (node.marks) {
+    next.marks = node.marks.filter((mark) => mark.type !== "link" || safeUrl(mark.attrs?.href) !== null);
+  }
+  const src = node.attrs?.src;
+  if (node.type && typeof src === "string" && src && safeUrl(src) === null) {
+    if (MEDIA_SRC_NODES.has(node.type)) {
+      next.attrs = { ...node.attrs, src: null };
+    } else if (node.type === "linkBlock" || node.type === "fileBlock") {
+      const label = attrString(node, "name") ?? src;
+      return { type: "paragraph", content: [{ type: "text", text: label }] };
+    }
+  }
+  if (node.content) next.content = node.content.map(sanitizeExportUrls);
+  return next;
 }
 
 type SerializeCtx = {
@@ -163,8 +189,9 @@ function wrapHtmlMark(html: string, mark: Mark): string {
     case "superscript":
       return tag("sup", "vertical-align:super", html);
     case "link": {
-      const href = escapeHtml(String(mark.attrs?.href ?? ""));
-      return tag("a", CSS.a, html, ` href="${href}"`);
+      const href = safeUrl(mark.attrs?.href);
+      if (!href) return html;
+      return tag("a", CSS.a, html, ` href="${escapeHtml(href)}"`);
     }
     case "highlight": {
       const color = mark.attrs?.color;
@@ -321,14 +348,14 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
     case "tableCell":
       return tag("td", CSS.td, serializeBlocksHtml(node.content, ctx));
     case "image": {
-      const src = attrString(node, "src");
+      const src = safeUrl(attrString(node, "src"));
       if (!src) return "";
       const alt = escapeHtml(attrString(node, "alt") ?? "");
       const img = `<img src="${escapeHtml(src)}" alt="${alt}" style="${mediaBoxStyle(node, CSS.media)}">`;
       return figure(img, attrString(node, "caption"));
     }
     case "videoBlock": {
-      const src = attrString(node, "src");
+      const src = safeUrl(attrString(node, "src"));
       if (!src) return "";
       const embed = parseVideoUrl(src);
       if (embed?.kind === "youtube" || embed?.kind === "vimeo") {
@@ -343,28 +370,31 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       );
     }
     case "audioBlock": {
-      const src = attrString(node, "src");
+      const src = safeUrl(attrString(node, "src"));
       if (!src) return "";
       return `<audio src="${escapeHtml(src)}" controls style="${CSS.audio}"></audio>`;
     }
     case "fileBlock": {
-      const src = attrString(node, "src");
-      if (!src) return "";
-      const name = escapeHtml(attrString(node, "name") ?? src);
+      const raw = attrString(node, "src");
+      if (!raw) return "";
+      const src = safeUrl(raw);
+      const name = escapeHtml(attrString(node, "name") ?? raw);
       const size = attrNumber(node, "size");
       const sizeText = size ? ` (${formatFileSize(size)})` : "";
-      return tag("p", CSS.p, tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) + sizeText);
+      const label = src ? tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) : name;
+      return tag("p", CSS.p, label + sizeText);
     }
     case "linkBlock": {
-      const src = attrString(node, "src");
-      if (!src) return "";
-      const safe = escapeHtml(src);
-      return tag("p", CSS.p, tag("a", CSS.a, safe, ` href="${safe}"`));
+      const raw = attrString(node, "src");
+      if (!raw) return "";
+      const src = safeUrl(raw);
+      const label = escapeHtml(raw);
+      return tag("p", CSS.p, src ? tag("a", CSS.a, label, ` href="${escapeHtml(src)}"`) : label);
     }
     case "excalidrawBlock": {
-      const src = takeDrawing(ctx);
+      const src = safeUrl(takeDrawing(ctx));
       if (src) {
-        return `<img src="${src}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
+        return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
       }
       return tag("p", CSS.drawing, "Drawing");
     }
@@ -388,7 +418,7 @@ function withDrawingSources(doc: JSONContent, drawings: string[]): JSONContent {
   const walk = (node: JSONContent): JSONContent => {
     const next: JSONContent = node.content ? { ...node, content: node.content.map(walk) } : { ...node };
     if (next.type !== "excalidrawBlock") return next;
-    const src = drawings[index] ?? "";
+    const src = safeUrl(drawings[index]) ?? "";
     index += 1;
     return { ...next, attrs: { ...next.attrs, exportSrc: src } };
   };
@@ -405,7 +435,8 @@ export function serializeHtmlBody(
   drawings: string[] = [],
   schema?: Schema,
 ): string {
-  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0, schema, root: doc });
+  const safe = sanitizeExportUrls(doc);
+  return serializeBlocksHtml(safe.content ?? [safe], { drawings, i: 0, schema, root: safe });
 }
 
 /**
@@ -420,7 +451,7 @@ export function serializeMarkdown(
 ): string {
   if (!editor) return `${nodeText(doc).trim()}\n`;
   const manager = markdownManager(editor);
-  const prepared = withDrawingSources(doc, drawings);
+  const prepared = withDrawingSources(sanitizeExportUrls(doc), drawings);
   const original = manager.renderNodeToMarkdown;
   const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
   manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {

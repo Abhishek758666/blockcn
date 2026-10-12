@@ -125,4 +125,46 @@ describe("createUploadFile", () => {
     expect(xhr.aborted).toBe(true);
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
   });
+
+  it("calls getHeaders for every upload and merges it over headers", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    let n = 0;
+    const upload = createUploadFile({
+      endpoint: "/api/upload",
+      headers: { "X-App": "1", Authorization: "Bearer stale" },
+      getHeaders: () => ({ Authorization: `Bearer t${++n}` }),
+    });
+    const signal = new AbortController().signal;
+    void upload(file, { onProgress: vi.fn(), signal }).catch(() => {});
+    expect(FakeXhr.last.headers).toEqual({ "X-App": "1", Authorization: "Bearer t1" });
+    void upload(file, { onProgress: vi.fn(), signal }).catch(() => {});
+    expect(FakeXhr.last.headers.Authorization).toBe("Bearer t2");
+  });
+
+  it("awaits an async getHeaders before sending", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const upload = createUploadFile({
+      endpoint: "/api/upload",
+      getHeaders: async () => ({ Authorization: "Bearer fresh" }),
+    });
+    const promise = upload(file, { onProgress: vi.fn(), signal: new AbortController().signal });
+    await vi.waitFor(() => expect(FakeXhr.last.headers.Authorization).toBe("Bearer fresh"));
+    FakeXhr.last.respond(201, JSON.stringify({ url: "http://x/a.png" }));
+    await expect(promise).resolves.toEqual({ url: "http://x/a.png" });
+  });
+
+  it("rejects when getHeaders throws, without sending", async () => {
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const before = FakeXhr.last;
+    const upload = createUploadFile({
+      endpoint: "/api/upload",
+      getHeaders: async () => {
+        throw new Error("Not signed in");
+      },
+    });
+    await expect(upload(file, { onProgress: vi.fn(), signal: new AbortController().signal })).rejects.toThrow(
+      "Not signed in",
+    );
+    expect(FakeXhr.last).toBe(before);
+  });
 });

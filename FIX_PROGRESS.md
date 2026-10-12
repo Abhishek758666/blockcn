@@ -5,12 +5,12 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 Review checkpoints requested by the owner: after C2/C3 and after P2.
 
 ## Phase S — Security
-- [ ] S1 XSS in HTML export (safeUrl)
-- [ ] S2 Unsafe links in loaded content
-- [ ] S3 Cross-site uploads (auth / origin / quota)
-- [ ] S4 Case-colliding room names
-- [ ] S5 Token in the URL
-- [ ] S6 Expired tokens on open sockets
+- [x] S1 XSS in HTML export: `safeUrl` in lib/mediaUrl.ts, `sanitizeExportUrls` pre-pass for HTML+MD plus per-emitter guard. Tests: serialize.test.ts (flipped it.fails + mixed-case/whitespace/entity/vbscript/data cases), mediaUrl.test.ts
+- [x] S2 `UrlSafety` core extension (appendTransaction over changed ranges + onCreate pass; bypasses EditorLock via new `allowWhileLocked` meta; no history). Tests: urlSafety.test.ts (setContent, initial content, undo, remote while locked)
+- [x] S3 Bearer token (`upload` or room `write`) or `UPLOADS_ALLOW_ANONYMOUS` + allowlisted Origin; `UPLOADS_MAX_TOTAL_MB` (default 1024, 507); `createUploadFile({ getHeaders })`; shared server/src/cors.ts. Tests: server/src/uploads.test.ts, editor lib/mediaUpload.test.ts. Decision: `write` room tokens may upload too (they can already insert any URL)
+- [x] S4 FileStorage uses `room-<hex utf8>.bin`; legacy `<encoded>.bin` read only on exact-case directory match. Tests: collab.test.ts storage cases
+- [x] S5 `takeUrlParam` (src/demoUrlToken.ts) strips ?token= via replaceState; referrer meta in index.html; collaboration.mdx callout. Tests: demoUrlToken.test.ts
+- [x] S6 `expiresAt` in context, sweep (30s) closes with 4401 after exp(+tolerance), requests refresh via Hocuspocus token sync within 60s of exp, `onTokenSync` verifies; client retries `token-expired` with the token function (2x). Decision: the existing `token` function is the getToken callback (no duplicate option). Tests: server.test.ts expiry suite, useCollaboration.test.tsx
 
 ## Phase C — Collaboration
 - [ ] C1 Blob URLs in shared docs
@@ -66,3 +66,5 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [ ] F5 CHANGELOG + summary
 
 ## Notes / log
+- Baseline (before any change): all 16 gates green. Note pnpm 12 rejects `pnpm -s`.
+- Phase S gate: editor/server/landing/docs typecheck+lint+test+build all green.

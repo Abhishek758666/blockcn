@@ -7,6 +7,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
 import { EditorLock } from "@/editor-core/lock/EditorLock";
+import { UrlSafety } from "@/editor-core/schema/urlSafety";
 import { OutlineRoleExtension } from "@/editor-core/outline/OutlineRole";
 import {
   CORE_SLASH_CATEGORIES,
@@ -60,6 +61,7 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     Superscript,
     EditorCommands,
     EditorLock,
+    UrlSafety,
     OutlineRoleExtension,
     TextStyle,
     Color,

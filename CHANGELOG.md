@@ -4,6 +4,34 @@
 
 ### Breaking
 
+#### Example server: `POST /api/upload` requires a token
+
+Uploads used to accept any request. A multipart POST is a "simple" request that CORS doesn't block, so any website could upload through a visitor's browser. Every upload now needs `Authorization: Bearer <token>`, either a token with `"permission": "upload"` or a room token with `"permission": "write"`, signed with `COLLAB_SECRET`. Missing or invalid tokens get `401`, and `read` tokens get `403`.
+
+Migration:
+
+- Mint tokens on your backend, the same way as collaboration tokens: `signCollabToken({ permission: "upload", sub }, secret)`. For local testing, run `pnpm collab:token --upload`.
+- Send them from the editor with the new `getHeaders` option, which is called before every upload:
+  ```ts
+  createUploadFile({ endpoint, getHeaders: async () => ({ Authorization: `Bearer ${await getUploadToken()}` }) });
+  ```
+- For local development only, `UPLOADS_ALLOW_ANONYMOUS=true` accepts token-less uploads whose `Origin` is in `CORS_ORIGINS` (or localhost when that's unset).
+- `UPLOAD_DIR` is now capped by `UPLOADS_MAX_TOTAL_MB` (default `1024`). Uploads past the cap get `507`.
+
+#### Example server: room files are named `room-<hex>.bin`
+
+`FileStorage` stored rooms as `<encodeURIComponent(room)>.bin`. On case-insensitive filesystems (macOS, Windows), `Team` and `team` then shared one file, so a token for one room could read the other. Files are now named after the hex-encoded UTF-8 room name. An existing `<room>.bin` is still loaded when no new file exists, but only when the case of its name matches exactly, and the next save writes the new name. You can delete the old files once every room has been saved again. SQLite storage is unchanged.
+
+#### Exports and the live editor drop unsafe URLs
+
+HTML and Markdown export, and the editor itself (through the new `UrlSafety` core extension), now only keep `http:`, `https:`, `mailto:`, `tel:`, relative URLs, `#anchors` and `data:image/(png|jpeg|gif|webp)` in link hrefs and media/link `src`s. `javascript:`, `vbscript:` and other `data:` URLs are removed, including mixed-case, whitespace-padded and entity-encoded ones. A link with an unsafe href becomes plain text, and a media block with an unsafe src becomes empty. The editor keeps `blob:` srcs unless the document is collaborative. The helper is exported as `safeUrl` from `lib/mediaUrl.ts`.
+
+#### Collaboration tokens are enforced on open connections
+
+The server used to check `exp` only when a connection opened. It now closes connections whose token has expired (close code `4401`, `TOKEN_EXPIRED_CLOSE_CODE`). About a minute before expiry, it asks the client for a fresh token, which calls `useCollaboration`'s `token` function again. Pass `token` as a function if your sessions outlive a token. After a `token-expired` rejection, the client tries a fresh token twice before calling `onAuthenticationFailed`. `CollabContext.user` gains `expiresAt`.
+
+The demo strips `?token=` from the address bar with `history.replaceState` and sets `<meta name="referrer" content="no-referrer">`.
+
 #### `useEditor` starts empty, and it is created once
 
 `useEditor()` used to load `DEFAULT_EDITOR_CONTENT` and recreate the editor whenever the extensions array changed. It now starts from an empty document, and the editor is created once.

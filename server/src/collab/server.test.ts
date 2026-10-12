@@ -132,3 +132,80 @@ describe("collaboration server", () => {
     assert.equal(outcome, "no connection");
   });
 });
+
+describe("collaboration server: token expiry on open connections", () => {
+  let server: Server;
+  let collaboration: Collaboration;
+  let url: string;
+  const providers: HocuspocusProvider[] = [];
+
+  before(async () => {
+    collaboration = createCollaboration({
+      storage: new SlowMemoryStorage(),
+      auth: { secret: SECRET, allowAnonymous: false, clockToleranceSec: 0 },
+      tokenSweepMs: 50,
+      tokenRefreshWindowMs: 1500,
+    });
+    server = createServer();
+    collaboration.attach(server);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    url = `ws://localhost:${(server.address() as AddressInfo).port}${COLLABORATION_PATH}`;
+  });
+
+  after(async () => {
+    for (const provider of providers) provider.destroy();
+    await collaboration.close();
+    server.close();
+  });
+
+  it("closes a connection with 4401 once its token expires, and refuses the stale token on reconnect", async () => {
+    const stale = await signCollabToken({ room: "exp-1", permission: "write" }, SECRET, { expiresIn: "1s" });
+    const closes: number[] = [];
+    const failures: string[] = [];
+    let authenticated = false;
+    const doc = new Y.Doc();
+    const provider = new HocuspocusProvider({
+      url,
+      name: "exp-1",
+      document: doc,
+      token: stale,
+      onAuthenticated: () => (authenticated = true),
+      onAuthenticationFailed: ({ reason }) => failures.push(reason),
+      onClose: ({ event }) => closes.push(event.code),
+    });
+    providers.push(provider);
+    await until(() => authenticated);
+    await until(() => closes.includes(4401), 4000);
+    await until(() => failures.includes("token-expired"), 4000);
+    const serverDoc = collaboration.hocuspocus.documents.get("exp-1");
+    assert.equal(serverDoc?.getConnectionsCount() ?? 0, 0);
+  });
+
+  it("asks the client's token function for a fresh token before expiry and keeps syncing", async () => {
+    let calls = 0;
+    const getToken = () => {
+      calls += 1;
+      // `exp` has 1 s granularity: 3 s leaves the refresh (1.5 s window) room to get a later `exp`.
+      return signCollabToken({ room: "exp-2", permission: "write" }, SECRET, { expiresIn: "3s" });
+    };
+    const closes: number[] = [];
+    let authenticated = false;
+    const doc = new Y.Doc();
+    const provider = new HocuspocusProvider({
+      url,
+      name: "exp-2",
+      document: doc,
+      token: getToken,
+      onAuthenticated: () => (authenticated = true),
+      onClose: ({ event }) => closes.push(event.code),
+    });
+    providers.push(provider);
+    await until(() => authenticated);
+    // Past the first token's expiry.
+    await new Promise((resolve) => setTimeout(resolve, 4200));
+    assert.ok(calls >= 2, `token function called ${calls} times`);
+    assert.deepEqual(closes, [], `never disconnected (calls ${calls})`);
+    doc.getText("t").insert(0, "still live");
+    await until(() => collaboration.hocuspocus.documents.get("exp-2")?.getText("t").toString() === "still live");
+  });
+});

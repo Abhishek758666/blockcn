@@ -51,6 +51,71 @@ export class AskAIError extends Error {
   }
 }
 
+/** Why a stream ended early: the model declined, hit its output limit, or the request failed. */
+export type AskAITruncation = "refusal" | "max_tokens" | "error";
+
+/**
+ * The server ended a stream that had started without finishing it. Whatever
+ * arrived before is partial; the panel shows it as cut off.
+ */
+export class AskAITruncatedError extends AskAIError {
+  reason: AskAITruncation;
+  constructor(message: string, reason: AskAITruncation = "error") {
+    super(message);
+    this.name = "AskAITruncatedError";
+    this.reason = reason;
+  }
+}
+
+/** Response header: the server reports mid-stream failures in a trailer (blockcn example server, v1). */
+export const STREAM_PROTOCOL_HEADER = "X-Blockcn-Stream";
+/** Starts the plain-text error trailer; `{ error, reason }` JSON follows. NUL never appears in model text. */
+export const STREAM_ERROR_TRAILER = "\n\u0000BLOCKCN_ERROR:";
+
+function truncationFrom(payload: unknown): AskAITruncatedError {
+  const record = (payload && typeof payload === "object" ? payload : {}) as { error?: unknown; reason?: unknown };
+  const reason = record.reason === "refusal" || record.reason === "max_tokens" ? record.reason : "error";
+  const message = typeof record.error === "string" && record.error ? record.error : "The response was cut off.";
+  return new AskAITruncatedError(message, reason);
+}
+
+/**
+ * Yields the text before STREAM_ERROR_TRAILER and throws the trailer as an
+ * AskAITruncatedError. Text that might be the start of a trailer split across
+ * chunks is held back until the next chunk shows what it is.
+ */
+async function* withErrorTrailer(chunks: AsyncIterable<string>): AsyncGenerator<string> {
+  let pending = "";
+  let trailer: string | null = null;
+  for await (const chunk of chunks) {
+    if (trailer !== null) {
+      trailer += chunk;
+      continue;
+    }
+    pending += chunk;
+    const at = pending.indexOf(STREAM_ERROR_TRAILER);
+    if (at !== -1) {
+      if (at > 0) yield pending.slice(0, at);
+      trailer = pending.slice(at + STREAM_ERROR_TRAILER.length);
+      pending = "";
+      continue;
+    }
+    // Hold back a suffix that is a prefix of the trailer ("\n", "\n\u0000B", …).
+    let keep = 0;
+    for (let length = Math.min(STREAM_ERROR_TRAILER.length - 1, pending.length); length > 0; length -= 1) {
+      if (STREAM_ERROR_TRAILER.startsWith(pending.slice(-length))) {
+        keep = length;
+        break;
+      }
+    }
+    const ready = pending.slice(0, pending.length - keep);
+    pending = pending.slice(pending.length - keep);
+    if (ready) yield ready;
+  }
+  if (trailer !== null) throw truncationFrom(tryJson(trailer));
+  if (pending) yield pending;
+}
+
 async function errorMessage(response: Response): Promise<string> {
   const fallback = `Ask AI request failed (${response.status})`;
   let body = "";
@@ -197,21 +262,29 @@ export function defaultSseText(data: string): string | null {
 }
 
 function errorFromEvent(data: string): AskAIError {
-  const parsed = tryJson(data) as { error?: unknown; errorText?: unknown; message?: unknown } | undefined;
+  const parsed = tryJson(data) as { error?: unknown; errorText?: unknown; message?: unknown; reason?: unknown } | undefined;
+  if (parsed && typeof parsed === "object" && "reason" in parsed) return truncationFrom(parsed);
   const message = parsed?.error ?? parsed?.errorText ?? parsed?.message ?? data;
   return new AskAIError(typeof message === "string" && message ? message : "Ask AI stream failed.");
 }
 
 /**
  * POSTs the request as JSON and yields the response body as it arrives.
- * This is the original wire format and the panel's default.
+ * This is the original wire format and the panel's default. When the
+ * response has `X-Blockcn-Stream: v1`, a failure after the stream started
+ * arrives as a trailer and is thrown as AskAITruncatedError.
  */
 export function plainTextTransport(
   endpoint = "/api/ai",
   options: HttpTransportOptions = {},
 ): AskAITransport {
   return async function* (request, { signal }) {
-    yield* readText(await post(endpoint, request, signal, options, "text/plain"));
+    const fetcher = options.fetch ?? fetch;
+    let response: Response | undefined;
+    const capture: typeof fetch = async (input, init) => (response = await fetcher(input, init));
+    const body = await post(endpoint, request, signal, { ...options, fetch: capture }, "text/plain");
+    const text = readText(body);
+    yield* response?.headers.get(STREAM_PROTOCOL_HEADER) === "v1" ? withErrorTrailer(text) : text;
   };
 }
 

@@ -3,7 +3,8 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Slice } from "@tiptap/pm/model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMediaExtensions } from "@/components/editor/mediaExtensions";
-import { getUploadManager, insertMediaFiles } from "@/components/editor/mediaUpload";
+import { UPLOAD_HEARTBEAT_MS, getUploadManager, insertMediaFiles } from "@/components/editor/mediaUpload";
+import { duplicateBlock } from "@/editor-core/commands/blockCommands";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 import type { UploadFileFn, UploadFileOptions, UploadFileResult } from "@/lib/mediaUpload";
 import { createEditor, doc, p, text } from "@/test/editor";
@@ -426,3 +427,109 @@ describe("media paste and drop", () => {
 function nodeText(node: JSONContent): string {
   return node.text ?? (node.content ?? []).map(nodeText).join("");
 }
+
+describe("R4: copies of a placeholder never share its upload", () => {
+  const placeholders = (current: Editor) => {
+    const found: { pos: number; attrs: Record<string, unknown> }[] = [];
+    current.state.doc.descendants((node, pos) => {
+      if (node.type.name === "image") found.push({ pos, attrs: node.attrs });
+      return true;
+    });
+    return found;
+  };
+  const cleared = { uploadId: null, uploaderClientId: null, uploadStartedAt: null };
+
+  function uploading() {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor, manager } = setup(doc(p(text("hello"))), uploadFile);
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    insertMediaFiles(editor.view, manager, [image]);
+    const [original] = placeholders(editor);
+    return { editor, manager, calls, id: original.attrs.uploadId as string, pos: original.pos };
+  }
+
+  function deleteOriginal(current: Editor, id: string) {
+    const original = placeholders(current).find((block) => block.attrs.uploadId === id)!;
+    current.commands.deleteRange({ from: original.pos, to: original.pos + 1 });
+  }
+
+  it("Mod-D on a placeholder: the copy is a plain empty block; deleting the original still aborts", () => {
+    const { editor, manager, calls, id, pos } = uploading();
+    editor.commands.setNodeSelection(pos);
+    expect(editor.commands.duplicateCurrentBlock()).toBe(true);
+    const [first, second] = placeholders(editor);
+    expect(first.attrs.uploadId).toBe(id);
+    expect(second.attrs).toMatchObject(cleared);
+
+    deleteOriginal(editor, id);
+    expect(calls[0].opts.signal.aborted).toBe(true);
+    expect(manager.get(id)).toBeUndefined();
+  });
+
+  it("duplicateBlock (block menu) strips the copy too", () => {
+    const { editor, calls, id, pos } = uploading();
+    const node = editor.state.doc.nodeAt(pos)!;
+    duplicateBlock(editor, { node, pos, end: pos + node.nodeSize });
+    const [first, second] = placeholders(editor);
+    expect(first.attrs.uploadId).toBe(id);
+    expect(second.attrs).toMatchObject(cleared);
+    deleteOriginal(editor, id);
+    expect(calls[0].opts.signal.aborted).toBe(true);
+  });
+
+  it("a pasted placeholder is stripped, whether or not the original is still there", () => {
+    const { editor, calls, id, pos } = uploading();
+    const node = editor.state.doc.nodeAt(pos)!;
+    const pasteNode = () =>
+      editor.view.dispatch(
+        editor.state.tr.insert(editor.state.doc.content.size, node).setMeta("uiEvent", "paste"),
+      );
+    pasteNode();
+    expect(placeholders(editor).map((block) => block.attrs.uploadId)).toEqual([id, null]);
+    expect(placeholders(editor)[1].attrs).toMatchObject(cleared);
+
+    deleteOriginal(editor, id);
+    expect(calls[0].opts.signal.aborted).toBe(true);
+    // Cut, then paste: the original is gone, and the paste still doesn't bring the upload back.
+    pasteNode();
+    expect(placeholders(editor).every((block) => block.attrs.uploadId === null)).toBe(true);
+  });
+
+  it("moving a placeholder (drag) keeps its upload", async () => {
+    const { editor, manager, calls, id, pos } = uploading();
+    const node = editor.state.doc.nodeAt(pos)!;
+    const tr = editor.state.tr.delete(pos, pos + node.nodeSize).insert(0, node).setMeta("uiEvent", "drop");
+    editor.view.dispatch(tr);
+    expect(placeholders(editor).map((block) => block.attrs.uploadId)).toEqual([id]);
+    expect(calls[0].opts.signal.aborted).toBe(false);
+    expect(manager.get(id)?.status).toBe("uploading");
+    calls[0].resolve({ url: "https://cdn.test/cat.png" });
+    await flush();
+    expect(placeholders(editor)[0].attrs.src).toBe("https://cdn.test/cat.png");
+  });
+
+  it("refreshes uploadStartedAt on progress (throttled) and on retry", async () => {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const { editor, manager, calls, id } = uploading();
+    const startedAt = () => placeholders(editor)[0].attrs.uploadStartedAt;
+    expect(startedAt()).toBe(1_000_000);
+
+    now += 5_000;
+    calls[0].opts.onProgress(10);
+    expect(startedAt()).toBe(1_000_000);
+    now += UPLOAD_HEARTBEAT_MS;
+    calls[0].opts.onProgress(50);
+    expect(startedAt()).toBe(now);
+    const before = now;
+    now += 1_000;
+    calls[0].opts.onProgress(60);
+    expect(startedAt()).toBe(before);
+
+    calls[0].reject(new Error("offline"));
+    await flush();
+    now += 2_000;
+    manager.retry(id);
+    expect(startedAt()).toBe(now);
+  });
+});

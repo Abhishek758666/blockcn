@@ -283,7 +283,7 @@ New block attributes:
 | `image` | `align` | `"left"`, `"center"` (default) or `"right"`. |
 | `image` | `caption` | Caption text, or `null`. |
 | `fileBlock` | `size`, `mimeType` | Filled in from the upload result. |
-| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
+| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started (moved forward at most once a minute while it makes progress, and on Retry). Only one block holds an upload: duplicating, copying and pasting give the copy an empty block, and deleting the original aborts the upload. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
 
 ## AskAI
 

@@ -4,6 +4,7 @@ import { Hocuspocus } from "@hocuspocus/server";
 import * as Y from "yjs";
 import {
   CollabAuthError,
+  DEFAULT_CLOCK_TOLERANCE_SEC,
   authenticateCollab,
   collabAuthConfigFromEnv,
   collabAuthConfigProblem,
@@ -11,17 +12,34 @@ import {
 } from "./collab/auth.js";
 import { assertValidRoomName, isValidRoomName } from "./collab/rooms.js";
 import { createStorage, describeStorage, type Storage } from "./collab/storage.js";
+import { seedDocument, type CollabSeed, type SeedJSON } from "./collab/seed.js";
+import demoSeed from "./collab/demo-seed.json" with { type: "json" };
 
 export const COLLABORATION_PATH = "/collaboration";
 
 /** What `onAuthenticate` adds to each connection's context, for your own hooks. */
 export interface CollabContext {
-  user: { id: string | null; name: string | null; readOnly: boolean };
+  /** `expiresAt` is the token's `exp` in ms (null when anonymous); token refreshes update it. */
+  user: { id: string | null; name: string | null; readOnly: boolean; expiresAt: number | null };
 }
+
+/** WebSocket close code for a connection whose token expired. The client reconnects with a fresh token. */
+export const TOKEN_EXPIRED_CLOSE_CODE = 4401;
 
 export interface CollaborationOptions {
   storage: Storage;
   auth: CollabAuthConfig;
+  /** How often open connections are checked for expiring tokens. Defaults to 30 s. */
+  tokenSweepMs?: number;
+  /** Ask the client for a fresh token when its current one expires within this window. Defaults to 60 s. */
+  tokenRefreshWindowMs?: number;
+  /**
+   * Starter content for brand-new rooms (nothing in storage yet). It runs once
+   * per room inside `onLoadDocument`, which Hocuspocus calls once even when
+   * several clients open the room at the same moment, so the content is never
+   * inserted twice. Clients should not seed.
+   */
+  seed?: CollabSeed;
 }
 
 export interface Collaboration {
@@ -64,7 +82,13 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  *   read-only connections, which Hocuspocus enforces by ignoring their edits.
  * - Documents load from and store to `storage`.
  */
-export function createCollaboration({ storage, auth }: CollaborationOptions): Collaboration {
+export function createCollaboration({
+  storage,
+  auth,
+  tokenSweepMs = 30_000,
+  tokenRefreshWindowMs = 60_000,
+  seed,
+}: CollaborationOptions): Collaboration {
   const pendingStores = new Set<Promise<void>>();
   let accepting = true;
 
@@ -78,12 +102,30 @@ export function createCollaboration({ storage, auth }: CollaborationOptions): Co
     async onAuthenticate({ token, documentName, connectionConfig }) {
       const result = await authenticateCollab(token, documentName, auth);
       connectionConfig.readOnly = result.readOnly;
-      return { user: { id: result.userId, name: result.name, readOnly: result.readOnly } };
+      return {
+        user: { id: result.userId, name: result.name, readOnly: result.readOnly, expiresAt: result.expiresAt },
+      };
+    },
+    // The client answers `requestToken()` (sent by the sweep below) with a
+    // fresh token from its `token` function. A rejection closes the connection.
+    async onTokenSync({ token, documentName, context }) {
+      const result = await authenticateCollab(token, documentName, auth);
+      const user = (context as Partial<CollabContext>).user;
+      if (!user) return;
+      if (result.readOnly && !user.readOnly) {
+        throw new CollabAuthError("permission-changed", "The new token is read-only; reconnect to continue.");
+      }
+      user.expiresAt = result.expiresAt;
     },
     async onLoadDocument({ documentName, document }) {
       assertValidRoomName(documentName);
       const update = await storage.load(documentName);
-      if (update) Y.applyUpdate(document, update);
+      if (update) {
+        Y.applyUpdate(document, update);
+      } else if (seed) {
+        const content = await seed(documentName);
+        if (content) seedDocument(document, content);
+      }
       return document;
     },
     async onStoreDocument({ documentName, document }) {
@@ -96,6 +138,35 @@ export function createCollaboration({ storage, auth }: CollaborationOptions): Co
       }
     },
   });
+
+  /**
+   * A token is only checked when a connection opens, so without this a user
+   * whose token expired (or was meant to) would stay connected indefinitely.
+   * Connections close with TOKEN_EXPIRED_CLOSE_CODE once `exp` passes; shortly
+   * before that, the client is asked for a fresh token.
+   */
+  // Connection context → the `exp` a refresh was already requested for.
+  const refreshRequestedFor = new WeakMap<object, number>();
+  const toleranceMs = (auth.clockToleranceSec ?? DEFAULT_CLOCK_TOLERANCE_SEC) * 1000;
+  function sweepExpiredTokens(now = Date.now()) {
+    for (const document of hocuspocus.documents.values()) {
+      for (const connection of document.getConnections()) {
+        const context = connection.context as Partial<CollabContext>;
+        const expiresAt = context.user?.expiresAt;
+        if (expiresAt == null) continue;
+        // Same tolerance as jwtVerify, so a reconnect with the old token isn't accepted and then closed again.
+        if (expiresAt + toleranceMs <= now) {
+          connection.webSocket.close(TOKEN_EXPIRED_CLOSE_CODE, "token-expired");
+        } else if (expiresAt - now <= tokenRefreshWindowMs && refreshRequestedFor.get(context) !== expiresAt) {
+          // Once per token: a successful onTokenSync changes expiresAt.
+          refreshRequestedFor.set(context, expiresAt);
+          connection.requestToken();
+        }
+      }
+    }
+  }
+  const sweep = setInterval(sweepExpiredTokens, tokenSweepMs);
+  sweep.unref();
 
   /** True while any loaded document has a debounced or running store. */
   const storesBusy = () =>
@@ -152,6 +223,7 @@ export function createCollaboration({ storage, auth }: CollaborationOptions): Co
 
     async close() {
       accepting = false;
+      clearInterval(sweep);
       hocuspocus.closeConnections();
       await drainStores();
       await storage.close?.();
@@ -168,10 +240,21 @@ export function createCollaboration({ storage, auth }: CollaborationOptions): Co
   };
 }
 
-/** The server's instance, configured from env (COLLAB_SECRET, COLLAB_ALLOW_ANONYMOUS, COLLAB_STORAGE, ...). */
+/** The editor's demo document (`DEFAULT_EDITOR_CONTENT`). */
+export const DEMO_SEED = demoSeed as SeedJSON;
+
+/** COLLAB_SEED=demo seeds new rooms with the demo document; unset or `none` leaves them empty. */
+export function seedFromEnv(env: NodeJS.ProcessEnv = process.env): CollabSeed | undefined {
+  const value = (env.COLLAB_SEED || "none").toLowerCase();
+  if (value === "none") return undefined;
+  if (value === "demo") return () => DEMO_SEED;
+  throw new Error(`Unknown COLLAB_SEED "${env.COLLAB_SEED}". Use demo or none.`);
+}
+
+/** The server's instance, configured from env (COLLAB_SECRET, COLLAB_ALLOW_ANONYMOUS, COLLAB_STORAGE, COLLAB_SEED, ...). */
 export function createCollaborationFromEnv(env: NodeJS.ProcessEnv = process.env): Collaboration {
   const auth = collabAuthConfigFromEnv(env);
   const problem = collabAuthConfigProblem(auth);
   if (problem) console.warn(`Collaboration: ${problem}`);
-  return createCollaboration({ storage: createStorage(env), auth });
+  return createCollaboration({ storage: createStorage(env), auth, seed: seedFromEnv(env) });
 }

@@ -2,13 +2,19 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
-import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
-import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
+import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
+import { useMemo, useSyncExternalStore } from "react";
+import { useMessages } from "../../../editor-core/i18n/context";
+import {
+  collectOutline,
+  getOutlineLevels,
+  subscribeOutlineLevels,
+} from "../../../editor-core/outline/collectOutline";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../../../editor-core/slash/items";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -19,20 +25,22 @@ declare module "@tiptap/core" {
 }
 
 function TocView({ editor }: NodeViewProps) {
-  const items = useEditorState({
-    editor,
-    selector: ({ editor: current }) => collectOutline(current.state.doc, readOutlineLevels()),
-  });
+  // Shared with OutlineNav, so changing the levels there updates this block at once.
+  const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
+  const items = useMemo(() => collectOutline(doc, levels), [doc, levels]);
+  const messages = useMessages(editor).toc;
+  const untitled = useMessages(editor).outline.untitled;
 
   return (
     <NodeViewWrapper className="toc-block" data-toc="" contentEditable={false}>
-      <p className="toc-title">Contents</p>
+      <p className="toc-title">{messages.title}</p>
       {items.length === 0 ? (
-        <p className="toc-empty">Headings you add will show up here.</p>
+        <p className="toc-empty">{messages.empty}</p>
       ) : (
         <ul>
           {items.map((item) => (
-            <li key={item.id} style={{ marginLeft: (item.depth - 1) * 12 }}>
+            <li key={item.id} style={{ marginInlineStart: item.depth * 12 }}>
               <button
                 type="button"
                 onClick={() => {
@@ -42,7 +50,7 @@ function TocView({ editor }: NodeViewProps) {
                   editor.commands.focus();
                 }}
               >
-                {item.text}
+                {item.untitled ? untitled : item.text}
               </button>
             </li>
           ))}
@@ -90,7 +98,12 @@ const TocBlock = Node.create({
 
 export const tocExtensions = [TocBlock];
 
+/** The block is replaced outright, so only an empty block (or another contents block) qualifies. */
+const canTurnIntoToc = (_editor: Editor, block: TopLevelBlock) =>
+  block.node.type.name === "tocBlock" || (block.node.isTextblock && block.node.content.size === 0);
+
 function replaceWithToc(editor: Editor, block: TopLevelBlock) {
+  if (!canTurnIntoToc(editor, block)) return;
   editor.chain().focus().insertContentAt({ from: block.pos, to: block.end }, { type: "tocBlock" }).run();
 }
 
@@ -100,6 +113,7 @@ const TOC_TURN_INTO: TurnIntoItem[] = [
     label: "Table of contents",
     icon: ListTree,
     isActive: (editor) => editor.isActive("tocBlock"),
+    canApply: canTurnIntoToc,
     apply: replaceWithToc,
   },
 ];

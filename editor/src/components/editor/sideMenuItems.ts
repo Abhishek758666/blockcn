@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
+import type { Messages } from "../../editor-core/i18n/messages";
 import {
   CORE_TURN_INTO_ITEMS,
   deleteBlock,
@@ -8,12 +9,12 @@ import {
   mergeTurnIntoItems,
   type TopLevelBlock,
   type TurnIntoItem,
-} from "@/editor-core/commands/blockCommands";
+} from "../../editor-core/commands/blockCommands";
 import {
   isOutlineBlock,
   readOutlineRole,
   setBlockOutline,
-} from "@/editor-core/outline/OutlineRole";
+} from "../../editor-core/outline/OutlineRole";
 
 export interface SideMenuItem {
   id: string;
@@ -28,6 +29,8 @@ export interface SideMenuItem {
   onSelect?: (editor: Editor, block: TopLevelBlock) => void;
   /** Submenu entries. The parent item does not call `onSelect`. */
   items?: SideMenuItem[];
+  /** The label in the current messages; `label` is the fallback. */
+  localize?: (messages: Messages) => string | undefined;
 }
 
 /** Block dropdown contents. Filter or extend the array, then pass it as `menuItems`. */
@@ -37,22 +40,29 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
     {
       id: "turn-into",
       label: "Turn into",
+      localize: (messages) => messages.turnInto.title,
       items: turnInto.map((item) => ({
         id: item.id,
         label: item.label,
+        localize: (messages) => messages.turnInto.items[item.id] ?? messages.slash.items[item.id]?.label,
         icon: item.icon,
         isActive: item.isActive,
-        onSelect: (editor, block) => item.apply(editor, block),
+        when: (editor, block) => block != null && (item.canApply?.(editor, block) ?? true),
+        onSelect: (editor, block) => {
+          if (item.canApply?.(editor, block) ?? true) item.apply(editor, block);
+        },
       })),
     },
     {
       id: "duplicate",
       label: "Duplicate",
+      localize: (messages) => messages.sideMenu.duplicate,
       onSelect: (editor, block) => duplicateBlock(editor, block),
     },
     {
       id: "outline-section",
       label: "Add as section",
+      localize: (messages) => messages.sideMenu.addSection,
       separatorBefore: true,
       when: (_editor, block) => block != null && isOutlineBlock(block.node),
       onSelect: (editor, block) => setBlockOutline(editor, block, "section"),
@@ -60,12 +70,14 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
     {
       id: "outline-subsection",
       label: "Add as subsection",
+      localize: (messages) => messages.sideMenu.addSubsection,
       when: (_editor, block) => block != null && isOutlineBlock(block.node),
       onSelect: (editor, block) => setBlockOutline(editor, block, "item"),
     },
     {
       id: "outline-remove",
       label: "Remove from outline",
+      localize: (messages) => messages.sideMenu.removeFromOutline,
       when: (_editor, block) =>
         block != null && isOutlineBlock(block.node) && readOutlineRole(block.node) != null,
       onSelect: (editor, block) => setBlockOutline(editor, block, null),
@@ -73,6 +85,7 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
     {
       id: "delete",
       label: "Delete",
+      localize: (messages) => messages.sideMenu.delete,
       variant: "destructive",
       separatorBefore: true,
       onSelect: (editor, block) => deleteBlock(editor, block),

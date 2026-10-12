@@ -6,9 +6,16 @@ export type CollabPermission = "read" | "write";
 export interface CollabClaims {
   /** The one room this token opens. */
   room: string;
-  /** `read` connects read-only; `write` can edit. */
+  /** `read` connects read-only; `write` can edit (and upload, see `authenticateUpload`). */
   permission: CollabPermission;
   /** Optional display name, available to server hooks via the connection context. */
+  name?: string;
+}
+
+/** An upload-only token for `POST /api/upload`. It opens no room. */
+export interface UploadClaims {
+  permission: "upload";
+  room?: string;
   name?: string;
 }
 
@@ -19,13 +26,19 @@ export interface CollabAuthConfig {
   allowAnonymous: boolean;
   issuer?: string;
   audience?: string;
+  /** Seconds of clock skew allowed on `exp`, here and when open connections are closed. Defaults to 5. */
+  clockToleranceSec?: number;
 }
+
+export const DEFAULT_CLOCK_TOLERANCE_SEC = 5;
 
 export interface CollabAuthResult {
   readOnly: boolean;
   /** `sub` from the token, or null for an anonymous connection. */
   userId: string | null;
   name: string | null;
+  /** `exp` from the token in ms since the epoch, or null for an anonymous connection. */
+  expiresAt: number | null;
 }
 
 /**
@@ -68,6 +81,26 @@ function key(secret: string): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
+/** Verifies signature, `exp`, issuer and audience. Throws CollabAuthError. */
+async function verifyToken(token: string, config: CollabAuthConfig): Promise<Record<string, unknown>> {
+  if (!config.secret || config.secret.length < MIN_SECRET_LENGTH) {
+    throw new CollabAuthError("server-misconfigured", "The server can't verify tokens.");
+  }
+  try {
+    const { payload } = await jwtVerify(token, key(config.secret), {
+      algorithms: ["HS256"],
+      requiredClaims: ["exp"],
+      issuer: config.issuer,
+      audience: config.audience,
+      clockTolerance: config.clockToleranceSec ?? DEFAULT_CLOCK_TOLERANCE_SEC,
+    });
+    return payload;
+  } catch (error) {
+    if (error instanceof errors.JWTExpired) throw new CollabAuthError("token-expired", "The token has expired.");
+    throw new CollabAuthError("invalid-token", "The token is not valid.");
+  }
+}
+
 /** Checks a connection's token against the room it asked for. */
 export async function authenticateCollab(
   token: string | null | undefined,
@@ -75,26 +108,10 @@ export async function authenticateCollab(
   config: CollabAuthConfig,
 ): Promise<CollabAuthResult> {
   if (!token) {
-    if (config.allowAnonymous) return { readOnly: false, userId: null, name: null };
+    if (config.allowAnonymous) return { readOnly: false, userId: null, name: null, expiresAt: null };
     throw new CollabAuthError("missing-token", "A token is required to join this room.");
   }
-  if (!config.secret || config.secret.length < MIN_SECRET_LENGTH) {
-    throw new CollabAuthError("server-misconfigured", "The server can't verify tokens.");
-  }
-
-  let payload: Record<string, unknown>;
-  try {
-    ({ payload } = await jwtVerify(token, key(config.secret), {
-      algorithms: ["HS256"],
-      requiredClaims: ["exp"],
-      issuer: config.issuer,
-      audience: config.audience,
-      clockTolerance: 5,
-    }));
-  } catch (error) {
-    if (error instanceof errors.JWTExpired) throw new CollabAuthError("token-expired", "The token has expired.");
-    throw new CollabAuthError("invalid-token", "The token is not valid.");
-  }
+  const payload = await verifyToken(token, config);
 
   if (payload.room !== room) {
     throw new CollabAuthError("room-mismatch", "The token is for a different room.");
@@ -106,7 +123,24 @@ export async function authenticateCollab(
     readOnly: payload.permission === "read",
     userId: typeof payload.sub === "string" ? payload.sub : null,
     name: typeof payload.name === "string" ? payload.name : null,
+    expiresAt: typeof payload.exp === "number" ? payload.exp * 1000 : null,
   };
+}
+
+/**
+ * Checks a token for `POST /api/upload`: an `upload` token, or a room `write`
+ * token (anyone who can edit a room can already put any URL in it). `read`
+ * tokens are refused with reason `forbidden`.
+ */
+export async function authenticateUpload(
+  token: string,
+  config: CollabAuthConfig,
+): Promise<{ userId: string | null }> {
+  const payload = await verifyToken(token, config);
+  if (payload.permission !== "upload" && payload.permission !== "write") {
+    throw new CollabAuthError("forbidden", 'Uploads need a token with "upload" or "write" permission.');
+  }
+  return { userId: typeof payload.sub === "string" ? payload.sub : null };
 }
 
 /**
@@ -114,7 +148,7 @@ export async function authenticateCollab(
  * here for the `collab:token` script and tests.
  */
 export async function signCollabToken(
-  claims: CollabClaims & { sub?: string },
+  claims: (CollabClaims | UploadClaims) & { sub?: string },
   secret: string,
   { expiresIn = "1h", issuer, audience }: { expiresIn?: string | number; issuer?: string; audience?: string } = {},
 ): Promise<string> {

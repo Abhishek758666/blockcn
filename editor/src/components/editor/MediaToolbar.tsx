@@ -10,39 +10,43 @@ import {
   Palette,
   Trash2,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "@/components/editor/ui/toggle";
-import { Separator } from "@/components/editor/ui/separator";
+import { Toggle, toggleVariants } from "./ui/toggle";
+import { Separator } from "./ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { buttonVariants } from "@/components/editor/ui/button";
+} from "./ui/popover";
+import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
-import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { useMessages } from "../../editor-core/i18n/context";
+import { popupSize } from "../../editor-core/popup";
+import { focusEditorOnClose } from "./useRovingToolbar";
+import { format } from "../../editor-core/i18n/messages";
+import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/editor/ui/tooltip";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
+} from "./ui/tooltip";
+import { MediaUrlFields } from "./MediaUrlFields";
 import {
   fileNameFromUrl,
   validateMediaUrl,
   type MediaKind,
-} from "@/lib/mediaUrl";
+} from "../../lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
 
 const ALIGN_OPTIONS: {
   value: MediaAlign;
-  label: string;
+  label: "alignLeft" | "alignCenter" | "alignRight";
   icon: typeof AlignLeft;
 }[] = [
-  { value: "left", label: "Align left", icon: AlignLeft },
-  { value: "center", label: "Align center", icon: AlignCenter },
-  { value: "right", label: "Align right", icon: AlignRight },
+  { value: "left", label: "alignLeft", icon: AlignLeft },
+  { value: "center", label: "alignCenter", icon: AlignCenter },
+  { value: "right", label: "alignRight", icon: AlignRight },
 ];
 
 const COLOR_OPTIONS: { value: string | null; label: string; swatch: string }[] =
@@ -58,36 +62,16 @@ const COLOR_OPTIONS: { value: string | null; label: string; swatch: string }[] =
     { value: "#fce7f3", label: "Pink", swatch: "#fce7f3" },
   ];
 
-const MEDIA_COPY: Record<
-  MediaNodeType,
-  { label: string; placeholder: string; kind: MediaKind }
-> = {
-  image: {
-    label: "image",
-    placeholder: "https://example.com/image.png",
-    kind: "image",
-  },
-  videoBlock: {
-    label: "video",
-    placeholder: "https://youtube.com/watch?v=… or video.mp4",
-    kind: "video",
-  },
-  audioBlock: {
-    label: "audio",
-    placeholder: "https://example.com/audio.mp3",
-    kind: "audio",
-  },
-  fileBlock: {
-    label: "file",
-    placeholder: "https://example.com/document.pdf",
-    kind: "file",
-  },
-  linkBlock: {
-    label: "link",
-    placeholder: "https://example.com",
-    kind: "link",
-  },
+/** Which media kind each node is; its words and placeholder come from `messages.media.kinds`. */
+const MEDIA_COPY: Record<MediaNodeType, { kind: MediaKind }> = {
+  image: { kind: "image" },
+  videoBlock: { kind: "video" },
+  audioBlock: { kind: "audio" },
+  fileBlock: { kind: "file" },
+  linkBlock: { kind: "link" },
 };
+
+const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase() + value.slice(1);
 
 interface MediaToolbarProps {
   editor: Editor;
@@ -102,6 +86,8 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const [urlDraft, setUrlDraft] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const copy = MEDIA_COPY[nodeType];
+  const messages = useMessages(editor);
+  const noun = messages.media.kinds[copy.kind].noun;
 
   const { align, background, src } = useEditorState({
     editor,
@@ -118,7 +104,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const applyUrl = () => {
     const result = validateMediaUrl(copy.kind, urlDraft);
     if (!result.ok) {
-      setUrlError(result.error);
+      setUrlError(messages.media.url[result.code]);
       return;
     }
     const attrsUpdate: { src: string; name?: string } = { src: result.url };
@@ -131,14 +117,14 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   return (
     <BubbleMenu
       editor={editor}
-      options={{ placement: "top" }}
+      options={{ placement: "top", shift: { padding: 8 }, size: popupSize }}
       shouldShow={({ editor: current }) =>
         current.isEditable &&
         !isEditorLocked(current) &&
         current.isActive(nodeType) &&
         !!current.getAttributes(nodeType).src
       }
-      className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
+      className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
         <Toggle
@@ -152,7 +138,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
               .updateAttributes(nodeType, { align: value })
               .run()
           }
-          aria-label={label}
+          aria-label={messages.toolbar[label]}
           onMouseDown={(event) => event.preventDefault()}
         >
           <Icon className="size-4" />
@@ -164,24 +150,25 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       <Popover>
         <PopoverTrigger
           className={toggleVariants({ size: "sm" })}
-          aria-label="Background color"
+          aria-label={messages.media.toolbar.backgroundColor}
           aria-pressed={!!background}
           onMouseDown={(event) => event.preventDefault()}
         >
           <Palette className="size-4" />
         </PopoverTrigger>
-        <PopoverContent className="w-56 p-3" align="start">
+        <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">Background</p>
+            <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
             <div className="flex flex-wrap gap-1.5">
               {COLOR_OPTIONS.map((color) => {
                 const active = background === color.value;
+                const name = messages.colors[color.label.toLowerCase()] ?? color.label;
                 return (
                   <button
                     key={color.label}
                     type="button"
-                    title={color.label}
-                    aria-label={color.label}
+                    title={name}
+                    aria-label={name}
                     aria-pressed={active}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() =>
@@ -223,21 +210,21 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       >
         <PopoverTrigger
           className={toggleVariants({ size: "sm" })}
-          aria-label={`Replace ${copy.label}`}
+          aria-label={format(messages.media.toolbar.replace, { noun })}
           onMouseDown={(event) => event.preventDefault()}
         >
           <Link2 className="size-4" />
         </PopoverTrigger>
-        <PopoverContent className="w-80" align="start">
+        <PopoverContent className="w-80" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">
-              {copy.label.charAt(0).toUpperCase() + copy.label.slice(1)} URL
+              {capitalize(format(messages.media.toolbar.urlTitle, { noun }))}
             </p>
             <MediaUrlFields
               value={urlDraft}
               error={urlError}
-              placeholder={copy.placeholder}
-              submitLabel={`Update ${copy.label}`}
+              placeholder={messages.media.kinds[copy.kind].placeholder}
+              submitLabel={format(messages.media.toolbar.update, { noun })}
               kind={copy.kind}
               onChange={(value) => {
                 setUrlDraft(value);
@@ -255,13 +242,13 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         <TooltipTrigger
           type="button"
           className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
-          aria-label={`Delete ${copy.label}`}
+          aria-label={format(messages.media.toolbar.delete, { noun })}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor.chain().focus().deleteSelection().run()}
         >
           <Trash2 className="size-4" />
         </TooltipTrigger>
-        <TooltipContent side="top">Delete {copy.label}</TooltipContent>
+        <TooltipContent side="top">{format(messages.media.toolbar.delete, { noun })}</TooltipContent>
       </Tooltip>
     </BubbleMenu>
   );

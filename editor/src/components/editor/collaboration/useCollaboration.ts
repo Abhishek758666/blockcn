@@ -16,11 +16,18 @@ export interface UseCollaborationOptions {
   /** Document name — everyone connected to the same room edits the same document. */
   room: string;
   /**
-   * Sent to the server's `onAuthenticate` hook. A function is called on every
-   * (re)connect, so it can fetch a fresh token; it doesn't need memoizing.
+   * Sent to the server's `onAuthenticate` hook. Pass a function (your
+   * `getToken`) to fetch a fresh token: it is called on every (re)connect, when
+   * the server asks for a refresh before the current token expires, and once
+   * or twice more when the server rejects a token as `token-expired`. It
+   * doesn't need memoizing.
    */
   token?: CollaborationToken;
-  /** Called when the server rejects the token, with its reason (e.g. "token-expired"). */
+  /**
+   * Called when the server rejects the token, with its reason (e.g.
+   * "token-expired"). With a token function, an expired token is first retried
+   * with fresh tokens; this fires only if that fails too.
+   */
   onAuthenticationFailed?: (reason: string) => void;
 }
 
@@ -87,6 +94,9 @@ function useOnline(): boolean {
   return online;
 }
 
+/** Fresh-token retries after a `token-expired` rejection, before giving up. */
+const MAX_TOKEN_REFRESHES = 2;
+
 /**
  * Owns the Y.Doc + HocuspocusProvider pair for one room. Created inside an
  * effect rather than during render so React StrictMode's mount → unmount →
@@ -119,7 +129,8 @@ export function useCollaboration({
 
   useEffect(() => {
     const doc = new Y.Doc();
-    const provider = new HocuspocusProvider({
+    let refreshes = 0;
+    const provider: HocuspocusProvider = new HocuspocusProvider({
       url,
       name: room,
       document: doc,
@@ -133,10 +144,18 @@ export function useCollaboration({
       },
       onSynced: ({ state }) => setSynced(state),
       onAuthenticated: ({ scope }) => {
+        refreshes = 0;
         setReadOnly(scope === "readonly");
         setAuthError(null);
       },
       onAuthenticationFailed: ({ reason }) => {
+        // The server closes an expired connection with 4401 and the provider
+        // reconnects with token(); if that token is stale too, ask again.
+        if (reason === "token-expired" && typeof tokenRef.current === "function" && refreshes < MAX_TOKEN_REFRESHES) {
+          refreshes += 1;
+          void provider.sendToken();
+          return;
+        }
         setAuthError(reason || "permission-denied");
         onFailedRef.current?.(reason);
       },
@@ -165,25 +184,41 @@ export function useCollaboration({
   };
 }
 
+/** Y.Map holding blockcn's per-document flags. */
+const META_MAP = "blockcn";
+
 /**
- * Inserts `content` once the room has synced, but only if the shared
- * document is still empty — so a brand-new room gets starter content while
- * every later visitor loads what's already there. Don't pass `content` to
- * `useEditor` itself in collaborative mode: each client would insert it.
+ * Client-side seeding, for setups without a server `seed` hook. Prefer the
+ * server: the example server's `seed` option (COLLAB_SEED=demo) fills a new
+ * room once in `onLoadDocument`, which is race-free.
  *
- * Two clients opening the same brand-new room at the same instant can both
- * see it empty and both seed it; seed on the server (Hocuspocus
- * `onLoadDocument`) instead if that matters for your app.
+ * Inserts `content` once the room has synced, if the shared document is empty
+ * and was never seeded. The `seeded` flag is written to the `blockcn` Y.Map in
+ * the same Yjs transaction as the content, so a later visitor never re-seeds a
+ * room whose content was deleted. Read-only or non-editable clients never
+ * seed. Two clients that open a brand-new room at the same instant can still
+ * both seed it before either sees the other's flag; only the server avoids
+ * that. Don't pass `content` to `useEditor` itself in collaborative mode.
  */
 export function useSeedCollaborativeContent(
   editor: Editor | null,
-  { session, synced }: Pick<UseCollaborationResult, "session" | "synced">,
+  {
+    session,
+    synced,
+    readOnly,
+  }: Pick<UseCollaborationResult, "session" | "synced"> & Partial<Pick<UseCollaborationResult, "readOnly">>,
   content: Content,
 ) {
   useEffect(() => {
-    if (!editor || !session || !synced) return;
+    if (!editor || !session || !synced || readOnly || !editor.isEditable) return;
+    const meta = session.doc.getMap(META_MAP);
     // "default" is the Collaboration extension's default `field`.
-    if (session.doc.getXmlFragment("default").length > 0) return;
-    editor.commands.setContent(content);
-  }, [editor, session, synced, content]);
+    if (meta.get("seeded") || session.doc.getXmlFragment("default").length > 0) return;
+    // y-tiptap writes the editor change inside this transaction, so the flag
+    // and the content reach other clients as one update.
+    session.doc.transact(() => {
+      meta.set("seeded", true);
+      editor.commands.setContent(content);
+    });
+  }, [editor, session, synced, readOnly, content]);
 }

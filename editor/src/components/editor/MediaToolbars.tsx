@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
-import { useEditorContext } from "@/editor-core/context";
-import { MediaToolbar } from "@/components/editor/MediaToolbar";
+import { useEditorContext } from "../../editor-core/context";
+import { MediaToolbar } from "./MediaToolbar";
+import { MediaUploadNotices } from "./MediaUploadNotices";
 
 const MEDIA_NODE_TYPES = [
   "image",
@@ -10,7 +11,7 @@ const MEDIA_NODE_TYPES = [
   "linkBlock",
 ] as const;
 
-/** Renders every media block's floating toolbar. `editor` overrides the `Editor` context. */
+/** Renders every media block's floating toolbar, plus upload notices. `editor` overrides the `Editor` context. */
 export function MediaToolbars({ editor }: { editor?: Editor } = {}) {
   const resolved = useEditorContext(editor);
   return (
@@ -18,6 +19,7 @@ export function MediaToolbars({ editor }: { editor?: Editor } = {}) {
       {MEDIA_NODE_TYPES.map((nodeType) => (
         <MediaToolbar key={nodeType} editor={resolved} nodeType={nodeType} />
       ))}
+      <MediaUploadNotices editor={resolved} />
     </>
   );
 }

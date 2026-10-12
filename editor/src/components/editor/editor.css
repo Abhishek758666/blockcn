@@ -35,6 +35,25 @@
   opacity: 1;
 }
 
+/* A visible keyboard focus ring on every piece of editor chrome: node-view
+   controls, the block handle, popups and the outline. */
+:where([data-editor-frame], .blockcn-popup, .suggestion-anchor, nav[data-outline])
+  :is(button, select, input, summary, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Body-level popups (slash menu, suggestions) never overflow a phone screen. */
+.blockcn-popup {
+  max-width: calc(100vw - 16px);
+}
+
+/* Touch: no hover, so the handle beside the caret's block is always shown. */
+.drag-handle-touch {
+  opacity: 1;
+  transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Don't lag behind the cursor while dragging a block. */
 .drag-handle[data-dragging="true"] {
   transition: none;
@@ -107,7 +126,7 @@
 
 .blockcn-editor ul,
 .blockcn-editor ol {
-  padding-left: 1.5rem;
+  padding-inline-start: 1.5rem;
 }
 .blockcn-editor ul {
   list-style: disc;
@@ -121,7 +140,7 @@
 
 .blockcn-editor ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 0.25rem;
+  padding-inline-start: 0.25rem;
 }
 .blockcn-editor ul[data-type="taskList"] li {
   display: flex;
@@ -141,8 +160,8 @@
 }
 
 .blockcn-editor blockquote {
-  border-left: 3px solid var(--border);
-  padding-left: 0.75rem;
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 0.75rem;
   color: var(--muted-foreground);
   font-style: italic;
 }
@@ -184,8 +203,7 @@
   content: "";
   position: absolute;
   top: 50%;
-  right: 0;
-  left: 0;
+  inset-inline: 0;
   height: 1px;
   background: var(--border);
   transform: translateY(-50%);
@@ -199,7 +217,7 @@
 
 .blockcn-editor .is-empty::before {
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   color: var(--muted-foreground);
   pointer-events: none;
@@ -238,7 +256,7 @@
 .blockcn-editor table th {
   background: var(--muted) !important;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
 }
 
 .ProseMirror table td > *,
@@ -258,6 +276,7 @@
   z-index: 2;
 }
 
+/* physical: prosemirror-tables measures the resize handle from the cell's right edge. */
 .ProseMirror table .column-resize-handle,
 .blockcn-editor table .column-resize-handle {
   position: absolute;
@@ -335,7 +354,7 @@
 .code-block-toolbar {
   position: absolute;
   top: 6px;
-  right: 6px;
+  inset-inline-end: 6px;
   display: flex;
   gap: 4px;
   align-items: center;
@@ -467,22 +486,27 @@
   padding: 2px 6px;
 }
 
-.columns-content {
+/* The row is the React content wrapper; each column's outer node-view element
+   is a flex item whose `flex` (from the column width) is set inline. */
+.columns-content > [data-node-view-content-react] {
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
 
+.columns-content .node-column {
+  min-width: 0;
+}
+
 .column {
   position: relative;
   min-width: 0;
-  flex-grow: 1;
 }
 
 .column-resize {
   position: absolute;
   top: 0;
-  right: -6px;
+  inset-inline-end: -6px;
   width: 8px;
   height: 100%;
   cursor: col-resize;
@@ -490,7 +514,7 @@
   background: transparent;
 }
 
-.column:last-child .column-resize {
+.node-column:last-child .column-resize {
   display: none;
 }
 
@@ -544,7 +568,7 @@
 .suggestion-list button {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   border: 0;
   background: transparent;
   border-radius: 4px;

@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
+import type { Messages } from "../i18n/messages";
 import {
   ChevronRight,
   Code2,
@@ -14,8 +15,8 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
-import { getTopLevelBlockAt } from "@/editor-core/commands/blockCommands";
-import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
+import { getTopLevelBlockAt } from "../commands/blockCommands";
+import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 /** Any category id. Built-in ids are the `SLASH_CATEGORY_*` constants. */
 export type SlashCategoryId = string;
@@ -42,6 +43,11 @@ export interface SlashItem {
   keywords: string[];
   icon: LucideIcon;
   category: SlashCategoryId;
+  /**
+   * Translated label/description/keywords for the current messages. Without
+   * it, `messages.slash.items[id]` is used, then the item's own text.
+   */
+  localize?: (messages: Messages) => SlashItemText;
   disabled?: boolean;
   command: (editor: Editor, range: { from: number; to: number }) => void;
 }
@@ -250,21 +256,46 @@ export function mergeSlashCategories(
     .map((entry) => entry.category);
 }
 
+export interface SlashItemText {
+  label?: string;
+  description?: string;
+  /** Searched along with the item's own keywords. */
+  keywords?: string[];
+}
+
+/** Categories with titles, labels and descriptions from `messages`. */
+export function localizeSlashCategories(categories: readonly SlashCategory[], messages: Messages): SlashCategory[] {
+  return categories.map((category) => ({
+    ...category,
+    title: messages.slash.categories[category.id] ?? category.title,
+    items: category.items.map((item) => {
+      const text = item.localize?.(messages) ?? messages.slash.items[item.id] ?? {};
+      return {
+        ...item,
+        label: text.label ?? item.label,
+        description: text.description ?? item.description,
+        keywords: text.keywords ? [...item.keywords, ...text.keywords] : item.keywords,
+      };
+    }),
+  }));
+}
+
+/** Lowercase, with accents removed ("Résumé" → "resume"), for matching. */
+export function normalizeSearchText(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
+}
+
 function matchesQuery(item: SlashItem, query: string) {
-  return (
-    item.label.toLowerCase().includes(query) ||
-    item.description.toLowerCase().includes(query) ||
-    item.keywords.some((keyword) => keyword.includes(query)) ||
-    item.id.toLowerCase().includes(query)
+  return [item.label, item.description, item.id, ...item.keywords].some((value) =>
+    normalizeSearchText(value).includes(query),
   );
 }
 
-/** Returns categories with only matching items (empty categories dropped). */
 export function filterSlashCategories(
   categories: SlashCategory[],
   query: string,
 ): SlashCategory[] {
-  const q = query.trim().toLowerCase();
+  const q = normalizeSearchText(query.trim());
   if (!q) return categories;
 
   return categories

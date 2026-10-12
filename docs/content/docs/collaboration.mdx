@@ -34,12 +34,9 @@ A collaborative editor is set up differently from a local one. Read [the rules](
 
 import { useMemo, useState } from "react";
 import { Editor } from "@/components/editor/Editor";
-import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
+import { useEditor } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import {
-  useCollaboration,
-  useSeedCollaborativeContent,
-} from "@/components/editor/collaboration/useCollaboration";
+import { useCollaboration } from "@/components/editor/collaboration/useCollaboration";
 import {
   createCollaborationExtensions,
   createRandomCollaborationUser,
@@ -85,8 +82,8 @@ function Room({
   );
   // Read-only tokens can't edit, and a rejected token can't sync.
   const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
+  // Starter content for new rooms comes from the server (see "Starter content").
   const editor = useEditor({ extensions, content: "", editable });
-  useSeedCollaborativeContent(editor, collaboration, DEFAULT_EDITOR_CONTENT);
 
   return (
     <Editor editor={editor}>
@@ -137,8 +134,22 @@ The example server only accepts connections without a token when `COLLAB_ALLOW_A
 | --- | --- |
 | `createEditorExtensions({ history: false })` | Yjs brings its own undo/redo. Leaving the default history on logs a warning and conflicts with sync. |
 | `useEditor({ content: "" })` | If every client passed a starting document, each one would insert it again. |
-| Seed with `useSeedCollaborativeContent` | It writes the starter document once, after the first sync, and only if the room is empty. |
+| Seed new rooms on the server | The server's `seed` hook fills a brand-new room once, even when several people open it at the same moment. Clients that each seed an empty room would insert the content twice. |
 | Wait for `collaboration.session` | The Y.Doc and provider are created in an effect, so the session is `null` on the first render. |
+
+## Starter content
+
+A new room starts empty. To give it starter content, seed it on the server. `createCollaboration({ seed })` takes a function `(roomName) => docJSON | null`. Hocuspocus calls it once, when a room with nothing in storage is first loaded, even when several clients connect at the same instant. It writes Tiptap JSON (what `editor.getJSON()` returns) into the room's Yjs document. The example server sets `seed` from `COLLAB_SEED`: `demo` uses the editor's demo document, and `none` (the default) leaves new rooms empty.
+
+```ts title="server"
+createCollaboration({
+  storage,
+  auth,
+  seed: async (room) => (room.startsWith("template:") ? await loadTemplate(room) : null),
+});
+```
+
+Without a server hook, `useSeedCollaborativeContent(editor, collaboration, content)` seeds from the client. It skips read-only clients and rooms that have been seeded before (it keeps a `seeded` flag in the document). Two clients that open a brand-new room at the same instant can both seed it, so use the server hook if you can.
 
 ## Rooms and users
 
@@ -191,9 +202,13 @@ export async function GET(req: Request) {
 }
 ```
 
-For local testing, `pnpm collab:token --room demo --permission read` in `server/` prints a token. The demo app reads one from `?token=…`.
+For local testing, `pnpm collab:token --room demo --permission read` in `server/` prints a token. The demo app reads one from `?token=…`, then removes it from the address bar with `history.replaceState` and sends no `Referer` (`<meta name="referrer" content="no-referrer">`).
 
-A read-only connection still shows presence, but the server ignores its edits. `useCollaboration` sets `readOnly`; make the editor non-editable with it, as in the example above. A token is checked when the connection opens. A user who loses access keeps the open connection until it drops, and is rejected on reconnect.
+<Callout type="warn">
+  Don't put tokens in URLs in production: they end up in browser history, bookmarks, server logs and `Referer` headers. Fetch them from your own backend with the `token` function shown above.
+</Callout>
+
+A read-only connection still shows presence, but the server ignores its edits. `useCollaboration` sets `readOnly`; make the editor non-editable with it, as in the example above. A token is checked when the connection opens, and its `exp` keeps being enforced while the connection is open. About a minute before it expires, the server asks the client for a new one, which calls your `token` function again. If no valid token arrives, the server closes the connection with code `4401` once `exp` passes; the provider reconnects and calls `token` again. A rejected `token-expired` is retried with fresh tokens twice before `onAuthenticationFailed` fires. Pass a function, not a string, so tokens can be refreshed. A user who loses access is disconnected no later than their token's expiry, so keep tokens short-lived (minutes, not days).
 
 ## Connection status
 

@@ -1,7 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { positionPopup as position, setPopupAria } from "../../editor-core/popup";
 import { ReactRenderer } from "@tiptap/react";
-import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
+import { getMessages } from "../../editor-core/i18n/I18n";
+import { editorDirection } from "../../editor-core/direction";
+import type { Messages } from "../../editor-core/i18n/messages";
 
 interface SuggestionEntry {
   id: string;
@@ -14,9 +18,29 @@ interface SuggestionListHandle {
 
 const SuggestionList = forwardRef<
   SuggestionListHandle,
-  { items: SuggestionEntry[]; command: (item: SuggestionEntry) => void }
->(function SuggestionList({ items, command }, ref) {
+  {
+    items: SuggestionEntry[];
+    command: (item: SuggestionEntry) => void;
+    noResults: string;
+    userData?: boolean;
+    /** Gets combobox ARIA pointing at this list while it's open. */
+    editor?: Editor;
+  }
+>(function SuggestionList({ items, command, noResults, userData, editor }, ref) {
   const [index, setIndex] = useState(0);
+  const listId = useId();
+  const optionId = (itemIndex: number) => `${listId}-option-${itemIndex}`;
+
+  // The caret stays in the editor, which points at the highlighted option.
+  useLayoutEffect(() => {
+    if (!editor) return;
+    if (items.length === 0) setPopupAria(editor, null);
+    else setPopupAria(editor, { controls: listId, active: optionId(Math.min(index, items.length - 1)) });
+  });
+  useEffect(() => () => {
+    if (editor) setPopupAria(editor, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   useEffect(() => {
     setIndex(0);
@@ -24,6 +48,9 @@ const SuggestionList = forwardRef<
 
   useImperativeHandle(ref, () => ({
     onKeyDown({ event }) {
+      // With nothing to pick, let the editor have Enter/Tab/arrows; the
+      // suggestion closes once the caret leaves the trigger text.
+      if (items.length === 0) return false;
       if (event.key === "ArrowDown") {
         setIndex((current) => (current + 1) % Math.max(items.length, 1));
         return true;
@@ -42,17 +69,20 @@ const SuggestionList = forwardRef<
   }));
 
   if (items.length === 0) {
-    return <div className="suggestion-list">No matches</div>;
+    return <div className="suggestion-list">{noResults}</div>;
   }
 
   return (
-    <div className="suggestion-list" role="listbox">
+    <div className="suggestion-list" role="listbox" id={listId}>
       {items.map((item, itemIndex) => (
         <button
           key={item.id}
+          id={optionId(itemIndex)}
           type="button"
           role="option"
           aria-selected={itemIndex === index}
+          // People's names and other user data: not translated (also by the browser).
+          translate={userData ? "no" : undefined}
           className={itemIndex === index ? "is-selected" : undefined}
           onMouseDown={(event) => {
             event.preventDefault();
@@ -66,34 +96,37 @@ const SuggestionList = forwardRef<
   );
 });
 
-function position(anchor: HTMLElement, rect: DOMRect) {
-  void computePosition({ getBoundingClientRect: () => rect }, anchor, {
-    placement: "bottom-start",
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-  }).then(({ x, y }) => {
-    Object.assign(anchor.style, { left: `${x}px`, top: `${y}px` });
-  });
-}
 
-/** Popup renderer for @tiptap/suggestion. `label` is what the list shows. */
-export function suggestionRenderer<T extends SuggestionEntry>(label: (item: T) => string) {
+/**
+ * Popup renderer for @tiptap/suggestion. `label` is what the list shows;
+ * `noResults` picks the empty-list text. Both get the editor's messages.
+ */
+export function suggestionRenderer<T extends SuggestionEntry>(
+  label: (item: T, messages: Messages) => string,
+  noResults: (messages: Messages) => string = (messages) => messages.mention.noResults,
+  { userData = false }: { userData?: boolean } = {},
+) {
   return () => {
     let component: ReactRenderer<SuggestionListHandle> | null = null;
     let anchor: HTMLElement | null = null;
 
     const entries = (props: SuggestionProps<T>) =>
-      props.items.map((item) => ({ id: item.id, label: label(item), item }));
+      props.items.map((item) => ({ id: item.id, label: label(item, getMessages(props.editor)), item }));
 
     return {
       onStart: (props: SuggestionProps<T>) => {
         anchor = document.createElement("div");
         anchor.className = "suggestion-anchor";
+        anchor.dir = editorDirection(props.editor);
         document.body.appendChild(anchor);
         const listed = entries(props);
         component = new ReactRenderer(SuggestionList, {
           editor: props.editor,
           props: {
             items: listed,
+            noResults: noResults(getMessages(props.editor)),
+            userData,
+            editor: props.editor,
             command: (entry: SuggestionEntry & { item?: T }) => {
               const match = listed.find((item) => item.id === entry.id);
               if (match) props.command(match.item);
@@ -108,6 +141,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(label: (item: T) =
         const listed = entries(props);
         component?.updateProps({
           items: listed,
+          noResults: noResults(getMessages(props.editor)),
           command: (entry: SuggestionEntry) => {
             const match = listed.find((item) => item.id === entry.id);
             if (match) props.command(match.item);

@@ -5,8 +5,10 @@ import {
   collaborationConnection,
   type CollaborationConnection,
   type CollaborationSession,
-} from "@/components/editor/collaboration/useCollaboration";
-import type { CollaborationUser } from "@/components/editor/collaboration/collaborationExtensions";
+} from "./useCollaboration";
+import type { CollaborationUser } from "./collaborationExtensions";
+import { useMessages } from "../../../editor-core/i18n/context";
+import { format } from "../../../editor-core/i18n/messages";
 import { cn } from "@/lib/utils";
 
 interface PresentUser extends CollaborationUser {
@@ -26,21 +28,8 @@ interface CollaborationPresenceProps {
   max?: number;
 }
 
-const CONNECTION_LABEL: Record<CollaborationConnection, string> = {
-  connected: "Connected",
-  connecting: "Connecting…",
-  reconnecting: "Reconnecting…",
-  offline: "Offline — changes will sync when reconnected",
-  unauthorized: "Not authorized for this room",
-};
-
-/** Short text shown next to the dot; `connected` shows only the dot. */
-const CONNECTION_TEXT: Partial<Record<CollaborationConnection, string>> = {
-  connecting: "Connecting…",
-  reconnecting: "Reconnecting…",
-  offline: "Offline",
-  unauthorized: "No access",
-};
+// Connection labels come from `messages.collaboration.status` (full, for the
+// title) and `.short` (next to the dot; `connected` shows only the dot).
 
 const CONNECTION_DOT: Record<CollaborationConnection, string> = {
   connected: "bg-emerald-500",
@@ -80,7 +69,9 @@ export function CollaborationPresence({
       authError: null,
       online: status !== WebSocketStatus.Disconnected,
     });
-  const text = CONNECTION_TEXT[connection];
+  const messages = useMessages().collaboration;
+  const label = messages.status[connection];
+  const text = messages.short[connection];
   const [users, setUsers] = useState<PresentUser[]>(() => readUsers(session));
 
   useEffect(() => {
@@ -100,25 +91,25 @@ export function CollaborationPresence({
       <span
         role="status"
         className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        title={CONNECTION_LABEL[connection]}
+        title={label}
       >
         <span className={cn("size-2 rounded-full", CONNECTION_DOT[connection])} aria-hidden />
-        {text ? <span>{text}</span> : <span className="sr-only">{CONNECTION_LABEL[connection]}</span>}
+        {text ? <span>{text}</span> : <span className="sr-only">{label}</span>}
       </span>
       {readOnly && (
         <span
           className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
-          title="You can view this document but not edit it"
+          title={messages.readOnlyTitle}
         >
           <Eye className="size-3" aria-hidden />
-          Read-only
+          {messages.readOnly}
         </span>
       )}
       <div className="flex -space-x-2">
         {visible.map((user) => (
           <span
             key={user.clientId}
-            title={user.isSelf ? `${user.name} (you)` : user.name}
+            title={user.isSelf ? `${user.name} (${messages.you})` : user.name}
             className="flex size-7 items-center justify-center rounded-full border-2 border-background text-xs font-semibold text-white"
             style={{ backgroundColor: user.color }}
           >
@@ -126,7 +117,10 @@ export function CollaborationPresence({
           </span>
         ))}
         {hidden > 0 && (
-          <span className="flex size-7 items-center justify-center rounded-full border-2 border-background bg-muted text-xs font-medium text-muted-foreground">
+          <span
+            className="flex size-7 items-center justify-center rounded-full border-2 border-background bg-muted text-xs font-medium text-muted-foreground"
+            title={format(messages.more, { count: hidden })}
+          >
             +{hidden}
           </span>
         )}

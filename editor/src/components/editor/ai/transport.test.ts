@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   AskAIError,
+  AskAITruncatedError,
   aiSdkTransport,
   defaultSseText,
   plainTextTransport,
@@ -213,5 +214,63 @@ describe("aiSdkTransport", () => {
   it("falls back to plain text (toTextStreamResponse)", async () => {
     const { fetch } = mockFetch(["just ", "text"], { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     expect((await collect(aiSdkTransport("/api/completion", { fetch }))).join("")).toBe("just text");
+  });
+});
+
+describe("A1: cut-off streams", () => {
+  const TRAILER = "\n\u0000BLOCKCN_ERROR:";
+  const v1 = { headers: { "X-Blockcn-Stream": "v1" } };
+
+  async function settle(transport: AskAITransport) {
+    const out: string[] = [];
+    try {
+      for await (const chunk of transport({ action: "continue" }, { signal: new AbortController().signal })) out.push(chunk);
+      return { text: out.join(""), error: null as unknown };
+    } catch (error) {
+      return { text: out.join(""), error };
+    }
+  }
+
+  it("plain text: strips the trailer and throws AskAITruncatedError with the reason, keeping the partial text", async () => {
+    const payload = JSON.stringify({ error: "The response hit the output limit and was cut off.", reason: "max_tokens" });
+    // Split the trailer across chunks, including between the newline and NUL.
+    const { fetch } = mockFetch(["Partial answer", "\n", `\u0000BLOCKCN_`, `ERROR:${payload.slice(0, 10)}`, payload.slice(10)], v1);
+    const { text, error } = await settle(plainTextTransport("/api/ai", { fetch }));
+    expect(text).toBe("Partial answer");
+    expect(error).toBeInstanceOf(AskAITruncatedError);
+    expect(error).toMatchObject({ reason: "max_tokens", message: "The response hit the output limit and was cut off." });
+  });
+
+  it("plain text: a trailing newline that isn't a trailer is still delivered", async () => {
+    const { fetch } = mockFetch(["Line one\n", "Line two\n"], v1);
+    const { text, error } = await settle(plainTextTransport("/api/ai", { fetch }));
+    expect(error).toBeNull();
+    expect(text).toBe("Line one\nLine two\n");
+  });
+
+  it("plain text: refusal and generic errors come through as their reasons", async () => {
+    for (const reason of ["refusal", "error"]) {
+      const { fetch } = mockFetch(["x", `${TRAILER}${JSON.stringify({ error: "stop", reason })}`], v1);
+      const { error } = await settle(plainTextTransport("/api/ai", { fetch }));
+      expect(error).toMatchObject({ reason, message: "stop" });
+    }
+  });
+
+  it("plain text without the protocol header passes NUL text through unchanged", async () => {
+    const { fetch } = mockFetch([`a${TRAILER}{"error":"x"}`]);
+    const { text, error } = await settle(plainTextTransport("/api/ai", { fetch }));
+    expect(error).toBeNull();
+    expect(text).toBe(`a${TRAILER}{"error":"x"}`);
+  });
+
+  it("SSE: an error event with a reason is an AskAITruncatedError", async () => {
+    const { fetch } = mockFetch([
+      'data: {"text":"Part"}\n\n',
+      'event: error\ndata: {"error":"The model declined this request.","reason":"refusal"}\n\n',
+    ]);
+    const { text, error } = await settle(sseTransport("/api/ai", { fetch }));
+    expect(text).toBe("Part");
+    expect(error).toBeInstanceOf(AskAITruncatedError);
+    expect(error).toMatchObject({ reason: "refusal" });
   });
 });

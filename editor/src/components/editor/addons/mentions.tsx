@@ -4,14 +4,15 @@ import Mention from "@tiptap/extension-mention";
 import Suggestion from "@tiptap/suggestion";
 import { AtSign, Smile } from "lucide-react";
 import type { Editor } from "@tiptap/core";
-import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
+import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
-import { filterEmoji, type EmojiItem } from "@/lib/emoji";
-import { suggestionRenderer } from "@/components/editor/suggestionList";
+} from "../../../editor-core/slash/items";
+import { filterEmoji, type EmojiItem } from "../../../lib/emoji";
+import { suggestionRenderer } from "../suggestionList";
+import { getMessages } from "../../../editor-core/i18n/I18n";
 
 export interface MentionItem {
   id: string;
@@ -78,7 +79,7 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
           ])
           .run();
       },
-      render: suggestionRenderer<MentionItem>((item) => item.label),
+      render: suggestionRenderer<MentionItem>((item) => item.label, undefined, { userData: true }),
     },
   }).extend({
     addCommands() {
@@ -114,11 +115,14 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
           editor: this.editor,
           char: ":",
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
-          items: ({ query }) => filterEmoji(query).slice(0, 8),
+          items: ({ query, editor }) => filterEmoji(query, getMessages(editor).emoji.names).slice(0, 8),
           command: ({ editor, range, props }) => {
             editor.chain().focus().insertContentAt(range, `${props.emoji} `).run();
           },
-          render: suggestionRenderer<EmojiItem>((item) => `${item.emoji} ${item.label}`),
+          render: suggestionRenderer<EmojiItem>(
+            (item, messages) => `${item.emoji} ${messages.emoji.names[item.id] ?? item.label}`,
+            (messages) => messages.emoji.noResults,
+          ),
         }),
       ];
     },
@@ -135,7 +139,11 @@ const MENTION_TURN_INTO: TurnIntoItem[] = [
     label: "Mention",
     icon: AtSign,
     isActive: (editor) => editor.isActive("mention"),
+    // The block is replaced by one mention of its text, so only a plain text paragraph qualifies.
+    canApply: (_editor, block) =>
+      block.node.type.name === "paragraph" && block.node.content.content.every((child) => child.isText),
     apply(editor: Editor, block: TopLevelBlock) {
+      if (block.node.type.name !== "paragraph" || !block.node.content.content.every((child) => child.isText)) return;
       const label = block.node.textContent.trim() || "Ada Lovelace";
       editor
         .chain()

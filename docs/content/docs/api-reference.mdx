@@ -33,7 +33,21 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
     },
     onUpdate: {
       type: '({ editor }) => void',
-      description: 'Called on every change. See Save and load content.',
+      description: 'Tiptap’s raw callback: every change, including collaborators’ and Yjs undo. Prefer onChange or useAutosave for saving.',
+    },
+    onChange: {
+      type: '(json: JSONContent, editor: Editor) => void',
+      description: 'Called with the document after it changes, debounced. Skips selection-only transactions and, unless includeRemote, changes that came from collaborators. A pending call is made on unmount.',
+    },
+    onChangeDebounceMs: {
+      type: 'number',
+      default: '300',
+      description: 'Debounce for onChange.',
+    },
+    includeRemote: {
+      type: 'boolean',
+      default: 'false',
+      description: 'Also call onChange for collaborators’ changes (Yjs updates).',
     },
     deps: {
       type: 'DependencyList',
@@ -44,6 +58,30 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
 />
 
 The editor element gets the class `blockcn-editor`, which `editor.css` styles. Set `editorProps.attributes.class` to replace it. Other attributes are merged, so a preset can keep `spellcheck` while a later call changes `class`.
+
+## useAutosave
+
+```ts
+import { useAutosave } from "@/components/editor/useAutosave";
+
+const { status, lastSavedAt, error, flush } = useAutosave(editor, (json) => api.saveDoc(id, json), {
+  debounceMs: 1000,
+});
+```
+
+Saves the document after edits settle. Only one save runs at a time: edits made during a save are saved together right after it finishes. Pending changes are also saved on unmount, on `beforeunload`, and when the page becomes hidden. A failed save sets `status: "error"` and `error`, and is retried on the next change or `flush()`. Collaborators' changes are ignored unless `includeRemote: true`. In a collaborative document, usually only one client (or your server) should save.
+
+<TypeTable
+  type={{
+    status: { type: '"idle" | "dirty" | "saving" | "saved" | "error"', description: 'dirty: unsaved changes are waiting for the debounce.' },
+    lastSavedAt: { type: 'Date | null', description: 'When the last save succeeded.' },
+    error: { type: 'Error | null', description: 'The last save error, cleared by the next success.' },
+    flush: { type: '() => Promise<void>', description: 'Saves now and resolves when everything pending is saved.' },
+    debounceMs: { type: 'number', default: '1000', description: 'Option. Wait after the last change.' },
+    flushOnUnmount: { type: 'boolean', default: 'true', description: 'Option. Save pending changes on unmount.' },
+    includeRemote: { type: 'boolean', default: 'false', description: 'Option. Also save after collaborators’ changes.' },
+  }}
+/>
 
 ## createUseEditor
 
@@ -137,6 +175,48 @@ import { defaultSideMenuItems } from "@/components/editor/SideMenu";
   }}
 />
 
+## Right-to-left
+
+`<Editor.Root dir="rtl">` sets `dir` on `Editor.Frame` and the editable element, and passes it to menus and popovers (a Radix `DirectionProvider`). Leave `dir` out to inherit the page's `dir`. In RTL:
+
+- The block handle sits on the right, and the gutter uses `ps-14`.
+- Lists, quotes, tables, the table of contents and the outline use logical (start/end) spacing.
+- Columns run right to left, and dragging or arrow-keying the divider follows the reading direction.
+- Text alignment is logical. The toolbar offers **Align start / center / end**, and a block with no alignment follows the reading direction. The alignment attribute also accepts `start` and `end`; existing `left` and `right` values are kept as they are.
+- Slash, mention, emoji and Ask AI popups take the editor's direction.
+
+The demo app switches to RTL with `?dir=rtl`.
+
+## Accessibility
+
+- The formatting toolbar is a `role="toolbar"` with a roving tabindex. **Alt+F10** moves focus into it from the editor, ←/→ (reversed in RTL), Home and End move between controls, and **Escape** returns to the editor with the selection intact. Closing a toolbar popover or the block menu also returns focus to the editor. Use `useRovingToolbar(editor)` for your own toolbars.
+- While the slash menu or a mention/emoji list is open, the editable element is a `combobox` with `aria-expanded`, `aria-controls` pointing at the `listbox`, and `aria-activedescendant` on the highlighted option. Otherwise it's a `textbox` named by `messages.editor.label`.
+- Every icon button, swatch and resize handle has an accessible name, and the column divider is a keyboard-operable `role="separator"` with `aria-valuenow`. All chrome shows a `:focus-visible` ring.
+
+## Messages (i18n)
+
+Every user-facing string in the editor comes from a messages object: placeholders, slash items, menus, toolbar labels, the Ask AI panel, media and upload states, columns, the table of contents, toggles, callouts, mentions, emoji, export/import, and collaboration presence. Pass a partial object to `Editor.Root`. It is deep-merged over the English `defaultMessages`:
+
+```tsx
+import { Editor } from "@/components/editor/Editor";
+import type { PartialMessages } from "@/editor-core/i18n/messages";
+
+const fr: PartialMessages = {
+  placeholder: { paragraph: "Tapez « / » pour les commandes…", heading: "Titre" },
+  toolbar: { bold: "Gras", italic: "Italique" },
+  slash: { noResults: "Aucun bloc", items: { heading1: { label: "Titre 1", keywords: ["titre"] } } },
+};
+
+<Editor.Root editor={editor} messages={fr}>…</Editor.Root>;
+```
+
+- Keep the object stable: define it at module scope, or wrap it in `useMemo`.
+- `{name}`-style placeholders in messages, for example `"Uploading {name}…"`, are filled in by the editor.
+- Item lists are keyed by item id: `slash.items`, `turnInto.items`, `ai.actions`, `ai.params`, `colors` and `emoji.names`. Add keys for your own slash items and actions too. A missing key falls back to the item's own English text. Translated slash keywords are searched along with the English ones.
+- Components read messages with `useMessages()`. Code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`, which `Editor.Root` keeps in sync through the `I18n` core extension. Without `Editor.Root`, pass them to `createEditorExtensions({ messages })`.
+- `useAskAI({ failedMessage })` sets its generic error text. AI tone and language params are still sent to the server in English; `ai.params` only changes how they're shown.
+- Exported documents (HTML, Markdown) are content, not chrome, and stay as written.
+
 ## Add-on exports
 
 | Add-on | Extensions | Slash category | UI |
@@ -162,14 +242,38 @@ import { createUploadFile } from "@/lib/mediaUpload";
     uploadFile: {
       type: '(file: File, opts: { onProgress(pct: number): void; signal: AbortSignal }) => Promise<{ url: string; name?: string; size?: number; mimeType?: string }>',
       default: 'object URLs (demo only)',
-      description: 'Stores one file and resolves with its URL. Call onProgress with 0–100. Stop when signal aborts. Reject to show the error.',
+      description: 'Stores one file and resolves with its URL. Call onProgress with 0–100. Stop when signal aborts (the user cancelled, or the placeholder was deleted or undone). Reject to show the error.',
+    },
+    accept: {
+      type: 'string[] | null',
+      default: 'DEFAULT_UPLOAD_ACCEPT',
+      description: 'MIME types, type/* wildcards or .ext suffixes allowed before upload. The default is the example server\'s list; null allows any file. Refused files never upload and are listed in one notice per paste or drop.',
+    },
+    maxSize: {
+      type: 'number | null',
+      default: '10485760 (10 MB)',
+      description: 'Largest file in bytes, checked before upload. null for no limit.',
+    },
+    onUploadError: {
+      type: '(error: Error, file: File) => void',
+      description: 'Called for every failure: refused before upload, or rejected by uploadFile. The block keeps its error state with Retry and Remove either way.',
+    },
+    collaborative: {
+      type: 'boolean',
+      default: 'detected from the Collaboration extension',
+      description: 'A shared document. Without uploadFile, uploads are refused ("Uploads need an upload endpoint in shared documents") instead of using object URLs.',
+    },
+    isUploaderActive: {
+      type: '(clientId: number) => boolean',
+      default: 'CollaborationCaret awareness',
+      description: 'Whether a collaborator who started an upload is still connected. Their placeholder becomes an empty block once they leave, or after 10 minutes.',
     },
   }}
 />
 
 Returns the media extensions, including `MediaUpload` (file paste and drop). `mediaExtensions` is the same as `createMediaExtensions()`.
 
-`createUploadFile({ endpoint, fieldName?, headers?, withCredentials? })` builds an `uploadFile` that POSTs `multipart/form-data` with progress and cancel. It expects a JSON response of `{ url, name?, size?, mimeType? }`, or `{ error }` with a non-2xx status.
+`createUploadFile({ endpoint, fieldName?, headers?, getHeaders?, withCredentials? })` builds an `uploadFile` that POSTs `multipart/form-data` with progress and cancel. It expects a JSON response of `{ url, name?, size?, mimeType? }`, or `{ error }` with a non-2xx status. `getHeaders()` (sync or async) runs before every upload and its headers are merged over `headers`; use it for a short-lived upload token.
 
 New block attributes:
 
@@ -179,7 +283,7 @@ New block attributes:
 | `image` | `align` | `"left"`, `"center"` (default) or `"right"`. |
 | `image` | `caption` | Caption text, or `null`. |
 | `fileBlock` | `size`, `mimeType` | Filled in from the upload result. |
-| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId` | Set while an upload is running. Never rendered to HTML. |
+| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
 
 ## AskAI
 
@@ -227,6 +331,10 @@ The extension also adds these commands:
 | `editor.commands.openAskAI({ mode, from?, to?, actionId?, param? })` | Opens the panel. `mode` is `"selection"` or `"block"`. `from`/`to` default to the current selection. `actionId` runs that action immediately. |
 | `editor.commands.closeAskAI()` | Closes the panel. |
 
+`AskAI` loads its panel the first time it opens.
+
+A response that stops after text has arrived is **cut off**, not finished. `useAskAI` reports `status: "truncated"` with `truncation` set to `"max_tokens"`, `"refusal"` or `"error"`, keeps the partial `output`, and the panel asks "Response was cut off — accept anyway?". Transports signal it by throwing `AskAITruncatedError(message, reason)`. `plainTextTransport` reads the example server's trailer (`X-Blockcn-Stream: v1`), and `sseTransport` reads an `event: error` that has a `reason`. See [Backend contract](/docs/ai#backend-contract). `useAskAI({ failedMessage })` sets the error text for a failure that has no message.
+
 ## Collaboration
 
 ```ts
@@ -241,12 +349,12 @@ import { CollaborationPresence } from "@/components/editor/collaboration/Collabo
   type={{
     url: { type: 'string', required: true, description: 'Hocuspocus WebSocket URL.' },
     room: { type: 'string', required: true, description: 'Document name. Same room means same document.' },
-    token: { type: 'string | (() => string | Promise<string>)', description: 'Sent on authenticate. A function runs on every connect and reconnect.' },
+    token: { type: 'string | (() => string | Promise<string>)', description: 'Sent on authenticate. A function (your getToken) runs on every connect and reconnect, when the server asks for a refresh before the token expires, and up to twice more after a token-expired rejection.' },
     onAuthenticationFailed: { type: '(reason: string) => void', description: 'Called when the server rejects the token. reason is "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room" or "server-misconfigured".' },
   }}
 />
 
-`token` may be a string or `() => string | Promise<string>`. A function runs on every connect and reconnect. `onAuthenticationFailed(reason)` runs when the server rejects the token.
+`token` may be a string or `() => string | Promise<string>`. Use a function so tokens can be refreshed: the server closes connections whose token has expired (close code `4401`) and asks for a new one shortly before that. `onAuthenticationFailed(reason)` runs when the server rejects the token and refreshing didn't help.
 
 Returns `{ session, status, synced, connection, readOnly, authError }`. `session` is `{ doc, provider }`, or `null` until it's created. The session is recreated when `url`, `room` or a string `token` changes. `connection` is `"connecting"`, `"connected"`, `"reconnecting"`, `"offline"` or `"unauthorized"`. `readOnly` is true when the server granted read-only access. `authError` is the rejection reason, or `null`.
 
@@ -255,7 +363,7 @@ Returns `{ session, status, synced, connection, readOnly, authError }`. `session
 | Function | Description |
 | --- | --- |
 | `createCollaborationExtensions(session, user)` | Collaboration and caret extensions. `user` is `{ name: string; color: string }` (hex). |
-| `useSeedCollaborativeContent(editor, collaboration, content)` | Inserts `content` once after the first sync, only if the room is empty. |
+| `useSeedCollaborativeContent(editor, collaboration, content)` | Client-side seeding, for setups without a server `seed`: inserts `content` after the first sync if the room is empty and was never seeded (a `seeded` flag in the document). Skips read-only clients. Prefer the server's `seed`. |
 | `createRandomCollaborationUser()` | A demo user with a random name and color. |
 
 ### CollaborationPresence
@@ -270,3 +378,15 @@ Returns `{ session, status, synced, connection, readOnly, authError }`. `session
     className: { type: 'string', description: 'Extra classes.' },
   }}
 />
+
+### Example server (`server/src/collaboration.ts`)
+
+`createCollaboration({ storage, auth, seed?, tokenSweepMs?, tokenRefreshWindowMs? })`:
+
+| Option | Description |
+| --- | --- |
+| `seed` | `(room) => docJSON \| null`. Fills a brand-new room (nothing in storage) once, in `onLoadDocument`. `COLLAB_SEED=demo` uses the editor's demo document. |
+| `tokenSweepMs` | How often open connections are checked for expired tokens. Default 30 s. |
+| `tokenRefreshWindowMs` | How long before `exp` the client is asked for a fresh token. Default 60 s. |
+
+`CollabContext.user` is `{ id, name, readOnly, expiresAt }`. `TOKEN_EXPIRED_CLOSE_CODE` is `4401`. `signCollabToken({ permission: "upload" }, secret)` mints an upload-only token for `POST /api/upload`. Room files are stored as `room-<hex>.bin`, so names that differ only in case never share a file.

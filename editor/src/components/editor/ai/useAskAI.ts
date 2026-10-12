@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AskAITruncatedError,
   plainTextTransport,
   type AskAIRequest,
   type AskAITransport,
+  type AskAITruncation,
   type HttpTransportOptions,
-} from "@/components/editor/ai/transport";
+} from "./transport";
 
-export type { AskAIRequest, AskAITransport };
+export type { AskAIRequest, AskAITransport, AskAITruncation };
 
-export type AskAIStatus = "idle" | "streaming" | "done" | "error";
+/**
+ * `truncated`: output arrived, then the stream failed (cut off, declined, or
+ * the connection dropped). The partial output stays in `output`, and
+ * `truncation` says why. `error`: it failed before any output.
+ */
+export type AskAIStatus = "idle" | "streaming" | "done" | "error" | "truncated";
 
 export interface UseAskAIOptions {
   /** How requests reach your backend. Defaults to `plainTextTransport(endpoint, { headers })`. */
@@ -17,6 +24,8 @@ export interface UseAskAIOptions {
   endpoint?: string;
   /** Headers for the default transport, e.g. an auth token. Ignored when `transport` is set. */
   headers?: HttpTransportOptions["headers"];
+  /** `error` for a failure that has no message. */
+  failedMessage?: string;
 }
 
 function isAbort(error: unknown): boolean {
@@ -28,15 +37,21 @@ function isAbort(error: unknown): boolean {
  * `output`. The latest options are read on each run, so inline objects
  * don't need memoizing.
  */
-export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIOptions = {}) {
+export function useAskAI({
+  transport,
+  endpoint = "/api/ai",
+  headers,
+  failedMessage = "Something went wrong",
+}: UseAskAIOptions = {}) {
   const [status, setStatus] = useState<AskAIStatus>("idle");
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [truncation, setTruncation] = useState<AskAITruncation | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const optionsRef = useRef({ transport, endpoint, headers });
+  const optionsRef = useRef({ transport, endpoint, headers, failedMessage });
   useEffect(() => {
-    optionsRef.current = { transport, endpoint, headers };
-  }, [transport, endpoint, headers]);
+    optionsRef.current = { transport, endpoint, headers, failedMessage };
+  }, [transport, endpoint, headers, failedMessage]);
 
   const run = useCallback(async (request: AskAIRequest) => {
     controllerRef.current?.abort();
@@ -46,6 +61,8 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
     setStatus("streaming");
     setOutput("");
     setError(null);
+    setTruncation(null);
+    let received = false;
 
     const options = optionsRef.current;
     const send =
@@ -54,13 +71,19 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
     try {
       for await (const chunk of send(request, { signal: controller.signal })) {
         if (controller.signal.aborted) return;
+        if (chunk) received = true;
         setOutput((prev) => prev + chunk);
       }
       if (!controller.signal.aborted) setStatus("done");
     } catch (err) {
       if (controller.signal.aborted || isAbort(err)) return;
-      setError(err instanceof Error ? err.message : "Something went wrong");
-      setStatus("error");
+      setError(err instanceof Error && err.message ? err.message : optionsRef.current.failedMessage);
+      if (received) {
+        setTruncation(err instanceof AskAITruncatedError ? err.reason : "error");
+        setStatus("truncated");
+      } else {
+        setStatus("error");
+      }
     }
   }, []);
 
@@ -77,7 +100,8 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
     setStatus("idle");
     setOutput("");
     setError(null);
+    setTruncation(null);
   }, []);
 
-  return { status, output, error, run, stop, reset };
+  return { status, output, error, truncation, run, stop, reset };
 }

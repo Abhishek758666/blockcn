@@ -6,6 +6,8 @@
  */
 export interface ColorSwatch {
   name: string;
+  /** Looks up a translated name in `messages.colors`; `name` is the fallback. */
+  id?: string;
   /** Stored on the mark. `null` clears the colour (the Default swatch). */
   value: string | null;
   /** Swatch fill. Defaults to `value`. Omit both for an empty slash. */
@@ -55,18 +57,19 @@ const NAMES: { id: PaletteName; name: string }[] = [
 function namedSwatches(kind: "text" | "highlight", light: Record<PaletteName, string>): ColorSwatch[] {
   return NAMES.map(({ id, name }) => ({
     name,
+    id,
     value: `var(--blockcn-${kind}-${id})`,
     export: light[id],
   }));
 }
 
 export const TEXT_PALETTE: readonly ColorSwatch[] = [
-  { name: "Default", value: null, preview: "var(--foreground)" },
+  { name: "Default", id: "default", value: null, preview: "var(--foreground)" },
   ...namedSwatches("text", TEXT_LIGHT),
 ];
 
 export const HIGHLIGHT_PALETTE: readonly ColorSwatch[] = [
-  { name: "Default", value: null },
+  { name: "Default", id: "default", value: null },
   ...namedSwatches("highlight", HIGHLIGHT_LIGHT),
 ];
 

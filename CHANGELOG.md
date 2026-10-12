@@ -2,7 +2,102 @@
 
 ## Unreleased
 
+### Added
+
+- `useEditor({ onChange(json, editor), onChangeDebounceMs, includeRemote })`: a debounced change callback that skips selection-only transactions and, unless `includeRemote` is set, collaborators' changes.
+- `useAutosave(editor, save, { debounceMs, flushOnUnmount, includeRemote })` returns `{ status, lastSavedAt, error, flush }`. It runs one save at a time, folds edits made during a save into one follow-up, and flushes on unmount, `beforeunload` and when the page is hidden.
+
+- **i18n.** `<Editor.Root messages={partial}>` translates or rewords every user-facing string. Partial messages are deep-merged over `defaultMessages` (`editor-core/i18n/messages.ts`). Components read them with `useMessages()`, and code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`. Without `Editor.Root`, pass `createEditorExtensions({ messages })`. Extension points: `SlashItem.localize`, `SideMenuItem.localize`, `ColorSwatch.id`, `groupAskAIActions(actions, needsSelection, messages)`, and `useAskAI({ failedMessage })`. `validateMediaUrl` results now carry a `code`, and `uploadRejectionReason` returns the refusal as data.
+
+- **RTL.** `<Editor.Root dir="rtl">` (or an inherited page `dir`) lays out the editor right to left: the handle on the right, logical spacing, columns right to left, and popups in the editor's direction. The demo switches with `?dir=rtl`.
+
+- **Touch.** On `(pointer: coarse)` devices, the block handle is always shown beside the block with the caret, with 44px buttons. Slash and suggestion popups, and the bubble toolbars, fit the viewport (`max-width: calc(100vw - 16px)` and floating-ui `size`), and the toolbars scroll sideways on narrow screens. `useCoarsePointer` and `positionPopup` / `popupSize` are exported from their modules.
+
+- **Accessibility.** The formatting toolbar is a keyboard-navigable `role="toolbar"` (Alt+F10 to enter, arrows to move, Escape to leave). Slash and suggestion lists expose `aria-activedescendant` through the editor (a `combobox` while open). Focus returns to the editor when menus close, and all chrome has `:focus-visible` rings. The editable element gets an accessible name from `messages.editor.label`.
+
+- Editor sources import each other with relative paths. The only alias left in registry files is `@/lib/utils`. Landing no longer needs per-file alias mappings, and `scripts/check-editor-imports.mjs` (run in CI) keeps it that way.
+
+- **Smaller initial bundle.** The demo's main chunk dropped from 535.7 kB to 396.2 kB gzipped. KaTeX loads on the first math node (`lib/lazyKatex.ts`, opt in with a bundler alias; see blocks.mdx). Code blocks bundle 8 grammars and load the other 7 on first use. The Ask AI panel loads on first open. The demo loads collaboration only for `?room=`. `pnpm analyze` shows the bundle treemap.
+
+- Fixed: the Ask AI preview could re-type the same response forever, never showing Accept, when the reveal overshot the end of the text.
+- End-to-end tests (`pnpm e2e` in editor, Playwright) run the demo against the example server, and CI runs them as a separate job.
+
 ### Breaking
+
+#### Text alignment is logical by default
+
+`TextAlign` now has no default alignment (it used to be `left`), so blocks without an alignment follow the reading direction and no longer render `style="text-align: left"`. `start` and `end` are accepted alignments, and the toolbar's buttons are **Align start / center / end** (`messages.toolbar.alignStart/alignEnd`). Existing `left` and `right` values are unchanged. If you matched `text-align: left` in `getHTML()` output, match its absence instead.
+
+#### Example server: `POST /api/upload` requires a token
+
+Uploads used to accept any request. A multipart POST is a "simple" request that CORS doesn't block, so any website could upload through a visitor's browser. Every upload now needs `Authorization: Bearer <token>`, either a token with `"permission": "upload"` or a room token with `"permission": "write"`, signed with `COLLAB_SECRET`. Missing or invalid tokens get `401`, and `read` tokens get `403`.
+
+Migration:
+
+- Mint tokens on your backend, the same way as collaboration tokens: `signCollabToken({ permission: "upload", sub }, secret)`. For local testing, run `pnpm collab:token --upload`.
+- Send them from the editor with the new `getHeaders` option, which is called before every upload:
+  ```ts
+  createUploadFile({ endpoint, getHeaders: async () => ({ Authorization: `Bearer ${await getUploadToken()}` }) });
+  ```
+- For local development only, `UPLOADS_ALLOW_ANONYMOUS=true` accepts token-less uploads whose `Origin` is in `CORS_ORIGINS` (or localhost when that's unset).
+- `UPLOAD_DIR` is now capped by `UPLOADS_MAX_TOTAL_MB` (default `1024`). Uploads past the cap get `507`.
+
+#### Example server: room files are named `room-<hex>.bin`
+
+`FileStorage` stored rooms as `<encodeURIComponent(room)>.bin`. On case-insensitive filesystems (macOS, Windows), `Team` and `team` then shared one file, so a token for one room could read the other. Files are now named after the hex-encoded UTF-8 room name. An existing `<room>.bin` is still loaded when no new file exists, but only when the case of its name matches exactly, and the next save writes the new name. You can delete the old files once every room has been saved again. SQLite storage is unchanged.
+
+#### Exports and the live editor drop unsafe URLs
+
+HTML and Markdown export, and the editor itself (through the new `UrlSafety` core extension), now only keep `http:`, `https:`, `mailto:`, `tel:`, relative URLs, `#anchors` and `data:image/(png|jpeg|gif|webp)` in link hrefs and media/link `src`s. `javascript:`, `vbscript:` and other `data:` URLs are removed, including mixed-case, whitespace-padded and entity-encoded ones. A link with an unsafe href becomes plain text, and a media block with an unsafe src becomes empty. The editor keeps `blob:` srcs unless the document is collaborative. The helper is exported as `safeUrl` from `lib/mediaUrl.ts`.
+
+#### Shared documents: no object-URL uploads, server-side seeding, placeholder ownership
+
+- **Uploads in collaborative documents need `uploadFile`.** Without one, the media extension used to write tab-local `blob:` URLs into the shared document, which broke for every other user. When the Collaboration extension is registered (or `createMediaExtensions({ collaborative: true })`) and there is no `uploadFile`, uploads are refused. Pasting or dropping a file shows the inline notice "Uploads need an upload endpoint in shared documents.", the Upload tab shows the same message, and Embed link still works. As a safety net, `UrlSafety` strips `blob:` srcs whenever Collaboration is active. Migration: pass `uploadFile` (for example `createUploadFile({ endpoint })`) in collaborative editors.
+- **Seed new rooms on the server.** `createCollaboration({ seed })` fills a brand-new room once in `onLoadDocument`, from Tiptap JSON. The example server enables it with `COLLAB_SEED=demo`. The demo no longer calls `useSeedCollaborativeContent`. The hook still exists for setups without a server hook. It now skips read-only and non-editable clients, and records a `seeded` flag in the document's `blockcn` Y.Map, in the same transaction as the content, so an emptied room is not seeded again. Migration: move seeding to the server, and pass `collaboration` (which includes `readOnly`) to the hook if you keep it.
+- **Upload placeholders carry their owner.** Media nodes gain the transient attrs `uploaderClientId` (the uploader's Yjs clientID) and `uploadStartedAt`, next to `uploadId` (spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes). Another user's in-progress upload shows "Upload in progress by another user…" and can't be overwritten. It becomes a normal empty block once the uploader leaves (their awareness state disappears) or after `UPLOAD_STALE_MS` (10 minutes). A placeholder whose task no longer exists in this tab (after a reload, or when undo/redo brings it back) shows the empty block too. `MediaEmptyState`'s `uploadId` prop is now `uploadAttrs` (pass `node.attrs`).
+- `createMediaExtensions(options)` now forwards every option to `MediaUpload` (it used to forward only `uploadFile`). The new options are `collaborative` and `isUploaderActive`.
+
+#### Toggles open and close locally; columns are 2-4 and edit as single steps
+
+- **Toggle open state is per-viewer.** Clicking a toggle's chevron used to write the `open` attribute, which created undo steps, was broadcast to collaborators, and was blocked while the editor was locked. The open state now lives in the toggle's view. Clicking creates no transaction, so it adds no undo step, isn't synced, and works while locked. The `open` attribute is now only the default for newly rendered toggles and for exports. `setToggleOpen(open)` still edits it (an undoable change), and the view follows. If you relied on collaborators seeing each other's open/closed state, that no longer happens.
+- **Columns schema is `column{2,4}`** (was `column+`). Loaded content outside that range is repaired: a lone column is unwrapped into its blocks, columns past the fourth are merged into the fourth, and widths are rescaled to sum to 100. Note that y-tiptap drops schema-invalid elements from a shared document, so a 1-column or 5+-column layout loaded through collaboration loses that block instead of being repaired.
+- **Column editing.** Add and remove column are each one transaction (one undo step) and always produce widths summing to 100. `addColumn` and `removeLastColumn` are exported. Resizing changes only the DOM during the drag and writes once on release: one undo step, and one Yjs update with collaboration. The resize handle is a keyboard-operable `role="separator"` (arrow keys, 5% steps). The toolbar and resize handle are hidden while the editor is read-only or locked. "Turn into → Columns" no longer nests columns.
+- **Columns layout fix.** Columns were laid out vertically because the flex container wasn't the columns' parent element. Widths now apply (as `flex: <width> 1 0%` on each column's node view), and the resize handle shows between columns.
+- `TurnIntoItem` gains an optional `canApply(editor, block)`. The side menu hides items that return false.
+
+#### Upload failures stay visible; files are checked before upload
+
+- A failed paste or drop upload used to delete its placeholder and only log to the console. The block now stays, with the error, **Retry** and **Remove**. Upload-tab blocks show **Retry** and **Dismiss** as before.
+- New `createMediaExtensions` options: `accept` (MIME types, `type/*` or `.ext`), `maxSize` (bytes) and `onUploadError(error, file)`. `accept` and `maxSize` default to the example server's limits (`DEFAULT_UPLOAD_ACCEPT`, 10 MB). Files outside them never upload, and each paste or drop reports its refused files in one notice. **Migration:** if your backend accepts other types or larger files (SVG, Office documents, more than 10 MB), pass `accept` / `maxSize`, or `null` to turn a check off.
+- Deleting a placeholder, or undoing its insertion, aborts its upload and drops the task. Redo brings back an empty block, not a stuck spinner.
+- Object URLs from the no-`uploadFile` fallback are revoked once no block uses them (deleted block or replaced src), and recreated if undo brings the block back (the last 20 are kept for that). They are still revoked on destroy.
+- Pasting files together with plain text now uploads the files when the text is just their names (Finder, Explorer). Text still wins when the clipboard has HTML (Office) or other text.
+- Example server: PDFs are served `Content-Disposition: inline` without the CSP `sandbox`, which stopped Chrome from rendering them. Every other upload keeps the sandbox.
+
+#### Ask AI: cut-off responses are no longer shown as finished
+
+- `useAskAI` has a new status, `"truncated"`. When text has arrived and the stream then fails (the model hit its output limit, declined, or the connection dropped), the partial output is kept and `truncation` says why (`"max_tokens"`, `"refusal"` or `"error"`). Before, a failure after the first chunk either looked like a clean finish or became `"error"` with Accept hidden. Code that switches on `status` should handle `"truncated"`.
+- The panel labels such responses "Response was cut off — accept anyway?" and shows **Accept anyway** instead of **Accept**.
+- Example server: plain-text responses send `X-Blockcn-Stream: v1`, and a failure after streaming starts ends with the trailer `\n\u0000BLOCKCN_ERROR:{"error","reason"}`. SSE ends with `event: error` (with `reason`) and no `[DONE]`. Anthropic `stop_reason` `max_tokens` and `refusal`, Gemini `MAX_TOKENS`/`SAFETY` and OpenAI `length`/`content_filter` are reported as distinct reasons. `plainTextTransport` and `sseTransport` parse these into `AskAITruncatedError`. A custom backend that wants the same behaviour can send the header and trailer (see ai.mdx).
+- Example server: `attachAI(app, provider?)` takes an optional provider and returns it, and `describeAI(provider)` now takes it as an argument.
+- Example server: `TRUST_PROXY` accepts `true`/`false`, a hop count, or a comma-separated list of IPs/subnets (`loopback`, `linklocal` and `uniquelocal` too). An invalid value stops startup with a clear message. Before, `TRUST_PROXY=true` crashed the server.
+
+#### Editing behaviour changes
+
+- **Markdown paste is stricter.** Plain text converts to Markdown only with two kinds of Markdown syntax, or one that rarely happens by accident: a fence, a table, a link or image, or a list of two or more items. A lone `# line` or `- item` now stays plain text. Code (multi-line text from VS Code, or text where most lines read as code) is pasted as a code block, with VS Code's language. **Mod-Shift-V** always pastes plain text. `looksLikeCode` is exported next to `looksLikeMarkdown`.
+- **The outline includes nested headings.** `collectOutline` and `documentHasOutlineSource` now include headings inside columns, toggles, callouts and quotes. Table-of-contents blocks and `OutlineNav` share the level preference through `getOutlineLevels` / `subscribeOutlineLevels` (`writeOutlineLevels` notifies both, and other tabs). Top-level TOC entries are no longer outdented by 12px, and the export no longer outdents them by 16px.
+- **Turn into** offers only conversions that keep the content (`TurnIntoItem.canApply`): Mention only for a plain text paragraph, Math block only for text blocks, Table of contents only for an empty block, and text types not on atoms, tables or columns. Converting a list to a paragraph or heading converts every item. A quote, callout or toggle becomes a top-level heading (first block) followed by paragraphs. A list or container becomes one code block.
+- **Mod-K** with no selection links the word under the caret (or edits the link it's in). On whitespace or an empty line, the key is no longer swallowed.
+- Move up/down and duplicate (Mod-Shift-↑/↓, Mod-D) work when an image, math, table of contents or other atom block is node-selected.
+- Enter (and arrows) in an `@`-mention, emoji or slash popup with no matches go to the editor, and the popup closes.
+- Slash search ignores case and accents in labels, descriptions and keywords (`normalizeSearchText`).
+- Markdown export: nested lists indent to the marker's content column (three spaces under `1. `), code blocks containing ``` get a longer fence, and inline code containing backticks gets a longer backtick run. HTML export keeps several paragraphs in one list item as separate `<p>` elements.
+
+#### Collaboration tokens are enforced on open connections
+
+The server used to check `exp` only when a connection opened. It now closes connections whose token has expired (close code `4401`, `TOKEN_EXPIRED_CLOSE_CODE`). About a minute before expiry, it asks the client for a fresh token, which calls `useCollaboration`'s `token` function again. Pass `token` as a function if your sessions outlive a token. After a `token-expired` rejection, the client tries a fresh token twice before calling `onAuthenticationFailed`. `CollabContext.user` gains `expiresAt`.
+
+The demo strips `?token=` from the address bar with `history.replaceState` and sets `<meta name="referrer" content="no-referrer">`.
 
 #### `useEditor` starts empty, and it is created once
 

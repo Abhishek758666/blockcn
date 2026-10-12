@@ -108,7 +108,9 @@ Type <kbd>/</kbd> and you'll see Media, Table and Whiteboard entries next to the
 
 ## Media blocks
 
-Image, video, audio, file and link blocks store a URL. An empty block has two tabs: **Upload** and **Embed link**. You can also paste or drop files anywhere in the editor. Each file gets a placeholder block of the right type (image, video, audio or file) at the caret or drop point. The block shows progress and a cancel button, then switches to the uploaded URL. If a pasted or dropped file fails, its placeholder is removed. Uploads from the Upload tab show the error with **Retry** instead.
+Image, video, audio, file and link blocks store a URL. An empty block has two tabs: **Upload** and **Embed link**. You can also paste or drop files anywhere in the editor. Each file gets a placeholder block of the right type (image, video, audio or file) at the caret or drop point. The block shows progress and a cancel button, then switches to the uploaded URL. If an upload fails, the block stays and shows the error with **Retry** and **Remove** (or **Dismiss** for an Upload-tab block, which goes back to empty). Deleting a placeholder, or undoing its insertion, cancels its upload.
+
+Pasting a file uploads it, unless the clipboard also has HTML (Office apps copy text plus a picture of it, and the text is kept) or plain text other than the files' names (Finder and Explorer put the names there).
 
 Images have resize handles, left/center/right alignment in the toolbar, and a caption field under the image.
 
@@ -142,8 +144,30 @@ createMediaExtensions({
 });
 ```
 
+The example server needs a token for uploads. Pass `getHeaders`, which runs before every upload, so a short-lived token stays fresh. See [Uploads](/docs/backend#uploads).
+
+### Limits and errors
+
+Files are checked before they upload. Refused files never upload: one notice per paste or drop lists every refused file and the reason.
+
+```tsx
+createMediaExtensions({
+  uploadFile,
+  // MIME types, `type/*` or `.ext`. Default: the example server's list (DEFAULT_UPLOAD_ACCEPT). null allows anything.
+  accept: ["image/*", "application/pdf"],
+  // Bytes. Default: 10 MB, like the example server. null for no limit.
+  maxSize: 25 * 1024 * 1024,
+  // Every failure, refused before upload or rejected by uploadFile.
+  onUploadError: (error, file) => reportToSentry(error, { file: file.name }),
+});
+```
+
+Keep `accept` and `maxSize` in step with your backend's limits; the server still has to enforce its own.
+
 <Callout type="warn" title="Without uploadFile, uploads are demo only">
-  `mediaExtensions` (and `createMediaExtensions()` without `uploadFile`) keep files as object URLs (`blob:…`). They only work in the tab that added them, and only until it reloads. Collaborators can't see them, and exports point at nothing. In development the editor logs a warning on the first upload. Configure `uploadFile` before you ship.
+  `mediaExtensions` (and `createMediaExtensions()` without `uploadFile`) keep files as object URLs (`blob:…`). They only work in the tab that added them, and only until it reloads. Exports point at nothing. An object URL is released when no block uses it any more, and recreated if undo brings the block back. In development the editor logs a warning on the first upload. Configure `uploadFile` before you ship.
+
+  In a collaborative document (the Collaboration extension is registered) there is no fallback. Without `uploadFile`, pasting or dropping a file shows "Uploads need an upload endpoint in shared documents", and only **Embed link** works.
 </Callout>
 
 ## Math, columns, mentions and contents
@@ -190,6 +214,31 @@ const extensions = [
 `fetchMentions` returns `{ id, label }[]` (or a promise of that). The default list is a few sample names. Typing `@` opens the list; typing `:` opens the emoji list. Columns accept 2–4 columns and drag to resize. The table of contents block reads the same heading list as the outline (`collectOutline`). Each of these also registers a Turn into action.
 
 Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so they are already in `createEditorExtensions`.
+
+
+### Columns, toggles and Turn into
+
+- **Columns** hold 2 to 4 columns, and their widths always add up to 100. Add and remove column are single undo steps. Dragging the divider (or focusing it and using the arrow keys) writes one change when you let go. Content with 1 column or more than 4 is repaired when loaded: a lone column is unwrapped, and extra columns are merged into the fourth. The toolbar and divider are hidden while the editor is read-only or locked.
+- **Toggles** open and close for the current viewer only. Clicking the chevron doesn't change the document, so it adds no undo step, isn't sent to collaborators, and works while the editor is locked. The `open` attribute is only the starting state (and what exports use); `setToggleOpen(open)` changes it.
+- **Turn into** only offers conversions that keep the block's content. Each `TurnIntoItem` can have `canApply(editor, block)`, and the side menu hides items that return false. Lists convert every item, and a quote, callout or toggle turned into a heading becomes a heading followed by paragraphs.
+
+### Loading KaTeX lazily
+
+KaTeX is about 90 kB gzipped. The math addon ships `lib/lazyKatex.ts`, a stand-in that shows an expression's plain LaTeX and loads KaTeX when the first math node renders. To use it, point the math extension's `katex` import at it in your bundler. With Vite:
+
+```ts title="vite.config.ts"
+{
+  name: "lazy-katex",
+  enforce: "pre",
+  resolveId(source, importer) {
+    if (source === "katex" && importer?.includes("@tiptap/extension-mathematics")) {
+      return path.resolve(__dirname, "src/lib/lazyKatex.ts");
+    }
+  },
+}
+```
+
+Without it, KaTeX is bundled up front, which works too. Code blocks bundle grammars for JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python and Markdown. C, C++, Go, Java, Rust, SQL and YAML load the first time a block uses them.
 
 ## Export
 

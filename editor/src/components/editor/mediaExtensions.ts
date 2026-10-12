@@ -1,22 +1,22 @@
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { ImageBlockView } from "@/components/editor/ImageBlockView";
-import { VideoBlockView } from "@/components/editor/VideoBlockView";
-import { AudioBlockView } from "@/components/editor/AudioBlockView";
-import { FileBlockView } from "@/components/editor/FileBlockView";
-import { LinkBlockView } from "@/components/editor/LinkBlockView";
+import { ImageBlockView } from "./ImageBlockView";
+import { VideoBlockView } from "./VideoBlockView";
+import { AudioBlockView } from "./AudioBlockView";
+import { FileBlockView } from "./FileBlockView";
+import { LinkBlockView } from "./LinkBlockView";
 import {
   AudioBlock,
   FileBlock,
   LinkBlock,
   VideoBlock,
-} from "@/components/editor/mediaNodes";
-import { blockcnStorage } from "@/editor-core/schema/blockcnNode";
+} from "./mediaNodes";
+import { blockcnStorage } from "../../editor-core/schema/blockcnNode";
 import {
   MediaUpload,
-  uploadIdAttribute,
+  uploadAttributes,
   type MediaUploadOptions,
-} from "@/components/editor/mediaUpload";
+} from "./mediaUpload";
 
 const ImageBlock = Image.extend({
   addStorage() {
@@ -51,7 +51,7 @@ const ImageBlock = Image.extend({
         renderHTML: (attributes) =>
           attributes.caption ? { "data-caption": attributes.caption } : {},
       },
-      uploadId: uploadIdAttribute,
+      ...uploadAttributes,
     };
   },
   renderMarkdown(node) {
@@ -100,16 +100,18 @@ export type MediaExtensionsOptions = MediaUploadOptions;
 /**
  * Image, video, audio, file, and link block nodes with their React NodeViews,
  * plus file upload, paste and drop. Pass `uploadFile` to store files on your
- * own backend; without it, files become tab-local object URLs (demo only).
+ * own backend; without it, files become tab-local object URLs (demo only),
+ * except in a shared (collaborative) document, where uploads are refused with
+ * an inline message and only URL embeds work.
  */
-export function createMediaExtensions({ uploadFile }: MediaExtensionsOptions = {}) {
+export function createMediaExtensions(options: MediaExtensionsOptions = {}) {
   return [
     ImageBlock,
     VideoBlockViewExt,
     AudioBlockViewExt,
     FileBlockViewExt,
     LinkBlockViewExt,
-    MediaUpload.configure({ uploadFile }),
+    MediaUpload.configure(options),
   ];
 }
 

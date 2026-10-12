@@ -19,11 +19,10 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
-  CommandSeparator,
-} from "@/components/editor/ui/command";
-import { ScrollArea } from "@/components/editor/ui/scroll-area";
-import { Button } from "@/components/editor/ui/button";
-import { Input } from "@/components/editor/ui/input";
+} from "../ui/command";
+import { ScrollArea } from "../ui/scroll-area";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import {
   ASK_AI_LOCK,
   getAskAIPreview,
@@ -32,24 +31,26 @@ import {
   topLevelBlockEnd,
   type AskAIPreview,
   type AskAIPreviewPlacement,
-} from "@/editor-core/ai/AskAIExtension";
-import { editorLockPluginKey } from "@/editor-core/lock/EditorLock";
+} from "../../../editor-core/ai/AskAIExtension";
+import { editorLockPluginKey } from "../../../editor-core/lock/EditorLock";
 import {
   ASK_AI_ACTIONS,
   actionRewrites,
   groupAskAIActions,
   type AskAIAction,
   type AskAIActionId,
-} from "@/components/editor/ai/actions";
-import { useAskAI } from "@/components/editor/ai/useAskAI";
+} from "./actions";
+import { useAskAI } from "./useAskAI";
 import type {
   AskAIRequest,
   AskAITransport,
   HttpTransportOptions,
-} from "@/components/editor/ai/transport";
-import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
-import { useTypewriter } from "@/components/editor/ai/useTypewriter";
-import "@/components/editor/ai/ai.css";
+} from "./transport";
+import { collectAskAIContext, type AskAIContextOptions } from "./documentContext";
+import { useTypewriter } from "./useTypewriter";
+import { useMessages } from "../../../editor-core/i18n/context";
+import { useDirection } from "../../../editor-core/direction";
+import "./ai.css";
 
 export interface AskAIPanelProps {
   editor: Editor;
@@ -163,7 +164,15 @@ export function AskAIPanel({
     },
   });
 
-  const { status, output, error, run, stop, reset } = useAskAI({ transport, endpoint, headers });
+  const allMessages = useMessages(editor);
+  const dir = useDirection(editor);
+  const messages = allMessages.ai;
+  const { status, output, error, run, stop, reset } = useAskAI({
+    transport,
+    endpoint,
+    headers,
+    failedMessage: messages.failed,
+  });
   const { visible, caughtUp } = useTypewriter(output);
   const [prompt, setPrompt] = useState("");
   const [positioned, setPositioned] = useState(false);
@@ -176,7 +185,9 @@ export function AskAIPanel({
   const { open, mode, from, to } = aiState;
   const previewing = status !== "idle";
   const typing = status === "streaming" || !caughtUp;
-  const finished = (status === "done" || status === "error") && caughtUp;
+  const finished = (status === "done" || status === "error" || status === "truncated") && caughtUp;
+  // Output arrived, then the stream failed: it's partial, so Accept needs a second look.
+  const truncated = status === "truncated";
 
   const selectedText = useMemo(() => {
     if (!open || mode !== "selection") return "";
@@ -393,11 +404,12 @@ export function AskAIPanel({
       .run();
   };
 
-  const groups = groupAskAIActions(actions, mode === "selection" && selectedText.length > 0);
+  const groups = groupAskAIActions(actions, mode === "selection" && selectedText.length > 0, allMessages);
   const placement = getAskAIPreview(editor.state)?.placement;
 
   const panel = (
     <div
+      dir={dir}
       ref={panelRef}
       className={
         previewing
@@ -422,8 +434,8 @@ export function AskAIPanel({
                 }}
                 placeholder={
                   mode === "selection" && selectedText
-                    ? "Ask AI to edit or generate…"
-                    : "Ask AI to write anything…"
+                    ? messages.placeholderSelection
+                    : messages.placeholder
                 }
                 className="h-9 border-none px-0 shadow-none focus-visible:ring-0"
               />
@@ -432,7 +444,7 @@ export function AskAIPanel({
                   type="button"
                   size="icon-sm"
                   variant="ghost"
-                  aria-label="Send"
+                  aria-label={messages.send}
                   onClick={submitPrompt}
                 >
                   <Send className="size-4" />
@@ -441,13 +453,14 @@ export function AskAIPanel({
             </div>
 
             <ScrollArea className="h-[min(18rem,50vh)]">
-              <CommandList className="max-h-none overflow-visible p-1">
+              <CommandList className="max-h-none overflow-visible p-1" label={messages.listLabel}>
                 <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
-                  No matching actions
+                  {messages.noResults}
                 </CommandEmpty>
                 {groups.map((group, index) => (
                   <div key={group.id}>
-                    {index > 0 && <CommandSeparator className="my-1" />}
+                    {/* Decorative: a separator role isn't allowed inside a listbox. */}
+                    {index > 0 && <div aria-hidden="true" className="-mx-1 my-1 h-px bg-border" />}
                     <CommandGroup heading={group.title}>
                       {group.items.map((entry) => (
                         <CommandItem
@@ -475,27 +488,31 @@ export function AskAIPanel({
           </Command>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5 p-1.5">
-            {error ? (
+            {truncated && finished ? (
+              <span className="px-1.5 text-sm text-destructive" role="alert" title={error ?? undefined}>
+                {messages.cutOff}
+              </span>
+            ) : error && !truncated ? (
               <span className="px-1.5 text-sm text-destructive">{error}</span>
             ) : typing ? (
               <span className="flex items-center gap-2 px-1.5 text-sm text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" />
-                AI is writing…
+                {messages.writing}
               </span>
             ) : null}
 
             {status === "streaming" && (
               <Button type="button" size="sm" variant="outline" onClick={stop}>
                 <Square className="size-3.5" />
-                Stop
+                {messages.stop}
               </Button>
             )}
 
-            {finished && !error && output.trim() && (
+            {finished && (!error || truncated) && output.trim() && (
               <>
-                <Button type="button" size="sm" onClick={() => accept()}>
+                <Button type="button" size="sm" variant={truncated ? "outline" : "default"} onClick={() => accept()}>
                   <Check className="size-3.5" />
-                  Accept
+                  {truncated ? messages.acceptAnyway : messages.accept}
                 </Button>
                 {placement === "replace" && mode === "selection" && (
                   <Button
@@ -505,7 +522,7 @@ export function AskAIPanel({
                     onClick={() => accept("below")}
                   >
                     <ArrowDownToLine className="size-3.5" />
-                    Insert below
+                    {messages.insertBelow}
                   </Button>
                 )}
               </>
@@ -514,13 +531,13 @@ export function AskAIPanel({
             {finished && (
               <Button type="button" size="sm" variant="ghost" onClick={tryAgain}>
                 <RefreshCw className="size-3.5" />
-                Try again
+                {messages.tryAgain}
               </Button>
             )}
 
             <Button type="button" size="sm" variant="ghost" onClick={close}>
               <X className="size-3.5" />
-              Reject
+              {messages.reject}
             </Button>
           </div>
         ))}

@@ -1,6 +1,6 @@
 import { Extension, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import type { TopLevelBlock } from "@/editor-core/commands/blockCommands";
+import type { TopLevelBlock } from "../commands/blockCommands";
 
 /** Pinned outline role stored on the block. `null` means the block is not pinned. */
 export type OutlineRole = "section" | "item";

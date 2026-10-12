@@ -7,6 +7,7 @@ import {
   serializeMarkdown,
 } from "@/lib/export/serialize";
 import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
+import { tocExtensions } from "@/components/editor/addons/toc";
 
 /** Round-trips content through a headless editor so the JSON carries real schema defaults. */
 function editorJson(content: JSONContent): JSONContent {
@@ -161,9 +162,14 @@ describe("serialize: blocks", () => {
   // Bug: nested lists are always indented by two spaces. CommonMark needs the
   // child indented to the parent's content column ("1. " is three wide), so a
   // list under a numbered item renders as a separate top-level list.
-  it.fails("nests a list under an ordered item at the marker's content column", () => {
+  it("nests a list under an ordered item at the marker's content column", () => {
     const list = orderedList(1, li(p(text("a")), bulletList(li(p(text("b"))))));
     expect(md(doc(list))).toBe("1. a\n   - b\n");
+  });
+
+  it("indents under a two-digit ordered marker by four", () => {
+    const list = orderedList(10, li(p(text("a")), p(text("more"))));
+    expect(md(doc(list))).toBe("10. a\n\n    more\n");
   });
 
   it("task lists, including nested ones", () => {
@@ -191,7 +197,7 @@ describe("serialize: blocks", () => {
   // Bug: the fence is always three backticks, so code that itself contains
   // ``` closes the block early and the rest becomes ordinary Markdown. The
   // fence must be longer than any backtick run inside the code.
-  it.fails("code block containing a ``` fence stays one block", () => {
+  it("code block containing a ``` fence stays one block", () => {
     const code = { type: "codeBlock", content: [text("```\ninner\n```")] };
     expect(md(doc(code))).toBe("````\n```\ninner\n```\n````\n");
   });
@@ -236,7 +242,7 @@ describe("serialize: blocks", () => {
   // Bug: serializeListItemHtml joins a list item's paragraphs with "", so an
   // item with paragraphs "a" and "b" exports as <li>ab</li>. Markdown keeps
   // them apart; HTML should too.
-  it.fails("keeps multiple paragraphs in a list item apart in HTML", () => {
+  it("keeps multiple paragraphs in a list item apart in HTML", () => {
     const list = bulletList(li(p(text("a")), p(text("b"))));
     expect(md(doc(list))).toBe("- a\n\n  b\n");
     expect(html(doc(list))).not.toMatch(/>ab<\/li>/);
@@ -319,15 +325,76 @@ describe("serialize: blocks", () => {
     editor.destroy();
   });
 
-  // Bug: the exported HTML escapes hrefs but never checks their scheme, so a
-  // javascript: URL from a link mark or link block becomes a live link in the
-  // downloaded file. `editor.getHTML()` blanks it (Link's isAllowedUri); the
-  // export should drop it the same way.
-  it.fails("does not export javascript: hrefs", () => {
+  // The export checks every href/src scheme (safeUrl): javascript:, vbscript:
+  // and non-image data: URLs never become live links in the downloaded file.
+  it("does not export javascript: hrefs", () => {
     const linked = doc(p(text("x", [{ type: "link", attrs: { href: "javascript:alert(1)" } }])));
     const block = doc({ type: "linkBlock", attrs: { src: "javascript:alert(1)" } });
     expect(html(linked)).not.toContain('href="javascript:');
     expect(html(block)).not.toContain('href="javascript:');
+  });
+
+  const evil = [
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "  \tjavascript:alert(1)",
+    "java\nscript:alert(1)",
+    "&#106;avascript:alert(1)",
+    "&#x6A;avascript&colon;alert(1)",
+    "vbscript:msgbox(1)",
+    "data:text/html,<script>alert(1)</script>",
+  ];
+
+  // Raw JSON, not round-tripped through an editor, so the serializer is the only guard.
+  it.each(evil)("drops unsafe link mark href %j (HTML and Markdown)", (href) => {
+    const linked = doc(p(text("click", [{ type: "link", attrs: { href } }])));
+    const out = serializeHtmlBody(linked);
+    expect(out).not.toMatch(/<a\b/);
+    expect(out).toContain("click");
+    const editor = createEditor(doc(p(text("click"))));
+    try {
+      expect(serializeMarkdown(linked, [], editor)).toBe("click\n");
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it.each(evil)("renders an unsafe link/file block %j as plain text", (src) => {
+    expect(serializeHtmlBody(doc({ type: "linkBlock", attrs: { src } }))).not.toMatch(/<a\b/);
+    const file = serializeHtmlBody(doc({ type: "fileBlock", attrs: { src, name: "Report.pdf" } }));
+    expect(file).not.toMatch(/<a\b/);
+    expect(file).toContain("Report.pdf");
+  });
+
+  it.each(["image", "videoBlock", "audioBlock"])("skips %s with an unsafe src", (type) => {
+    for (const src of evil) {
+      expect(serializeHtmlBody(doc({ type, attrs: { src } }))).toBe("");
+    }
+  });
+
+  it("drops unsafe srcs from Markdown export", () => {
+    const content = doc(
+      { type: "image", attrs: { src: "javascript:alert(1)" } },
+      { type: "linkBlock", attrs: { src: "JAVASCRIPT:alert(1)" } },
+      { type: "fileBlock", attrs: { src: "vbscript:x", name: "Report.pdf" } },
+    );
+    const editor = createEditor(doc(p(text("x"))));
+    try {
+      const out = serializeMarkdown(content, [], editor);
+      expect(out).not.toContain("](");
+      expect(out).toBe("JAVASCRIPT:alert(1)\n\nReport.pdf\n");
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("keeps safe URLs: http(s), mailto, tel, relative, anchors, data:image", () => {
+    for (const href of ["https://x.test/a", "mailto:a@x.test", "tel:+123", "/docs/a", "../a", "#intro", "?q=1"]) {
+      expect(serializeHtmlBody(doc(p(text("x", [{ type: "link", attrs: { href } }]))))).toContain(`href="${href}"`);
+    }
+    const png = "data:image/png;base64,AAAA";
+    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: png } }))).toContain(`src="${png}"`);
+    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: "data:image/svg+xml,<svg/>" } }))).toBe("");
   });
 
   it("link block escapes the URL in HTML", () => {
@@ -346,11 +413,13 @@ describe("serialize: blocks", () => {
 
   it("excalidraw blocks consume drawings in document order, with a placeholder fallback", () => {
     const drawings = doc({ type: "excalidrawBlock" }, { type: "excalidrawBlock" }, { type: "excalidrawBlock" });
-    expect(md(drawings, ["data:one", "", "data:three"])).toBe(
-      "![Drawing](data:one)\n\n*[Drawing]*\n\n![Drawing](data:three)\n",
+    const one = "data:image/png;base64,one";
+    const three = "data:image/png;base64,three";
+    expect(md(drawings, [one, "", three])).toBe(
+      `![Drawing](${one})\n\n*[Drawing]*\n\n![Drawing](${three})\n`,
     );
-    const out = html(drawings, ["data:one"]);
-    expect(out).toMatch(/^<img src="data:one" alt="Drawing" /);
+    const out = html(drawings, [one]);
+    expect(out).toMatch(/^<img src="data:image\/png;base64,one" alt="Drawing" /);
     expect(out.match(/<p [^>]+>Drawing<\/p>/g)).toHaveLength(2);
   });
 });
@@ -381,8 +450,12 @@ describe("serialize: marks", () => {
   // Bug: a backtick inside inline code is written as-is inside a single-backtick
   // span ("`a`b`"), so the span ends at the inner backtick and parses as
   // <code>a</code>b`. It needs a longer fence: ``a`b``.
-  it.fails("inline code containing a backtick stays a single code span", () => {
+  it("inline code containing a backtick stays a single code span", () => {
     expect(md(mark("a`b", [{ type: "code" }]))).toBe("``a`b``\n");
+  });
+
+  it("inline code starting with a backtick is padded inside a longer fence", () => {
+    expect(md(mark("`a", [{ type: "code" }]))).toBe("`` `a ``\n");
   });
 
   it("link", () => {
@@ -485,5 +558,15 @@ describe("import", () => {
     expect(editor.getJSON().content?.[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
     expect(editor.getText()).toContain("Body");
     editor.destroy();
+  });
+});
+
+describe("serialize: table of contents", () => {
+  it("B1: top-level entries aren't outdented; nested ones indent one step per level", () => {
+    localStorage.clear();
+    const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(2, "Detail"), h(1, "End"));
+    const out = html(content, [], [...fullSchemaExtensions, ...tocExtensions]);
+    expect(out).toContain('<li style="margin-left:0px">Intro</li><li style="margin-left:16px">Detail</li><li style="margin-left:0px">End</li>');
+    expect(md(content, [], [...fullSchemaExtensions, ...tocExtensions])).toMatch(/^- Intro\n {2}- Detail\n- End\n/);
   });
 });

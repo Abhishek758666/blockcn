@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { Messages } from "../../../editor-core/i18n/messages";
 import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
@@ -105,10 +106,15 @@ export function actionRewrites(action: Pick<AskAIAction, "needsSelection" | "rew
   return action.rewrites ?? action.needsSelection;
 }
 
-/** Groups `actions` for the menu. `needsSelection` selects the selection menu or the generate menu. */
+/**
+ * Groups `actions` for the menu. `needsSelection` selects the selection menu
+ * or the generate menu. With `messages`, titles and labels are translated
+ * (`ai.groups`, `ai.actions`, `ai.params`); params are still sent in English.
+ */
 export function groupAskAIActions(
   actions: readonly AskAIAction[],
   needsSelection: boolean,
+  messages?: Messages,
 ): AskAIActionGroup[] {
   const groups: AskAIActionGroup[] = [];
   const byTitle = new Map<string, AskAIActionGroup>();
@@ -117,7 +123,7 @@ export function groupAskAIActions(
     if (action.needsSelection !== needsSelection) continue;
     let group = byTitle.get(action.group);
     if (!group) {
-      group = { id: action.group, title: action.group, items: [] };
+      group = { id: action.group, title: messages?.ai.groups[action.group] ?? action.group, items: [] };
       byTitle.set(action.group, group);
       groups.push(group);
     }
@@ -126,7 +132,7 @@ export function groupAskAIActions(
     for (const param of params) {
       group.items.push({
         id: action.id,
-        label: param ?? action.label,
+        label: param ? (messages?.ai.params[param] ?? param) : (messages?.ai.actions[action.id] ?? action.label),
         icon: action.icon,
         param,
         needsSelection: action.needsSelection,

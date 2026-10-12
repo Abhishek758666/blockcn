@@ -2,7 +2,9 @@ import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
 import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
+import { FlickeringGrid } from "@/components/ui/flickering-grid";
 import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const items = [
   {
@@ -54,9 +56,9 @@ export function AddonsSection() {
   return (
     <section
       id="addons"
-      className="border-x border-b bg-purple-50/50 dark:bg-purple-800/10 px-6 scroll-mt-24"
+      className="relative overflow-hidden border-x border-b bg-primary/10 px-6 scroll-mt-24 dark:bg-primary/30"
     >
-      <div className="container mx-auto px-4 sm:px-6 py-12  lg:px-8">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-12">
           <Badge variant="outline" className="mb-4">
             Free to install
@@ -71,16 +73,19 @@ export function AddonsSection() {
           </Text>
         </div>
 
-        <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
-          {items.map((entry) => (
-            <div
-              key={entry.item}
-              className={`flex flex-col gap-6 p-8 ${
-                entry.highlighted
-                  ? "rounded-xl bg-card border-transparent shadow-xl ring-1 ring-primary/30"
-                  : "rounded-xl bg-muted border"
-              }`}
-            >
+        <div className="mx-auto grid max-w-5xl md:grid-cols-2">
+          {items.map((entry,index) => (
+          <div
+          key={entry.item}
+          className={cn(
+            "flex flex-col gap-4 border p-8 bg-background relative",
+            index === 0 && "border-r-0 z-20 ",
+            index === items.length - 1 && "border-l-0",
+            entry.highlighted
+              ? "ring-1 ring-primary/30"
+              : "",
+          )}
+        >
               <div>
                 <div className="mb-2 flex items-center gap-2">
                   <span className="text-lg font-medium tracking-tight">

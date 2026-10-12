@@ -1,5 +1,5 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { readOutlineRole } from "@/editor-core/outline/OutlineRole";
+import { readOutlineRole } from "./OutlineRole";
 
 export const OUTLINE_LEVELS_KEY = "blockcn.outline.levels";
 
@@ -11,7 +11,10 @@ const DEFAULT_LEVELS: HeadingLevel[] = [1, 2];
 
 export interface OutlineItem {
   pos: number;
+  /** The block's text, or "Untitled" when it has none (see `untitled`). */
   text: string;
+  /** True when the block has no text; UIs show their own word for "Untitled". */
+  untitled?: boolean;
   depth: number;
   id: string;
 }
@@ -34,8 +37,47 @@ export function readOutlineLevels(): HeadingLevel[] {
   }
 }
 
+/*
+ * A tiny external store over the preference, so every reader (OutlineNav,
+ * table-of-contents blocks, …) updates as soon as one of them changes it,
+ * including from another tab. Read it with `useSyncExternalStore(
+ * subscribeOutlineLevels, getOutlineLevels)`.
+ */
+const levelListeners = new Set<() => void>();
+let levelsSnapshot: HeadingLevel[] | null = null;
+
+function emitLevels() {
+  levelsSnapshot = null;
+  for (const listener of [...levelListeners]) listener();
+}
+
+function onStorage(event: StorageEvent) {
+  if (event.key === null || event.key === OUTLINE_LEVELS_KEY) emitLevels();
+}
+
+/** The current levels; the same array until they change. */
+export function getOutlineLevels(): HeadingLevel[] {
+  levelsSnapshot ??= readOutlineLevels();
+  return levelsSnapshot;
+}
+
+export function subscribeOutlineLevels(listener: () => void): () => void {
+  if (levelListeners.size === 0 && typeof window !== "undefined") window.addEventListener("storage", onStorage);
+  levelListeners.add(listener);
+  return () => {
+    levelListeners.delete(listener);
+    if (levelListeners.size === 0 && typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+  };
+}
+
 export function writeOutlineLevels(levels: readonly HeadingLevel[]) {
-  localStorage.setItem(OUTLINE_LEVELS_KEY, JSON.stringify(levels));
+  try {
+    localStorage.setItem(OUTLINE_LEVELS_KEY, JSON.stringify(levels));
+  } catch {
+    // Storage can be unavailable (private mode); keep the change for this page.
+  }
+  emitLevels();
+  levelsSnapshot = [...levels];
 }
 
 function includedHeadingLevel(
@@ -48,9 +90,11 @@ function includedHeadingLevel(
 }
 
 /**
- * Top-level blocks only. Included headings nest under the nearest earlier
- * heading of a smaller level. A pinned section acts as that top level; a
- * pinned subsection hangs under the open section and does not become a parent.
+ * Every block in document order, including headings inside columns, toggles,
+ * callouts and quotes (atoms and textblocks aren't descended into). Included
+ * headings nest under the nearest earlier heading of a smaller level. A pinned
+ * section acts as that top level; a pinned subsection hangs under the open
+ * section and does not become a parent.
  */
 export function collectOutline(
   doc: PMNode,
@@ -61,11 +105,14 @@ export function collectOutline(
   const items: OutlineItem[] = [];
   const stack: number[] = [];
 
-  doc.forEach((node, pos) => {
+  doc.descendants((node, pos) => {
+    // Nothing to find inside an atom or a textblock.
+    const descend = !node.isAtom && !node.isTextblock;
     const pinned = readOutlineRole(node);
     const headingLevel = includedHeadingLevel(node, enabled);
-    if (!pinned && headingLevel == null) return;
+    if (!pinned && headingLevel == null) return descend;
 
+    const untitled = !node.textContent.trim();
     const text = node.textContent.trim() || "Untitled";
     const id = String(pos);
 
@@ -75,16 +122,18 @@ export function collectOutline(
         text,
         depth: stack.length === 0 ? 0 : stack.length,
         id,
+        ...(untitled ? { untitled } : {}),
       });
-      return;
+      return descend;
     }
 
     const level = pinned === "section" ? topLevel : headingLevel!;
     while (stack.length > 0 && stack[stack.length - 1]! >= level) {
       stack.pop();
     }
-    items.push({ pos, text, depth: stack.length, id });
+    items.push({ pos, text, depth: stack.length, id, ...(untitled ? { untitled } : {}) });
     stack.push(level);
+    return descend;
   });
 
   return items;
@@ -93,9 +142,10 @@ export function collectOutline(
 /** True when the document has a heading or a pinned block, even if filters hide them. */
 export function documentHasOutlineSource(doc: PMNode): boolean {
   let found = false;
-  doc.forEach((node) => {
-    if (found) return;
+  doc.descendants((node) => {
+    if (found) return false;
     if (node.type.name === "heading" || readOutlineRole(node)) found = true;
+    return !found && !node.isAtom && !node.isTextblock;
   });
   return found;
 }

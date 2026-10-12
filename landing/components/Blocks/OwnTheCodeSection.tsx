@@ -30,7 +30,17 @@ const rows = [
 export function OwnTheCodeSection() {
   return (
     <div id="own-the-code" className="border-x border-b px-6 scroll-mt-24">
-      <div className="border-x px-4 py-12">
+      <div className="border-x relative px-10 pt-12">
+
+      <div
+              className="w-10 h-full absolute top-0 left-0 scroll-mt-24 border-r bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
+
+        />
+          <div
+              className="w-10 h-full absolute top-0 right-0 scroll-mt-24 border-l bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
+
+        />
+        
         <motion.div
           className="text-center mb-12"
           initial={{ opacity: 0, y: 24 }}
@@ -50,7 +60,7 @@ export function OwnTheCodeSection() {
         </motion.div>
 
         <motion.div
-          className="overflow-hidden rounded-xl border"
+          className="overflow-hidden border-t"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}

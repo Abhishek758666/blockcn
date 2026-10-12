@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
+import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, Link2 } from "lucide-react";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
+import { MediaUrlFields } from "./MediaUrlFields";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { hostnameFromUrl, validateMediaUrl } from "@/lib/mediaUrl";
+} from "./ui/popover";
+import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -26,6 +27,7 @@ export function LinkBlockView({
   selected,
   editor,
 }: ReactNodeViewProps) {
+  const messages = useMessages(editor);
   const src = node.attrs.src as string | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
@@ -49,7 +51,7 @@ export function LinkBlockView({
   const applyUrl = () => {
     const result = validateMediaUrl("link", draftUrl);
     if (!result.ok) {
-      setError(result.error);
+      setError(messages.media.url[result.code]);
       return;
     }
     setError(null);
@@ -74,7 +76,7 @@ export function LinkBlockView({
               className="flex w-full items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none"
             >
               <Link2 className="size-4" />
-              Add a link
+              {messages.media.kinds.link.add}
             </PopoverTrigger>
           <PopoverContent
             className="w-72 p-3"
@@ -83,12 +85,12 @@ export function LinkBlockView({
             onCloseAutoFocus={(event) => event.preventDefault()}
           >
             <div className="flex flex-col gap-3">
-              <p className="text-sm font-medium">Embed link from URL</p>
+              <p className="text-sm font-medium">{messages.media.embedLinkTitle}</p>
               <MediaUrlFields
                 value={draftUrl}
                 error={error}
-                placeholder="https://example.com"
-                submitLabel="Embed link"
+                placeholder={messages.media.kinds.link.placeholder}
+                submitLabel={messages.media.tabs.embed}
                 kind="link"
                 onChange={(value) => {
                   setDraftUrl(value);
@@ -131,7 +133,7 @@ export function LinkBlockView({
             href={src}
             target="_blank"
             rel="noreferrer"
-            aria-label="Open link"
+            aria-label={messages.media.openLink}
             onMouseDown={(event) => event.stopPropagation()}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm hover:bg-muted"
           >

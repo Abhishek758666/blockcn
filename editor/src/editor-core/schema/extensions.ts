@@ -5,26 +5,29 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
-import { SlashCommand } from "@/editor-core/slash/SlashCommand";
-import { EditorLock } from "@/editor-core/lock/EditorLock";
-import { OutlineRoleExtension } from "@/editor-core/outline/OutlineRole";
+import { SlashCommand } from "../slash/SlashCommand";
+import { EditorLock } from "../lock/EditorLock";
+import { UrlSafety } from "./urlSafety";
+import { I18n, getMessages } from "../i18n/I18n";
+import type { PartialMessages } from "../i18n/messages";
+import { OutlineRoleExtension } from "../outline/OutlineRole";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../slash/items";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import { Markdown } from "@tiptap/markdown";
-import { MarkdownPaste } from "@/editor-core/paste/markdownPaste";
-import { EditorCommands } from "@/editor-core/commands/editorCommands";
+import { MarkdownPaste } from "../paste/markdownPaste";
+import { EditorCommands } from "../commands/editorCommands";
 import {
   calloutExtension,
   codeBlockExtension,
   toggleExtension,
-} from "@/components/editor/blocks/coreBlocks";
+} from "../../components/editor/blocks/coreBlocks";
 
 /**
  * The core block-based document schema, expressed as a flat list of Tiptap
@@ -40,7 +43,7 @@ import {
  * required so dragged block ranges can be selected/moved.
  */
 
-function coreExtensions({ history = true }: { history?: boolean } = {}) {
+function coreExtensions({ history = true, messages }: { history?: boolean; messages?: PartialMessages } = {}) {
   return [
     StarterKit.configure({
       codeBlock: false,
@@ -60,6 +63,8 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     Superscript,
     EditorCommands,
     EditorLock,
+    UrlSafety,
+    I18n.configure({ messages }),
     OutlineRoleExtension,
     TextStyle,
     Color,
@@ -68,7 +73,9 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     }),
     TextAlign.configure({
       types: ["heading", "paragraph"],
-      defaultAlignment: "left",
+      // start/end follow the reading direction; no alignment inherits it.
+      alignments: ["left", "center", "right", "justify", "start", "end"],
+      defaultAlignment: null,
     }),
     Markdown,
     MarkdownPaste,
@@ -76,8 +83,10 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({
-      placeholder: ({ node }) =>
-        node.type.name === "heading" ? "Heading" : 'Type "/" for commands…',
+      placeholder: ({ editor, node }) => {
+        const messages = getMessages(editor).placeholder;
+        return node.type.name === "heading" ? messages.heading : messages.paragraph;
+      },
     }),
   ];
 }
@@ -97,13 +106,16 @@ export const editorExtensions = [
 export function createEditorExtensions({
   slashCategories = [],
   history = true,
+  messages,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
   history?: boolean;
+  /** Initial messages, for editors rendered without `<Editor.Root messages>`. */
+  messages?: PartialMessages;
 } = {}) {
   return [
-    ...coreExtensions({ history }),
+    ...coreExtensions({ history, messages }),
     SlashCommand.configure({
       categories: mergeSlashCategories([CORE_SLASH_CATEGORIES, slashCategories]),
     }),

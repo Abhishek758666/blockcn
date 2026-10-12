@@ -4,7 +4,7 @@ import {
   SLASH_CATEGORY_ORDER,
   insertAtomBlock,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../../editor-core/slash/items";
 
 /** Slash menu entry contributed by excalidraw-block — merges with table-toolbar's "Advanced" category via `mergeSlashCategories`. */
 export const EXCALIDRAW_SLASH_CATEGORY: SlashCategory = {

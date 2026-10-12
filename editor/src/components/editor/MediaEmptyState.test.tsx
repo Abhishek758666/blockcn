@@ -84,3 +84,24 @@ it("Upload-tab failures show the error with Retry and Dismiss", async () => {
   expect(editor.getJSON().content?.[0].attrs?.uploadId).toBeNull();
   editor.destroy();
 });
+
+it("U1: a failed pasted upload stays visible with the error, Retry and Remove", async () => {
+  const editor = await mount("<p></p>");
+  act(() => {
+    insertMediaFiles(editor.view, getUploadManager(editor)!, [new File(["png"], "dog.png", { type: "image/png" })]);
+  });
+  await screen.findByRole("progressbar");
+  const before = attempts;
+  await act(async () => settle.reject!(new Error("Server is full")));
+
+  expect((await screen.findByRole("alert")).textContent).toBe("Server is full");
+  expect(screen.getByText("Couldn’t upload dog.png")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(attempts).toBe(before + 1);
+  await act(async () => settle.reject!(new Error("Still full")));
+  await screen.findByText("Still full");
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(editor.getJSON().content?.some((node) => node.type === "image")).toBe(false));
+  editor.destroy();
+});

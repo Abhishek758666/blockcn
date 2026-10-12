@@ -1,14 +1,17 @@
 import type { JSONContent } from "@tiptap/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   OUTLINE_LEVELS_KEY,
   collectOutline,
   documentHasOutlineSource,
   readOutlineLevels,
   writeOutlineLevels,
+  getOutlineLevels,
+  subscribeOutlineLevels,
   type HeadingLevel,
 } from "@/editor-core/outline/collectOutline";
-import { createEditor, doc, h, p, text } from "@/test/editor";
+import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
+import { columnsExtensions } from "@/components/editor/addons/columns";
 
 function pmDoc(content: JSONContent) {
   const editor = createEditor(content);
@@ -76,16 +79,44 @@ describe("collectOutline", () => {
 
   it("returns positions as ids and falls back to Untitled for empty headings", () => {
     const items = collectOutline(pmDoc(doc(p(text("intro")), { type: "heading", attrs: { level: 1 } })), [1]);
-    expect(items).toEqual([{ pos: 7, text: "Untitled", depth: 0, id: "7" }]);
+    expect(items).toEqual([{ pos: 7, text: "Untitled", depth: 0, id: "7", untitled: true }]);
   });
 
   it("trims heading text", () => {
     expect(outline(doc(h(1, "  spaced  ")), [1])).toEqual([["spaced", 0]]);
   });
 
-  it("ignores headings nested inside other blocks", () => {
-    const content = doc({ type: "blockquote", content: [h(1, "quoted")] }, h(1, "top"));
-    expect(outline(content, [1])).toEqual([["top", 0]]);
+  it("B2: includes headings nested in columns, toggles, callouts and quotes, in document order", () => {
+    const content = doc(
+      h(1, "Top"),
+      {
+        type: "columns",
+        content: [
+          { type: "column", attrs: { width: 50 }, content: [h(2, "Left")] },
+          { type: "column", attrs: { width: 50 }, content: [h(2, "Right")] },
+        ],
+      },
+      { type: "toggle", content: [p(text("Summary")), h(2, "In toggle")] },
+      { type: "callout", content: [h(2, "In callout")] },
+      { type: "blockquote", content: [h(1, "Quoted")] },
+    );
+    const extensions = [...fullSchemaExtensions, ...columnsExtensions];
+    const editor = createEditor(content, extensions);
+    const items = collectOutline(editor.state.doc, [1, 2]);
+    editor.destroy();
+    expect(items.map((item) => [item.text, item.depth])).toEqual([
+      ["Top", 0],
+      ["Left", 1],
+      ["Right", 1],
+      ["In toggle", 1],
+      ["In callout", 1],
+      ["Quoted", 0],
+    ]);
+    expect(new Set(items.map((item) => item.pos)).size).toBe(items.length);
+  });
+
+  it("B2: documentHasOutlineSource sees nested headings", () => {
+    expect(documentHasOutlineSource(pmDoc(doc({ type: "blockquote", content: [h(3, "x")] })))).toBe(true);
   });
 
   it("a pinned section acts as the top enabled level", () => {
@@ -145,7 +176,7 @@ describe("documentHasOutlineSource", () => {
   });
 
   it("is false for a doc of plain blocks", () => {
-    expect(documentHasOutlineSource(pmDoc(doc(p(text("x")), { type: "blockquote", content: [h(1, "q")] })))).toBe(false);
+    expect(documentHasOutlineSource(pmDoc(doc(p(text("x")), { type: "blockquote", content: [p(text("q"))] })))).toBe(false);
   });
 });
 
@@ -171,5 +202,33 @@ describe("outline level preference", () => {
     expect(readOutlineLevels()).toEqual([1, 2]);
     localStorage.setItem(OUTLINE_LEVELS_KEY, JSON.stringify({ levels: [1] }));
     expect(readOutlineLevels()).toEqual([1, 2]);
+  });
+});
+
+describe("B2: shared outline level store", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it("notifies subscribers on write and keeps a stable snapshot between writes", () => {
+    const seen: HeadingLevel[][] = [];
+    const unsubscribe = subscribeOutlineLevels(() => seen.push(getOutlineLevels()));
+    const before = getOutlineLevels();
+    expect(getOutlineLevels()).toBe(before);
+    writeOutlineLevels([3]);
+    expect(seen).toEqual([[3]]);
+    expect(getOutlineLevels()).toEqual([3]);
+    unsubscribe();
+    writeOutlineLevels([1]);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("picks up changes made in another tab (storage event)", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeOutlineLevels(listener);
+    localStorage.setItem(OUTLINE_LEVELS_KEY, JSON.stringify([4]));
+    window.dispatchEvent(new StorageEvent("storage", { key: OUTLINE_LEVELS_KEY }));
+    expect(listener).toHaveBeenCalled();
+    expect(getOutlineLevels()).toEqual([4]);
+    unsubscribe();
   });
 });

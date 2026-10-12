@@ -130,6 +130,46 @@
           "target": "src/editor-core/lock/EditorLock.ts"
         },
         {
+          "path": "src/editor-core/schema/urlSafety.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/urlSafety.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/messages.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/messages.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/I18n.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/I18n.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/context.tsx",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/context.tsx"
+        },
+        {
+          "path": "src/editor-core/direction.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/direction.ts"
+        },
+        {
+          "path": "src/editor-core/popup.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/popup.ts"
+        },
+        {
+          "path": "src/components/editor/useRovingToolbar.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/useRovingToolbar.ts"
+        },
+        {
+          "path": "src/lib/mediaUrl.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mediaUrl.ts"
+        },
+        {
           "path": "src/editor-core/outline/OutlineRole.ts",
           "type": "registry:lib",
           "target": "src/editor-core/outline/OutlineRole.ts"
@@ -190,6 +230,11 @@
           "target": "src/components/editor/blocks/languages.ts"
         },
         {
+          "path": "src/components/editor/blocks/codeLanguages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/codeLanguages.ts"
+        },
+        {
           "path": "src/lib/emoji.ts",
           "type": "registry:lib",
           "target": "src/lib/emoji.ts"
@@ -218,7 +263,8 @@
         "@tiptap/extension-subscript",
         "@tiptap/extension-superscript",
         "@tiptap/markdown",
-        "lowlight"
+        "lowlight",
+        "highlight.js"
       ]
     },
     {
@@ -236,6 +282,11 @@
           "path": "src/components/editor/useEditor.ts",
           "type": "registry:hook",
           "target": "src/components/editor/useEditor.ts"
+        },
+        {
+          "path": "src/components/editor/useAutosave.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/useAutosave.ts"
         },
         {
           "path": "src/components/editor/SideMenu.tsx",
@@ -318,6 +369,11 @@
           "path": "src/components/editor/MediaEmptyState.tsx",
           "type": "registry:component",
           "target": "src/components/editor/MediaEmptyState.tsx"
+        },
+        {
+          "path": "src/components/editor/MediaUploadNotices.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaUploadNotices.tsx"
         },
         {
           "path": "src/components/editor/MediaToolbar.tsx",
@@ -631,6 +687,11 @@
           "path": "src/components/editor/addons/math.ts",
           "type": "registry:lib",
           "target": "src/components/editor/addons/math.ts"
+        },
+        {
+          "path": "src/lib/lazyKatex.ts",
+          "type": "registry:lib",
+          "target": "src/lib/lazyKatex.ts"
         }
       ],
       "registryDependencies": [

@@ -1,4 +1,4 @@
-import { createExcalidrawBlockView } from "@/components/editor/excalidraw";
+import { createExcalidrawBlockView } from "./excalidraw";
 
 /**
  * Default Excalidraw node view. Swap hooks or the composed tree with

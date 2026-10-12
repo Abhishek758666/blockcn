@@ -21,26 +21,38 @@ import {
   Highlighter,
   Palette,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "@/components/editor/ui/toggle";
-import { Separator as SeparatorRoot } from "@/components/editor/ui/separator";
+import { Toggle, toggleVariants } from "./ui/toggle";
+import { Separator as SeparatorRoot } from "./ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { Input } from "@/components/editor/ui/input";
-import { Button } from "@/components/editor/ui/button";
-import { normalizeLinkHref } from "@/lib/mediaUrl";
+} from "./ui/popover";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
+import { normalizeLinkHref } from "../../lib/mediaUrl";
 import {
   HIGHLIGHT_PALETTE,
   TEXT_PALETTE,
   type ColorSwatch,
-} from "@/lib/colorPalette";
-import { shouldShowTextToolbar } from "@/editor-core/schema/blockcnNode";
-import { EditorContext, useEditorContext } from "@/editor-core/context";
+} from "../../lib/colorPalette";
+import { shouldShowTextToolbar } from "../../editor-core/schema/blockcnNode";
+import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { useMessages } from "../../editor-core/i18n/context";
+import { popupSize } from "../../editor-core/popup";
+import { focusEditorOnClose, useRovingToolbar } from "./useRovingToolbar";
+import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { cn } from "@/lib/utils";
 
-type TextAlign = "left" | "center" | "right";
+type TextAlign = "start" | "center" | "end" | "left" | "right" | "justify";
+
+/** start/end, resolving physical left/right for the direction. No alignment is "start". */
+function logicalAlign(value: unknown, dir: TextDirection): TextAlign {
+  if (value === "left") return dir === "rtl" ? "end" : "start";
+  if (value === "right") return dir === "rtl" ? "start" : "end";
+  if (value === "center" || value === "end" || value === "justify") return value;
+  return "start";
+}
 
 function storedColor(value: string | null | undefined): string | null {
   return value ? value : null;
@@ -61,18 +73,20 @@ function SwatchGrid({
   active: string | null;
   onSelect: (swatch: ColorSwatch) => void;
 }) {
+  const messages = useMessages(useEditorContext());
   return (
     <div className="grid grid-cols-5 gap-2">
       {colors.map((swatch) => {
         const selected = swatch.value === active;
         const preview = swatch.preview ?? swatch.value;
+        const name = (swatch.id && messages.colors[swatch.id]) || swatch.name;
         return (
           <button
             key={swatch.name}
             type="button"
-            aria-label={swatch.name}
+            aria-label={name}
             aria-pressed={selected}
-            title={swatch.name}
+            title={name}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(swatch)}
             className={cn(
@@ -112,18 +126,32 @@ function FormattingToolbarRoot({
   children,
 }: Omit<FormattingToolbarProps, "onAskAI">) {
   const editor = useEditorContext(editorProp);
+  const label = useMessages(editor).toolbar.label;
+  const roving = useRovingToolbar(editor);
   return (
     <EditorContext.Provider value={{ editor }}>
       <BubbleMenu
         editor={editor}
-        options={{ placement: "top" }}
+        options={{ placement: "top", shift: { padding: 8 }, size: popupSize }}
         shouldShow={shouldShow ?? shouldShowTextToolbar}
         className={cn(
-          "flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md",
+          // On a narrow screen the row scrolls sideways instead of overflowing.
+          "max-w-[calc(100vw-16px)] overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md",
           className,
         )}
       >
-        {children}
+        {/* React handlers on our own element: BubbleMenu re-wraps native events. */}
+        <div
+          role="toolbar"
+          aria-label={label}
+          aria-orientation="horizontal"
+          ref={roving.ref}
+          onKeyDown={roving.onKeyDown}
+          onFocus={roving.onFocus}
+          className="flex items-center gap-0.5 [&>*]:shrink-0"
+        >
+          {children}
+        </div>
       </BubbleMenu>
     </EditorContext.Provider>
   );
@@ -160,27 +188,46 @@ function MarkToggle({
   );
 }
 
+/**
+ * Text alignment button. `start` and `end` follow the reading direction (and
+ * their default icons flip in RTL); `start` clears the alignment, since that
+ * is what an unaligned block does.
+ */
 function AlignToggle({
   align,
-  icon: Icon,
+  icon,
   label,
 }: {
   align: TextAlign;
-  icon: LucideIcon;
+  /** Defaults to the icon for that side in the current direction. */
+  icon?: LucideIcon;
   label: string;
 }) {
   const editor = useEditorContext();
+  const dir = useDirection(editor);
   const pressed = useEditorState({
     editor,
-    selector: ({ editor: current }) => current.isActive({ textAlign: align }),
+    selector: ({ editor: current }) =>
+      logicalAlign(current.state.selection.$from.parent.attrs.textAlign, dir) === logicalAlign(align, dir),
   });
+  const Icon =
+    icon ??
+    (align === "center"
+      ? AlignCenter
+      : (logicalAlign(align, dir) === "start") === (dir === "ltr")
+        ? AlignLeft
+        : AlignRight);
   return (
     <Toggle
       size="sm"
       pressed={pressed}
       aria-label={label}
       onMouseDown={keepSelection}
-      onPressedChange={() => editor.chain().focus().setTextAlign(align).run()}
+      onPressedChange={() =>
+        align === "start"
+          ? editor.chain().focus().unsetTextAlign().run()
+          : editor.chain().focus().setTextAlign(align).run()
+      }
     >
       <Icon className="size-4" />
     </Toggle>
@@ -189,6 +236,7 @@ function AlignToggle({
 
 function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly ColorSwatch[] }) {
   const editor = useEditorContext();
+  const messages = useMessages(editor).toolbar;
   const color = useEditorState({
     editor,
     selector: ({ editor: current }) => {
@@ -207,20 +255,20 @@ function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly ColorSwatch[
     <Popover>
       <PopoverTrigger
         className={toggleVariants({ size: "sm" })}
-        aria-label="Text color"
+        aria-label={messages.textColor}
         aria-pressed={!!color}
       >
         <Palette className="size-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3">
+      <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={color} onSelect={apply} />
           <SeparatorRoot />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">Custom</span>
+            <span className="text-sm">{messages.custom}</span>
             <input
               type="color"
-              aria-label="Custom text color"
+              aria-label={messages.customTextColor}
               value={hexForInput(color, colors, "#000000")}
               className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
               onChange={(event) => editor.chain().focus().setColor(event.target.value).run()}
@@ -233,7 +281,7 @@ function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly ColorSwatch[
             className="w-full"
             onClick={() => editor.chain().focus().unsetColor().run()}
           >
-            Clear color
+            {messages.clearColor}
           </Button>
         </div>
       </PopoverContent>
@@ -243,6 +291,7 @@ function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly ColorSwatch[
 
 function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: readonly ColorSwatch[] }) {
   const editor = useEditorContext();
+  const messages = useMessages(editor).toolbar;
   const highlight = useEditorState({
     editor,
     selector: ({ editor: current }) => {
@@ -262,21 +311,21 @@ function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: readonly Col
     <Popover>
       <PopoverTrigger
         className={toggleVariants({ size: "sm" })}
-        aria-label="Highlight"
+        aria-label={messages.highlight}
         aria-pressed={highlight !== null}
         onMouseDown={(event) => event.preventDefault()}
       >
         <Highlighter className="size-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3">
+      <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={highlight} onSelect={apply} />
           <SeparatorRoot />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">Custom</span>
+            <span className="text-sm">{messages.custom}</span>
             <input
               type="color"
-              aria-label="Custom highlight color"
+              aria-label={messages.customHighlightColor}
               value={hexForInput(highlight, colors, "#ffff00")}
               className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
               onMouseDown={(event) => event.preventDefault()}
@@ -291,7 +340,7 @@ function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: readonly Col
             className="w-full"
             onClick={() => editor.chain().focus().unsetHighlight().run()}
           >
-            Clear highlight
+            {messages.clearHighlight}
           </Button>
         </div>
       </PopoverContent>
@@ -301,6 +350,7 @@ function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: readonly Col
 
 function LinkPopover() {
   const editor = useEditorContext();
+  const messages = useMessages(editor).toolbar;
   const link = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -345,16 +395,16 @@ function LinkPopover() {
       <PopoverTrigger
         className={toggleVariants({ size: "sm" })}
         aria-pressed={link.active}
-        aria-label="Link"
+        aria-label={messages.link}
       >
         <Link2 className="size-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-72" align="start">
+      <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">Link</p>
+          <p className="text-sm font-medium">{messages.link}</p>
           <Input
             autoFocus
-            placeholder="https://example.com"
+            placeholder={messages.linkPlaceholder}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -365,7 +415,7 @@ function LinkPopover() {
             }}
           />
           <Button size="sm" onClick={applyLink}>
-            {draft.trim() ? "Apply" : "Remove link"}
+            {draft.trim() ? messages.applyLink : messages.removeLink}
           </Button>
         </div>
       </PopoverContent>
@@ -375,12 +425,13 @@ function LinkPopover() {
 
 function ClearFormatting() {
   const editor = useEditorContext();
+  const messages = useMessages(editor).toolbar;
   return (
     <Button
       variant="ghost"
       size="sm"
       className="size-8 px-0"
-      aria-label="Clear formatting"
+      aria-label={messages.clearFormatting}
       onMouseDown={keepSelection}
       onClick={() => editor.chain().focus().unsetAllMarks().run()}
     >
@@ -390,10 +441,11 @@ function ClearFormatting() {
 }
 
 function AskAIButton({ onAskAI }: { onAskAI: () => void }) {
+  const label = useMessages(useEditorContext()).toolbar.askAI;
   return (
-    <Toggle size="sm" pressed={false} aria-label="Ask AI" onPressedChange={onAskAI}>
+    <Toggle size="sm" pressed={false} aria-label={label} onPressedChange={onAskAI}>
       <Sparkles className="size-4 text-primary" />
-      Ask AI
+      {label}
     </Toggle>
   );
 }
@@ -413,6 +465,7 @@ function ToolbarSeparator({
 }
 
 function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
+  const messages = useMessages(useEditorContext()).toolbar;
   return (
     <>
       {onAskAI && (
@@ -421,18 +474,18 @@ function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
           <ToolbarSeparator />
         </>
       )}
-      <MarkToggle mark="bold" icon={Bold} label="Bold" shortcut="Mod-B" />
-      <MarkToggle mark="italic" icon={Italic} label="Italic" shortcut="Mod-I" />
-      <MarkToggle mark="underline" icon={Underline} label="Underline" shortcut="Mod-U" />
-      <MarkToggle mark="strike" icon={Strikethrough} label="Strikethrough" />
-      <MarkToggle mark="code" icon={Code} label="Inline code" />
-      <MarkToggle mark="subscript" icon={Subscript} label="Subscript" />
-      <MarkToggle mark="superscript" icon={Superscript} label="Superscript" />
+      <MarkToggle mark="bold" icon={Bold} label={messages.bold} shortcut="Mod-B" />
+      <MarkToggle mark="italic" icon={Italic} label={messages.italic} shortcut="Mod-I" />
+      <MarkToggle mark="underline" icon={Underline} label={messages.underline} shortcut="Mod-U" />
+      <MarkToggle mark="strike" icon={Strikethrough} label={messages.strike} />
+      <MarkToggle mark="code" icon={Code} label={messages.code} />
+      <MarkToggle mark="subscript" icon={Subscript} label={messages.subscript} />
+      <MarkToggle mark="superscript" icon={Superscript} label={messages.superscript} />
       <ClearFormatting />
       <ToolbarSeparator />
-      <AlignToggle align="left" icon={AlignLeft} label="Align left" />
-      <AlignToggle align="center" icon={AlignCenter} label="Align center" />
-      <AlignToggle align="right" icon={AlignRight} label="Align right" />
+      <AlignToggle align="start" label={messages.alignStart} />
+      <AlignToggle align="center" label={messages.alignCenter} />
+      <AlignToggle align="end" label={messages.alignEnd} />
       <ToolbarSeparator />
       <ColorPicker />
       <ToolbarSeparator />

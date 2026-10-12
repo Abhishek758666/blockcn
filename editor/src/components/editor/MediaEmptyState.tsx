@@ -1,28 +1,48 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { AlertCircle, Upload, X, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/editor/ui/button";
+import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "lucide-react";
+import { Button } from "./ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
-import { getUploadManager, type UploadTask } from "@/components/editor/mediaUpload";
-import { acceptForKind, validateUploadFile } from "@/lib/mediaUpload";
-import { validateMediaUrl, type MediaKind } from "@/lib/mediaUrl";
+} from "./ui/popover";
+import { MediaUrlFields } from "./MediaUrlFields";
+import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
+import { useMessages } from "../../editor-core/i18n/context";
+import { format, type Messages } from "../../editor-core/i18n/messages";
+import { acceptForKind, validateUploadFile } from "../../lib/mediaUpload";
+import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
 import { cn } from "@/lib/utils";
 
 const noopSubscribe = () => () => {};
 
-/** The upload task behind a block's `uploadId`, re-rendering on progress. */
-function useUploadTask(editor: Editor, uploadId: string | null): UploadTask | undefined {
+/** How often a foreign placeholder re-checks its timeout. */
+const FOREIGN_RECHECK_MS = 15_000;
+
+/**
+ * The block's placeholder status (see `PlaceholderStatus`), re-rendering on
+ * progress, when collaborators come and go, and when a foreign upload times out.
+ */
+function usePlaceholderStatus(editor: Editor, attrs: Record<string, unknown>): PlaceholderStatus {
   const manager = getUploadManager(editor);
-  return useSyncExternalStore(
-    manager?.subscribe ?? noopSubscribe,
-    () => manager?.get(uploadId),
+  const [now, setNow] = useState(() => Date.now());
+  // Snapshot primitives/stable refs so useSyncExternalStore doesn't loop.
+  const task = useSyncExternalStore(manager?.subscribe ?? noopSubscribe, () =>
+    manager?.get(attrs.uploadId as string | null),
   );
+  const kind = useSyncExternalStore(
+    manager?.subscribe ?? noopSubscribe,
+    () => manager?.placeholderStatus(attrs, now).kind ?? "none",
+  );
+  useEffect(() => {
+    if (kind !== "foreign") return;
+    const timer = window.setInterval(() => setNow(Date.now()), FOREIGN_RECHECK_MS);
+    return () => window.clearInterval(timer);
+  }, [kind]);
+  if (task) return { kind: "local", task };
+  return kind === "local" ? { kind: "stale" } : { kind };
 }
 
 const BOX_CLASS =
@@ -31,6 +51,8 @@ const BOX_CLASS =
 /** Progress, cancel, and error/retry for a block whose file is uploading. */
 function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask }) {
   const manager = getUploadManager(editor);
+  const messages = useMessages(editor).media;
+  const name = { name: task.file.name };
   const failed = task.status === "error";
 
   return (
@@ -42,29 +64,40 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
           <Upload className="size-4 shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">
-          {failed ? `Couldn’t upload ${task.file.name}` : `Uploading ${task.file.name}…`}
+          {failed ? format(messages.uploadFailed, name) : format(messages.uploading, name)}
         </span>
         {!failed ? <span className="tabular-nums">{task.progress}%</span> : null}
         {failed ? (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => manager?.retry(task.id)}
+            >
+              {messages.retry}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => manager?.cancel(task.id)}
+            >
+              {task.removeOnError ? messages.remove : messages.dismiss}
+            </Button>
+          </>
+        ) : (
           <Button
             size="sm"
-            variant="outline"
+            variant="ghost"
+            className="size-8 p-0"
+            aria-label={messages.cancelUpload}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => manager?.retry(task.id)}
+            onClick={() => manager?.cancel(task.id)}
           >
-            Retry
+            <X className="size-4" />
           </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="size-8 p-0"
-          aria-label={failed ? "Dismiss upload" : "Cancel upload"}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => manager?.cancel(task.id)}
-        >
-          <X className="size-4" />
-        </Button>
+        )}
       </div>
       {failed ? (
         <p className="text-xs text-destructive" role="alert">
@@ -74,7 +107,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
         <div
           className="h-1 overflow-hidden rounded-full bg-border"
           role="progressbar"
-          aria-label={`Uploading ${task.file.name}`}
+          aria-label={format(messages.uploadingLabel, name)}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={task.progress}
@@ -92,11 +125,14 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
 interface MediaFileFieldsProps {
   kind: MediaKind;
   label: string;
+  messages: Messages["media"];
   onFile: (file: File) => void;
+  /** Extra checks (the upload's type/size limits); returns an error or null. */
+  validate?: (file: File) => string | null;
 }
 
 /** File input + drop zone used by the Upload tab. */
-function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
+function MediaFileFields({ kind, label, messages, onFile, validate }: MediaFileFieldsProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +140,8 @@ function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
 
   const pick = (file: File | undefined) => {
     if (!file) return;
-    const problem = validateUploadFile(kind, file);
+    const kindProblem = validateUploadFile(kind, file) ? messages.chooseKind[kind] : null;
+    const problem = kindProblem ?? validate?.(file) ?? null;
     setError(problem);
     if (!problem) onFile(file);
   };
@@ -131,7 +168,7 @@ function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
         )}
       >
         <Upload className="size-4" />
-        <span>Drop {label} here or click to browse</span>
+        <span>{format(messages.dropZone, { file: label })}</span>
       </button>
       <input
         ref={inputRef}
@@ -165,7 +202,8 @@ interface MediaEmptyStateProps {
   placeholder: string;
   hint?: ReactNode;
   selected: boolean;
-  uploadId: string | null;
+  /** The block's attrs; its upload attrs (`uploadId`, …) decide the placeholder state. */
+  uploadAttrs: Record<string, unknown>;
   getPos: () => number | undefined;
   /** Called with a validated URL from the Embed link tab. */
   onEmbed: (url: string) => void;
@@ -187,12 +225,16 @@ export function MediaEmptyState({
   placeholder,
   hint,
   selected,
-  uploadId,
+  uploadAttrs,
   getPos,
   onEmbed,
 }: MediaEmptyStateProps) {
-  const task = useUploadTask(editor, uploadId);
-  const canUpload = getUploadManager(editor) !== null;
+  const status = usePlaceholderStatus(editor, uploadAttrs);
+  const task = status.kind === "local" ? status.task : undefined;
+  const manager = getUploadManager(editor);
+  const canUpload = manager !== null;
+  const messages = useMessages(editor).media;
+  const unavailable = manager?.unavailableReason ? messages.unavailable : null;
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(canUpload ? "upload" : "link");
   const [draftUrl, setDraftUrl] = useState("");
@@ -202,16 +244,25 @@ export function MediaEmptyState({
     selector: ({ editor: current }) => current.isEditable,
   });
 
+  const busy = status.kind === "local" || status.kind === "foreign";
   useEffect(() => {
-    if (!task && selected && editable) setOpen(true);
-  }, [task, selected, editable]);
+    if (!busy && selected && editable) setOpen(true);
+  }, [busy, selected, editable]);
 
   if (task) return <MediaUploadStatus editor={editor} task={task} />;
+  if (status.kind === "foreign") {
+    return (
+      <div className={BOX_CLASS} role="status">
+        <Loader2 className="size-4 shrink-0 animate-spin" />
+        <span className="min-w-0 flex-1 truncate">{messages.foreignUpload}</span>
+      </div>
+    );
+  }
 
   const applyUrl = () => {
     const result = validateMediaUrl(kind, draftUrl);
     if (!result.ok) {
-      setError(result.error);
+      setError(messages.url[result.code]);
       return;
     }
     setError(null);
@@ -228,10 +279,10 @@ export function MediaEmptyState({
 
   const tabs: { id: Tab; label: string }[] = canUpload
     ? [
-        { id: "upload", label: "Upload" },
-        { id: "link", label: "Embed link" },
+        { id: "upload", label: messages.tabs.upload },
+        { id: "link", label: messages.tabs.embed },
       ]
-    : [{ id: "link", label: "Embed link" }];
+    : [{ id: "link", label: messages.tabs.embed }];
 
   return (
     <Popover
@@ -276,8 +327,19 @@ export function MediaEmptyState({
               </button>
             ))}
           </div>
-          {tab === "upload" ? (
-            <MediaFileFields kind={kind} label={fileLabel} onFile={upload} />
+          {tab === "upload" && unavailable ? (
+            <p className="flex items-start gap-2 text-xs text-destructive" role="alert">
+              <AlertCircle className="mt-px size-3.5 shrink-0" />
+              {unavailable}
+            </p>
+          ) : tab === "upload" ? (
+            <MediaFileFields
+              kind={kind}
+              label={fileLabel}
+              messages={messages}
+              onFile={upload}
+              validate={(file) => manager?.validate(file) ?? null}
+            />
           ) : (
             <>
               {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
@@ -285,7 +347,7 @@ export function MediaEmptyState({
                 value={draftUrl}
                 error={error}
                 placeholder={placeholder}
-                submitLabel={`Embed ${noun}`}
+                submitLabel={format(messages.embed, { noun })}
                 kind={kind}
                 onChange={(value) => {
                   setDraftUrl(value);

@@ -2,33 +2,51 @@
  * Package entry for workspace consumers (the landing app).
  * The Vite app still boots from `main.tsx`; this file is not that entry.
  */
-export { Editor } from "@/components/editor/Editor";
+export { Editor } from "./components/editor/Editor";
 export {
   useEditor,
   DEFAULT_EDITOR_CONTENT,
-} from "@/components/editor/useEditor";
-export { createEditorExtensions } from "@/editor-core/schema/extensions";
+  isLocalDocChange,
+  type ChangeOptions,
+  type UseEditorOptions,
+} from "./components/editor/useEditor";
+export {
+  useAutosave,
+  type AutosaveStatus,
+  type UseAutosaveOptions,
+  type UseAutosaveResult,
+} from "./components/editor/useAutosave";
+export { createEditorExtensions } from "./editor-core/schema/extensions";
+export {
+  defaultMessages,
+  mergeMessages,
+  format as formatMessage,
+  type Messages,
+  type PartialMessages,
+} from "./editor-core/i18n/messages";
+export { useMessages } from "./editor-core/i18n/context";
+export { getMessages, I18n } from "./editor-core/i18n/I18n";
 export {
   mediaExtensions,
   createMediaExtensions,
   type MediaExtensionsOptions,
-} from "@/components/editor/mediaExtensions";
-export { MediaUpload } from "@/components/editor/mediaUpload";
+} from "./components/editor/mediaExtensions";
+export { MediaUpload } from "./components/editor/mediaUpload";
 export {
   createUploadFile,
   type UploadFileFn,
   type UploadFileOptions,
   type UploadFileResult,
-} from "@/lib/mediaUpload";
-export { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
-export { MediaToolbars } from "@/components/editor/MediaToolbars";
-export { tableExtensions } from "@/components/editor/tableExtensions";
-export { TABLE_SLASH_CATEGORY } from "@/components/editor/tableSlashItems";
-export { TableToolbar } from "@/components/editor/TableToolbar";
-export { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
-export { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
-export { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "@/components/editor/addons/columns";
-export { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";
+} from "./lib/mediaUpload";
+export { MEDIA_SLASH_CATEGORY } from "./components/editor/mediaSlashItems";
+export { MediaToolbars } from "./components/editor/MediaToolbars";
+export { tableExtensions } from "./components/editor/tableExtensions";
+export { TABLE_SLASH_CATEGORY } from "./components/editor/tableSlashItems";
+export { TableToolbar } from "./components/editor/TableToolbar";
+export { excalidrawExtensions } from "./components/editor/excalidrawExtensions";
+export { EXCALIDRAW_SLASH_CATEGORY } from "./components/editor/excalidrawSlashItems";
+export { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "./components/editor/addons/columns";
+export { mathExtensions, MATH_SLASH_CATEGORY } from "./components/editor/addons/math";
 export {
   createMentionExtensions,
   mentionExtensions,
@@ -36,8 +54,8 @@ export {
   defaultFetchMentions,
   type FetchMentions,
   type MentionItem,
-} from "@/components/editor/addons/mentions";
-export { tocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/toc";
+} from "./components/editor/addons/mentions";
+export { tocExtensions, TOC_SLASH_CATEGORY } from "./components/editor/addons/toc";
 export {
   plainTextTransport,
   sseTransport,
@@ -48,6 +66,6 @@ export {
   type AskAITransport,
   type HttpTransportOptions,
   type SseTransportOptions,
-} from "@/components/editor/ai/transport";
-export { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
+} from "./components/editor/ai/transport";
+export { collectAskAIContext, type AskAIContextOptions } from "./components/editor/ai/documentContext";
 export type { JSONContent } from "@tiptap/core";

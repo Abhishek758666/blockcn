@@ -1,4 +1,4 @@
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { LucideIcon } from "lucide-react";
@@ -15,7 +15,7 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
-import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
+import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 export interface TopLevelBlock {
   node: PMNode;
@@ -61,6 +61,11 @@ export interface TurnIntoItem {
   label: string;
   icon: LucideIcon;
   isActive: (editor: Editor) => boolean;
+  /**
+   * Whether `apply` can turn this block into the item without losing content.
+   * Menus hide items that return false. Omit for "always".
+   */
+  canApply?: (editor: Editor, block: TopLevelBlock) => boolean;
   apply: (editor: Editor, block: TopLevelBlock) => void;
 }
 
@@ -71,6 +76,61 @@ function activeTopLevel(editor: Editor, name: string, attrs?: Record<string, unk
   if (node.type.name !== name) return false;
   if (!attrs) return true;
   return Object.entries(attrs).every(([key, value]) => node.attrs[key] === value);
+}
+
+/** Blocks the core text items can convert: textblocks, lists, and quote/callout/toggle containers. */
+const CONVERTIBLE_CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "blockquote", "callout", "toggle"]);
+
+export function canConvertText(_editor: Editor, block: TopLevelBlock): boolean {
+  return block.node.isTextblock || CONVERTIBLE_CONTAINERS.has(block.node.type.name);
+}
+
+const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
+
+/** The textblocks inside a block, in order (list items, nested lists and containers flattened). */
+function textblocksOf(node: PMNode): PMNode[] {
+  if (node.isTextblock) return [node];
+  const out: PMNode[] = [];
+  node.descendants((child) => {
+    if (child.isTextblock) {
+      out.push(child);
+      return false;
+    }
+    return !child.isAtom;
+  });
+  return out;
+}
+
+/** A textblock's inline content as JSON; a code block's becomes plain text. */
+function inlineOf(node: PMNode): JSONContent[] | undefined {
+  if (node.type.name === "codeBlock") return node.textContent ? [{ type: "text", text: node.textContent }] : undefined;
+  return node.content.size ? (node.content.toJSON() as JSONContent[]) : undefined;
+}
+
+const HEADING_TARGETS: Partial<Record<string, number>> = { heading1: 1, heading2: 2, heading3: 3 };
+
+/**
+ * Converting a list or a quote/callout/toggle to a text type lifts its text
+ * out instead of converting only the first line inside it: a list turns every
+ * item into the target; a container's first block becomes the target (a
+ * heading) and the rest follow as paragraphs. Null when `id` isn't a text type.
+ */
+function flattenInto(id: string, node: PMNode): JSONContent[] | null {
+  const leaves = textblocksOf(node);
+  if (!leaves.length) return null;
+  if (id === "paragraph") return leaves.map((leaf) => ({ type: "paragraph", content: inlineOf(leaf) }));
+  if (id === "codeBlock") {
+    const code = leaves.map((leaf) => leaf.textContent).join("\n");
+    return [{ type: "codeBlock", content: code ? [{ type: "text", text: code }] : undefined }];
+  }
+  const level = HEADING_TARGETS[id];
+  if (!level) return null;
+  const everyItem = LIST_TYPES.has(node.type.name);
+  return leaves.map((leaf, index) =>
+    everyItem || index === 0
+      ? { type: "heading", attrs: { level }, content: inlineOf(leaf) }
+      : { type: "paragraph", content: inlineOf(leaf) },
+  );
 }
 
 function textTurnInto(
@@ -84,7 +144,16 @@ function textTurnInto(
     label: BLOCK_TYPE_META[id].label,
     icon,
     isActive,
+    canApply: canConvertText,
     apply(editor, block) {
+      if (!canConvertText(editor, block)) return;
+      if (!block.node.isTextblock) {
+        const flattened = flattenInto(id, block.node);
+        if (flattened) {
+          editor.chain().focus().insertContentAt({ from: block.pos, to: block.end }, flattened).run();
+          return;
+        }
+      }
       editor.chain().focus().setTextSelection(block.pos + 1).run();
       run(editor);
     },

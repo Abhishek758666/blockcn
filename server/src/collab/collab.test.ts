@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -37,7 +37,9 @@ describe("authenticateCollab", () => {
 
   it("grants write or read-only access from the permission claim", async () => {
     const write = await signCollabToken({ room: "demo", permission: "write", sub: "u1", name: "Ada" }, SECRET);
-    assert.deepEqual(await authenticateCollab(write, "demo", auth), { readOnly: false, userId: "u1", name: "Ada" });
+    const granted = await authenticateCollab(write, "demo", auth);
+    assert.deepEqual({ ...granted, expiresAt: undefined }, { readOnly: false, userId: "u1", name: "Ada", expiresAt: undefined });
+    assert.ok(granted.expiresAt && Math.abs(granted.expiresAt - (Date.now() + 3600_000)) < 10_000);
     const read = await signCollabToken({ room: "demo", permission: "read" }, SECRET);
     assert.equal((await authenticateCollab(read, "demo", auth)).readOnly, true);
   });
@@ -75,7 +77,12 @@ describe("authenticateCollab", () => {
 
   it("allows anonymous write access only when enabled, and still honours tokens then", async () => {
     const dev = { allowAnonymous: true };
-    assert.deepEqual(await authenticateCollab(undefined, "demo", dev), { readOnly: false, userId: null, name: null });
+    assert.deepEqual(await authenticateCollab(undefined, "demo", dev), {
+      readOnly: false,
+      userId: null,
+      name: null,
+      expiresAt: null,
+    });
     const read = await signCollabToken({ room: "demo", permission: "read" }, SECRET);
     assert.equal(await reason(authenticateCollab(read, "demo", dev)), "server-misconfigured");
     assert.equal((await authenticateCollab(read, "demo", { ...dev, secret: SECRET })).readOnly, true);
@@ -114,14 +121,35 @@ describe("storage", () => {
     });
   }
 
-  it("file storage keeps the old file names and leaves no temp files", async () => {
-    const files = path.join(dir, "legacy");
+  it("file storage uses case-safe hex file names and leaves no temp files", async () => {
+    const files = path.join(dir, "hex");
     const storage = new FileStorage(files);
-    await storage.store("demo", new Uint8Array([9]));
-    await storage.store("team:doc", new Uint8Array([8]));
-    assert.deepEqual((await readdir(files)).sort(), ["demo.bin", "team%3Adoc.bin"]);
-    await writeFile(path.join(files, "old.bin"), new Uint8Array([7]));
-    assert.deepEqual(await storage.load("old"), new Uint8Array([7]));
+    await storage.store("Team", new Uint8Array([1]));
+    await storage.store("team", new Uint8Array([2]));
+    await storage.store("team:doc", new Uint8Array([3]));
+    const names = (await readdir(files)).sort();
+    assert.equal(names.length, 3);
+    for (const name of names) assert.match(name, /^room-[0-9a-f]+\.bin$/);
+    // Distinct even on a case-insensitive filesystem (macOS, Windows).
+    assert.equal(new Set(names.map((name) => name.toLowerCase())).size, 3);
+    assert.deepEqual(await storage.load("Team"), new Uint8Array([1]));
+    assert.deepEqual(await storage.load("team"), new Uint8Array([2]));
+  });
+
+  it("file storage loads a legacy <room>.bin only when its case matches exactly", async () => {
+    const files = path.join(dir, "legacy");
+    await mkdir(files, { recursive: true });
+    await writeFile(path.join(files, "Team.bin"), new Uint8Array([7]));
+    await writeFile(path.join(files, "team%3Adoc.bin"), new Uint8Array([6]));
+    const storage = new FileStorage(files);
+    assert.deepEqual(await storage.load("Team"), new Uint8Array([7]));
+    assert.deepEqual(await storage.load("team:doc"), new Uint8Array([6]));
+    // On a case-insensitive filesystem "team.bin" would open Team.bin; it must not.
+    assert.equal(await storage.load("team"), null);
+    // The next store moves the room to its new name; the new file wins from then on.
+    await storage.store("Team", new Uint8Array([9]));
+    assert.deepEqual(await storage.load("Team"), new Uint8Array([9]));
+    assert.ok((await readdir(files)).includes(`room-${Buffer.from("Team").toString("hex")}.bin`));
   });
 
   it("sqlite storage persists across instances", async () => {

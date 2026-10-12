@@ -1,14 +1,15 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { setPopupAria } from "../../editor-core/popup";
 import {
   Command,
   CommandEmpty,
   CommandGroup,
   CommandItem,
   CommandList,
-  CommandSeparator,
-} from "@/components/editor/ui/command";
-import { ScrollArea } from "@/components/editor/ui/scroll-area";
-import type { SlashCategory, SlashItem } from "@/editor-core/slash/items";
+} from "./ui/command";
+import { ScrollArea } from "./ui/scroll-area";
+import type { SlashCategory, SlashItem } from "../../editor-core/slash/items";
 
 export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
@@ -18,6 +19,12 @@ interface SlashMenuProps {
   categories: SlashCategory[];
   items: SlashItem[];
   command: (item: SlashItem) => void;
+  /** Shown when nothing matches. */
+  noResults?: string;
+  /** Accessible name of the list. */
+  listLabel?: string;
+  /** The editor typing into this menu: it gets combobox ARIA pointing at the list while open. */
+  editor?: Editor;
 }
 
 /**
@@ -26,7 +33,7 @@ interface SlashMenuProps {
  * Notion-style block picker built on shadcn Command.
  */
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
-  ({ categories: allCategories, items, command }, ref) => {
+  ({ categories: allCategories, items, command, noResults = "No matching blocks", listLabel = "Blocks", editor }, ref) => {
     const categories = useMemo(() => {
       const allowed = new Set(items.map((item) => item.id));
       return allCategories
@@ -83,8 +90,26 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
       setSelectedIndex(next);
     };
 
+    // The caret stays in the editor, so the editor points screen readers at
+    // the list and its highlighted option (aria-activedescendant).
+    const activeId = flatItems[selectedIndex]?.id;
+    useLayoutEffect(() => {
+      const root = rootRef.current;
+      if (!editor || !root) return;
+      const list = root.querySelector<HTMLElement>("[cmdk-list]");
+      const option = activeId
+        ? root.querySelector<HTMLElement>(`[cmdk-item][data-value="${CSS.escape(activeId)}"]`)
+        : null;
+      if (list?.id) setPopupAria(editor, { controls: list.id, active: option?.id ?? null });
+    });
+    useEffect(() => () => {
+      if (editor) setPopupAria(editor, null);
+    }, [editor]);
+
     useImperativeHandle(ref, () => ({
       onKeyDown: (event: KeyboardEvent) => {
+        // "No matching blocks": Enter and arrows belong to the editor.
+        if (flatItems.length === 0) return false;
         if (event.key === "ArrowUp") {
           moveSelection(-1);
           return true;
@@ -114,17 +139,18 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
           const index = flatItems.findIndex((item) => item.id === value);
           if (index >= 0 && !flatItems[index].disabled) setSelectedIndex(index);
         }}
-        className="w-80 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+        className="w-80 max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
       >
         <ScrollArea className="h-[min(20rem,50vh)]">
-          <CommandList className="max-h-none overflow-visible p-1">
+          <CommandList className="max-h-none overflow-visible p-1" label={listLabel}>
             <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
-              No matching blocks
+              {noResults}
             </CommandEmpty>
 
             {categories.map((category, categoryIndex) => (
               <div key={category.id}>
-                {categoryIndex > 0 && <CommandSeparator className="my-1" />}
+                {/* Decorative: a separator role isn't allowed inside a listbox. */}
+                {categoryIndex > 0 && <div aria-hidden="true" className="-mx-1 my-1 h-px bg-border" />}
                 <CommandGroup heading={category.title}>
                   {category.items.map((item) => {
                     const index = runningIndex++;

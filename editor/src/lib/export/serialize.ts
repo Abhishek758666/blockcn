@@ -1,10 +1,10 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
-import { resolvePaletteColor } from "@/lib/colorPalette";
-import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
-import { parseVideoUrl } from "@/lib/mediaUrl";
-import { formatFileSize } from "@/lib/mediaUpload";
+import { resolvePaletteColor } from "../colorPalette";
+import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
+import { parseVideoUrl, safeUrl } from "../mediaUrl";
+import { formatFileSize } from "../mediaUpload";
 
 function escapeHtml(value: string): string {
   return value
@@ -45,6 +45,32 @@ export function slugifyFilename(title: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
   return slug || "untitled";
+}
+
+const MEDIA_SRC_NODES = new Set(["image", "videoBlock", "audioBlock"]);
+
+/**
+ * Drops every URL that `safeUrl` rejects before either exporter sees the doc:
+ * unsafe link marks become plain text, unsafe image/video/audio srcs are
+ * removed (the block is skipped), and unsafe link/file blocks become a
+ * paragraph with their label as text.
+ */
+export function sanitizeExportUrls(node: JSONContent): JSONContent {
+  const next: JSONContent = { ...node };
+  if (node.marks) {
+    next.marks = node.marks.filter((mark) => mark.type !== "link" || safeUrl(mark.attrs?.href) !== null);
+  }
+  const src = node.attrs?.src;
+  if (node.type && typeof src === "string" && src && safeUrl(src) === null) {
+    if (MEDIA_SRC_NODES.has(node.type)) {
+      next.attrs = { ...node.attrs, src: null };
+    } else if (node.type === "linkBlock" || node.type === "fileBlock") {
+      const label = attrString(node, "name") ?? src;
+      return { type: "paragraph", content: [{ type: "text", text: label }] };
+    }
+  }
+  if (node.content) next.content = node.content.map(sanitizeExportUrls);
+  return next;
 }
 
 type SerializeCtx = {
@@ -121,7 +147,7 @@ function tag(
 
 function withAlign(style: string, node: JSONContent): string {
   const align = attrString(node, "textAlign") ?? attrString(node, "align");
-  if (!align || align === "left") return style;
+  if (!align || align === "left" || align === "start") return style;
   return `${style};text-align:${escapeHtml(align)}`;
 }
 
@@ -163,8 +189,9 @@ function wrapHtmlMark(html: string, mark: Mark): string {
     case "superscript":
       return tag("sup", "vertical-align:super", html);
     case "link": {
-      const href = escapeHtml(String(mark.attrs?.href ?? ""));
-      return tag("a", CSS.a, html, ` href="${href}"`);
+      const href = safeUrl(mark.attrs?.href);
+      if (!href) return html;
+      return tag("a", CSS.a, html, ` href="${escapeHtml(href)}"`);
     }
     case "highlight": {
       const color = mark.attrs?.color;
@@ -216,9 +243,14 @@ function serializeBlocksHtml(
 
 function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
   const inner = item.content ?? [];
+  // A single paragraph stays inline in the <li>; several get their own <p>s so they don't run together.
+  const separateParagraphs = inner.filter((child) => child.type === "paragraph").length > 1;
   const html = inner
     .map((child) => {
-      if (child.type === "paragraph") return serializeInlineHtml(child.content, ctx.schema);
+      if (child.type === "paragraph") {
+        const text = serializeInlineHtml(child.content, ctx.schema);
+        return separateParagraphs ? tag("p", "margin:0 0 8px", text || "<br>") : text;
+      }
       return serializeBlockHtml(child, ctx);
     })
     .filter(Boolean)
@@ -277,7 +309,7 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
         ? collectOutline(ctx.schema.nodeFromJSON(ctx.root), readOutlineLevels())
         : [];
       const list = items
-        .map((item) => `<li style="margin-left:${(item.depth - 1) * 16}px">${escapeHtml(item.text)}</li>`)
+        .map((item) => `<li style="margin-left:${item.depth * 16}px">${escapeHtml(item.text)}</li>`)
         .join("");
       return `<nav style="margin:0 0 16px"><p style="font-weight:600;margin:0 0 8px">Contents</p><ul style="list-style:none;padding:0;margin:0">${list}</ul></nav>`;
     }
@@ -321,14 +353,14 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
     case "tableCell":
       return tag("td", CSS.td, serializeBlocksHtml(node.content, ctx));
     case "image": {
-      const src = attrString(node, "src");
+      const src = safeUrl(attrString(node, "src"));
       if (!src) return "";
       const alt = escapeHtml(attrString(node, "alt") ?? "");
       const img = `<img src="${escapeHtml(src)}" alt="${alt}" style="${mediaBoxStyle(node, CSS.media)}">`;
       return figure(img, attrString(node, "caption"));
     }
     case "videoBlock": {
-      const src = attrString(node, "src");
+      const src = safeUrl(attrString(node, "src"));
       if (!src) return "";
       const embed = parseVideoUrl(src);
       if (embed?.kind === "youtube" || embed?.kind === "vimeo") {
@@ -343,28 +375,31 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
       );
     }
     case "audioBlock": {
-      const src = attrString(node, "src");
+      const src = safeUrl(attrString(node, "src"));
       if (!src) return "";
       return `<audio src="${escapeHtml(src)}" controls style="${CSS.audio}"></audio>`;
     }
     case "fileBlock": {
-      const src = attrString(node, "src");
-      if (!src) return "";
-      const name = escapeHtml(attrString(node, "name") ?? src);
+      const raw = attrString(node, "src");
+      if (!raw) return "";
+      const src = safeUrl(raw);
+      const name = escapeHtml(attrString(node, "name") ?? raw);
       const size = attrNumber(node, "size");
       const sizeText = size ? ` (${formatFileSize(size)})` : "";
-      return tag("p", CSS.p, tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) + sizeText);
+      const label = src ? tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) : name;
+      return tag("p", CSS.p, label + sizeText);
     }
     case "linkBlock": {
-      const src = attrString(node, "src");
-      if (!src) return "";
-      const safe = escapeHtml(src);
-      return tag("p", CSS.p, tag("a", CSS.a, safe, ` href="${safe}"`));
+      const raw = attrString(node, "src");
+      if (!raw) return "";
+      const src = safeUrl(raw);
+      const label = escapeHtml(raw);
+      return tag("p", CSS.p, src ? tag("a", CSS.a, label, ` href="${escapeHtml(src)}"`) : label);
     }
     case "excalidrawBlock": {
-      const src = takeDrawing(ctx);
+      const src = safeUrl(takeDrawing(ctx));
       if (src) {
-        return `<img src="${src}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
+        return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
       }
       return tag("p", CSS.drawing, "Drawing");
     }
@@ -388,11 +423,28 @@ function withDrawingSources(doc: JSONContent, drawings: string[]): JSONContent {
   const walk = (node: JSONContent): JSONContent => {
     const next: JSONContent = node.content ? { ...node, content: node.content.map(walk) } : { ...node };
     if (next.type !== "excalidrawBlock") return next;
-    const src = drawings[index] ?? "";
+    const src = safeUrl(drawings[index]) ?? "";
     index += 1;
     return { ...next, attrs: { ...next.attrs, exportSrc: src } };
   };
   return walk(doc);
+}
+
+/** Longest run of backticks in `text`. */
+function longestBacktickRun(text: string): number {
+  return Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+}
+
+/** `- ` or `3. `: the marker the list item will get, so its children indent to its content column. */
+function listItemMarker(parentNode: JSONContent | undefined, index: number): string | null {
+  if (parentNode?.type === "bulletList") return "- ";
+  if (parentNode?.type === "orderedList") {
+    const type = parentNode.attrs?.type;
+    if (type && type !== "1") return null;
+    const start = typeof parentNode.attrs?.start === "number" ? parentNode.attrs.start : 1;
+    return `${start + index}. `;
+  }
+  return null;
 }
 
 function markdownManager(editor: Editor): MarkdownManager {
@@ -405,7 +457,8 @@ export function serializeHtmlBody(
   drawings: string[] = [],
   schema?: Schema,
 ): string {
-  return serializeBlocksHtml(doc.content ?? [doc], { drawings, i: 0, schema, root: doc });
+  const safe = sanitizeExportUrls(doc);
+  return serializeBlocksHtml(safe.content ?? [safe], { drawings, i: 0, schema, root: safe });
 }
 
 /**
@@ -420,13 +473,64 @@ export function serializeMarkdown(
 ): string {
   if (!editor) return `${nodeText(doc).trim()}\n`;
   const manager = markdownManager(editor);
-  const prepared = withDrawingSources(doc, drawings);
+  const prepared = withDrawingSources(sanitizeExportUrls(doc), drawings);
   const original = manager.renderNodeToMarkdown;
+  // Inline code: the backtick run must be longer than any run inside the code
+  // (CommonMark), with a space of padding when the code starts or ends with one.
+  // encodeTextForMarkdown sees each text node just before its marks open.
+  type MarkHooks = {
+    encodeTextForMarkdown(text: string, node: JSONContent, parent?: JSONContent): string;
+    getMarkOpening(type: string, mark: unknown, mode?: string): string;
+    getMarkClosing(type: string, mark: unknown, mode?: string): string;
+  };
+  const hooks = manager as unknown as MarkHooks;
+  const { encodeTextForMarkdown: originalEncode, getMarkOpening: originalOpen, getMarkClosing: originalClose } = hooks;
+  let codeFence = "`";
+  let codePad = "";
+  hooks.encodeTextForMarkdown = function encodeWithCodeFence(text, node, parent) {
+    if (node.marks?.some((mark) => mark.type === "code")) {
+      const run = longestBacktickRun(text);
+      codeFence = "`".repeat(run + 1);
+      codePad = run > 0 && /^`|`$/.test(text) ? " " : "";
+    }
+    return originalEncode.call(manager, text, node, parent);
+  };
+  hooks.getMarkOpening = function openWithCodeFence(type, mark, mode) {
+    if (type === "code" && mode !== "html") return `${codeFence}${codePad}`;
+    return originalOpen.call(manager, type, mark, mode);
+  };
+  hooks.getMarkClosing = function closeWithCodeFence(type, mark, mode) {
+    if (type === "code" && mode !== "html") return `${codePad}${codeFence}`;
+    return originalClose.call(manager, type, mark, mode);
+  };
   const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
   manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {
+    // A fence longer than any backtick run in the code, so ``` inside doesn't close it.
+    if (node?.type === "codeBlock") {
+      const code = nodeText(node);
+      const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
+      const language = typeof node.attrs?.language === "string" ? node.attrs.language : "";
+      return `${fence}${language}\n${code}\n${fence}`;
+    }
+    // Children indent to the marker's content column ("1. " is three wide), not a fixed two spaces.
+    const marker = node?.type === "listItem" ? listItemMarker(parentNode, index ?? 0) : null;
+    if (marker && node.content?.length) {
+      const pad = " ".repeat(marker.length);
+      const [first, ...rest] = node.content;
+      let out = marker + manager.renderNodeToMarkdown(first, node, 0, (level ?? 0) + 1);
+      rest.forEach((child, childIndex) => {
+        const content = manager.renderNodeToMarkdown(child, node, childIndex + 1, (level ?? 0) + 1) ?? "";
+        const indented = content
+          .split("\n")
+          .map((line) => (line ? pad + line : ""))
+          .join("\n");
+        out += child.type === "paragraph" ? `\n\n${indented}` : `\n${indented}`;
+      });
+      return out;
+    }
     if (node?.type === "tocBlock") {
       const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
-      return items.map((item) => `${"  ".repeat(Math.max(0, item.depth - 1))}- ${item.text}`).join("\n");
+      return items.map((item) => `${"  ".repeat(item.depth)}- ${item.text}`).join("\n");
     }
     if (node?.type && node.type !== "text" && !handlerFor(node.type)) {
       const html = nodeHtmlFromSchema(editor.schema, node);
@@ -440,6 +544,9 @@ export function serializeMarkdown(
     return rendered ? `${rendered}\n` : "\n";
   } finally {
     manager.renderNodeToMarkdown = original;
+    hooks.encodeTextForMarkdown = originalEncode;
+    hooks.getMarkOpening = originalOpen;
+    hooks.getMarkClosing = originalClose;
   }
 }
 

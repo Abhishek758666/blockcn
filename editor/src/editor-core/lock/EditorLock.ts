@@ -21,6 +21,15 @@ export const editorLockPluginKey = new PluginKey<string[]>("editorLock");
 // local user is locked, which is what keeps every copy of the doc in sync.
 const REMOTE_SYNC_META = "y-sync$";
 
+// Housekeeping transactions (e.g. the URL sanitizer) that must apply even while
+// the user is locked out. Set it with `allowWhileLocked(tr)`.
+const LOCK_BYPASS_META = "blockcnLockBypass";
+
+/** Lets a non-user transaction through EditorLock's filter. */
+export function allowWhileLocked<T extends { setMeta(key: string, value: unknown): T }>(tr: T): T {
+  return tr.setMeta(LOCK_BYPASS_META, true);
+}
+
 const NAVIGATION_KEYS = new Set([
   "ArrowUp",
   "ArrowDown",
@@ -83,7 +92,7 @@ export const EditorLock = Extension.create({
         },
         filterTransaction(tr, state) {
           if (!tr.docChanged || !locked(state)) return true;
-          return Boolean(tr.getMeta(REMOTE_SYNC_META));
+          return Boolean(tr.getMeta(REMOTE_SYNC_META) || tr.getMeta(LOCK_BYPASS_META));
         },
         props: {
           attributes: (state): Record<string, string> =>

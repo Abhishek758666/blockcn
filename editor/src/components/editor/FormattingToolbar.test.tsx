@@ -146,29 +146,40 @@ it("stores a named color token, marks the swatch, and clears it from Default", a
   await waitFor(() => expect(editor).toBeDefined());
 
   editor!.commands.focus();
+  // focus() focuses the view on the next animation frame; if that lands
+  // mid-test, ProseMirror re-reads the (collapsed) DOM selection. Wait for it.
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await waitFor(() => expect(editor!.isFocused).toBe(true));
   editor!.commands.setTextSelection({ from: 1, to: 6 });
 
-  fireEvent.mouseDown(await screen.findByRole("button", { name: "Text color" }));
-  fireEvent.click(screen.getByRole("button", { name: "Text color" }));
+  // Picking a swatch runs chain().focus(), which focuses the editor on the next
+  // animation frame; the popover then closes on focus-outside. Follow that
+  // sequence instead of racing the frame: pick, wait for the close, reopen.
+  const openColors = async () => {
+    fireEvent.mouseDown(await screen.findByRole("button", { name: "Text color" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text color" }));
+    return screen.findByRole("button", { name: "Default" });
+  };
+  const waitForClose = () => waitFor(() => expect(screen.queryByRole("button", { name: "Default" })).toBeNull());
 
-  const red = await screen.findByRole("button", { name: "Red" });
+  await openColors();
+  const red = screen.getByRole("button", { name: "Red" });
   expect(red.getAttribute("aria-pressed")).toBe("false");
   fireEvent.click(red);
-
   await waitFor(() => {
     expect(editor!.getAttributes("textStyle").color).toBe("var(--blockcn-text-red)");
   });
-  expect(red.getAttribute("aria-pressed")).toBe("true");
+  await waitForClose();
 
+  await openColors();
+  expect(screen.getByRole("button", { name: "Red" }).getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(screen.getByRole("button", { name: "Default" }));
   await waitFor(() => {
     expect(editor!.getAttributes("textStyle").color).toBeFalsy();
   });
+  await waitForClose();
 
-  fireEvent.click(screen.getByRole("button", { name: "Text color" }));
-  await waitFor(() => {
-    expect(screen.getByRole("button", { name: "Default" }).getAttribute("aria-pressed")).toBe("true");
-  });
+  expect((await openColors()).getAttribute("aria-pressed")).toBe("true");
 
   unmount();
   editor!.destroy();
@@ -216,7 +227,12 @@ it("accepts a custom highlight palette", async () => {
     expect(editor!.getAttributes("highlight").color).toBe("var(--blockcn-highlight-green)");
   });
 
-  fireEvent.change(screen.getByLabelText("Custom highlight color"), { target: { value: "#112233" } });
+  // Picking a swatch focuses the editor on the next frame, which closes the
+  // popover (see the text color test). Wait for that, then reopen.
+  await waitFor(() => expect(screen.queryByLabelText("Custom highlight color")).toBeNull());
+  fireEvent.mouseDown(screen.getByRole("button", { name: "Highlight" }));
+  fireEvent.click(screen.getByRole("button", { name: "Highlight" }));
+  fireEvent.change(await screen.findByLabelText("Custom highlight color"), { target: { value: "#112233" } });
   await waitFor(() => {
     expect(editor!.getAttributes("highlight").color).toBe("#112233");
   });

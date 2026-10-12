@@ -1,4 +1,5 @@
 import type { Editor, JSONContent } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import { Slice } from "@tiptap/pm/model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMediaExtensions } from "@/components/editor/mediaExtensions";
@@ -75,19 +76,30 @@ describe("media uploads", () => {
     expect(ids.map((id) => manager.get(id))).toEqual([undefined, undefined, undefined]);
   });
 
-  it("removes a pasted placeholder when its upload fails, leaving the others", async () => {
+  it("U1: keeps a failed pasted placeholder in an error state and reports it", async () => {
     const { calls, uploadFile } = controlledUpload();
-    const { editor, manager } = setup(doc(p()), uploadFile);
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const onUploadError = vi.fn();
+    editor = createEditor(doc(p()), [...editorExtensions, ...createMediaExtensions({ uploadFile, onUploadError })]);
+    const manager = getUploadManager(editor)!;
 
     insertMediaFiles(editor.view, manager, [image, pdf]);
+    const id = blocks(editor).find((node) => node.type === "image")!.attrs!.uploadId as string;
     calls[0].reject(new Error("too big"));
     calls[1].resolve({ url: "https://cdn.test/r.pdf" });
     await flush();
 
     const media = blocks(editor).filter((node) => node.type !== "paragraph");
-    expect(media.map((node) => node.type)).toEqual(["fileBlock"]);
-    expect(media[0].attrs?.src).toBe("https://cdn.test/r.pdf");
+    expect(media.map((node) => node.type)).toEqual(["image", "fileBlock"]);
+    expect(manager.get(id)).toMatchObject({ status: "error", error: "too big" });
+    expect(onUploadError).toHaveBeenCalledWith(expect.objectContaining({ message: "too big" }), image);
+
+    // Retry re-uploads into the same block; Remove (cancel) deletes it.
+    manager.retry(id);
+    expect(calls).toHaveLength(3);
+    calls[2].reject(new Error("still too big"));
+    await flush();
+    manager.cancel(id);
+    expect(blocks(editor).some((node) => node.type === "image")).toBe(false);
   });
 
   it("cancelling a placeholder aborts the upload and removes the block", async () => {
@@ -188,12 +200,134 @@ describe("media uploads", () => {
   });
 });
 
-function clipboard(files: File[], plain = "") {
+function clipboard(files: File[], plain = "", html = "") {
   return {
     files,
-    getData: (type: string) => (type === "text/plain" ? plain : ""),
+    types: [...(plain ? ["text/plain"] : []), ...(html ? ["text/html"] : []), ...(files.length ? ["Files"] : [])],
+    getData: (type: string) => (type === "text/plain" ? plain : type === "text/html" ? html : ""),
   } as unknown as DataTransfer;
 }
+
+describe("U1: client-side validation", () => {
+  it("rejects files outside accept/maxSize before uploading, with one grouped notice", () => {
+    const { calls, uploadFile } = controlledUpload();
+    const onUploadError = vi.fn();
+    editor = createEditor(doc(p()), [
+      ...editorExtensions,
+      ...createMediaExtensions({ uploadFile, onUploadError, accept: ["image/*", "application/pdf"], maxSize: 5 }),
+    ]);
+    const manager = getUploadManager(editor)!;
+    const big = new File(["123456"], "big.png", { type: "image/png" });
+    const exe = new File(["x"], "app.exe", { type: "application/x-msdownload" });
+
+    expect(insertMediaFiles(editor.view, manager, [image, big, exe, pdf])).toBe(true);
+    expect(calls.map((call) => call.file.name)).toEqual(["cat.png", "report.pdf"]);
+    expect(blocks(editor).filter((node) => node.type !== "paragraph")).toHaveLength(2);
+    const notices = manager.getNotices();
+    expect(notices).toHaveLength(1);
+    expect(notices[0].message).toMatch(/2 files/);
+    expect(notices[0].fileNames).toEqual([
+      expect.stringMatching(/^big\.png .*larger than/),
+      expect.stringMatching(/^app\.exe .*not allowed/),
+    ]);
+    expect(onUploadError).toHaveBeenCalledTimes(2);
+  });
+
+  it("defaults match the example server (10 MB, its MIME list)", () => {
+    editor = createEditor(doc(p()), [...editorExtensions, ...createMediaExtensions({ uploadFile: controlledUpload().uploadFile })]);
+    const manager = getUploadManager(editor)!;
+    expect(manager.validate(new File(["x"], "a.svg", { type: "image/svg+xml" }))).toMatch(/not allowed/);
+    expect(manager.validate(new File(["x"], "a.png", { type: "image/png" }))).toBeNull();
+    expect(manager.validate(Object.defineProperty(new File(["x"], "a.png", { type: "image/png" }), "size", { value: 11 * 1024 * 1024 }))).toMatch(/larger than 10 MB/);
+  });
+
+  it("uploadToNode refuses an invalid file and reports it", () => {
+    const { calls, uploadFile } = controlledUpload();
+    editor = createEditor(doc({ type: "image" }, p()), [
+      ...editorExtensions,
+      ...createMediaExtensions({ uploadFile, maxSize: 1 }),
+    ]);
+    const manager = getUploadManager(editor)!;
+    expect(manager.uploadToNode(0, image)).toBeNull();
+    expect(calls).toHaveLength(0);
+    expect(manager.getNotices()).toHaveLength(1);
+  });
+});
+
+describe("U2/U3: removed placeholders and object URLs", () => {
+  it("deleting a placeholder aborts its upload and releases the task", async () => {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor, manager } = setup(doc(p(text("hello"))), uploadFile);
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    insertMediaFiles(editor.view, manager, [image]);
+    const id = blocks(editor).find((node) => node.type === "image")!.attrs!.uploadId as string;
+
+    let pos = -1;
+    editor.state.doc.forEach((node, offset) => {
+      if (node.type.name === "image") pos = offset;
+    });
+    editor.commands.deleteRange({ from: pos, to: pos + 1 });
+    expect(calls[0].opts.signal.aborted).toBe(true);
+    expect(manager.get(id)).toBeUndefined();
+  });
+
+  it("undoing the insert aborts the upload; redo brings back an empty block, not a stuck spinner", async () => {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor, manager } = setup(doc(p(text("hello"))), uploadFile);
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    insertMediaFiles(editor.view, manager, [image]);
+    editor.commands.undo();
+    expect(calls[0].opts.signal.aborted).toBe(true);
+    editor.commands.redo();
+    const restored = blocks(editor).find((node) => node.type === "image");
+    expect(restored).toBeDefined();
+    expect(manager.placeholderStatus(restored!.attrs!).kind).toBe("stale");
+  });
+
+  it("revokes an object URL once no block uses it, and re-creates it if undo brings the block back", async () => {
+    const created: string[] = [];
+    const revoked: string[] = [];
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => {
+          created.push(`blob:http://localhost/${created.length}`);
+          return created[created.length - 1];
+        }),
+        revokeObjectURL: vi.fn((url: string) => revoked.push(url)),
+      }),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { editor, manager } = setup(doc(p(text("hello"))));
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    insertMediaFiles(editor.view, manager, [image]);
+    await flush();
+    const src = blocks(editor).find((node) => node.type === "image")!.attrs!.src as string;
+    expect(src).toBe("blob:http://localhost/0");
+
+    let pos = -1;
+    editor.state.doc.forEach((node, offset) => {
+      if (node.type.name === "image") pos = offset;
+    });
+    // A separate undo step from the insert (history groups adjacent edits made in quick succession).
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    editor.commands.deleteRange({ from: pos, to: pos + 1 });
+    expect(revoked).toEqual([src]);
+
+    editor.commands.undo();
+    const back = blocks(editor).find((node) => node.type === "image")!.attrs!.src as string;
+    expect(back).toBe("blob:http://localhost/1");
+    expect(revoked).toEqual([src]);
+
+    // Replacing the src releases the URL too.
+    editor.state.doc.forEach((node, offset) => {
+      if (node.type.name === "image") pos = offset;
+    });
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, "src", "https://cdn.test/x.png"));
+    expect(revoked).toEqual([src, back]);
+    vi.unstubAllGlobals();
+  });
+});
 
 describe("media paste and drop", () => {
   const paste = (current: Editor, data: DataTransfer) =>
@@ -227,12 +361,33 @@ describe("media paste and drop", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("leaves pastes with text alone (e.g. Office copies a picture of the text)", () => {
+  it("U4: an Office paste (HTML + text + an image of it) keeps the text", () => {
     const { calls, uploadFile } = controlledUpload();
     const { editor } = setup(doc(p(text("hello"))), uploadFile);
-
-    expect(paste(editor, clipboard([image], "hello world"))).toBe(false);
+    expect(paste(editor, clipboard([image], "hello world", "<p>hello world</p>"))).toBe(false);
     expect(paste(editor, clipboard([]))).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("U4: a Finder paste (files plus their names as text) uploads the files", () => {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor } = setup(doc(p(text("hello"))), uploadFile);
+    expect(paste(editor, clipboard([image, pdf], "cat.png\nreport.pdf"))).toBe(true);
+    expect(calls.map((call) => call.file.name)).toEqual(["cat.png", "report.pdf"]);
+    expect(paste(editor, clipboard([image], "/Users/me/Desktop/cat.png"))).toBe(true);
+  });
+
+  it("U4: a screenshot paste (just an image) uploads it", () => {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor } = setup(doc(p(text("hello"))), uploadFile);
+    expect(paste(editor, clipboard([new File(["png"], "image.png", { type: "image/png" })]))).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("U4: plain text that is more than the file names wins", () => {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor } = setup(doc(p(text("hello"))), uploadFile);
+    expect(paste(editor, clipboard([image], "Some sentence from a doc"))).toBe(false);
     expect(calls).toHaveLength(0);
   });
 

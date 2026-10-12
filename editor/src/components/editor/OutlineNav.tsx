@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMessages } from "../../editor-core/i18n/context";
+import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
-import { ScrollArea } from "@/components/editor/ui/scroll-area";
+import { ScrollArea } from "./ui/scroll-area";
 import {
   collectOutline,
   documentHasOutlineSource,
   HEADING_LEVELS,
-  readOutlineLevels,
+  getOutlineLevels,
+  subscribeOutlineLevels,
   writeOutlineLevels,
   type HeadingLevel,
   type OutlineItem,
-} from "@/editor-core/outline/collectOutline";
+} from "../../editor-core/outline/collectOutline";
 
 interface OutlineNavProps {
   editor: Editor;
@@ -96,9 +99,9 @@ function textPositionInBlock(editor: Editor, pos: number): number {
 }
 
 function depthPadding(depth: number): string {
-  if (depth <= 0) return "pl-2.5";
-  if (depth === 1) return "pl-6";
-  return "pl-10";
+  if (depth <= 0) return "ps-2.5";
+  if (depth === 1) return "ps-6";
+  return "ps-10";
 }
 
 /**
@@ -107,10 +110,10 @@ function depthPadding(depth: number): string {
  * preference; pinned blocks come from the document.
  */
 export function OutlineNav({ editor }: OutlineNavProps) {
-  const [levels, setLevels] = useState<HeadingLevel[]>(readOutlineLevels);
-  const [items, setItems] = useState<OutlineItem[]>(() =>
-    collectOutline(editor.state.doc, readOutlineLevels()),
-  );
+  // Shared with table-of-contents blocks (and other tabs) through the levels store.
+  const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const messages = useMessages(editor).outline;
+  const [items, setItems] = useState<OutlineItem[]>(() => collectOutline(editor.state.doc, levels));
   const [hasSource, setHasSource] = useState(() =>
     documentHasOutlineSource(editor.state.doc),
   );
@@ -182,13 +185,10 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   }, [editor, items]);
 
   const toggleLevel = (level: HeadingLevel) => {
-    setLevels((current) => {
-      const next = current.includes(level)
-        ? current.filter((entry) => entry !== level)
-        : [...current, level].sort((a, b) => a - b);
-      writeOutlineLevels(next);
-      return next;
-    });
+    const next = levels.includes(level)
+      ? levels.filter((entry) => entry !== level)
+      : [...levels, level].sort((a, b) => a - b);
+    writeOutlineLevels(next);
   };
 
   if (!hasSource && items.length === 0) return null;
@@ -230,10 +230,11 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   return (
     <nav
       ref={rootRef}
-      aria-label="Page outline"
+      aria-label={messages.label}
+      data-outline=""
       onMouseEnter={openPanel}
       onMouseLeave={scheduleClose}
-      className="fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 md:block"
+      className="fixed top-1/2 end-3 z-20 hidden -translate-y-1/2 md:block"
     >
       {/* Marker rail — at most 20 short lines, top-level sections only */}
       <div
@@ -256,17 +257,17 @@ export function OutlineNav({ editor }: OutlineNavProps) {
       {open && (
         <div
           role="dialog"
-          aria-label="Headings"
-          className="absolute top-1/2 right-full mr-3 w-64 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
+          aria-label={messages.headings}
+          className="absolute top-1/2 end-full me-3 w-64 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
             <span className="text-xs font-medium text-muted-foreground">
-              Outline
+              {messages.title}
             </span>
             <div
               className="flex items-center gap-0.5"
               role="group"
-              aria-label="Heading levels in the outline"
+              aria-label={messages.levels}
             >
               {HEADING_LEVELS.map((level) => {
                 const pressed = levels.includes(level);
@@ -275,6 +276,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                     key={level}
                     type="button"
                     aria-pressed={pressed}
+                    aria-label={format(messages.levelLabel, { level })}
                     onClick={() => toggleLevel(level)}
                     className={`rounded-md px-1.5 py-0.5 text-xs font-medium transition-colors ${
                       pressed
@@ -282,7 +284,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                         : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
                     }`}
                   >
-                    H{level}
+                    {format(messages.levelShort, { level })}
                   </button>
                 );
               })}
@@ -291,7 +293,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
           <ScrollArea className="h-[min(20rem,50vh)] *:data-[slot=scroll-area-viewport]:scroll-smooth">
             {items.length === 0 ? (
               <p className="px-2.5 py-3 text-sm text-muted-foreground">
-                No sections for the selected levels.
+                {messages.empty}
               </p>
             ) : (
               <ul className="flex flex-col gap-0.5 p-2">
@@ -302,14 +304,14 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                       <button
                         type="button"
                         onClick={() => scrollTo(item.pos)}
-                        className={`w-full rounded-lg py-1.5 pr-2.5 text-left text-sm transition-colors ${depthPadding(item.depth)} ${
+                        className={`w-full rounded-lg py-1.5 pe-2.5 text-start text-sm transition-colors ${depthPadding(item.depth)} ${
                           active
                             ? "bg-accent font-medium text-accent-foreground"
                             : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
                         }`}
                       >
                         <span className="line-clamp-2 wrap-break-word">
-                          {item.text}
+                          {item.untitled ? messages.untitled : item.text}
                         </span>
                       </button>
                     </li>

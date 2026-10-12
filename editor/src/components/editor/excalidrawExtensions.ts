@@ -1,6 +1,6 @@
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { ExcalidrawBlockView } from "@/components/editor/ExcalidrawBlockView";
-import { ExcalidrawBlockNode } from "@/components/editor/excalidraw/node";
+import { ExcalidrawBlockView } from "./ExcalidrawBlockView";
+import { ExcalidrawBlockNode } from "./excalidraw/node";
 
 const ExcalidrawBlockViewExt = ExcalidrawBlockNode.extend({
   addNodeView() {

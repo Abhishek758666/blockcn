@@ -155,7 +155,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - [x] M3 Serializer registry. `registerSerializer(nodeName, { html, markdown })`. Columns, media, math, toc, and Excalidraw register their own HTML. Core blocks stay in `serialize.ts` and unknown nodes fall back to schema `renderHTML`. `serialize.test.ts` passed without edits. Shared HTML helpers live in `lib/export/html.ts` so an addon can register without depending on the export menu.
 
 ## Phase S — Small fixes
-- [ ] S1 Don't cache failed grammar loads
+- [x] S1 Grammar chunk loads retry up to 3 times with backoff and a failed load is not cached, so the next use tries again. Tests: first import rejects and the second highlights; three failures still allow a later load.
 - [ ] S2 Export `lang` from an option, else the editor locale
 - [ ] S3 Collaboration sets history/undoRedo false unless explicitly enabled
 - [ ] S4 Merge forked UI primitives

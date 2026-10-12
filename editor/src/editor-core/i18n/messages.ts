@@ -93,6 +93,7 @@ export const defaultMessages = {
     openMenu: "Open block menu / drag to reorder",
     duplicate: "Duplicate",
     color: "Color",
+    copyLink: "Copy link to block",
     addSection: "Add as section",
     addSubsection: "Add as subsection",
     removeFromOutline: "Remove from outline",

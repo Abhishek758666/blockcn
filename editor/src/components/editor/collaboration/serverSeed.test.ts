@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { getSchema } from "@tiptap/core";
 import { prosemirrorJSONToYDoc, yXmlFragmentToProseMirrorRootNode } from "@tiptap/y-tiptap";
+import { stripNullBlockIds } from "@/editor-core/schema/blockId";
 import { DEFAULT_EDITOR_CONTENT } from "@/editor-core/schema/demoContent";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
@@ -40,7 +41,7 @@ describe("server-side seed", () => {
     const doc = new Y.Doc();
     jsonToYXmlFragment(JSON.parse(demoSeedRaw), doc.getXmlFragment("default"));
     const read = yXmlFragmentToProseMirrorRootNode(doc.getXmlFragment("default"), schema).toJSON();
-    expect(read).toEqual(normalized(DEFAULT_EDITOR_CONTENT));
+    expect(stripNullBlockIds(structuredClone(read))).toEqual(normalized(DEFAULT_EDITOR_CONTENT));
 
     // And y-tiptap's own encoding of the same document decodes identically.
     const reference = prosemirrorJSONToYDoc(schema, normalized(DEFAULT_EDITOR_CONTENT), "default");

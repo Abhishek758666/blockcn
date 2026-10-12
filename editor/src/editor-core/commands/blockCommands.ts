@@ -15,6 +15,7 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
+import { clearBlockId } from "../schema/blockId";
 import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 export interface TopLevelBlock {
@@ -52,7 +53,7 @@ export function duplicateBlock(editor: Editor, block: TopLevelBlock) {
   editor
     .chain()
     .focus()
-    .insertContentAt(block.end, block.node.toJSON())
+    .insertContentAt(block.end, clearBlockId(block.node).toJSON())
     .run();
 }
 

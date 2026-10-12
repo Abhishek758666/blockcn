@@ -1,7 +1,7 @@
 import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { NodeRangeSelection, isNodeRangeSelection } from "@tiptap/extension-node-range";
 import { baseKeymap } from "@tiptap/pm/commands";
-import type { Node as PMNode } from "@tiptap/pm/model";
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import {
@@ -9,6 +9,7 @@ import {
   getTopLevelBlockAt,
   type TopLevelBlock,
 } from "../commands/blockCommands";
+import { clearBlockId } from "../schema/blockId";
 
 const key = new PluginKey("blockcnMultiBlock");
 
@@ -216,7 +217,9 @@ export function duplicateSelectedBlocks(editor: Editor, hovered: TopLevelBlock |
   const last = blocks[blocks.length - 1];
   if (!first || !last) return false;
   const slice = editor.state.doc.slice(first.pos, last.end);
-  const tr = editor.state.tr.insert(last.end, slice.content);
+  const copies: PMNode[] = [];
+  slice.content.forEach((node) => copies.push(clearBlockId(node)));
+  const tr = editor.state.tr.insert(last.end, Fragment.from(copies));
   const size = last.end - first.pos;
   tr.setSelection(blockSelection(tr.doc, last.end, last.end + size));
   editor.view.dispatch(tr);

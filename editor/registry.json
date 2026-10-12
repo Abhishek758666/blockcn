@@ -155,6 +155,11 @@
           "target": "src/editor-core/schema/extensions.ts"
         },
         {
+          "path": "src/editor-core/schema/blockId.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/blockId.ts"
+        },
+        {
           "path": "src/editor-core/schema/contentSchema.ts",
           "type": "registry:lib",
           "target": "src/editor-core/schema/contentSchema.ts"

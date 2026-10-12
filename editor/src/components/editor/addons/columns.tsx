@@ -2,8 +2,9 @@ import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as 
 import { useMessages } from "../../../editor-core/i18n/context";
 import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
-import type { Node as PMNode } from "@tiptap/pm/model";
+import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { AttrStep } from "@tiptap/pm/transform";
 import {
   NodeViewContent,
   NodeViewWrapper,
@@ -52,6 +53,42 @@ function normalizeWidths(widths: unknown[]): number[] {
   scaled[0] += 100 - scaled.reduce((a, b) => a + b, 0);
   return scaled;
 }
+
+/** Whether `$pos` is inside a column. Columns don't nest. */
+function insideColumn($pos: ResolvedPos): boolean {
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    if ($pos.node(depth).type.name === "column") return true;
+  }
+  return false;
+}
+
+interface AwarenessLike {
+  getStates(): Map<number, unknown>;
+}
+
+interface CollaborationLike {
+  name: string;
+  options: { document?: { clientID?: number }; provider?: { awareness?: AwarenessLike | null } | null };
+}
+
+/**
+ * Whether this client repairs layouts that arrived from collaborators: the
+ * connected client with the lowest Yjs clientID does, so a repair is made (and
+ * synced) once rather than by everyone. Awareness comes from
+ * CollaborationCaret's or Collaboration's `provider`; without it, no client
+ * repairs remote changes (each client still repairs its own).
+ */
+export function isLayoutRepairLeader(editor: Editor): boolean {
+  const find = (name: string) =>
+    editor.extensionManager.extensions.find((extension) => extension.name === name) as CollaborationLike | undefined;
+  const own = find("collaboration")?.options.document?.clientID;
+  const awareness =
+    find("collaborationCaret")?.options.provider?.awareness ?? find("collaboration")?.options.provider?.awareness;
+  if (own == null || !awareness) return false;
+  return Math.min(own, ...awareness.getStates().keys()) === own;
+}
+
+const Y_SYNC_META = "y-sync$";
 
 function columnNodes(editor: Editor, count: number) {
   const paragraph = editor.schema.nodes.paragraph.create();
@@ -188,7 +225,9 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
     const state = drag.current;
     drag.current = null;
     if (!state) return;
-    if (apply) commit(state.leftPos, state.rightPos, state.current, state.total);
+    // Positions (and the pair's total) may have changed since pointerdown: resolve them again.
+    const now = apply ? pair() : null;
+    if (now) commit(now.leftPos, now.rightPos, clamp((state.current / state.total) * now.total, now.total), now.total);
     else {
       state.leftEl.style.flex = columnFlex(state.startLeft);
       state.rightEl.style.flex = columnFlex(state.total - state.startLeft);
@@ -360,7 +399,8 @@ const Columns = Node.create({
     return {
       insertColumns:
         (count = 2) =>
-        ({ editor, commands }) => {
+        ({ editor, commands, state }) => {
+          if (insideColumn(state.selection.$from)) return false;
           const next = Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, count));
           return commands.insertContent(editor.schema.nodes.columns.create({}, columnNodes(editor, next)).toJSON());
         },
@@ -372,14 +412,43 @@ const Columns = Node.create({
   },
 
   addProseMirrorPlugins() {
+    const editor = this.editor;
+    let repairScheduled = false;
+    /** Repairs the whole document in its own transaction, so y-sync writes it to the shared doc. */
+    const scheduleRepair = () => {
+      if (repairScheduled) return;
+      repairScheduled = true;
+      setTimeout(() => {
+        repairScheduled = false;
+        if (editor.isDestroyed) return;
+        const tr = editor.state.tr;
+        if (normalizeColumns(tr, 0, tr.doc.content.size)) {
+          editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));
+        }
+      });
+    };
     return [
       new Plugin({
         key: columnsLayoutKey,
         appendTransaction(transactions, oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
+          // Changes applied from Yjs (collaborators, or this client's Yjs undo) run inside y-sync, which
+          // wouldn't write an appended repair back to the shared doc. Repair afterwards instead: for
+          // collaborators' changes only on one client, so it isn't made (and synced) by everyone.
+          const synced = transactions
+            .map((tr) => tr.getMeta(Y_SYNC_META) as { isUndoRedoOperation?: boolean } | undefined)
+            .filter(Boolean);
+          if (synced.length) {
+            if (synced.some((meta) => meta?.isUndoRedoOperation) || isLayoutRepairLeader(editor)) scheduleRepair();
+            return null;
+          }
           const tr = newState.tr;
           let changed = false;
           const transform = combineTransactionSteps(oldState.doc, [...transactions]);
+          // Attribute steps (setNodeAttribute) have empty step maps, so they show up in no changed range.
+          if (transform.steps.some((step) => step instanceof AttrStep)) {
+            return normalizeColumns(tr, 0, tr.doc.content.size) ? allowWhileLocked(tr) : null;
+          }
           for (const { newRange } of getChangedRanges(transform)) {
             const from = Math.max(0, newRange.from - 1);
             const to = Math.min(tr.doc.content.size, newRange.to + 1);
@@ -445,6 +514,8 @@ export const COLUMNS_SLASH_CATEGORY: SlashCategory = {
       keywords: ["columns", "layout", "advanced"],
       icon: Columns2,
       category: SLASH_CATEGORY_ADVANCED,
+      // Columns don't nest.
+      isAvailable: (editor) => !insideColumn(editor.state.selection.$from),
       command: (editor, range) => {
         editor.chain().focus().deleteRange(range).insertColumns(2).run();
       },

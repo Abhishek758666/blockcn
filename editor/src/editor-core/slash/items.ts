@@ -49,6 +49,8 @@ export interface SlashItem {
    */
   localize?: (messages: Messages) => SlashItemText;
   disabled?: boolean;
+  /** Whether the item applies at the current selection; the menu leaves it out when this returns false. */
+  isAvailable?: (editor: Editor) => boolean;
   command: (editor: Editor, range: { from: number; to: number }) => void;
 }
 
@@ -264,6 +266,13 @@ export interface SlashItemText {
 }
 
 /** Categories with titles, labels and descriptions from `messages`. */
+/** Categories without the items that don't apply at the editor's selection (`isAvailable`), and without empty categories. */
+export function availableSlashCategories(categories: readonly SlashCategory[], editor: Editor): SlashCategory[] {
+  return categories
+    .map((category) => ({ ...category, items: category.items.filter((item) => item.isAvailable?.(editor) ?? true) }))
+    .filter((category) => category.items.length > 0);
+}
+
 export function localizeSlashCategories(categories: readonly SlashCategory[], messages: Messages): SlashCategory[] {
   return categories.map((category) => ({
     ...category,

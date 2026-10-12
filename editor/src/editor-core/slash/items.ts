@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
-import type { Messages } from "@/editor-core/i18n/messages";
+import type { Messages } from "../i18n/messages";
 import {
   ChevronRight,
   Code2,
@@ -15,8 +15,8 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
-import { getTopLevelBlockAt } from "@/editor-core/commands/blockCommands";
-import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
+import { getTopLevelBlockAt } from "../commands/blockCommands";
+import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 /** Any category id. Built-in ids are the `SLASH_CATEGORY_*` constants. */
 export type SlashCategoryId = string;

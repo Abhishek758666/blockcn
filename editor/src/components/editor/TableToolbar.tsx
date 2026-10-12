@@ -1,8 +1,8 @@
 import type { Editor } from "@tiptap/core";
-import { useMessages } from "@/editor-core/i18n/context";
-import { popupSize } from "@/editor-core/popup";
+import { useMessages } from "../../editor-core/i18n/context";
+import { popupSize } from "../../editor-core/popup";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useEditorContext } from "@/editor-core/context";
+import { useEditorContext } from "../../editor-core/context";
 import {
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
@@ -10,15 +10,15 @@ import {
   Rows2,
   Trash2,
 } from "lucide-react";
-import { buttonVariants } from "@/components/editor/ui/button";
+import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
-import { Separator } from "@/components/editor/ui/separator";
-import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { Separator } from "./ui/separator";
+import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/editor/ui/tooltip";
+} from "./ui/tooltip";
 
 interface TableToolbarProps {
   /** Overrides the editor from context. */

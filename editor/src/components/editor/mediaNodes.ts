@@ -1,7 +1,7 @@
 import { mergeAttributes, type JSONContent } from "@tiptap/core";
-import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
-import { uploadAttributes } from "@/components/editor/mediaUpload";
-import { formatFileSize } from "@/lib/mediaUpload";
+import { defineBlockcnNode } from "../../editor-core/schema/blockcnNode";
+import { uploadAttributes } from "./mediaUpload";
+import { formatFileSize } from "../../lib/mediaUpload";
 
 /** Markdown link for a media block. Empty when there is no src (upload placeholder). */
 function markdownMediaLink(node: JSONContent, extra = ""): string {

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
-import { format } from "@/editor-core/i18n/messages";
+import { useMessages } from "../../editor-core/i18n/context";
+import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
 import { Check, Copy, Download, FileCode, FileText, FileUp } from "lucide-react";
-import { Button, buttonVariants } from "@/components/editor/ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/editor/ui/dialog";
+} from "./ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,9 +20,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/editor/ui/dropdown-menu";
-import { Textarea } from "@/components/editor/ui/textarea";
-import { useExport, type UseExportOptions } from "@/components/editor/useExport";
+} from "./ui/dropdown-menu";
+import { Textarea } from "./ui/textarea";
+import { useExport, type UseExportOptions } from "./useExport";
 
 type ExportMenuProps = {
   editor: Editor;

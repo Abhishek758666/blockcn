@@ -1,12 +1,12 @@
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { common, createLowlight } from "lowlight";
-import { CalloutView } from "@/components/editor/blocks/CalloutView";
-import { CodeBlockView } from "@/components/editor/blocks/CodeBlockView";
-import { ToggleView } from "@/components/editor/blocks/ToggleView";
-import { blockcnStorage } from "@/editor-core/schema/blockcnNode";
-import { Callout } from "@/editor-core/schema/callout";
-import { ToggleBlock } from "@/editor-core/schema/toggleBlock";
+import { CalloutView } from "./CalloutView";
+import { CodeBlockView } from "./CodeBlockView";
+import { ToggleView } from "./ToggleView";
+import { blockcnStorage } from "../../../editor-core/schema/blockcnNode";
+import { Callout } from "../../../editor-core/schema/callout";
+import { ToggleBlock } from "../../../editor-core/schema/toggleBlock";
 
 const lowlight = createLowlight(common);
 

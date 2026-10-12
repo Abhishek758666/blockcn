@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
-import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
+import { MediaEmptyState } from "./MediaEmptyState";
 
 const MIN_WIDTH = 80;
 

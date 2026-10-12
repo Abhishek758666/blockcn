@@ -1,15 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { setPopupAria } from "@/editor-core/popup";
+import { setPopupAria } from "../../editor-core/popup";
 import {
   Command,
   CommandEmpty,
   CommandGroup,
   CommandItem,
   CommandList,
-} from "@/components/editor/ui/command";
-import { ScrollArea } from "@/components/editor/ui/scroll-area";
-import type { SlashCategory, SlashItem } from "@/editor-core/slash/items";
+} from "./ui/command";
+import { ScrollArea } from "./ui/scroll-area";
+import type { SlashCategory, SlashItem } from "../../editor-core/slash/items";
 
 export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;

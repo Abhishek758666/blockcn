@@ -7,10 +7,10 @@ import {
   type ExportFormat,
   type ExportHandlers,
   type HtmlPreview,
-} from "@/lib/export";
-import { collectDrawingDataUrls } from "@/lib/export/excalidraw";
-import { importDocumentFile } from "@/lib/export/import";
-import { documentTitle, slugifyFilename } from "@/lib/export/serialize";
+} from "../../lib/export";
+import { collectDrawingDataUrls } from "../../lib/export/excalidraw";
+import { importDocumentFile } from "../../lib/export/import";
+import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
 
 export type UseExportOptions = ExportHandlers;
 

@@ -13,9 +13,9 @@ import {
   type ObjectUrlUpload,
   type UploadFileFn,
   type UploadFileResult,
-} from "@/lib/mediaUpload";
-import { getMessages } from "@/editor-core/i18n/I18n";
-import { format } from "@/editor-core/i18n/messages";
+} from "../../lib/mediaUpload";
+import { getMessages } from "../../editor-core/i18n/I18n";
+import { format } from "../../editor-core/i18n/messages";
 
 /**
  * Transient attrs on a placeholder block whose file is uploading. They live in

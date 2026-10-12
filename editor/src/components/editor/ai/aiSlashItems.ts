@@ -1,12 +1,12 @@
 import { Sparkles } from "lucide-react";
-import { format } from "@/editor-core/i18n/messages";
-import { ASK_AI_ACTIONS, type AskAIAction } from "@/components/editor/ai/actions";
+import { format } from "../../../editor-core/i18n/messages";
+import { ASK_AI_ACTIONS, type AskAIAction } from "./actions";
 import {
   SLASH_CATEGORY_AI,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
   type SlashItem,
-} from "@/editor-core/slash/items";
+} from "../../../editor-core/slash/items";
 
 function askAIItem(): SlashItem {
   return {

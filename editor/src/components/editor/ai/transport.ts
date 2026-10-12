@@ -1,4 +1,4 @@
-import type { AskAIActionId } from "@/components/editor/ai/actions";
+import type { AskAIActionId } from "./actions";
 
 /** Document text around the cursor, so the model can match tone and continuity. */
 export interface AskAIContext {

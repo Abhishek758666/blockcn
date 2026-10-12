@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../../editor-core/i18n/context";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ChevronRight } from "lucide-react";
-import { TOGGLE_OPEN_META } from "@/editor-core/schema/toggleBlock";
+import { TOGGLE_OPEN_META } from "../../../editor-core/schema/toggleBlock";
 
 /**
  * Open/closed is local to this view: clicking never touches the document, so

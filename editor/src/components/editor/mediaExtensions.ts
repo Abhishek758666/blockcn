@@ -1,22 +1,22 @@
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { ImageBlockView } from "@/components/editor/ImageBlockView";
-import { VideoBlockView } from "@/components/editor/VideoBlockView";
-import { AudioBlockView } from "@/components/editor/AudioBlockView";
-import { FileBlockView } from "@/components/editor/FileBlockView";
-import { LinkBlockView } from "@/components/editor/LinkBlockView";
+import { ImageBlockView } from "./ImageBlockView";
+import { VideoBlockView } from "./VideoBlockView";
+import { AudioBlockView } from "./AudioBlockView";
+import { FileBlockView } from "./FileBlockView";
+import { LinkBlockView } from "./LinkBlockView";
 import {
   AudioBlock,
   FileBlock,
   LinkBlock,
   VideoBlock,
-} from "@/components/editor/mediaNodes";
-import { blockcnStorage } from "@/editor-core/schema/blockcnNode";
+} from "./mediaNodes";
+import { blockcnStorage } from "../../editor-core/schema/blockcnNode";
 import {
   MediaUpload,
   uploadAttributes,
   type MediaUploadOptions,
-} from "@/components/editor/mediaUpload";
+} from "./mediaUpload";
 
 const ImageBlock = Image.extend({
   addStorage() {

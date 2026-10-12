@@ -2,19 +2,19 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
-import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
+import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import { useMemo, useSyncExternalStore } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../../editor-core/i18n/context";
 import {
   collectOutline,
   getOutlineLevels,
   subscribeOutlineLevels,
-} from "@/editor-core/outline/collectOutline";
+} from "../../../editor-core/outline/collectOutline";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../../../editor-core/slash/items";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

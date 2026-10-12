@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
-import type { Messages } from "@/editor-core/i18n/messages";
+import type { Messages } from "../../editor-core/i18n/messages";
 import {
   CORE_TURN_INTO_ITEMS,
   deleteBlock,
@@ -9,12 +9,12 @@ import {
   mergeTurnIntoItems,
   type TopLevelBlock,
   type TurnIntoItem,
-} from "@/editor-core/commands/blockCommands";
+} from "../../editor-core/commands/blockCommands";
 import {
   isOutlineBlock,
   readOutlineRole,
   setBlockOutline,
-} from "@/editor-core/outline/OutlineRole";
+} from "../../editor-core/outline/OutlineRole";
 
 export interface SideMenuItem {
   id: string;

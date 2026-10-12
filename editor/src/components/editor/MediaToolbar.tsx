@@ -10,31 +10,31 @@ import {
   Palette,
   Trash2,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "@/components/editor/ui/toggle";
-import { Separator } from "@/components/editor/ui/separator";
+import { Toggle, toggleVariants } from "./ui/toggle";
+import { Separator } from "./ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { buttonVariants } from "@/components/editor/ui/button";
+} from "./ui/popover";
+import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
-import { useMessages } from "@/editor-core/i18n/context";
-import { popupSize } from "@/editor-core/popup";
-import { focusEditorOnClose } from "@/components/editor/useRovingToolbar";
-import { format } from "@/editor-core/i18n/messages";
-import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { useMessages } from "../../editor-core/i18n/context";
+import { popupSize } from "../../editor-core/popup";
+import { focusEditorOnClose } from "./useRovingToolbar";
+import { format } from "../../editor-core/i18n/messages";
+import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/editor/ui/tooltip";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
+} from "./ui/tooltip";
+import { MediaUrlFields } from "./MediaUrlFields";
 import {
   fileNameFromUrl,
   validateMediaUrl,
   type MediaKind,
-} from "@/lib/mediaUrl";
+} from "../../lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";

@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Editor } from "@tiptap/core";
-import { getMessages } from "@/editor-core/i18n/I18n";
-import type { Messages } from "@/editor-core/i18n/messages";
+import { getMessages } from "./I18n";
+import type { Messages } from "./messages";
 
 export const MessagesContext = createContext<Messages | null>(null);
 

@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
-import { useEditorContext } from "@/editor-core/context";
-import { MediaToolbar } from "@/components/editor/MediaToolbar";
-import { MediaUploadNotices } from "@/components/editor/MediaUploadNotices";
+import { useEditorContext } from "../../editor-core/context";
+import { MediaToolbar } from "./MediaToolbar";
+import { MediaUploadNotices } from "./MediaUploadNotices";
 
 const MEDIA_NODE_TYPES = [
   "image",

@@ -31,8 +31,18 @@ function closure(item: Item, seen = new Set<string>()): Set<string> {
   return files;
 }
 
-function resolve(spec: string): string | null {
-  const base = `src/${spec.slice(2)}`;
+/** A source path for an "@/…" or relative import from `from`, or null. */
+function resolve(spec: string, from: string): string | null {
+  let base: string;
+  if (spec.startsWith("@/")) base = `src/${spec.slice(2)}`;
+  else {
+    const parts = from.split("/").slice(0, -1);
+    for (const part of spec.split("/")) {
+      if (part === "..") parts.pop();
+      else if (part !== ".") parts.push(part);
+    }
+    base = parts.join("/");
+  }
   for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
     if (candidate in sources) return candidate;
   }
@@ -48,8 +58,8 @@ describe("registry.json", () => {
       for (const file of item.files) {
         const source = sources[file.path];
         expect(source, `${file.path} exists`).toBeDefined();
-        for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["'](@\/[^"']+)["']/g)) {
-          const target = resolve(match[1]);
+        for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["']((?:@\/|\.\.?\/)[^"'?]+)[^"']*["']/g)) {
+          const target = resolve(match[1], file.path);
           if (!target) {
             missing.push(`${file.path} → ${match[1]} (no such file)`);
             continue;

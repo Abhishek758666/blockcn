@@ -4,7 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/editor/ui/button"
+import { buttonVariants } from "./button"
 import { XIcon } from "lucide-react"
 
 function Dialog({

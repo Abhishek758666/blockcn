@@ -1,15 +1,15 @@
 import { Extension } from "@tiptap/core";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
-import { positionPopup as position, setPopupAria } from "@/editor-core/popup";
-import { SlashMenu, type SlashMenuHandle } from "@/components/editor/SlashMenu";
+import { positionPopup as position, setPopupAria } from "../popup";
+import { SlashMenu, type SlashMenuHandle } from "../../components/editor/SlashMenu";
 import {
   filterSlashItems,
   localizeSlashCategories,
   type SlashCategory,
-} from "@/editor-core/slash/items";
-import { getMessages } from "@/editor-core/i18n/I18n";
-import { editorDirection } from "@/editor-core/direction";
+} from "./items";
+import { getMessages } from "../i18n/I18n";
+import { editorDirection } from "../direction";
 
 export interface SlashCommandOptions {
   categories: SlashCategory[];

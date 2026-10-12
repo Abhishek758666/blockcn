@@ -21,27 +21,27 @@ import {
   Highlighter,
   Palette,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "@/components/editor/ui/toggle";
-import { Separator as SeparatorRoot } from "@/components/editor/ui/separator";
+import { Toggle, toggleVariants } from "./ui/toggle";
+import { Separator as SeparatorRoot } from "./ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { Input } from "@/components/editor/ui/input";
-import { Button } from "@/components/editor/ui/button";
-import { normalizeLinkHref } from "@/lib/mediaUrl";
+} from "./ui/popover";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
+import { normalizeLinkHref } from "../../lib/mediaUrl";
 import {
   HIGHLIGHT_PALETTE,
   TEXT_PALETTE,
   type ColorSwatch,
-} from "@/lib/colorPalette";
-import { shouldShowTextToolbar } from "@/editor-core/schema/blockcnNode";
-import { EditorContext, useEditorContext } from "@/editor-core/context";
-import { useMessages } from "@/editor-core/i18n/context";
-import { popupSize } from "@/editor-core/popup";
-import { focusEditorOnClose, useRovingToolbar } from "@/components/editor/useRovingToolbar";
-import { useDirection, type TextDirection } from "@/editor-core/direction";
+} from "../../lib/colorPalette";
+import { shouldShowTextToolbar } from "../../editor-core/schema/blockcnNode";
+import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { useMessages } from "../../editor-core/i18n/context";
+import { popupSize } from "../../editor-core/popup";
+import { focusEditorOnClose, useRovingToolbar } from "./useRovingToolbar";
+import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { cn } from "@/lib/utils";
 
 type TextAlign = "start" | "center" | "end" | "left" | "right" | "justify";

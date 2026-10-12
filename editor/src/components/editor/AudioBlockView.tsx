@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { AudioLines } from "lucide-react";
-import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
+import { MediaEmptyState } from "./MediaEmptyState";
 
 type MediaAlign = "left" | "center" | "right";
 

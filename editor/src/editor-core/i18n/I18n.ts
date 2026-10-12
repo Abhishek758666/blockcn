@@ -1,5 +1,5 @@
 import { Extension, type Editor } from "@tiptap/core";
-import { defaultMessages, mergeMessages, type Messages, type PartialMessages } from "@/editor-core/i18n/messages";
+import { defaultMessages, mergeMessages, type Messages, type PartialMessages } from "./messages";
 
 export interface I18nOptions {
   /** Partial messages merged over the English defaults. `<Editor.Root messages>` sets them too. */

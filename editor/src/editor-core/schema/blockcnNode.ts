@@ -1,6 +1,6 @@
 import { Node, type AnyExtension, type Editor, type NodeConfig } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
-import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { isEditorLocked } from "../lock/EditorLock";
 
 /** Flags a node can set so core UI does not special-case its name. */
 export interface BlockcnNodeFlags {

@@ -23,6 +23,14 @@ import TextAlign from "@tiptap/extension-text-align";
 import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
 import { EditorCommands } from "../commands/editorCommands";
 import {
+  ContentSchema,
+  SchemaDocument,
+  UnknownBlock,
+  UnknownInline,
+  type ContentErrorInfo,
+  type DocumentMigration,
+} from "./contentSchema";
+import {
   calloutExtension,
   codeBlockExtension,
   toggleExtension,
@@ -46,9 +54,18 @@ function coreExtensions({
   history = true,
   messages,
   markdownPaste = "auto",
-}: { history?: boolean; messages?: PartialMessages; markdownPaste?: MarkdownPasteMode } = {}) {
+  migrations = {},
+  onContentError,
+}: {
+  history?: boolean;
+  messages?: PartialMessages;
+  markdownPaste?: MarkdownPasteMode;
+  migrations?: Record<number, DocumentMigration>;
+  onContentError?: (info: ContentErrorInfo) => void;
+} = {}) {
   return [
     StarterKit.configure({
+      document: false,
       codeBlock: false,
       heading: { levels: [1, 2, 3, 4] },
       link: { openOnClick: false, autolink: true },
@@ -59,6 +76,10 @@ function coreExtensions({
       },
       ...(history ? {} : { undoRedo: false as const }),
     }),
+    SchemaDocument,
+    UnknownBlock,
+    UnknownInline,
+    ContentSchema.configure({ migrations, onContentError }),
     codeBlockExtension,
     calloutExtension,
     toggleExtension,
@@ -110,6 +131,8 @@ export function createEditorExtensions({
   history = true,
   messages,
   markdownPaste = "auto",
+  migrations = {},
+  onContentError,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -122,9 +145,16 @@ export function createEditorExtensions({
    * asks. `"off"` pastes Markdown as plain text.
    */
   markdownPaste?: MarkdownPasteMode;
+  /**
+   * Applied in order on load, before validation. The key is the source
+   * `schemaVersion`. A document with no version is treated as version 1.
+   */
+  migrations?: Record<number, DocumentMigration>;
+  /** Called when the document is still invalid after migrations and wrapping. */
+  onContentError?: (info: ContentErrorInfo) => void;
 } = {}) {
   return [
-    ...coreExtensions({ history, messages, markdownPaste }),
+    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError }),
     SlashCommand.configure({
       categories: mergeSlashCategories([CORE_SLASH_CATEGORIES, slashCategories]),
     }),

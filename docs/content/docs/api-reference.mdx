@@ -117,6 +117,15 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       default: '"auto"',
       description: 'Plain-text Markdown pastes. "auto" converts a closed fence, a GFM table, or three different signals, and asks before converting anything weaker. "prompt" always asks. "off" pastes the text as is. The ask is a "Paste as Markdown" notice; one undo returns to the plain paste.',
     },
+    migrations: {
+      type: 'Record<number, (json: JSONContent) => JSONContent>',
+      default: '{}',
+      description: 'Run on load, in order, before validation. The key is the document schemaVersion being migrated from. A document with no version is version 1.',
+    },
+    onContentError: {
+      type: '(info: { error, json, disableCollaboration }) => void',
+      description: 'Called when the document is still invalid after migrations and unknown-node wrapping. enableContentCheck is on. Unknown nodes are kept, so this fires for content that does not match the schema.',
+    },
   }}
 />
 

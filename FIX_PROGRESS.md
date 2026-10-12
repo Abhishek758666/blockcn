@@ -163,7 +163,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - [x] S6 Keystroke work stays on the changed range. Placeholder stripping runs only for paste/drop or a step that carries a media node. Column repair full-walks only for an AttrStep on a column. Remote URL checks use `findDiffStart`/`findDiffEnd`. Upload sync uses a mapped position instead of scanning the doc, and object-URL cleanup is skipped when no URL is tracked. The code-block highlighter no longer scans every block on a paragraph keystroke. Before: 3k 1.42× (1.33 ms vs 0.94 ms), 10k 3.07× (3.90 ms vs 1.27 ms). After (`keystrokeBench.test.ts`, median of 40-keystroke batches): 3k 0.93× (0.40 ms vs 0.43 ms), 10k 1.16× (1.41 ms vs 1.22 ms). Target was ≤ 1.5×.
 
 ## Phase F — Feature depth (after owner review)
-- [ ] F1 Content validation and migrations
+- [x] F1 Content validation and migrations. `enableContentCheck` is on. Unknown nodes are wrapped (shown as "Unsupported block") and `getJSON()` writes the original node back. `attrs.schemaVersion` plus `migrations` run in order on load, before validation. `onContentError({ error, json, disableCollaboration })`. `BLOCKCN_SCHEMA_VERSION` is exported. Tests: contentSchema.test.ts (unknown round-trip, v1→v2 rename, onContentError, version stamp).
 - [ ] F2 Multi-block selection
 - [ ] F3 Preset and DX
 - [ ] F4 Static rendering

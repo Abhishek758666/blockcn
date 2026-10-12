@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- `useEditor({ onChange(json, editor), onChangeDebounceMs, includeRemote })`: a debounced change callback that skips selection-only transactions and, unless `includeRemote` is set, collaborators' changes.
+- `useAutosave(editor, save, { debounceMs, flushOnUnmount, includeRemote })` returns `{ status, lastSavedAt, error, flush }`. It runs one save at a time, folds edits made during a save into one follow-up, and flushes on unmount, `beforeunload` and when the page is hidden.
+
 ### Breaking
 
 #### Example server: `POST /api/upload` requires a token

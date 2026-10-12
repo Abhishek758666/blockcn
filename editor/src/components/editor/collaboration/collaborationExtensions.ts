@@ -1,3 +1,4 @@
+import { Extension } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import type { CollaborationSession } from "./useCollaboration";
@@ -9,16 +10,36 @@ export interface CollaborationUser {
   color: string;
 }
 
+export interface CollaborationExtensionOptions {
+  /**
+   * Leave StarterKit's undo/redo registered. Collaboration then warns, because
+   * the two histories conflict. Omit this (or pass `false`) to drop it.
+   */
+  history?: boolean;
+}
+
 /**
- * Spread alongside `createEditorExtensions({ history: false })` — the
- * Collaboration extension replaces StarterKit's undo/redo with a Yjs-aware
- * one and logs a warning if both are registered.
+ * Spread alongside `createEditorExtensions()`. Local undo/redo is removed
+ * unless `history: true` is passed, in which case Tiptap warns.
  */
 export function createCollaborationExtensions(
   session: CollaborationSession,
   user: CollaborationUser,
+  options: CollaborationExtensionOptions = {},
 ) {
   return [
+    ...(options.history
+      ? []
+      : [
+          Extension.create({
+            name: "blockcnCollaborationHistory",
+            onBeforeCreate() {
+              const extensions = this.editor.extensionManager.extensions;
+              const index = extensions.findIndex((extension) => extension.name === "undoRedo");
+              if (index >= 0) extensions.splice(index, 1);
+            },
+          }),
+        ]),
     // The provider also gives the columns addon awareness (who repairs shared layouts).
     Collaboration.configure({ document: session.doc, provider: session.provider }),
     CollaborationCaret.configure({ provider: session.provider, user }),

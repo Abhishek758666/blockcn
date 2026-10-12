@@ -17,7 +17,7 @@
 
 - Editor sources import each other with relative paths. The only alias left in registry files is `@/lib/utils`. Landing no longer needs per-file alias mappings, and `scripts/check-editor-imports.mjs` (run in CI) keeps it that way.
 
-- **Smaller initial bundle.** The demo's main chunk dropped from 535.7 kB to 396.2 kB gzipped. KaTeX loads on the first math node (`lib/lazyKatex.ts`, opt in with a bundler alias; see blocks.mdx). Code blocks bundle 8 grammars and load the other 7 on first use. The Ask AI panel loads on first open. The demo loads collaboration only for `?room=`. `pnpm analyze` shows the bundle treemap.
+- **Smaller initial bundle.** The demo's main chunk dropped from 535.7 kB to 397.3 kB gzipped. KaTeX loads on the first math node (`lib/lazyKatex.ts`, opt in with a bundler alias; see blocks.mdx). Code blocks bundle 8 grammars and load the rest of lowlight's `common` set (29 more, with their aliases such as `yml` or `c++`) on first use, so highlighting covers the same languages as before. The Ask AI panel loads on first open. The demo loads collaboration only for `?room=`. `pnpm analyze` shows the bundle treemap.
 
 - Fixed: the Ask AI preview could re-type the same response forever, never showing Accept, when the reveal overshot the end of the text.
 - End-to-end tests (`pnpm e2e` in editor, Playwright) run the demo against the example server, and CI runs them as a separate job.

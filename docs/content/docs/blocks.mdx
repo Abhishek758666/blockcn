@@ -238,7 +238,7 @@ KaTeX is about 90 kB gzipped. The math addon ships `lib/lazyKatex.ts`, a stand-i
 }
 ```
 
-Without it, KaTeX is bundled up front, which works too. Code blocks bundle grammars for JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python and Markdown. C, C++, Go, Java, Rust, SQL and YAML load the first time a block uses them.
+Without it, KaTeX is bundled up front, which works too. Code blocks bundle grammars for JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python and Markdown. The rest of lowlight's `common` set (C, C++, C#, Go, Java, Kotlin, Rust, Ruby, PHP, SQL, YAML, Swift, Lua and more, with aliases like `yml` and `c++`) loads the first time a block uses one, each as its own small chunk.
 
 ## Export
 

@@ -146,7 +146,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 
 ## Phase R — Regressions
 - [x] R1 Markdown paste classifier (`markdown` / `ambiguous` / `plain`). Strong signals only (closed fence, GFM table, or 3 distinct kinds). Ambiguous pastes stay text plus a Paste as Markdown notice (one undo back, dismiss, next edit, 8s). `- key:` list items count. `see[docs](url)` is a link. `markdownPaste: "auto" | "prompt" | "off"`. Tests: markdownPaste.test.ts (30 classifier rows including CRLF), MarkdownPasteNotice.test.tsx, e2e toast → convert → undo. There was no pre-existing `aria-live` node; the notice keeps a polite live region mounted in the editor chrome.
-- [ ] R2 Column layout repair: only editable clients lead
+- [x] R2 Column layout repair: clients publish `blockcnRepair.eligible` (`isEditable && !locked`). The leader is the lowest clientID among eligible peers. Read-only clients never repair. `fragment.doc` supplies the clientID when `document` is absent; if neither resolves, repair locally and warn once. Awareness `change` re-runs the election. Tests: columns.test.tsx (read-only lowest id, fragment-only, handover, missing doc) and collab.multiclient.test.ts (same three against the real server).
 - [ ] R3 Autosave state per editor instance
 
 ## Phase M — Modularity and bundle

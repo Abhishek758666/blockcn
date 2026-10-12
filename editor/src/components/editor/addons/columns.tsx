@@ -62,30 +62,79 @@ function insideColumn($pos: ResolvedPos): boolean {
   return false;
 }
 
+interface RepairAwarenessState {
+  blockcnRepair?: { eligible?: boolean };
+}
+
 interface AwarenessLike {
-  getStates(): Map<number, unknown>;
+  getStates(): Map<number, RepairAwarenessState>;
+  setLocalStateField?(field: string, value: unknown): void;
+  on?(event: string, callback: () => void): void;
+  off?(event: string, callback: () => void): void;
 }
 
 interface CollaborationLike {
   name: string;
-  options: { document?: { clientID?: number }; provider?: { awareness?: AwarenessLike | null } | null };
+  options: {
+    document?: { clientID?: number } | null;
+    fragment?: { doc?: { clientID?: number } | null } | null;
+    provider?: { awareness?: AwarenessLike | null } | null;
+  };
 }
 
-/**
- * Whether this client repairs layouts that arrived from collaborators: the
- * connected client with the lowest Yjs clientID does, so a repair is made (and
- * synced) once rather than by everyone. Awareness comes from
- * CollaborationCaret's or Collaboration's `provider`; without it, no client
- * repairs remote changes (each client still repairs its own).
- */
-export function isLayoutRepairLeader(editor: Editor): boolean {
+function collaborationExtension(editor: Editor): CollaborationLike | undefined {
+  return editor.extensionManager.extensions.find((extension) => extension.name === "collaboration") as
+    | CollaborationLike
+    | undefined;
+}
+
+function repairAwareness(editor: Editor): AwarenessLike | null | undefined {
   const find = (name: string) =>
     editor.extensionManager.extensions.find((extension) => extension.name === name) as CollaborationLike | undefined;
-  const own = find("collaboration")?.options.document?.clientID;
-  const awareness =
-    find("collaborationCaret")?.options.provider?.awareness ?? find("collaboration")?.options.provider?.awareness;
-  if (own == null || !awareness) return false;
-  return Math.min(own, ...awareness.getStates().keys()) === own;
+  return find("collaborationCaret")?.options.provider?.awareness ?? find("collaboration")?.options.provider?.awareness;
+}
+
+/** Editable and not locked: the only clients that may repair a shared layout. */
+function repairEligible(editor: Editor): boolean {
+  return editor.isEditable && !isEditorLocked(editor.state);
+}
+
+function yjsClientId(collab: CollaborationLike): number | null {
+  const doc = collab.options.document ?? collab.options.fragment?.doc;
+  return typeof doc?.clientID === "number" ? doc.clientID : null;
+}
+
+let warnedMissingDoc = false;
+
+/**
+ * Whether this client repairs layouts that arrived from collaborators.
+ * The leader is the lowest clientID among awareness states with
+ * `blockcnRepair.eligible === true`. A read-only or locked client never
+ * leads and never repairs. The Y.Doc comes from `document`, or from
+ * `fragment.doc` when collaboration was configured with a fragment only.
+ * If neither resolves, this client repairs locally and warns once.
+ */
+export function isLayoutRepairLeader(editor: Editor): boolean {
+  if (!repairEligible(editor)) return false;
+  const collab = collaborationExtension(editor);
+  if (!collab) return false;
+  const own = yjsClientId(collab);
+  if (own == null) {
+    if (!warnedMissingDoc) {
+      warnedMissingDoc = true;
+      console.warn(
+        "blockcn: column layout repair could not resolve a Y.Doc clientID from document or fragment; repairing locally.",
+      );
+    }
+    return true;
+  }
+  const awareness = repairAwareness(editor);
+  if (!awareness) return false;
+  const ids = [...awareness.getStates()]
+    .filter(([, state]) => state?.blockcnRepair?.eligible === true)
+    .map(([id]) => id);
+  if (!ids.includes(own)) ids.push(own);
+  return Math.min(...ids) === own;
 }
 
 const Y_SYNC_META = "y-sync$";
@@ -416,22 +465,50 @@ const Columns = Node.create({
     let repairScheduled = false;
     /** Repairs the whole document in its own transaction, so y-sync writes it to the shared doc. */
     const scheduleRepair = () => {
-      if (repairScheduled) return;
+      if (repairScheduled || !repairEligible(editor)) return;
       repairScheduled = true;
       setTimeout(() => {
         repairScheduled = false;
-        if (editor.isDestroyed) return;
+        if (editor.isDestroyed || !repairEligible(editor)) return;
         const tr = editor.state.tr;
         if (normalizeColumns(tr, 0, tr.doc.content.size)) {
           editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));
         }
       });
     };
+    const awareness = repairAwareness(editor);
+    let published: boolean | null = null;
+    const publish = () => {
+      if (!awareness?.setLocalStateField) return;
+      const eligible = repairEligible(editor);
+      if (published === eligible) return;
+      published = eligible;
+      awareness.setLocalStateField("blockcnRepair", { eligible });
+    };
+    const onAwareness = () => {
+      if (!editor.isDestroyed && isLayoutRepairLeader(editor)) scheduleRepair();
+    };
+    awareness?.on?.("change", onAwareness);
+    publish();
+    editor.on("transaction", publish);
+    editor.on("update", publish);
     return [
       new Plugin({
         key: columnsLayoutKey,
+        view() {
+          return {
+            destroy() {
+              editor.off("transaction", publish);
+              editor.off("update", publish);
+              awareness?.off?.("change", onAwareness);
+            },
+          };
+        },
         appendTransaction(transactions, oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
+          // Read-only and locked clients wait for an eligible peer. Their local repair would
+          // never reach the server, and every other client would then refuse to fix the doc.
+          if (!repairEligible(editor)) return null;
           // Changes applied from Yjs (collaborators, or this client's Yjs undo) run inside y-sync, which
           // wouldn't write an appended repair back to the shared doc. Repair afterwards instead: for
           // collaborators' changes only on one client, so it isn't made (and synced) by everyone.
@@ -462,6 +539,7 @@ const Columns = Node.create({
 
   onCreate() {
     this.editor.commands.registerTurnInto?.(COLUMNS_TURN_INTO);
+    if (!repairEligible(this.editor)) return;
     const tr = this.editor.state.tr;
     if (normalizeColumns(tr, 0, tr.doc.content.size)) {
       this.editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));

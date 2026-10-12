@@ -85,6 +85,8 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
 
     useImperativeHandle(ref, () => ({
       onKeyDown: (event: KeyboardEvent) => {
+        // "No matching blocks": Enter and arrows belong to the editor.
+        if (flatItems.length === 0) return false;
         if (event.key === "ArrowUp") {
           moveSelection(-1);
           return true;

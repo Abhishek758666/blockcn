@@ -58,6 +58,17 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 - Example server: `attachAI(app, provider?)` takes an optional provider and returns it, and `describeAI(provider)` now takes it as an argument.
 - Example server: `TRUST_PROXY` accepts `true`/`false`, a hop count, or a comma-separated list of IPs/subnets (`loopback`, `linklocal` and `uniquelocal` too). An invalid value stops startup with a clear message. Before, `TRUST_PROXY=true` crashed the server.
 
+#### Editing behaviour changes
+
+- **Markdown paste is stricter.** Plain text converts to Markdown only with two kinds of Markdown syntax, or one that rarely happens by accident: a fence, a table, a link or image, or a list of two or more items. A lone `# line` or `- item` now stays plain text. Code (multi-line text from VS Code, or text where most lines read as code) is pasted as a code block, with VS Code's language. **Mod-Shift-V** always pastes plain text. `looksLikeCode` is exported next to `looksLikeMarkdown`.
+- **The outline includes nested headings.** `collectOutline` and `documentHasOutlineSource` now include headings inside columns, toggles, callouts and quotes. Table-of-contents blocks and `OutlineNav` share the level preference through `getOutlineLevels` / `subscribeOutlineLevels` (`writeOutlineLevels` notifies both, and other tabs). Top-level TOC entries are no longer outdented by 12px, and the export no longer outdents them by 16px.
+- **Turn into** offers only conversions that keep the content (`TurnIntoItem.canApply`): Mention only for a plain text paragraph, Math block only for text blocks, Table of contents only for an empty block, and text types not on atoms, tables or columns. Converting a list to a paragraph or heading converts every item. A quote, callout or toggle becomes a top-level heading (first block) followed by paragraphs. A list or container becomes one code block.
+- **Mod-K** with no selection links the word under the caret (or edits the link it's in). On whitespace or an empty line, the key is no longer swallowed.
+- Move up/down and duplicate (Mod-Shift-↑/↓, Mod-D) work when an image, math, table of contents or other atom block is node-selected.
+- Enter (and arrows) in an `@`-mention, emoji or slash popup with no matches go to the editor, and the popup closes.
+- Slash search ignores case and accents in labels, descriptions and keywords (`normalizeSearchText`).
+- Markdown export: nested lists indent to the marker's content column (three spaces under `1. `), code blocks containing ``` get a longer fence, and inline code containing backticks gets a longer backtick run. HTML export keeps several paragraphs in one list item as separate `<p>` elements.
+
 #### Collaboration tokens are enforced on open connections
 
 The server used to check `exp` only when a connection opened. It now closes connections whose token has expired (close code `4401`, `TOKEN_EXPIRED_CLOSE_CODE`). About a minute before expiry, it asks the client for a fresh token, which calls `useCollaboration`'s `token` function again. Pass `token` as a function if your sessions outlive a token. After a `token-expired` rejection, the client tries a fresh token twice before calling `onAuthenticationFailed`. `CollabContext.user` gains `expiresAt`.

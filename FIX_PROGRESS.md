@@ -35,16 +35,16 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] A2 `parseTrustProxy` (bool / hops / IP+CIDR+named list, clear startup error); index.ts exits 1 on invalid; backend.mdx + .env.example. Tests: trustProxy.test.ts; manual: TRUST_PROXY=true boots, =yes prints error
 
 ## Phase B — Blocks/editing
-- [ ] B1 TOC indent
-- [ ] B2 Nested headings in outline + shared levels store
-- [ ] B3 Enter swallowed by empty popups
-- [ ] B4 Code pasted as Markdown
-- [ ] B5 Shortcuts on selected atoms
-- [ ] B6 Turn into Mention / canApply
-- [ ] B7 Mod-K without selection
-- [ ] B8 Parked serializer bugs
-- [ ] B9 Case-insensitive slash search
-- [ ] B10 Turn into on lists/containers
+- [x] B1 TOC `depth * 12`; export TOC (HTML margin, MD indent) had the same `depth - 1` bug, fixed; OutlineNav already correct (depth 0 → pl-2.5). Tests: toc.test.tsx, serialize.test.ts TOC
+- [x] B2 `descendants` (skip atoms/textblock children) in collectOutline + documentHasOutlineSource; levels store (`getOutlineLevels`/`subscribeOutlineLevels`, storage event) used by TOC and OutlineNav via useSyncExternalStore. Tests: collectOutline.test.ts (nested + store), toc.test.tsx (updates immediately)
+- [x] B3 suggestionList + SlashMenu return false when no items (Enter/arrows/Tab go to editor; suggestion exits as caret leaves trigger). Tests: suggestionList.test.tsx (mention + slash, popup closes)
+- [x] B4 2 signals or 1 strong; `looksLikeCode` + `vscode-editor-data` (multi-line) → code block with language; Mod-Shift-V flag (+ view.input.shiftKey) skips conversion. Tests: Python, shell, VS Code, real Markdown, single `- item`, Mod-Shift-V
+- [x] B5 `selectedTopLevel` resolves NodeSelection at depth 0; moved atoms stay node-selected. Tests: HR move up/down, image duplicate
+- [x] B6 `canApply` on Mention (plain text paragraph), Math (textblocks), TOC (empty/toc), core text items (textblocks + lists/containers); side menu hides; apply re-checks. Tests: turnIntoCanApply.test.ts
+- [x] B7 Collapsed caret → link range or word under caret selected, popover opens (anchored by bubble toolbar at caret); none → return false. Tests: editorCommands.test.ts B7 (real key handler; keyboardShortcut command drops selection so not usable)
+- [x] B8 listItem renderer indents to marker width; codeBlock fence > longest run; inline code fence via encodeText/getMarkOpening hooks (+padding); HTML multi-paragraph <p>. All 4 it.fails flipped + 2 edge cases
+- [x] B9 `normalizeSearchText` (NFD + mark strip + lowercase) on query and all fields; it.fails flipped + accent test
+- [x] B10 `flattenInto`: list → every item; container → first heading + paragraphs; → code block joins lines. 3 it.fails flipped + 3 cases
 
 ## Phase P — Round-2 leftovers
 - [ ] P1 onChange + useAutosave
@@ -75,3 +75,4 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - FormattingToolbar highlight test had the same rAF focus race as the color test; fixed the same way. Full suite 8/8 green.
 - Phase U gate: all 16 green.
 - Phase A gate: all 16 green.
+- Phase B gate: all 16 green; `grep -rn it.fails editor/src server/src` → nothing.

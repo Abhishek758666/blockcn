@@ -243,9 +243,14 @@ function serializeBlocksHtml(
 
 function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
   const inner = item.content ?? [];
+  // A single paragraph stays inline in the <li>; several get their own <p>s so they don't run together.
+  const separateParagraphs = inner.filter((child) => child.type === "paragraph").length > 1;
   const html = inner
     .map((child) => {
-      if (child.type === "paragraph") return serializeInlineHtml(child.content, ctx.schema);
+      if (child.type === "paragraph") {
+        const text = serializeInlineHtml(child.content, ctx.schema);
+        return separateParagraphs ? tag("p", "margin:0 0 8px", text || "<br>") : text;
+      }
       return serializeBlockHtml(child, ctx);
     })
     .filter(Boolean)
@@ -304,7 +309,7 @@ function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
         ? collectOutline(ctx.schema.nodeFromJSON(ctx.root), readOutlineLevels())
         : [];
       const list = items
-        .map((item) => `<li style="margin-left:${(item.depth - 1) * 16}px">${escapeHtml(item.text)}</li>`)
+        .map((item) => `<li style="margin-left:${item.depth * 16}px">${escapeHtml(item.text)}</li>`)
         .join("");
       return `<nav style="margin:0 0 16px"><p style="font-weight:600;margin:0 0 8px">Contents</p><ul style="list-style:none;padding:0;margin:0">${list}</ul></nav>`;
     }
@@ -425,6 +430,23 @@ function withDrawingSources(doc: JSONContent, drawings: string[]): JSONContent {
   return walk(doc);
 }
 
+/** Longest run of backticks in `text`. */
+function longestBacktickRun(text: string): number {
+  return Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+}
+
+/** `- ` or `3. `: the marker the list item will get, so its children indent to its content column. */
+function listItemMarker(parentNode: JSONContent | undefined, index: number): string | null {
+  if (parentNode?.type === "bulletList") return "- ";
+  if (parentNode?.type === "orderedList") {
+    const type = parentNode.attrs?.type;
+    if (type && type !== "1") return null;
+    const start = typeof parentNode.attrs?.start === "number" ? parentNode.attrs.start : 1;
+    return `${start + index}. `;
+  }
+  return null;
+}
+
 function markdownManager(editor: Editor): MarkdownManager {
   if (editor.markdown) return editor.markdown;
   return new MarkdownManager({ extensions: editor.extensionManager.extensions });
@@ -453,11 +475,62 @@ export function serializeMarkdown(
   const manager = markdownManager(editor);
   const prepared = withDrawingSources(sanitizeExportUrls(doc), drawings);
   const original = manager.renderNodeToMarkdown;
+  // Inline code: the backtick run must be longer than any run inside the code
+  // (CommonMark), with a space of padding when the code starts or ends with one.
+  // encodeTextForMarkdown sees each text node just before its marks open.
+  type MarkHooks = {
+    encodeTextForMarkdown(text: string, node: JSONContent, parent?: JSONContent): string;
+    getMarkOpening(type: string, mark: unknown, mode?: string): string;
+    getMarkClosing(type: string, mark: unknown, mode?: string): string;
+  };
+  const hooks = manager as unknown as MarkHooks;
+  const { encodeTextForMarkdown: originalEncode, getMarkOpening: originalOpen, getMarkClosing: originalClose } = hooks;
+  let codeFence = "`";
+  let codePad = "";
+  hooks.encodeTextForMarkdown = function encodeWithCodeFence(text, node, parent) {
+    if (node.marks?.some((mark) => mark.type === "code")) {
+      const run = longestBacktickRun(text);
+      codeFence = "`".repeat(run + 1);
+      codePad = run > 0 && /^`|`$/.test(text) ? " " : "";
+    }
+    return originalEncode.call(manager, text, node, parent);
+  };
+  hooks.getMarkOpening = function openWithCodeFence(type, mark, mode) {
+    if (type === "code" && mode !== "html") return `${codeFence}${codePad}`;
+    return originalOpen.call(manager, type, mark, mode);
+  };
+  hooks.getMarkClosing = function closeWithCodeFence(type, mark, mode) {
+    if (type === "code" && mode !== "html") return `${codePad}${codeFence}`;
+    return originalClose.call(manager, type, mark, mode);
+  };
   const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
   manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {
+    // A fence longer than any backtick run in the code, so ``` inside doesn't close it.
+    if (node?.type === "codeBlock") {
+      const code = nodeText(node);
+      const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
+      const language = typeof node.attrs?.language === "string" ? node.attrs.language : "";
+      return `${fence}${language}\n${code}\n${fence}`;
+    }
+    // Children indent to the marker's content column ("1. " is three wide), not a fixed two spaces.
+    const marker = node?.type === "listItem" ? listItemMarker(parentNode, index ?? 0) : null;
+    if (marker && node.content?.length) {
+      const pad = " ".repeat(marker.length);
+      const [first, ...rest] = node.content;
+      let out = marker + manager.renderNodeToMarkdown(first, node, 0, (level ?? 0) + 1);
+      rest.forEach((child, childIndex) => {
+        const content = manager.renderNodeToMarkdown(child, node, childIndex + 1, (level ?? 0) + 1) ?? "";
+        const indented = content
+          .split("\n")
+          .map((line) => (line ? pad + line : ""))
+          .join("\n");
+        out += child.type === "paragraph" ? `\n\n${indented}` : `\n${indented}`;
+      });
+      return out;
+    }
     if (node?.type === "tocBlock") {
       const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
-      return items.map((item) => `${"  ".repeat(Math.max(0, item.depth - 1))}- ${item.text}`).join("\n");
+      return items.map((item) => `${"  ".repeat(item.depth)}- ${item.text}`).join("\n");
     }
     if (node?.type && node.type !== "text" && !handlerFor(node.type)) {
       const html = nodeHtmlFromSchema(editor.schema, node);
@@ -471,6 +544,9 @@ export function serializeMarkdown(
     return rendered ? `${rendered}\n` : "\n";
   } finally {
     manager.renderNodeToMarkdown = original;
+    hooks.encodeTextForMarkdown = originalEncode;
+    hooks.getMarkOpening = originalOpen;
+    hooks.getMarkClosing = originalClose;
   }
 }
 

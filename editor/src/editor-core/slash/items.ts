@@ -250,21 +250,22 @@ export function mergeSlashCategories(
     .map((entry) => entry.category);
 }
 
+/** Lowercase, with accents removed ("Résumé" → "resume"), for matching. */
+export function normalizeSearchText(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
+}
+
 function matchesQuery(item: SlashItem, query: string) {
-  return (
-    item.label.toLowerCase().includes(query) ||
-    item.description.toLowerCase().includes(query) ||
-    item.keywords.some((keyword) => keyword.includes(query)) ||
-    item.id.toLowerCase().includes(query)
+  return [item.label, item.description, item.id, ...item.keywords].some((value) =>
+    normalizeSearchText(value).includes(query),
   );
 }
 
-/** Returns categories with only matching items (empty categories dropped). */
 export function filterSlashCategories(
   categories: SlashCategory[],
   query: string,
 ): SlashCategory[] {
-  const q = query.trim().toLowerCase();
+  const q = normalizeSearchText(query.trim());
   if (!q) return categories;
 
   return categories

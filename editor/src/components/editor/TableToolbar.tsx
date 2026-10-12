@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { useMessages } from "@/editor-core/i18n/context";
+import { popupSize } from "@/editor-core/popup";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { useEditorContext } from "@/editor-core/context";
 import {
@@ -34,11 +35,11 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
   return (
     <BubbleMenu
       editor={current}
-      options={{ placement: "top" }}
+      options={{ placement: "top", shift: { padding: 8 }, size: popupSize }}
       shouldShow={({ editor: current }) =>
         current.isEditable && !isEditorLocked(current) && current.isActive("table")
       }
-      className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
+      className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       <ToolbarButton
         label={messages.addColumn}

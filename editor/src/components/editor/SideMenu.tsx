@@ -1,5 +1,5 @@
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
@@ -107,14 +107,32 @@ function SideMenuView({ editor: editorProp, turnInto, menuItems, children, onAdd
     editor,
     selector: ({ editor: current }) => isEditorLocked(current),
   });
+  const touch = useCoarsePointer();
   if (locked) return null;
   return (
     <EditorContext.Provider value={{ editor }}>
-      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} onAdd={onAdd}>
+      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} onAdd={onAdd} touch={touch}>
         {children}
       </SideMenuHandle>
     </EditorContext.Provider>
   );
+}
+
+/** True on touch-first devices (`pointer: coarse`), updating if that changes. */
+export function useCoarsePointer(): boolean {
+  const query = "(pointer: coarse)";
+  const [coarse, setCoarse] = useState(
+    () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const list = window.matchMedia(query);
+    const update = () => setCoarse(list.matches);
+    update();
+    list.addEventListener?.("change", update);
+    return () => list.removeEventListener?.("change", update);
+  }, []);
+  return coarse;
 }
 
 function SideMenuHandle({
@@ -123,30 +141,39 @@ function SideMenuHandle({
   menuItems,
   children,
   onAdd,
+  touch,
 }: {
   editor: Editor;
   turnInto?: TurnIntoItem[];
   menuItems?: SideMenuProps["menuItems"];
   children?: ReactNode;
   onAdd?: SideMenuProps["onAdd"];
+  touch: boolean;
 }) {
-  const messages = useMessages(editor);
   const dir = useDirection(editor);
-  const [current, setCurrent] = useState<TopLevelBlock | null>(null);
+  const [hovered, setHovered] = useState<TopLevelBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRequest = useEditorState({
     editor,
     selector: ({ editor: currentEditor }) => currentEditor.storage.editorCommands?.blockMenuRequest ?? 0,
   });
   const seenMenu = useRef(menuRequest);
+  // On touch there is no hover: the handle follows the block with the caret.
+  const caretBlock = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) =>
+      touch ? getTopLevelBlockAt(currentEditor.view, currentEditor.state.selection.from) : null,
+    equalityFn: (a, b) => a?.pos === b?.pos && a?.node === b?.node,
+  });
+  const current = touch ? caretBlock : hovered;
 
   const onNodeChange = useCallback(
     ({ node, pos }: { node: PMNode | null; pos: number }) => {
       if (!node) {
-        setCurrent(null);
+        setHovered(null);
         return;
       }
-      setCurrent({ node, pos, end: pos + node.nodeSize });
+      setHovered({ node, pos, end: pos + node.nodeSize });
     },
     [],
   );
@@ -161,10 +188,10 @@ function SideMenuHandle({
     seenMenu.current = menuRequest;
     const block = getTopLevelBlockAt(editor.view, editor.state.selection.from);
     if (!block) return;
-    setCurrent(block);
-    revealBlockHandle(editor, block);
+    setHovered(block);
+    if (!touch) revealBlockHandle(editor, block, dir);
     setMenuOpenLocked(true);
-  }, [editor, menuRequest, setMenuOpenLocked]);
+  }, [editor, menuRequest, setMenuOpenLocked, touch, dir]);
 
   const registered = editor.storage.editorCommands?.turnInto ?? [];
   const items =
@@ -172,63 +199,154 @@ function SideMenuHandle({
       ? menuItems(editor, current)
       : (menuItems ?? defaultSideMenuItems({ turnInto: mergeTurnIntoItems(registered, turnInto ?? []) }));
 
+  const controls = (
+    <SideMenuControls
+      editor={editor}
+      block={current}
+      items={items}
+      onAdd={onAdd}
+      menuOpen={menuOpen}
+      setMenuOpen={setMenuOpenLocked}
+      touch={touch}
+      dir={dir}
+    >
+      {children}
+    </SideMenuControls>
+  );
+
   return (
     <SideMenuBlockContext.Provider value={current}>
-      <DragHandle
-        editor={editor}
-        className="drag-handle pe-1"
-        computePositionConfig={COMPUTE_POSITION[dir]}
-        onNodeChange={onNodeChange}
-      >
-        <div className="flex items-start">
-          <button
-            type="button"
-            onMouseDown={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-            }}
-            className="cursor-pointer flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
-            onClick={() => current && (onAdd ?? insertParagraphAndOpenSlash)(editor, current)}
-            aria-label={messages.sideMenu.insertBelow}
-          >
-            <Plus className="size-4" />
-          </button>
-
-          <div>
-            <button
-              type="button"
-              className="cursor-grab flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              aria-label={messages.sideMenu.openMenu}
-              onClick={() => setMenuOpenLocked(true)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                setMenuOpenLocked(true);
-              }}
-            >
-              <GripVertical className="size-4" />
-            </button>
-
-            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpenLocked}>
-              <DropdownMenuTrigger
-                className="pointer-events-none absolute inset-0"
-                tabIndex={-1}
-                aria-hidden="true"
-              />
-              <DropdownMenuContent align="start" side="right">
-                {children ?? <SideMenuEntries items={items} editor={editor} block={current} />}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </DragHandle>
+      {touch ? (
+        <TouchHandle editor={editor} block={current} dir={dir}>
+          {controls}
+        </TouchHandle>
+      ) : (
+        <DragHandle
+          editor={editor}
+          className="drag-handle pe-1"
+          computePositionConfig={COMPUTE_POSITION[dir]}
+          onNodeChange={onNodeChange}
+        >
+          {controls}
+        </DragHandle>
+      )}
     </SideMenuBlockContext.Provider>
   );
 }
 
-function revealBlockHandle(editor: Editor, block: TopLevelBlock) {
+/** The + button, the grip/menu button and the block dropdown. */
+function SideMenuControls({
+  editor,
+  block,
+  items,
+  onAdd,
+  menuOpen,
+  setMenuOpen,
+  touch,
+  dir,
+  children,
+}: {
+  editor: Editor;
+  block: TopLevelBlock | null;
+  items: SideMenuItem[];
+  onAdd?: SideMenuProps["onAdd"];
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean) => void;
+  touch: boolean;
+  dir: TextDirection;
+  children?: ReactNode;
+}) {
+  const messages = useMessages(editor);
+  // 24px for a mouse; 44px (the minimum comfortable touch target) for touch.
+  const size = touch ? "size-11" : "h-6 w-6";
+  return (
+    <div className="flex items-start">
+      <button
+        type="button"
+        onMouseDown={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+        className={`cursor-pointer flex items-center justify-center active:cursor-grabbing ${size} hover:bg-muted rounded-sm`}
+        onClick={() => block && (onAdd ?? insertParagraphAndOpenSlash)(editor, block)}
+        aria-label={messages.sideMenu.insertBelow}
+      >
+        <Plus className="size-4" />
+      </button>
+
+      <div>
+        <button
+          type="button"
+          className={`${touch ? "cursor-pointer" : "cursor-grab"} flex items-center justify-center active:cursor-grabbing ${size} hover:bg-muted rounded-sm`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={messages.sideMenu.openMenu}
+          onMouseDown={touch ? (event) => event.preventDefault() : undefined}
+          onClick={() => setMenuOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            setMenuOpen(true);
+          }}
+        >
+          <GripVertical className="size-4" />
+        </button>
+
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger
+            className="pointer-events-none absolute inset-0"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+          <DropdownMenuContent align="start" side={dir === "rtl" ? "left" : "right"}>
+            {children ?? <SideMenuEntries items={items} editor={editor} block={block} />}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Touch handle: always shown, beside the block with the caret, in the
+ * gutter on the start side. Positioned against `Editor.Frame`.
+ */
+function TouchHandle({
+  editor,
+  block,
+  dir,
+  children,
+}: {
+  editor: Editor;
+  block: TopLevelBlock | null;
+  dir: TextDirection;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const handle = ref.current;
+    if (!handle || !block) return;
+    const dom = editor.view.nodeDOM(block.pos);
+    const frame = (editor.view.dom as HTMLElement).closest("[data-editor-frame]") ?? handle.offsetParent;
+    if (!(dom instanceof HTMLElement) || !(frame instanceof HTMLElement)) return;
+    const blockRect = dom.getBoundingClientRect();
+    const frameRect = frame.getBoundingClientRect();
+    handle.style.top = `${blockRect.top - frameRect.top}px`;
+  }, [editor, block]);
+  if (!block) return null;
+  return (
+    <div
+      ref={ref}
+      className="drag-handle drag-handle-touch absolute start-0 z-10"
+      data-touch=""
+      dir={dir}
+    >
+      {children}
+    </div>
+  );
+}
+
+function revealBlockHandle(editor: Editor, block: TopLevelBlock, dir: TextDirection) {
   const dom = editor.view.nodeDOM(block.pos);
   const handle = editor.view.dom.parentElement?.querySelector<HTMLElement>(".drag-handle");
   if (!(dom instanceof HTMLElement) || !handle) return;
@@ -240,7 +358,9 @@ function revealBlockHandle(editor: Editor, block: TopLevelBlock) {
   handle.style.position = "absolute";
   if (parentRect) {
     handle.style.top = `${rect.top - parentRect.top}px`;
-    handle.style.left = `${rect.left - parentRect.left - handle.offsetWidth - 8}px`;
+    // On the start side of the block: left of it in LTR, right of it in RTL.
+    if (dir === "rtl") handle.style.left = `${rect.right - parentRect.left + 8}px`;
+    else handle.style.left = `${rect.left - parentRect.left - handle.offsetWidth - 8}px`;
   }
 }
 

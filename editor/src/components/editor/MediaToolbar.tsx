@@ -20,6 +20,7 @@ import {
 import { buttonVariants } from "@/components/editor/ui/button";
 import { cn } from "@/lib/utils";
 import { useMessages } from "@/editor-core/i18n/context";
+import { popupSize } from "@/editor-core/popup";
 import { format } from "@/editor-core/i18n/messages";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import {
@@ -115,14 +116,14 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   return (
     <BubbleMenu
       editor={editor}
-      options={{ placement: "top" }}
+      options={{ placement: "top", shift: { padding: 8 }, size: popupSize }}
       shouldShow={({ editor: current }) =>
         current.isEditable &&
         !isEditorLocked(current) &&
         current.isActive(nodeType) &&
         !!current.getAttributes(nodeType).src
       }
-      className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
+      className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
         <Toggle

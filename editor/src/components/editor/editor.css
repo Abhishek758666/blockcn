@@ -35,6 +35,17 @@
   opacity: 1;
 }
 
+/* Body-level popups (slash menu, suggestions) never overflow a phone screen. */
+.blockcn-popup {
+  max-width: calc(100vw - 16px);
+}
+
+/* Touch: no hover, so the handle beside the caret's block is always shown. */
+.drag-handle-touch {
+  opacity: 1;
+  transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Don't lag behind the cursor while dragging a block. */
 .drag-handle[data-dragging="true"] {
   transition: none;

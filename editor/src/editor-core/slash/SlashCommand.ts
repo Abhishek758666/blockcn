@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
-import { computePosition, flip, offset, shift } from "@floating-ui/dom";
+import { positionPopup as position } from "@/editor-core/popup";
 import { SlashMenu, type SlashMenuHandle } from "@/components/editor/SlashMenu";
 import {
   filterSlashItems,
@@ -106,14 +106,3 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
   },
 });
 
-function position(anchor: HTMLElement, rect: DOMRect) {
-  const virtualEl = {
-    getBoundingClientRect: () => rect,
-  };
-  computePosition(virtualEl, anchor, {
-    placement: "bottom-start",
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-  }).then(({ x, y }) => {
-    Object.assign(anchor.style, { left: `${x}px`, top: `${y}px` });
-  });
-}

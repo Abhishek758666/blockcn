@@ -120,7 +120,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
           const index = flatItems.findIndex((item) => item.id === value);
           if (index >= 0 && !flatItems[index].disabled) setSelectedIndex(index);
         }}
-        className="w-80 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+        className="w-80 max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
       >
         <ScrollArea className="h-[min(20rem,50vh)]">
           <CommandList className="max-h-none overflow-visible p-1" label={listLabel}>

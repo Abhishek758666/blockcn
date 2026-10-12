@@ -11,6 +11,8 @@
 
 - **RTL.** `<Editor.Root dir="rtl">` (or an inherited page `dir`) lays out the editor right to left: the handle on the right, logical spacing, columns right to left, and popups in the editor's direction. The demo switches with `?dir=rtl`.
 
+- **Touch.** On `(pointer: coarse)` devices, the block handle is always shown beside the block with the caret, with 44px buttons. Slash and suggestion popups, and the bubble toolbars, fit the viewport (`max-width: calc(100vw - 16px)` and floating-ui `size`), and the toolbars scroll sideways on narrow screens. `useCoarsePointer` and `positionPopup` / `popupSize` are exported from their modules.
+
 ### Breaking
 
 #### Text alignment is logical by default

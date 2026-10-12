@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { ReactRenderer } from "@tiptap/react";
-import { computePosition, flip, offset, shift } from "@floating-ui/dom";
+import { positionPopup as position } from "@/editor-core/popup";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
 import { getMessages } from "@/editor-core/i18n/I18n";
 import { editorDirection } from "@/editor-core/direction";
@@ -74,14 +74,6 @@ const SuggestionList = forwardRef<
   );
 });
 
-function position(anchor: HTMLElement, rect: DOMRect) {
-  void computePosition({ getBoundingClientRect: () => rect }, anchor, {
-    placement: "bottom-start",
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-  }).then(({ x, y }) => {
-    Object.assign(anchor.style, { left: `${x}px`, top: `${y}px` });
-  });
-}
 
 /**
  * Popup renderer for @tiptap/suggestion. `label` is what the list shows;

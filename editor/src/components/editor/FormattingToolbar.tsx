@@ -39,6 +39,7 @@ import {
 import { shouldShowTextToolbar } from "@/editor-core/schema/blockcnNode";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
 import { useMessages } from "@/editor-core/i18n/context";
+import { popupSize } from "@/editor-core/popup";
 import { useDirection, type TextDirection } from "@/editor-core/direction";
 import { cn } from "@/lib/utils";
 
@@ -128,10 +129,11 @@ function FormattingToolbarRoot({
     <EditorContext.Provider value={{ editor }}>
       <BubbleMenu
         editor={editor}
-        options={{ placement: "top" }}
+        options={{ placement: "top", shift: { padding: 8 }, size: popupSize }}
         shouldShow={shouldShow ?? shouldShowTextToolbar}
         className={cn(
-          "flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md",
+          // On a narrow screen the row scrolls sideways instead of overflowing.
+          "flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md [&>*]:shrink-0",
           className,
         )}
       >

@@ -216,6 +216,12 @@ const extensions = [
 Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so they are already in `createEditorExtensions`.
 
 
+### Columns, toggles and Turn into
+
+- **Columns** hold 2 to 4 columns, and their widths always add up to 100. Add and remove column are single undo steps. Dragging the divider (or focusing it and using the arrow keys) writes one change when you let go. Content with 1 column or more than 4 is repaired when loaded: a lone column is unwrapped, and extra columns are merged into the fourth. The toolbar and divider are hidden while the editor is read-only or locked.
+- **Toggles** open and close for the current viewer only. Clicking the chevron doesn't change the document, so it adds no undo step, isn't sent to collaborators, and works while the editor is locked. The `open` attribute is only the starting state (and what exports use); `setToggleOpen(open)` changes it.
+- **Turn into** only offers conversions that keep the block's content. Each `TurnIntoItem` can have `canApply(editor, block)`, and the side menu hides items that return false. Lists convert every item, and a quote, callout or toggle turned into a heading becomes a heading followed by paragraphs.
+
 ### Loading KaTeX lazily
 
 KaTeX is about 90 kB gzipped. The math addon ships `lib/lazyKatex.ts`, a stand-in that shows an expression's plain LaTeX and loads KaTeX when the first math node renders. To use it, point the math extension's `katex` import at it in your bundler. With Vite:

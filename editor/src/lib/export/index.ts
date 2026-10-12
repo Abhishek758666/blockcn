@@ -61,6 +61,8 @@ export type ExportHandlers = {
   formats?: readonly ExportFormatDefinition[];
   /** Called with the file contents after a format is built, including HTML and Markdown. */
   onExport?: (result: ExportResult) => void;
+  /** `<html lang>`. When omitted, the page's `lang` is used, then `en`. */
+  lang?: string;
 };
 
 function defaultFilename(title: string, format: ExportFormat): string {
@@ -78,7 +80,7 @@ export async function buildHtmlPreview(
   const drawings = await collectDrawingDataUrls(doc);
   const content = handlers.serializeHtml
     ? handlers.serializeHtml(doc, title, drawings)
-    : serializeHtmlDocument(doc, title, drawings, schema, dir);
+    : serializeHtmlDocument(doc, title, drawings, schema, dir, handlers.lang);
   const preview = {
     title,
     filename: (handlers.getFilename ?? defaultFilename)(title, "html"),

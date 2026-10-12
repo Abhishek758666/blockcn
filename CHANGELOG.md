@@ -21,6 +21,7 @@
 
 - Fixed: the Ask AI preview could re-type the same response forever, never showing Accept, when the reveal overshot the end of the text.
 - End-to-end tests (`pnpm e2e` in editor, Playwright) run the demo against the example server, and CI runs them as a separate job.
+- Fixed: duplicating (Mod-D, Duplicate) or copying and pasting an uploading placeholder made a copy that shared its upload; deleting the original then left the upload running and the copy stuck. Copies are now plain empty blocks. `uploadStartedAt` moves forward while an upload makes progress (`UPLOAD_HEARTBEAT_MS`) and on Retry, so collaborators don't treat a long upload as abandoned.
 - Fixed: the example server's CORS now exposes `X-Blockcn-Stream`. Before, an app on another origin couldn't read it, so a cut-off Ask AI answer looked finished (with the error trailer as text). The e2e suite covers this against the real server with a stub provider.
 
 ### Breaking

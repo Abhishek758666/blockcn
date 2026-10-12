@@ -11,7 +11,10 @@ const DEFAULT_LEVELS: HeadingLevel[] = [1, 2];
 
 export interface OutlineItem {
   pos: number;
+  /** The block's text, or "Untitled" when it has none (see `untitled`). */
   text: string;
+  /** True when the block has no text; UIs show their own word for "Untitled". */
+  untitled?: boolean;
   depth: number;
   id: string;
 }
@@ -109,6 +112,7 @@ export function collectOutline(
     const headingLevel = includedHeadingLevel(node, enabled);
     if (!pinned && headingLevel == null) return descend;
 
+    const untitled = !node.textContent.trim();
     const text = node.textContent.trim() || "Untitled";
     const id = String(pos);
 
@@ -118,6 +122,7 @@ export function collectOutline(
         text,
         depth: stack.length === 0 ? 0 : stack.length,
         id,
+        ...(untitled ? { untitled } : {}),
       });
       return descend;
     }
@@ -126,7 +131,7 @@ export function collectOutline(
     while (stack.length > 0 && stack[stack.length - 1]! >= level) {
       stack.pop();
     }
-    items.push({ pos, text, depth: stack.length, id });
+    items.push({ pos, text, depth: stack.length, id, ...(untitled ? { untitled } : {}) });
     stack.push(level);
     return descend;
   });

@@ -1,3 +1,4 @@
+import { useMessages } from "@/editor-core/i18n/context";
 import {
   createContext,
   lazy,
@@ -193,11 +194,12 @@ function ExcalidrawBlockSelectOverlay({
   ...props
 }: SelectOverlayProps) {
   const { editable, selected } = useExcalidrawBlockContext();
+  const label = useMessages().excalidraw.select;
   if (!editable || selected) return null;
   return (
     <div
       className={cn("absolute inset-0 z-10", className)}
-      aria-label="Select Excalidraw"
+      aria-label={label}
       {...props}
     />
   );

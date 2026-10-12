@@ -18,6 +18,10 @@ interface SlashMenuProps {
   categories: SlashCategory[];
   items: SlashItem[];
   command: (item: SlashItem) => void;
+  /** Shown when nothing matches. */
+  noResults?: string;
+  /** Accessible name of the list. */
+  listLabel?: string;
 }
 
 /**
@@ -26,7 +30,7 @@ interface SlashMenuProps {
  * Notion-style block picker built on shadcn Command.
  */
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
-  ({ categories: allCategories, items, command }, ref) => {
+  ({ categories: allCategories, items, command, noResults = "No matching blocks", listLabel = "Blocks" }, ref) => {
     const categories = useMemo(() => {
       const allowed = new Set(items.map((item) => item.id));
       return allCategories
@@ -119,9 +123,9 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
         className="w-80 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
       >
         <ScrollArea className="h-[min(20rem,50vh)]">
-          <CommandList className="max-h-none overflow-visible p-1">
+          <CommandList className="max-h-none overflow-visible p-1" label={listLabel}>
             <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
-              No matching blocks
+              {noResults}
             </CommandEmpty>
 
             {categories.map((category, categoryIndex) => (

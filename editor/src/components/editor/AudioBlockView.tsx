@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { AudioLines } from "lucide-react";
 import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
@@ -22,6 +23,7 @@ export function AudioBlockView({
   editor,
   getPos,
 }: ReactNodeViewProps) {
+  const messages = useMessages(editor);
   const src = node.attrs.src as string | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
@@ -38,10 +40,10 @@ export function AudioBlockView({
           editor={editor}
           kind="audio"
           icon={AudioLines}
-          label="Add audio"
-          noun="audio"
-          fileLabel="an audio file"
-          placeholder="https://example.com/audio.mp3"
+          label={messages.media.kinds.audio.add}
+          noun={messages.media.kinds.audio.noun}
+          fileLabel={messages.media.kinds.audio.file}
+          placeholder={messages.media.kinds.audio.placeholder}
           selected={selected}
           uploadAttrs={node.attrs}
           getPos={getPos}
@@ -76,7 +78,7 @@ export function AudioBlockView({
           />
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">
-              Couldn’t load this audio. Check the URL.
+              {messages.media.loadFailed.audio}
             </p>
           ) : null}
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { Video } from "lucide-react";
 import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
@@ -25,6 +26,7 @@ export function VideoBlockView({
   editor,
   getPos,
 }: ReactNodeViewProps) {
+  const messages = useMessages(editor);
   const src = node.attrs.src as string | null;
   const width = node.attrs.width as number | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
@@ -92,11 +94,11 @@ export function VideoBlockView({
           editor={editor}
           kind="video"
           icon={Video}
-          label="Add a video"
-          noun="video"
-          fileLabel="a video"
-          placeholder="https://youtube.com/watch?v=… or video.mp4"
-          hint="Direct file, YouTube, or Vimeo."
+          label={messages.media.kinds.video.add}
+          noun={messages.media.kinds.video.noun}
+          fileLabel={messages.media.kinds.video.file}
+          placeholder={messages.media.kinds.video.placeholder}
+          hint={messages.media.kinds.video.hint}
           selected={selected}
           uploadAttrs={node.attrs}
           getPos={getPos}
@@ -142,20 +144,20 @@ export function VideoBlockView({
             ) : embed ? (
               <iframe
                 src={embed.embedSrc}
-                title={embed.kind === "youtube" ? "YouTube video" : "Vimeo video"}
+                title={embed.kind === "youtube" ? messages.media.youtubeVideo : messages.media.vimeoVideo}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 className="absolute inset-0 size-full rounded-md border-0"
               />
             ) : (
               <p className="px-3 py-6 text-sm text-destructive" role="alert">
-                This isn’t a valid video URL. Use YouTube, Vimeo, or a video file.
+                {messages.media.invalidVideo}
               </p>
             )}
           </div>
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">
-              Couldn’t load this video. Check the URL.
+              {messages.media.loadFailed.video}
             </p>
           ) : null}
 
@@ -163,13 +165,13 @@ export function VideoBlockView({
             <>
               <button
                 type="button"
-                aria-label="Resize video"
+                aria-label={messages.media.resizeVideo}
                 onPointerDown={(event) => startResize(event, "left")}
                 className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
               />
               <button
                 type="button"
-                aria-label="Resize video"
+                aria-label={messages.media.resizeVideo}
                 onPointerDown={(event) => startResize(event, "right")}
                 className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
               />

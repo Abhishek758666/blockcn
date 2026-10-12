@@ -1,0 +1,412 @@
+/**
+ * Every user-facing string in the editor, in English. Pass a partial object
+ * to `<Editor.Root messages={…}>` (deep-merged over these) to translate or
+ * reword any of them. `{name}`-style placeholders are filled by `format`.
+ *
+ * Item lists (slash items, turn-into, AI actions, colors, emoji) are keyed by
+ * the item's id, so addons can add their own keys; a missing key falls back
+ * to the item's own English text.
+ */
+export const defaultMessages = {
+  placeholder: {
+    paragraph: 'Type "/" for commands…',
+    heading: "Heading",
+  },
+
+  slash: {
+    noResults: "No matching blocks",
+    /** Accessible name of the list of blocks. */
+    listLabel: "Blocks",
+    categories: {
+      basic: "Basic",
+      media: "Media",
+      advanced: "Advanced",
+      ai: "AI",
+    } as Record<string, string>,
+    /** Translated keywords are searched along with the item's own (English) ones. */
+    items: {
+      paragraph: { label: "Paragraph", description: "Just start writing with plain text" },
+      heading1: { label: "Heading 1", description: "Big section heading" },
+      heading2: { label: "Heading 2", description: "Medium section heading" },
+      heading3: { label: "Heading 3", description: "Small section heading" },
+      heading4: { label: "Heading 4", description: "Smallest section heading" },
+      bulletList: { label: "Bullet list", description: "Create a simple bullet list" },
+      orderedList: { label: "Numbered list", description: "Create a list with numbering" },
+      taskList: { label: "To-do list", description: "Track tasks with checkboxes" },
+      blockquote: { label: "Quote", description: "Capture a quote or callout" },
+      codeBlock: { label: "Code", description: "Capture a code snippet" },
+      callout: { label: "Callout", description: "Highlight a note with an emoji" },
+      toggle: { label: "Toggle", description: "A collapsible block" },
+      horizontalRule: { label: "Separator", description: "Visually divide blocks" },
+      image: { label: "Image", description: "Embed an image from a URL" },
+      video: { label: "Video", description: "Embed a video from a URL" },
+      audio: { label: "Audio", description: "Embed audio from a URL" },
+      file: { label: "File", description: "Embed a file from a URL" },
+      link: { label: "Link", description: "Embed a bookmark from a URL" },
+      table: { label: "Table", description: "Insert a table" },
+      excalidraw: { label: "Excalidraw", description: "Draw diagrams and wireframes" },
+      columns: { label: "Columns", description: "Two to four resizable columns" },
+      inlineMath: { label: "Inline math", description: "A KaTeX expression in the line" },
+      blockMath: { label: "Math block", description: "A KaTeX block" },
+      mention: { label: "Mention", description: "Mention someone with @" },
+      emoji: { label: "Emoji", description: "Insert an emoji with :" },
+      tocBlock: { label: "Table of contents", description: "A list of headings in this page" },
+      "ask-ai": { label: "Ask AI", description: "Write, brainstorm, or continue with AI" },
+    } as Record<string, { label?: string; description?: string; keywords?: string[] }>,
+  },
+
+  turnInto: {
+    title: "Turn into",
+    /** Labels by turn-into item id; core ids reuse `slash.items` when missing here. */
+    items: {
+      paragraph: "Paragraph",
+      heading1: "Heading 1",
+      heading2: "Heading 2",
+      heading3: "Heading 3",
+      bulletList: "Bullet list",
+      orderedList: "Numbered list",
+      taskList: "To-do list",
+      blockquote: "Quote",
+      codeBlock: "Code",
+      callout: "Callout",
+      toggle: "Toggle",
+      columns: "Columns",
+      blockMath: "Math block",
+      mention: "Mention",
+      tocBlock: "Table of contents",
+    } as Record<string, string>,
+  },
+
+  sideMenu: {
+    insertBelow: "Insert block below",
+    openMenu: "Open block menu / drag to reorder",
+    duplicate: "Duplicate",
+    addSection: "Add as section",
+    addSubsection: "Add as subsection",
+    removeFromOutline: "Remove from outline",
+    delete: "Delete",
+  },
+
+  toolbar: {
+    label: "Formatting",
+    bold: "Bold",
+    italic: "Italic",
+    underline: "Underline",
+    strike: "Strikethrough",
+    code: "Inline code",
+    subscript: "Subscript",
+    superscript: "Superscript",
+    alignLeft: "Align left",
+    alignCenter: "Align center",
+    alignRight: "Align right",
+    alignStart: "Align start",
+    alignEnd: "Align end",
+    textColor: "Text color",
+    highlight: "Highlight",
+    custom: "Custom",
+    customTextColor: "Custom text color",
+    customHighlightColor: "Custom highlight color",
+    clearColor: "Clear color",
+    clearHighlight: "Clear highlight",
+    link: "Link",
+    linkPlaceholder: "https://example.com",
+    applyLink: "Apply",
+    removeLink: "Remove link",
+    clearFormatting: "Clear formatting",
+    askAI: "Ask AI",
+  },
+
+  colors: {
+    default: "Default",
+    gray: "Gray",
+    brown: "Brown",
+    orange: "Orange",
+    yellow: "Yellow",
+    green: "Green",
+    blue: "Blue",
+    purple: "Purple",
+    pink: "Pink",
+    red: "Red",
+  } as Record<string, string>,
+
+  media: {
+    kinds: {
+      image: { add: "Add an image", noun: "image", file: "an image", placeholder: "https://example.com/image.png" },
+      video: {
+        add: "Add a video",
+        noun: "video",
+        file: "a video",
+        placeholder: "https://youtube.com/watch?v=… or video.mp4",
+        hint: "Direct file, YouTube, or Vimeo.",
+      },
+      audio: { add: "Add audio", noun: "audio", file: "an audio file", placeholder: "https://example.com/audio.mp3" },
+      file: { add: "Add a file", noun: "file", file: "a file", placeholder: "https://example.com/document.pdf" },
+      link: { add: "Add a link", noun: "link", file: "a link", placeholder: "https://example.com" },
+    },
+    tabs: { upload: "Upload", embed: "Embed link" },
+    embed: "Embed {noun}",
+    embedLinkTitle: "Embed link from URL",
+    dropZone: "Drop {file} here or click to browse",
+    uploading: "Uploading {name}…",
+    /** Accessible name of the progress bar. */
+    uploadingLabel: "Uploading {name}",
+    uploadFailed: "Couldn’t upload {name}",
+    retry: "Retry",
+    remove: "Remove",
+    dismiss: "Dismiss",
+    cancelUpload: "Cancel upload",
+    foreignUpload: "Upload in progress by another user…",
+    unavailable: "Uploads need an upload endpoint in shared documents.",
+    uploadError: "Upload failed.",
+    refusedOne: "1 file wasn’t uploaded.",
+    refusedMany: "{count} files weren’t uploaded.",
+    refusedType: "Files of type {type} are not allowed.",
+    refusedSize: "File is larger than {size}.",
+    andMore: "{names} and {count} more",
+    chooseKind: {
+      image: "Choose an image file.",
+      audio: "Choose an audio file.",
+      video: "Choose a video file.",
+    } as Record<string, string>,
+    url: {
+      empty: "Paste a URL to continue.",
+      invalid: "Enter a valid URL (https://…).",
+      notImage: "This URL doesn’t look like an image.",
+      notVideo: "Use a YouTube, Vimeo, or video file URL.",
+      notAudio: "This URL doesn’t look like an audio file.",
+    },
+    loadFailed: {
+      image: "Couldn’t load this image. Check the URL.",
+      video: "Couldn’t load this video. Check the URL.",
+      audio: "Couldn’t load this audio. Check the URL.",
+    },
+    invalidVideo: "This isn’t a valid video URL. Use YouTube, Vimeo, or a video file.",
+    youtubeVideo: "YouTube video",
+    vimeoVideo: "Vimeo video",
+    caption: "Image caption",
+    captionPlaceholder: "Add a caption",
+    resizeImage: "Resize image",
+    resizeVideo: "Resize video",
+    openFile: "Open file",
+    openLink: "Open link",
+    toolbar: {
+      background: "Background",
+      backgroundColor: "Background color",
+      replace: "Replace {noun}",
+      /** Heading of the replace-URL popover; the first letter is capitalised. */
+      urlTitle: "{noun} URL",
+      update: "Update {noun}",
+      delete: "Delete {noun}",
+    },
+  },
+
+  table: {
+    addColumn: "Add column",
+    deleteColumn: "Delete column",
+    addRow: "Add row",
+    deleteRow: "Delete row",
+    deleteTable: "Delete table",
+  },
+
+  columns: {
+    add: "Add column",
+    remove: "Remove column",
+    resize: "Resize column",
+  },
+
+  toc: {
+    title: "Contents",
+    empty: "Headings you add will show up here.",
+  },
+
+  outline: {
+    label: "Page outline",
+    headings: "Headings",
+    title: "Outline",
+    levels: "Heading levels in the outline",
+    empty: "No sections for the selected levels.",
+    untitled: "Untitled",
+    /** Text of the heading-level filter buttons. */
+    levelShort: "H{level}",
+    levelLabel: "Heading {level}",
+  },
+
+  toggle: {
+    expand: "Expand toggle",
+    collapse: "Collapse toggle",
+  },
+
+  callout: {
+    emoji: "Callout emoji",
+    emojiList: "Emoji",
+    color: "Callout colour",
+  },
+
+  code: {
+    language: "Code language",
+    plainText: "Plain text",
+    copy: "Copy code",
+  },
+
+  mention: {
+    noResults: "No matches",
+  },
+
+  emoji: {
+    noResults: "No matches",
+    /** Display names (and extra search words) by emoji id. */
+    names: {
+      smile: "smile",
+      grin: "grin",
+      joy: "joy",
+      heart: "heart",
+      fire: "fire",
+      bulb: "bulb",
+      check: "check",
+      warn: "warning",
+      star: "star",
+      rocket: "rocket",
+      wave: "wave",
+      tada: "tada",
+      eyes: "eyes",
+      thumbsup: "thumbsup",
+      sparkles: "sparkles",
+      memo: "memo",
+    } as Record<string, string>,
+  },
+
+  excalidraw: {
+    select: "Select Excalidraw",
+  },
+
+  exportMenu: {
+    trigger: "File",
+    exporting: "Exporting…",
+    import: "Import…",
+    importLabel: "Import a Markdown or HTML file",
+    export: "Export",
+    html: "HTML",
+    markdown: "Markdown (.md)",
+    htmlTitle: "HTML export",
+    htmlDescription: "Inline-styled markup for {title}. Copy it or download the file.",
+    thisDocument: "this document",
+    copy: "Copy",
+    copied: "Copied",
+    download: "Download .html",
+  },
+
+  ai: {
+    placeholderSelection: "Ask AI to edit or generate…",
+    placeholder: "Ask AI to write anything…",
+    send: "Send",
+    noResults: "No matching actions",
+    listLabel: "AI actions",
+    writing: "AI is writing…",
+    stop: "Stop",
+    accept: "Accept",
+    acceptAnyway: "Accept anyway",
+    cutOff: "Response was cut off — accept anyway?",
+    insertBelow: "Insert below",
+    tryAgain: "Try again",
+    reject: "Reject",
+    failed: "Something went wrong",
+    /** Description of the slash items that run a generate action. */
+    generateWithAI: "Generate with AI",
+    /** A slash item for an action with a param: "Change tone: Casual". */
+    actionWithParam: "{action}: {param}",
+    /** Action labels by id. */
+    actions: {
+      improve: "Improve writing",
+      "fix-grammar": "Fix spelling & grammar",
+      longer: "Make longer",
+      shorter: "Make shorter",
+      simplify: "Simplify language",
+      tone: "Change tone",
+      translate: "Translate",
+      explain: "Explain this",
+      "action-items": "Find action items",
+      summarize: "Summarize",
+      continue: "Continue writing",
+      brainstorm: "Brainstorm ideas",
+      outline: "Outline",
+      "blog-post": "Blog post",
+    } as Record<string, string>,
+    /** Group headings, keyed by their English text. */
+    groups: {
+      Edit: "Edit",
+      "Change tone": "Change tone",
+      Translate: "Translate",
+      Review: "Review",
+      Generate: "Generate",
+    } as Record<string, string>,
+    /** Display names for tone/language params; the English param is what's sent to the server. */
+    params: {
+      Professional: "Professional",
+      Casual: "Casual",
+      Straightforward: "Straightforward",
+      Confident: "Confident",
+      Friendly: "Friendly",
+      English: "English",
+      Spanish: "Spanish",
+      French: "French",
+      German: "German",
+      Hindi: "Hindi",
+      Japanese: "Japanese",
+      Chinese: "Chinese",
+    } as Record<string, string>,
+  },
+
+  collaboration: {
+    status: {
+      connected: "Connected",
+      connecting: "Connecting…",
+      reconnecting: "Reconnecting…",
+      offline: "Offline — changes will sync when reconnected",
+      unauthorized: "Not authorized for this room",
+    },
+    short: {
+      connecting: "Connecting…",
+      reconnecting: "Reconnecting…",
+      offline: "Offline",
+      unauthorized: "No access",
+    } as Record<string, string>,
+    readOnly: "Read-only",
+    readOnlyTitle: "You can view this document but not edit it",
+    you: "you",
+    more: "{count} more",
+  },
+
+  notices: {
+    dismiss: "Dismiss",
+  },
+};
+
+export type Messages = typeof defaultMessages;
+
+/** Any subset of `Messages`; arrays and strings replace, objects merge. */
+export type PartialMessages = { [K in keyof Messages]?: DeepPartial<Messages[K]> };
+type DeepPartial<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function deepMerge<T>(base: T, override: unknown): T {
+  if (!isPlainObject(base) || !isPlainObject(override)) return (override === undefined ? base : override) as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    if (value === undefined) continue;
+    out[key] = key in base ? deepMerge((base as Record<string, unknown>)[key], value) : value;
+  }
+  return out as T;
+}
+
+/** `defaultMessages` with `partial` deep-merged over it. */
+export function mergeMessages(partial?: PartialMessages | null, base: Messages = defaultMessages): Messages {
+  return partial ? deepMerge(base, partial) : base;
+}
+
+/** Fills `{name}` placeholders: `format("Uploading {name}…", { name: "a.png" })`. */
+export function format(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+}

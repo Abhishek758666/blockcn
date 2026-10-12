@@ -23,8 +23,11 @@ export const EMOJI_ITEMS: readonly EmojiItem[] = [
   { id: "memo", label: "memo", emoji: "📝" },
 ];
 
-export function filterEmoji(query: string): EmojiItem[] {
+/** Emoji whose id, name or translated name (`names[id]`) contains `query`. */
+export function filterEmoji(query: string, names: Readonly<Record<string, string>> = {}): EmojiItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return [...EMOJI_ITEMS];
-  return EMOJI_ITEMS.filter((item) => item.label.includes(q) || item.id.includes(q));
+  return EMOJI_ITEMS.filter(
+    (item) => item.label.includes(q) || item.id.includes(q) || (names[item.id]?.toLowerCase().includes(q) ?? false),
+  );
 }

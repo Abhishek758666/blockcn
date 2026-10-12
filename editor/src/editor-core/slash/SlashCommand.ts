@@ -5,8 +5,10 @@ import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import { SlashMenu, type SlashMenuHandle } from "@/components/editor/SlashMenu";
 import {
   filterSlashItems,
+  localizeSlashCategories,
   type SlashCategory,
 } from "@/editor-core/slash/items";
+import { getMessages } from "@/editor-core/i18n/I18n";
 
 export interface SlashCommandOptions {
   categories: SlashCategory[];
@@ -34,14 +36,16 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
   },
 
   addProseMirrorPlugins() {
-    const categories = this.options.categories;
+    const editor = this.editor;
+    // Localized on each use, so messages set by Editor.Root apply.
+    const categories = () => localizeSlashCategories(this.options.categories, getMessages(editor));
 
     return [
       Suggestion({
         editor: this.editor,
         ...this.options.suggestion,
         items: ({ query }: { query: string }) =>
-          filterSlashItems(categories, query),
+          filterSlashItems(categories(), query),
         render: () => {
           let component: ReactRenderer<SlashMenuHandle>;
           let anchor: HTMLElement | null = null;
@@ -56,7 +60,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
               component = new ReactRenderer(SlashMenu, {
                 editor: props.editor,
                 props: {
-                  categories,
+                  categories: categories(),
+                  noResults: getMessages(editor).slash.noResults,
+                  listLabel: getMessages(editor).slash.listLabel,
                   items: props.items,
                   command: (item: (typeof props.items)[number]) =>
                     props.command(item),
@@ -69,7 +75,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
             },
             onUpdate: (props) => {
               component.updateProps({
-                categories,
+                categories: categories(),
+                noResults: getMessages(editor).slash.noResults,
+                listLabel: getMessages(editor).slash.listLabel,
                 items: props.items,
                 command: (item: (typeof props.items)[number]) =>
                   props.command(item),

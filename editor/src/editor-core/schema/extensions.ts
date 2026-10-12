@@ -8,6 +8,8 @@ import { NodeRange } from "@tiptap/extension-node-range";
 import { SlashCommand } from "@/editor-core/slash/SlashCommand";
 import { EditorLock } from "@/editor-core/lock/EditorLock";
 import { UrlSafety } from "@/editor-core/schema/urlSafety";
+import { I18n, getMessages } from "@/editor-core/i18n/I18n";
+import type { PartialMessages } from "@/editor-core/i18n/messages";
 import { OutlineRoleExtension } from "@/editor-core/outline/OutlineRole";
 import {
   CORE_SLASH_CATEGORIES,
@@ -41,7 +43,7 @@ import {
  * required so dragged block ranges can be selected/moved.
  */
 
-function coreExtensions({ history = true }: { history?: boolean } = {}) {
+function coreExtensions({ history = true, messages }: { history?: boolean; messages?: PartialMessages } = {}) {
   return [
     StarterKit.configure({
       codeBlock: false,
@@ -62,6 +64,7 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     EditorCommands,
     EditorLock,
     UrlSafety,
+    I18n.configure({ messages }),
     OutlineRoleExtension,
     TextStyle,
     Color,
@@ -78,8 +81,10 @@ function coreExtensions({ history = true }: { history?: boolean } = {}) {
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({
-      placeholder: ({ node }) =>
-        node.type.name === "heading" ? "Heading" : 'Type "/" for commands…',
+      placeholder: ({ editor, node }) => {
+        const messages = getMessages(editor).placeholder;
+        return node.type.name === "heading" ? messages.heading : messages.paragraph;
+      },
     }),
   ];
 }
@@ -99,13 +104,16 @@ export const editorExtensions = [
 export function createEditorExtensions({
   slashCategories = [],
   history = true,
+  messages,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
   history?: boolean;
+  /** Initial messages, for editors rendered without `<Editor.Root messages>`. */
+  messages?: PartialMessages;
 } = {}) {
   return [
-    ...coreExtensions({ history }),
+    ...coreExtensions({ history, messages }),
     SlashCommand.configure({
       categories: mergeSlashCategories([CORE_SLASH_CATEGORIES, slashCategories]),
     }),

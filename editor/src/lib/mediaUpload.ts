@@ -102,12 +102,21 @@ export function fileMatchesAccept(file: Pick<File, "type" | "name">, accept: rea
  */
 export function uploadRejection(
   file: Pick<File, "type" | "name" | "size">,
-  { accept, maxSize }: { accept: readonly string[] | null; maxSize: number | null },
+  limits: { accept: readonly string[] | null; maxSize: number | null },
 ): string | null {
-  if (accept && !fileMatchesAccept(file, accept)) {
-    return `Files of type ${file.type || "unknown"} are not allowed.`;
-  }
-  if (maxSize != null && file.size > maxSize) return `File is larger than ${formatFileSize(maxSize)}.`;
+  const reason = uploadRejectionReason(file, limits);
+  if (reason?.code === "type") return `Files of type ${reason.type} are not allowed.`;
+  if (reason?.code === "size") return `File is larger than ${formatFileSize(reason.maxSize)}.`;
+  return null;
+}
+
+/** `uploadRejection` as data, for translating: which limit the file breaks. */
+export function uploadRejectionReason(
+  file: Pick<File, "type" | "name" | "size">,
+  { accept, maxSize }: { accept: readonly string[] | null; maxSize: number | null },
+): { code: "type"; type: string } | { code: "size"; maxSize: number } | null {
+  if (accept && !fileMatchesAccept(file, accept)) return { code: "type", type: file.type || "unknown" };
+  if (maxSize != null && file.size > maxSize) return { code: "size", maxSize };
   return null;
 }
 

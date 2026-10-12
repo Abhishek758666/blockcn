@@ -8,11 +8,14 @@ import {
   DEFAULT_UPLOAD_MAX_SIZE,
   createObjectUrlUpload,
   mediaNodeTypeForFile,
-  uploadRejection,
+  formatFileSize,
+  uploadRejectionReason,
   type ObjectUrlUpload,
   type UploadFileFn,
   type UploadFileResult,
 } from "@/lib/mediaUpload";
+import { getMessages } from "@/editor-core/i18n/I18n";
+import { format } from "@/editor-core/i18n/messages";
 
 /**
  * Transient attrs on a placeholder block whose file is uploading. They live in
@@ -195,7 +198,12 @@ export class UploadManager {
 
   /** Why `file` would be refused before uploading (type or size), or null. */
   validate(file: File): string | null {
-    return uploadRejection(file, { accept: this.accept, maxSize: this.maxSize });
+    const reason = uploadRejectionReason(file, { accept: this.accept, maxSize: this.maxSize });
+    if (!reason) return null;
+    const messages = getMessages(this.editor).media;
+    return reason.code === "type"
+      ? format(messages.refusedType, { type: reason.type })
+      : format(messages.refusedSize, { size: formatFileSize(reason.maxSize) });
   }
 
   /**
@@ -212,7 +220,9 @@ export class UploadManager {
     }
     if (refused.length) {
       const message =
-        refused.length === 1 ? "1 file wasn’t uploaded." : `${refused.length} files weren’t uploaded.`;
+        refused.length === 1
+          ? getMessages(this.editor).media.refusedOne
+          : format(getMessages(this.editor).media.refusedMany, { count: refused.length });
       this.notices = [
         ...this.notices,
         {
@@ -346,10 +356,11 @@ export class UploadManager {
         if (controller.signal.aborted || isAbortError(error)) return;
         const task = this.tasks.get(id);
         if (!task) return;
-        const failure = error instanceof Error ? error : new Error("Upload failed.");
+        const fallback = getMessages(this.editor).media.uploadError;
+        const failure = error instanceof Error ? error : new Error(fallback);
         // Keep the block, with the message, Retry and Remove (see MediaUploadStatus).
         this.controllers.delete(id);
-        this.set({ ...task, status: "error", error: failure.message || "Upload failed." });
+        this.set({ ...task, status: "error", error: failure.message || fallback });
         this.onUploadError?.(failure, file);
       },
     );
@@ -648,6 +659,7 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
 
   addProseMirrorPlugins() {
     const manager = () => this.storage.manager;
+    const editor = this.editor;
     return [
       new Plugin({
         key: mediaUploadPluginKey,
@@ -668,7 +680,7 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
             const current = manager();
             if (!files.length || !current || prefersText(event.clipboardData, files)) return false;
             if (current.unavailableReason) {
-              current.notify(current.unavailableReason, files);
+              current.notify(getMessages(editor).media.unavailable, files);
               return true;
             }
             return insertMediaFiles(view, current, files);
@@ -680,7 +692,7 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
             const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
             event.preventDefault();
             if (current.unavailableReason) {
-              current.notify(current.unavailableReason, files);
+              current.notify(getMessages(editor).media.unavailable, files);
               return true;
             }
             const target =

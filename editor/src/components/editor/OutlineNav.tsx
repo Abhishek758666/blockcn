@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
+import { format } from "@/editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
 import { ScrollArea } from "@/components/editor/ui/scroll-area";
 import {
@@ -110,6 +112,7 @@ function depthPadding(depth: number): string {
 export function OutlineNav({ editor }: OutlineNavProps) {
   // Shared with table-of-contents blocks (and other tabs) through the levels store.
   const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const messages = useMessages(editor).outline;
   const [items, setItems] = useState<OutlineItem[]>(() => collectOutline(editor.state.doc, levels));
   const [hasSource, setHasSource] = useState(() =>
     documentHasOutlineSource(editor.state.doc),
@@ -227,7 +230,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   return (
     <nav
       ref={rootRef}
-      aria-label="Page outline"
+      aria-label={messages.label}
       onMouseEnter={openPanel}
       onMouseLeave={scheduleClose}
       className="fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 md:block"
@@ -253,17 +256,17 @@ export function OutlineNav({ editor }: OutlineNavProps) {
       {open && (
         <div
           role="dialog"
-          aria-label="Headings"
+          aria-label={messages.headings}
           className="absolute top-1/2 right-full mr-3 w-64 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
             <span className="text-xs font-medium text-muted-foreground">
-              Outline
+              {messages.title}
             </span>
             <div
               className="flex items-center gap-0.5"
               role="group"
-              aria-label="Heading levels in the outline"
+              aria-label={messages.levels}
             >
               {HEADING_LEVELS.map((level) => {
                 const pressed = levels.includes(level);
@@ -272,6 +275,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                     key={level}
                     type="button"
                     aria-pressed={pressed}
+                    aria-label={format(messages.levelLabel, { level })}
                     onClick={() => toggleLevel(level)}
                     className={`rounded-md px-1.5 py-0.5 text-xs font-medium transition-colors ${
                       pressed
@@ -279,7 +283,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                         : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
                     }`}
                   >
-                    H{level}
+                    {format(messages.levelShort, { level })}
                   </button>
                 );
               })}
@@ -288,7 +292,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
           <ScrollArea className="h-[min(20rem,50vh)] *:data-[slot=scroll-area-viewport]:scroll-smooth">
             {items.length === 0 ? (
               <p className="px-2.5 py-3 text-sm text-muted-foreground">
-                No sections for the selected levels.
+                {messages.empty}
               </p>
             ) : (
               <ul className="flex flex-col gap-0.5 p-2">
@@ -306,7 +310,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                         }`}
                       >
                         <span className="line-clamp-2 wrap-break-word">
-                          {item.text}
+                          {item.untitled ? messages.untitled : item.text}
                         </span>
                       </button>
                     </li>

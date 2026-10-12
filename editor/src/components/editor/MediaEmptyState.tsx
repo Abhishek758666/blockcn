@@ -10,6 +10,8 @@ import {
 } from "@/components/editor/ui/popover";
 import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "@/components/editor/mediaUpload";
+import { useMessages } from "@/editor-core/i18n/context";
+import { format, type Messages } from "@/editor-core/i18n/messages";
 import { acceptForKind, validateUploadFile } from "@/lib/mediaUpload";
 import { validateMediaUrl, type MediaKind } from "@/lib/mediaUrl";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,8 @@ const BOX_CLASS =
 /** Progress, cancel, and error/retry for a block whose file is uploading. */
 function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask }) {
   const manager = getUploadManager(editor);
+  const messages = useMessages(editor).media;
+  const name = { name: task.file.name };
   const failed = task.status === "error";
 
   return (
@@ -60,7 +64,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
           <Upload className="size-4 shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">
-          {failed ? `Couldn’t upload ${task.file.name}` : `Uploading ${task.file.name}…`}
+          {failed ? format(messages.uploadFailed, name) : format(messages.uploading, name)}
         </span>
         {!failed ? <span className="tabular-nums">{task.progress}%</span> : null}
         {failed ? (
@@ -71,7 +75,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => manager?.retry(task.id)}
             >
-              Retry
+              {messages.retry}
             </Button>
             <Button
               size="sm"
@@ -79,7 +83,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => manager?.cancel(task.id)}
             >
-              {task.removeOnError ? "Remove" : "Dismiss"}
+              {task.removeOnError ? messages.remove : messages.dismiss}
             </Button>
           </>
         ) : (
@@ -87,7 +91,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
             size="sm"
             variant="ghost"
             className="size-8 p-0"
-            aria-label="Cancel upload"
+            aria-label={messages.cancelUpload}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => manager?.cancel(task.id)}
           >
@@ -103,7 +107,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
         <div
           className="h-1 overflow-hidden rounded-full bg-border"
           role="progressbar"
-          aria-label={`Uploading ${task.file.name}`}
+          aria-label={format(messages.uploadingLabel, name)}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={task.progress}
@@ -121,13 +125,14 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
 interface MediaFileFieldsProps {
   kind: MediaKind;
   label: string;
+  messages: Messages["media"];
   onFile: (file: File) => void;
   /** Extra checks (the upload's type/size limits); returns an error or null. */
   validate?: (file: File) => string | null;
 }
 
 /** File input + drop zone used by the Upload tab. */
-function MediaFileFields({ kind, label, onFile, validate }: MediaFileFieldsProps) {
+function MediaFileFields({ kind, label, messages, onFile, validate }: MediaFileFieldsProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +140,8 @@ function MediaFileFields({ kind, label, onFile, validate }: MediaFileFieldsProps
 
   const pick = (file: File | undefined) => {
     if (!file) return;
-    const problem = validateUploadFile(kind, file) ?? validate?.(file) ?? null;
+    const kindProblem = validateUploadFile(kind, file) ? messages.chooseKind[kind] : null;
+    const problem = kindProblem ?? validate?.(file) ?? null;
     setError(problem);
     if (!problem) onFile(file);
   };
@@ -162,7 +168,7 @@ function MediaFileFields({ kind, label, onFile, validate }: MediaFileFieldsProps
         )}
       >
         <Upload className="size-4" />
-        <span>Drop {label} here or click to browse</span>
+        <span>{format(messages.dropZone, { file: label })}</span>
       </button>
       <input
         ref={inputRef}
@@ -227,7 +233,8 @@ export function MediaEmptyState({
   const task = status.kind === "local" ? status.task : undefined;
   const manager = getUploadManager(editor);
   const canUpload = manager !== null;
-  const unavailable = manager?.unavailableReason ?? null;
+  const messages = useMessages(editor).media;
+  const unavailable = manager?.unavailableReason ? messages.unavailable : null;
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(canUpload ? "upload" : "link");
   const [draftUrl, setDraftUrl] = useState("");
@@ -247,7 +254,7 @@ export function MediaEmptyState({
     return (
       <div className={BOX_CLASS} role="status">
         <Loader2 className="size-4 shrink-0 animate-spin" />
-        <span className="min-w-0 flex-1 truncate">Upload in progress by another user…</span>
+        <span className="min-w-0 flex-1 truncate">{messages.foreignUpload}</span>
       </div>
     );
   }
@@ -255,7 +262,7 @@ export function MediaEmptyState({
   const applyUrl = () => {
     const result = validateMediaUrl(kind, draftUrl);
     if (!result.ok) {
-      setError(result.error);
+      setError(messages.url[result.code]);
       return;
     }
     setError(null);
@@ -272,10 +279,10 @@ export function MediaEmptyState({
 
   const tabs: { id: Tab; label: string }[] = canUpload
     ? [
-        { id: "upload", label: "Upload" },
-        { id: "link", label: "Embed link" },
+        { id: "upload", label: messages.tabs.upload },
+        { id: "link", label: messages.tabs.embed },
       ]
-    : [{ id: "link", label: "Embed link" }];
+    : [{ id: "link", label: messages.tabs.embed }];
 
   return (
     <Popover
@@ -329,6 +336,7 @@ export function MediaEmptyState({
             <MediaFileFields
               kind={kind}
               label={fileLabel}
+              messages={messages}
               onFile={upload}
               validate={(file) => manager?.validate(file) ?? null}
             />
@@ -339,7 +347,7 @@ export function MediaEmptyState({
                 value={draftUrl}
                 error={error}
                 placeholder={placeholder}
-                submitLabel={`Embed ${noun}`}
+                submitLabel={format(messages.embed, { noun })}
                 kind={kind}
                 onChange={(value) => {
                   setDraftUrl(value);

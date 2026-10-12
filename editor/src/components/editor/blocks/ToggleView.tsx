@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ChevronRight } from "lucide-react";
 import { TOGGLE_OPEN_META } from "@/editor-core/schema/toggleBlock";
@@ -12,6 +13,7 @@ import { TOGGLE_OPEN_META } from "@/editor-core/schema/toggleBlock";
  * this toggle.
  */
 export function ToggleView({ node, editor, getPos }: NodeViewProps) {
+  const messages = useMessages(editor).toggle;
   const defaultOpen = node.attrs.open !== false;
   const [open, setOpen] = useState(defaultOpen);
 
@@ -37,7 +39,7 @@ export function ToggleView({ node, editor, getPos }: NodeViewProps) {
         className="toggle-chevron"
         contentEditable={false}
         aria-expanded={open}
-        aria-label={open ? "Collapse toggle" : "Expand toggle"}
+        aria-label={open ? messages.collapse : messages.expand}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen((current) => !current)}
       >

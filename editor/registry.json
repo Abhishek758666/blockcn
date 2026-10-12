@@ -135,6 +135,21 @@
           "target": "src/editor-core/schema/urlSafety.ts"
         },
         {
+          "path": "src/editor-core/i18n/messages.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/messages.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/I18n.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/I18n.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/context.tsx",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/context.tsx"
+        },
+        {
           "path": "src/lib/mediaUrl.ts",
           "type": "registry:lib",
           "target": "src/lib/mediaUrl.ts"

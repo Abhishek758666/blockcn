@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { format } from "@/editor-core/i18n/messages";
 import { ASK_AI_ACTIONS, type AskAIAction } from "@/components/editor/ai/actions";
 import {
   SLASH_CATEGORY_AI,
@@ -16,6 +17,7 @@ function askAIItem(): SlashItem {
     keywords: ["ai", "assistant", "generate", "write", "continue"],
     icon: Sparkles,
     category: SLASH_CATEGORY_AI,
+    localize: (messages) => messages.slash.items["ask-ai"] ?? {},
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();
       editor.commands.openAskAI({ mode: "block" });
@@ -32,6 +34,16 @@ function generateSlashItem(action: AskAIAction, param?: string): SlashItem {
     keywords: ["ai", action.id, action.label.toLowerCase(), ...(param ? [param.toLowerCase()] : [])],
     icon: action.icon,
     category: SLASH_CATEGORY_AI,
+    localize: (messages) => {
+      const label = messages.ai.actions[action.id] ?? action.label;
+      return {
+        label: param
+          ? format(messages.ai.actionWithParam, { action: label, param: messages.ai.params[param] ?? param })
+          : label,
+        description: messages.ai.generateWithAI,
+        keywords: [label.toLowerCase(), ...(param ? [(messages.ai.params[param] ?? param).toLowerCase()] : [])],
+      };
+    },
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();
       editor.commands.openAskAI({ mode: "block", actionId: action.id, param });

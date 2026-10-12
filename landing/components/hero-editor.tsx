@@ -29,17 +29,6 @@ const extensions = [
 const text = (value: string, marks?: JSONContent["marks"]): JSONContent =>
   marks ? { type: "text", text: value, marks } : { type: "text", text: value };
 
-const task = (label: string, checked: boolean): JSONContent => ({
-  type: "taskItem",
-  attrs: { checked },
-  content: [{ type: "paragraph", content: [text(label)] }],
-});
-
-const cell = (value: string, header = false): JSONContent => ({
-  type: header ? "tableHeader" : "tableCell",
-  content: [{ type: "paragraph", content: [text(value)] }],
-});
-
 const PLAYGROUND_CONTENT: JSONContent = {
   type: "doc",
   content: [

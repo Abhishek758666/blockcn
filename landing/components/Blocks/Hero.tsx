@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { Badge } from "@/components/ui/badge";
-import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { motion, type Variants } from "motion/react";
 import Text from "../ui/text";
 import { Button } from "../ui/button";

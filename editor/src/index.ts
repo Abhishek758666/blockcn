@@ -18,6 +18,20 @@ export {
   type UseAutosaveResult,
 } from "./components/editor/useAutosave";
 export { createEditorExtensions } from "./editor-core/schema/extensions";
+export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
+export {
+  ai,
+  columns,
+  createBlockcnEditor,
+  defineAddon,
+  excalidraw,
+  math,
+  media,
+  mentions,
+  table,
+  toc,
+  type BlockcnAddon,
+} from "./components/editor/preset";
 export {
   BLOCKCN_SCHEMA_VERSION,
   type ContentErrorInfo,

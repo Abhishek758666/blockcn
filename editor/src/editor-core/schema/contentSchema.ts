@@ -29,6 +29,16 @@ export interface ContentSchemaOptions {
 const UNKNOWN_BLOCK = "unknownBlock";
 const UNKNOWN_INLINE = "unknownInline";
 
+const contentPreparers: ((json: JSONContent) => JSONContent)[] = [];
+
+/**
+ * Rewrite a document before the content check. Add-ons use this for layouts
+ * the schema rejects but the editor can repair (a one-column layout, for example).
+ */
+export function registerContentPreparer(preparer: (json: JSONContent) => JSONContent) {
+  contentPreparers.push(preparer);
+}
+
 function isDocJson(content: unknown): content is JSONContent {
   if (!content || typeof content !== "object" || Array.isArray(content)) return false;
   const type = (content as { type?: unknown }).type;
@@ -123,7 +133,8 @@ export function prepareDocument(
   migrations: Record<number, DocumentMigration> = {},
 ): Content {
   if (!isDocJson(content)) return content;
-  return wrapUnknownNodes(migrateDocument(content, migrations), schema);
+  const migrated = wrapUnknownNodes(migrateDocument(content, migrations), schema);
+  return contentPreparers.reduce((json, preparer) => preparer(json), migrated);
 }
 
 function unwrapNode(json: JSONContent): JSONContent {

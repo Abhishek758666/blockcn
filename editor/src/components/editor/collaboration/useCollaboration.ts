@@ -149,8 +149,8 @@ export function useCollaboration({
         setAuthError(null);
       },
       onAuthenticationFailed: ({ reason }) => {
-        // The server closes an expired connection with 4401 and the provider
-        // reconnects with token(); if that token is stale too, ask again.
+        // The server closes an expired document with a `token-expired` auth
+        // failure; re-authenticate on the same socket with a fresh token().
         if (reason === "token-expired" && typeof tokenRef.current === "function" && refreshes < MAX_TOKEN_REFRESHES) {
           refreshes += 1;
           void provider.sendToken();

@@ -1,7 +1,7 @@
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
-import type { CollaborationSession } from "@/components/editor/collaboration/useCollaboration";
-import "@/components/editor/collaboration/collaboration.css";
+import type { CollaborationSession } from "./useCollaboration";
+import "./collaboration.css";
 
 export interface CollaborationUser {
   name: string;

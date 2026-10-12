@@ -1,9 +1,9 @@
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
-import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
-import { fileNameFromUrl } from "@/lib/mediaUrl";
-import { formatFileSize } from "@/lib/mediaUpload";
+import { MediaEmptyState } from "./MediaEmptyState";
+import { fileNameFromUrl } from "../../lib/mediaUrl";
+import { formatFileSize } from "../../lib/mediaUpload";
 
 type MediaAlign = "left" | "center" | "right";
 

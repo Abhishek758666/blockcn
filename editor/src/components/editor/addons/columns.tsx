@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../../editor-core/i18n/context";
 import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -12,14 +12,14 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { Columns2 } from "lucide-react";
-import type { TurnIntoItem, TopLevelBlock } from "@/editor-core/commands/blockCommands";
-import { allowWhileLocked, isEditorLocked } from "@/editor-core/lock/EditorLock";
-import { useDirection } from "@/editor-core/direction";
+import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
+import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
+import { useDirection } from "../../../editor-core/direction";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../../../editor-core/slash/items";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

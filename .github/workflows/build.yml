@@ -6,6 +6,22 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Landing must not map editor-internal files by hand; editor sources import each other relatively.
+      - name: Editor import layout
+        run: node scripts/check-editor-imports.mjs
+
   build:
     name: Build ${{ matrix.project }}
     runs-on: ubuntu-latest

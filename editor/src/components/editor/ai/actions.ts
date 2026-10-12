@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { Messages } from "@/editor-core/i18n/messages";
+import type { Messages } from "../../../editor-core/i18n/messages";
 import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,

@@ -5,10 +5,10 @@ import {
   collaborationConnection,
   type CollaborationConnection,
   type CollaborationSession,
-} from "@/components/editor/collaboration/useCollaboration";
-import type { CollaborationUser } from "@/components/editor/collaboration/collaborationExtensions";
-import { useMessages } from "@/editor-core/i18n/context";
-import { format } from "@/editor-core/i18n/messages";
+} from "./useCollaboration";
+import type { CollaborationUser } from "./collaborationExtensions";
+import { useMessages } from "../../../editor-core/i18n/context";
+import { format } from "../../../editor-core/i18n/messages";
 import { cn } from "@/lib/utils";
 
 interface PresentUser extends CollaborationUser {

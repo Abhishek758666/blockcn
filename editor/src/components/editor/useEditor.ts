@@ -5,8 +5,8 @@ import {
 } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
-import { editorExtensions } from "@/editor-core/schema/extensions";
-import { DEFAULT_EDITOR_CONTENT } from "@/editor-core/schema/demoContent";
+import { editorExtensions } from "../../editor-core/schema/extensions";
+import { DEFAULT_EDITOR_CONTENT } from "../../editor-core/schema/demoContent";
 
 export { DEFAULT_EDITOR_CONTENT };
 

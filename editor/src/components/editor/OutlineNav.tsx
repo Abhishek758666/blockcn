@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
-import { format } from "@/editor-core/i18n/messages";
+import { useMessages } from "../../editor-core/i18n/context";
+import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
-import { ScrollArea } from "@/components/editor/ui/scroll-area";
+import { ScrollArea } from "./ui/scroll-area";
 import {
   collectOutline,
   documentHasOutlineSource,
@@ -12,7 +12,7 @@ import {
   writeOutlineLevels,
   type HeadingLevel,
   type OutlineItem,
-} from "@/editor-core/outline/collectOutline";
+} from "../../editor-core/outline/collectOutline";
 
 interface OutlineNavProps {
   editor: Editor;

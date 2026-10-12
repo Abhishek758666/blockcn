@@ -4,15 +4,15 @@ import Mention from "@tiptap/extension-mention";
 import Suggestion from "@tiptap/suggestion";
 import { AtSign, Smile } from "lucide-react";
 import type { Editor } from "@tiptap/core";
-import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
+import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
-import { filterEmoji, type EmojiItem } from "@/lib/emoji";
-import { suggestionRenderer } from "@/components/editor/suggestionList";
-import { getMessages } from "@/editor-core/i18n/I18n";
+} from "../../../editor-core/slash/items";
+import { filterEmoji, type EmojiItem } from "../../../lib/emoji";
+import { suggestionRenderer } from "../suggestionList";
+import { getMessages } from "../../../editor-core/i18n/I18n";
 
 export interface MentionItem {
   id: string;

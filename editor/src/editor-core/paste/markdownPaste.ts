@@ -1,6 +1,6 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
-import { isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { isEditorLocked } from "../lock/EditorLock";
 
 /**
  * True when plain text is clearly Markdown: two different kinds of Markdown

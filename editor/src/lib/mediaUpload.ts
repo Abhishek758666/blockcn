@@ -1,4 +1,4 @@
-import type { MediaKind } from "@/lib/mediaUrl";
+import type { MediaKind } from "./mediaUrl";
 
 export interface UploadFileOptions {
   /** Report progress as a percentage (0–100). */

@@ -1,4 +1,4 @@
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../../editor-core/i18n/context";
 import {
   createContext,
   lazy,

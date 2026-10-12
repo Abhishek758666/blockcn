@@ -3,7 +3,7 @@ import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../../editor-core/slash/items";
 
 /** Slash menu entry contributed by table-toolbar — merges with excalidraw-block's "Advanced" category via `mergeSlashCategories`. */
 export const TABLE_SLASH_CATEGORY: SlashCategory = {

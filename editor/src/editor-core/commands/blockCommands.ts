@@ -15,7 +15,7 @@ import {
   Pilcrow,
   Quote,
 } from "lucide-react";
-import { BLOCK_TYPE_META, type CoreBlockType } from "@/editor-core/schema/types";
+import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 export interface TopLevelBlock {
   node: PMNode;

@@ -15,6 +15,8 @@
 
 - **Accessibility.** The formatting toolbar is a keyboard-navigable `role="toolbar"` (Alt+F10 to enter, arrows to move, Escape to leave). Slash and suggestion lists expose `aria-activedescendant` through the editor (a `combobox` while open). Focus returns to the editor when menus close, and all chrome has `:focus-visible` rings. The editable element gets an accessible name from `messages.editor.label`.
 
+- Editor sources import each other with relative paths. The only alias left in registry files is `@/lib/utils`. Landing no longer needs per-file alias mappings, and `scripts/check-editor-imports.mjs` (run in CI) keeps it that way.
+
 ### Breaking
 
 #### Text alignment is logical by default

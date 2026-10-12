@@ -1,5 +1,5 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
-import type { AskAIContext } from "@/components/editor/ai/transport";
+import type { AskAIContext } from "./transport";
 
 export interface AskAIContextOptions {
   /** Top-level blocks to include before the current one. Defaults to 3. */

@@ -5,7 +5,7 @@ import {
   insertAtomBlock,
   type SlashCategory,
   type SlashItem,
-} from "@/editor-core/slash/items";
+} from "../../editor-core/slash/items";
 
 function mediaItem(
   id: string,

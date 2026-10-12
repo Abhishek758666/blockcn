@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../../editor-core/i18n/context";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Check, Copy } from "lucide-react";
-import { CODE_LANGUAGES } from "@/components/editor/blocks/languages";
+import { CODE_LANGUAGES } from "./languages";
 
 export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps) {
   const messages = useMessages(editor).code;

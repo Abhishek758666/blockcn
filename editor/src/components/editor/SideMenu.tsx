@@ -14,26 +14,26 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/editor/ui/dropdown-menu";
+} from "./ui/dropdown-menu";
 import {
   getTopLevelBlockAt,
   mergeTurnIntoItems,
   type TopLevelBlock,
   type TurnIntoItem,
-} from "@/editor-core/commands/blockCommands";
-import { insertParagraphAndOpenSlash } from "@/editor-core/commands/editorCommands";
-import { isEditorLocked } from "@/editor-core/lock/EditorLock";
-import { EditorContext, useEditorContext } from "@/editor-core/context";
-import { useMessages } from "@/editor-core/i18n/context";
-import { useDirection, type TextDirection } from "@/editor-core/direction";
-import { focusEditorOnClose } from "@/components/editor/useRovingToolbar";
+} from "../../editor-core/commands/blockCommands";
+import { insertParagraphAndOpenSlash } from "../../editor-core/commands/editorCommands";
+import { isEditorLocked } from "../../editor-core/lock/EditorLock";
+import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { useMessages } from "../../editor-core/i18n/context";
+import { useDirection, type TextDirection } from "../../editor-core/direction";
+import { focusEditorOnClose } from "./useRovingToolbar";
 import {
   defaultSideMenuItems,
   SideMenuBlockContext,
   type SideMenuItem,
-} from "@/components/editor/sideMenuItems";
+} from "./sideMenuItems";
 
-export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "@/components/editor/sideMenuItems";
+export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
 /** The handle sits on the start side of the block: left in LTR, right in RTL. */
 export function sideMenuPlacement(dir: TextDirection): "left-start" | "right-start" {

@@ -1,10 +1,10 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
-import { resolvePaletteColor } from "@/lib/colorPalette";
-import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
-import { parseVideoUrl, safeUrl } from "@/lib/mediaUrl";
-import { formatFileSize } from "@/lib/mediaUpload";
+import { resolvePaletteColor } from "../colorPalette";
+import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
+import { parseVideoUrl, safeUrl } from "../mediaUrl";
+import { formatFileSize } from "../mediaUpload";
 
 function escapeHtml(value: string): string {
   return value

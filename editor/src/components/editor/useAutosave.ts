@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor, JSONContent } from "@tiptap/core";
-import { onDocChange } from "@/components/editor/useEditor";
+import { onDocChange } from "./useEditor";
 
 export type AutosaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 

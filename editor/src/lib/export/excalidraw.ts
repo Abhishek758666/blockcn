@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
-import { parseScene } from "@/components/editor/excalidraw/hooks";
+import { parseScene } from "../../components/editor/excalidraw/hooks";
 
 function attrString(node: JSONContent, key: string): string | null {
   const value = node.attrs?.[key];

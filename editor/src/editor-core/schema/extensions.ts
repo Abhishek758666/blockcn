@@ -5,29 +5,29 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
-import { SlashCommand } from "@/editor-core/slash/SlashCommand";
-import { EditorLock } from "@/editor-core/lock/EditorLock";
-import { UrlSafety } from "@/editor-core/schema/urlSafety";
-import { I18n, getMessages } from "@/editor-core/i18n/I18n";
-import type { PartialMessages } from "@/editor-core/i18n/messages";
-import { OutlineRoleExtension } from "@/editor-core/outline/OutlineRole";
+import { SlashCommand } from "../slash/SlashCommand";
+import { EditorLock } from "../lock/EditorLock";
+import { UrlSafety } from "./urlSafety";
+import { I18n, getMessages } from "../i18n/I18n";
+import type { PartialMessages } from "../i18n/messages";
+import { OutlineRoleExtension } from "../outline/OutlineRole";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../slash/items";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import { Markdown } from "@tiptap/markdown";
-import { MarkdownPaste } from "@/editor-core/paste/markdownPaste";
-import { EditorCommands } from "@/editor-core/commands/editorCommands";
+import { MarkdownPaste } from "../paste/markdownPaste";
+import { EditorCommands } from "../commands/editorCommands";
 import {
   calloutExtension,
   codeBlockExtension,
   toggleExtension,
-} from "@/components/editor/blocks/coreBlocks";
+} from "../../components/editor/blocks/coreBlocks";
 
 /**
  * The core block-based document schema, expressed as a flat list of Tiptap

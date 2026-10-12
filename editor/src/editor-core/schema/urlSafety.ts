@@ -1,8 +1,8 @@
 import { combineTransactionSteps, Extension, getChangedRanges, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
-import { allowWhileLocked } from "@/editor-core/lock/EditorLock";
-import { safeUrl } from "@/lib/mediaUrl";
+import { allowWhileLocked } from "../lock/EditorLock";
+import { safeUrl } from "../../lib/mediaUrl";
 
 export const urlSafetyPluginKey = new PluginKey("blockcnUrlSafety");
 

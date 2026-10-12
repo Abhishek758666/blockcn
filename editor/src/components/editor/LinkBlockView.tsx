@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { useMessages } from "@/editor-core/i18n/context";
+import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, Link2 } from "lucide-react";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
+import { MediaUrlFields } from "./MediaUrlFields";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { hostnameFromUrl, validateMediaUrl } from "@/lib/mediaUrl";
+} from "./ui/popover";
+import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";
 

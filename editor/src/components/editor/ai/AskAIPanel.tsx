@@ -19,10 +19,10 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
-} from "@/components/editor/ui/command";
-import { ScrollArea } from "@/components/editor/ui/scroll-area";
-import { Button } from "@/components/editor/ui/button";
-import { Input } from "@/components/editor/ui/input";
+} from "../ui/command";
+import { ScrollArea } from "../ui/scroll-area";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import {
   ASK_AI_LOCK,
   getAskAIPreview,
@@ -31,26 +31,26 @@ import {
   topLevelBlockEnd,
   type AskAIPreview,
   type AskAIPreviewPlacement,
-} from "@/editor-core/ai/AskAIExtension";
-import { editorLockPluginKey } from "@/editor-core/lock/EditorLock";
+} from "../../../editor-core/ai/AskAIExtension";
+import { editorLockPluginKey } from "../../../editor-core/lock/EditorLock";
 import {
   ASK_AI_ACTIONS,
   actionRewrites,
   groupAskAIActions,
   type AskAIAction,
   type AskAIActionId,
-} from "@/components/editor/ai/actions";
-import { useAskAI } from "@/components/editor/ai/useAskAI";
+} from "./actions";
+import { useAskAI } from "./useAskAI";
 import type {
   AskAIRequest,
   AskAITransport,
   HttpTransportOptions,
-} from "@/components/editor/ai/transport";
-import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
-import { useTypewriter } from "@/components/editor/ai/useTypewriter";
-import { useMessages } from "@/editor-core/i18n/context";
-import { useDirection } from "@/editor-core/direction";
-import "@/components/editor/ai/ai.css";
+} from "./transport";
+import { collectAskAIContext, type AskAIContextOptions } from "./documentContext";
+import { useTypewriter } from "./useTypewriter";
+import { useMessages } from "../../../editor-core/i18n/context";
+import { useDirection } from "../../../editor-core/direction";
+import "./ai.css";
 
 export interface AskAIPanelProps {
   editor: Editor;

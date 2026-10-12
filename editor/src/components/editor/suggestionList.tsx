@@ -1,11 +1,11 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { positionPopup as position, setPopupAria } from "@/editor-core/popup";
+import { positionPopup as position, setPopupAria } from "../../editor-core/popup";
 import { ReactRenderer } from "@tiptap/react";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
-import { getMessages } from "@/editor-core/i18n/I18n";
-import { editorDirection } from "@/editor-core/direction";
-import type { Messages } from "@/editor-core/i18n/messages";
+import { getMessages } from "../../editor-core/i18n/I18n";
+import { editorDirection } from "../../editor-core/direction";
+import type { Messages } from "../../editor-core/i18n/messages";
 
 interface SuggestionEntry {
   id: string;

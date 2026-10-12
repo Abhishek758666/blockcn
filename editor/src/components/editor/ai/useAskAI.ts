@@ -6,7 +6,7 @@ import {
   type AskAITransport,
   type AskAITruncation,
   type HttpTransportOptions,
-} from "@/components/editor/ai/transport";
+} from "./transport";
 
 export type { AskAIRequest, AskAITransport, AskAITruncation };
 

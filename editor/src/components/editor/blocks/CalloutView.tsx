@@ -1,7 +1,7 @@
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { useMessages } from "@/editor-core/i18n/context";
-import { CALLOUT_COLORS } from "@/editor-core/schema/callout";
-import { EMOJI_ITEMS } from "@/lib/emoji";
+import { useMessages } from "../../../editor-core/i18n/context";
+import { CALLOUT_COLORS } from "../../../editor-core/schema/callout";
+import { EMOJI_ITEMS } from "../../../lib/emoji";
 
 export function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
   const messages = useMessages(editor);

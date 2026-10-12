@@ -20,14 +20,6 @@
     ],
     "paths": {
       "@blockcn/editor": ["../editor/src/index.ts"],
-      "@/components/editor/*": ["../editor/src/components/editor/*"],
-      "@/editor-core/*": ["../editor/src/editor-core/*"],
-      "@/lib/mediaUrl": ["../editor/src/lib/mediaUrl.ts"],
-      "@/lib/mediaUpload": ["../editor/src/lib/mediaUpload.ts"],
-      "@/lib/emoji": ["../editor/src/lib/emoji.ts"],
-      "@/lib/colorPalette": ["../editor/src/lib/colorPalette.ts"],
-      "@/lib/export": ["../editor/src/lib/export/index.ts"],
-      "@/lib/export/*": ["../editor/src/lib/export/*"],
       "@/*": ["./*"]
     }
   },

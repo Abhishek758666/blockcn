@@ -1,5 +1,5 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { readOutlineRole } from "@/editor-core/outline/OutlineRole";
+import { readOutlineRole } from "./OutlineRole";
 
 export const OUTLINE_LEVELS_KEY = "blockcn.outline.levels";
 

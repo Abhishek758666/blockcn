@@ -2,18 +2,18 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/editor/ui/button";
+import { Button } from "./ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/editor/ui/popover";
-import { MediaUrlFields } from "@/components/editor/MediaUrlFields";
-import { getUploadManager, type PlaceholderStatus, type UploadTask } from "@/components/editor/mediaUpload";
-import { useMessages } from "@/editor-core/i18n/context";
-import { format, type Messages } from "@/editor-core/i18n/messages";
-import { acceptForKind, validateUploadFile } from "@/lib/mediaUpload";
-import { validateMediaUrl, type MediaKind } from "@/lib/mediaUrl";
+} from "./ui/popover";
+import { MediaUrlFields } from "./MediaUrlFields";
+import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
+import { useMessages } from "../../editor-core/i18n/context";
+import { format, type Messages } from "../../editor-core/i18n/messages";
+import { acceptForKind, validateUploadFile } from "../../lib/mediaUpload";
+import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
 import { cn } from "@/lib/utils";
 
 const noopSubscribe = () => () => {};

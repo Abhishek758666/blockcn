@@ -2,12 +2,12 @@ import "katex/dist/katex.min.css";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { Sigma } from "lucide-react";
 import type { Editor } from "@tiptap/core";
-import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
+import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
-} from "@/editor-core/slash/items";
+} from "../../../editor-core/slash/items";
 
 /** Math keeps only the block's text as LaTeX, so only textblocks qualify. */
 const canTurnIntoMath = (_editor: Editor, block: TopLevelBlock) => block.node.isTextblock;

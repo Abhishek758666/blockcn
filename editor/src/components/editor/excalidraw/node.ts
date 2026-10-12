@@ -1,5 +1,5 @@
 import { mergeAttributes } from "@tiptap/core";
-import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
+import { defineBlockcnNode } from "../../../editor-core/schema/blockcnNode";
 
 const alignAttribute = {
   default: "center",

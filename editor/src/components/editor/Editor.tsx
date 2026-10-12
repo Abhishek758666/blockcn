@@ -1,18 +1,18 @@
 import { useContext, useLayoutEffect, useMemo, type ComponentProps, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { EditorContent, useEditorState } from "@tiptap/react";
-import { SideMenu } from "@/components/editor/SideMenu";
-import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
-import { OutlineNav } from "@/components/editor/OutlineNav";
-import { ExportMenu } from "@/components/editor/ExportMenu";
-import { EditorContext, useEditorContext } from "@/editor-core/context";
-import { MessagesContext } from "@/editor-core/i18n/context";
-import { setEditorMessages } from "@/editor-core/i18n/I18n";
-import { mergeMessages, type PartialMessages } from "@/editor-core/i18n/messages";
-import { DirectionContext, type TextDirection } from "@/editor-core/direction";
+import { SideMenu } from "./SideMenu";
+import { FormattingToolbar } from "./FormattingToolbar";
+import { OutlineNav } from "./OutlineNav";
+import { ExportMenu } from "./ExportMenu";
+import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { MessagesContext } from "../../editor-core/i18n/context";
+import { setEditorMessages } from "../../editor-core/i18n/I18n";
+import { mergeMessages, type PartialMessages } from "../../editor-core/i18n/messages";
+import { DirectionContext, type TextDirection } from "../../editor-core/direction";
 import { Direction } from "radix-ui";
 import { cn } from "@/lib/utils";
-import "@/components/editor/editor.css";
+import "./editor.css";
 
 export { useEditorContext };
 

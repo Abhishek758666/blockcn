@@ -135,7 +135,11 @@ const MENTION_TURN_INTO: TurnIntoItem[] = [
     label: "Mention",
     icon: AtSign,
     isActive: (editor) => editor.isActive("mention"),
+    // The block is replaced by one mention of its text, so only a plain text paragraph qualifies.
+    canApply: (_editor, block) =>
+      block.node.type.name === "paragraph" && block.node.content.content.every((child) => child.isText),
     apply(editor: Editor, block: TopLevelBlock) {
+      if (block.node.type.name !== "paragraph" || !block.node.content.content.every((child) => child.isText)) return;
       const label = block.node.textContent.trim() || "Ada Lovelace";
       editor
         .chain()

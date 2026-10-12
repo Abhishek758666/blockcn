@@ -87,14 +87,30 @@ describe("filterSlashItems", () => {
     expect(filterSlashCategories(categories, "image").map((category) => category.id)).toEqual(["media"]);
   });
 
-  // Bug: the query is lowercased, as are labels, descriptions, and ids, but
-  // keywords are compared as written, so an addon keyword like "PDF" can
-  // never match.
-  it.fails("matches keywords that contain capitals", () => {
+  // Keywords are compared case-insensitively, like labels and descriptions.
+  it("matches keywords that contain capitals", () => {
     const categories: SlashCategory[] = [
       { id: "media", title: "Media", items: [item("file", { label: "File", keywords: ["PDF"] })] },
     ];
     expect(ids(filterSlashItems(categories, "pdf"))).toEqual(["file"]);
+    expect(ids(filterSlashItems(categories, "PdF"))).toEqual(["file"]);
+  });
+
+  it("ignores accents on either side", () => {
+    const categories: SlashCategory[] = [
+      {
+        id: "basic",
+        title: "Basic",
+        items: [
+          item("resume", { label: "Résumé", keywords: ["CV"] }),
+          item("cafe", { label: "Cafe", description: "Café order", keywords: ["Crème"] }),
+        ],
+      },
+    ];
+    expect(ids(filterSlashItems(categories, "resume"))).toEqual(["resume"]);
+    expect(ids(filterSlashItems(categories, "RÉSUMÉ"))).toEqual(["resume"]);
+    expect(ids(filterSlashItems(categories, "creme"))).toEqual(["cafe"]);
+    expect(ids(filterSlashItems(categories, "café"))).toEqual(["cafe"]);
   });
 });
 

@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import { ScrollArea } from "@/components/editor/ui/scroll-area";
 import {
   collectOutline,
   documentHasOutlineSource,
   HEADING_LEVELS,
-  readOutlineLevels,
+  getOutlineLevels,
+  subscribeOutlineLevels,
   writeOutlineLevels,
   type HeadingLevel,
   type OutlineItem,
@@ -107,10 +108,9 @@ function depthPadding(depth: number): string {
  * preference; pinned blocks come from the document.
  */
 export function OutlineNav({ editor }: OutlineNavProps) {
-  const [levels, setLevels] = useState<HeadingLevel[]>(readOutlineLevels);
-  const [items, setItems] = useState<OutlineItem[]>(() =>
-    collectOutline(editor.state.doc, readOutlineLevels()),
-  );
+  // Shared with table-of-contents blocks (and other tabs) through the levels store.
+  const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const [items, setItems] = useState<OutlineItem[]>(() => collectOutline(editor.state.doc, levels));
   const [hasSource, setHasSource] = useState(() =>
     documentHasOutlineSource(editor.state.doc),
   );
@@ -182,13 +182,10 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   }, [editor, items]);
 
   const toggleLevel = (level: HeadingLevel) => {
-    setLevels((current) => {
-      const next = current.includes(level)
-        ? current.filter((entry) => entry !== level)
-        : [...current, level].sort((a, b) => a - b);
-      writeOutlineLevels(next);
-      return next;
-    });
+    const next = levels.includes(level)
+      ? levels.filter((entry) => entry !== level)
+      : [...levels, level].sort((a, b) => a - b);
+    writeOutlineLevels(next);
   };
 
   if (!hasSource && items.length === 0) return null;

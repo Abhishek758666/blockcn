@@ -7,6 +7,7 @@ import {
   serializeMarkdown,
 } from "@/lib/export/serialize";
 import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
+import { tocExtensions } from "@/components/editor/addons/toc";
 
 /** Round-trips content through a headless editor so the JSON carries real schema defaults. */
 function editorJson(content: JSONContent): JSONContent {
@@ -161,9 +162,14 @@ describe("serialize: blocks", () => {
   // Bug: nested lists are always indented by two spaces. CommonMark needs the
   // child indented to the parent's content column ("1. " is three wide), so a
   // list under a numbered item renders as a separate top-level list.
-  it.fails("nests a list under an ordered item at the marker's content column", () => {
+  it("nests a list under an ordered item at the marker's content column", () => {
     const list = orderedList(1, li(p(text("a")), bulletList(li(p(text("b"))))));
     expect(md(doc(list))).toBe("1. a\n   - b\n");
+  });
+
+  it("indents under a two-digit ordered marker by four", () => {
+    const list = orderedList(10, li(p(text("a")), p(text("more"))));
+    expect(md(doc(list))).toBe("10. a\n\n    more\n");
   });
 
   it("task lists, including nested ones", () => {
@@ -191,7 +197,7 @@ describe("serialize: blocks", () => {
   // Bug: the fence is always three backticks, so code that itself contains
   // ``` closes the block early and the rest becomes ordinary Markdown. The
   // fence must be longer than any backtick run inside the code.
-  it.fails("code block containing a ``` fence stays one block", () => {
+  it("code block containing a ``` fence stays one block", () => {
     const code = { type: "codeBlock", content: [text("```\ninner\n```")] };
     expect(md(doc(code))).toBe("````\n```\ninner\n```\n````\n");
   });
@@ -236,7 +242,7 @@ describe("serialize: blocks", () => {
   // Bug: serializeListItemHtml joins a list item's paragraphs with "", so an
   // item with paragraphs "a" and "b" exports as <li>ab</li>. Markdown keeps
   // them apart; HTML should too.
-  it.fails("keeps multiple paragraphs in a list item apart in HTML", () => {
+  it("keeps multiple paragraphs in a list item apart in HTML", () => {
     const list = bulletList(li(p(text("a")), p(text("b"))));
     expect(md(doc(list))).toBe("- a\n\n  b\n");
     expect(html(doc(list))).not.toMatch(/>ab<\/li>/);
@@ -444,8 +450,12 @@ describe("serialize: marks", () => {
   // Bug: a backtick inside inline code is written as-is inside a single-backtick
   // span ("`a`b`"), so the span ends at the inner backtick and parses as
   // <code>a</code>b`. It needs a longer fence: ``a`b``.
-  it.fails("inline code containing a backtick stays a single code span", () => {
+  it("inline code containing a backtick stays a single code span", () => {
     expect(md(mark("a`b", [{ type: "code" }]))).toBe("``a`b``\n");
+  });
+
+  it("inline code starting with a backtick is padded inside a longer fence", () => {
+    expect(md(mark("`a", [{ type: "code" }]))).toBe("`` `a ``\n");
   });
 
   it("link", () => {
@@ -548,5 +558,15 @@ describe("import", () => {
     expect(editor.getJSON().content?.[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
     expect(editor.getText()).toContain("Body");
     editor.destroy();
+  });
+});
+
+describe("serialize: table of contents", () => {
+  it("B1: top-level entries aren't outdented; nested ones indent one step per level", () => {
+    localStorage.clear();
+    const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(2, "Detail"), h(1, "End"));
+    const out = html(content, [], [...fullSchemaExtensions, ...tocExtensions]);
+    expect(out).toContain('<li style="margin-left:0px">Intro</li><li style="margin-left:16px">Detail</li><li style="margin-left:0px">End</li>');
+    expect(md(content, [], [...fullSchemaExtensions, ...tocExtensions])).toMatch(/^- Intro\n {2}- Detail\n- End\n/);
   });
 });

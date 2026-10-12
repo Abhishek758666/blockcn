@@ -178,10 +178,7 @@ describe("turnBlockInto", () => {
     expect(editor.getJSON()).toEqual(before);
   });
 
-  // Bug: turnBlockInto places a cursor at block.pos + 1 and runs a selection
-  // command, so on a container block only the first text block inside is
-  // converted. Here "a" is lifted out and "b" is left behind as a list.
-  it.fails("converts every item of a multi-item list", () => {
+  it("converts every item of a multi-item list", () => {
     setup(doc(ul("a", "b"), p(text("end"))));
     turnBlockInto(editor, blockAt(), "paragraph");
     expect(outline()).toEqual([
@@ -223,9 +220,7 @@ describe("turnBlockInto", () => {
     expect(editor.getJSON()).toEqual(before);
   });
 
-  // Same bug as the list case: the heading is created inside the callout, so
-  // the top-level block is still a callout.
-  it.fails("turns a callout into a top-level heading", () => {
+  it("turns a callout into a top-level heading", () => {
     setup(doc({ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [p(text("c"))] }, p(text("end"))));
     turnBlockInto(editor, blockAt(), "heading1");
     expect(outline()).toEqual([
@@ -234,15 +229,40 @@ describe("turnBlockInto", () => {
     ]);
   });
 
-  // Same bug: the heading is created inside the blockquote, so the top-level
-  // block is still a quote.
-  it.fails("turns a blockquote into a top-level heading", () => {
+  it("turns a blockquote into a top-level heading", () => {
     setup(doc(quote("q"), p(text("end"))));
     turnBlockInto(editor, blockAt(), "heading1");
     expect(outline()).toEqual([
       ["heading1", "q"],
       ["paragraph", "end"],
     ]);
+  });
+
+  it("a quote with several paragraphs becomes a heading followed by paragraphs", () => {
+    setup(doc(quote("first", "second"), p(text("end"))));
+    turnBlockInto(editor, blockAt(), "heading2");
+    expect(outline()).toEqual([
+      ["heading2", "first"],
+      ["paragraph", "second"],
+      ["paragraph", "end"],
+    ]);
+  });
+
+  it("a multi-item list becomes one heading per item", () => {
+    setup(doc(ul("a", "b"), p(text("end"))));
+    turnBlockInto(editor, blockAt(), "heading3");
+    expect(outline()).toEqual([
+      ["heading3", "a"],
+      ["heading3", "b"],
+      ["paragraph", "end"],
+    ]);
+  });
+
+  it("a list becomes one code block with a line per item", () => {
+    setup(doc(ul("a", "b")));
+    turnBlockInto(editor, blockAt(), "codeBlock");
+    expect(editor.state.doc.child(0).type.name).toBe("codeBlock");
+    expect(editor.state.doc.child(0).textContent).toBe("a\nb");
   });
 });
 

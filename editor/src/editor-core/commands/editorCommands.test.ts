@@ -1,4 +1,5 @@
-import type { Editor, JSONContent } from "@tiptap/core";
+import { isMacOS, type Editor, type JSONContent } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
@@ -187,5 +188,68 @@ describe("addon commands", () => {
     expect(html).toContain("Overview");
     expect(html).toContain("Contents");
     expect(serializeMarkdown(editor.getJSON(), [], editor)).toContain("- Overview");
+  });
+});
+
+describe("B5: block shortcuts on a selected atom block", () => {
+  const types = () => editor.getJSON().content?.map((node) => node.type);
+  const selectNodeAt = (index: number) => {
+    let pos = 0;
+    for (let i = 0; i < index; i += 1) pos += editor.state.doc.child(i).nodeSize;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+  };
+
+  it("moves a node-selected horizontal rule up and down, keeping it selected", () => {
+    setup(doc(p(text("a")), { type: "horizontalRule" }, p(text("b"))));
+    selectNodeAt(1);
+    expect(editor.commands.moveBlockUp()).toBe(true);
+    expect(types()).toEqual(["horizontalRule", "paragraph", "paragraph"]);
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+    expect((editor.state.selection as NodeSelection).node.type.name).toBe("horizontalRule");
+    expect(editor.commands.moveBlockDown()).toBe(true);
+    expect(editor.commands.moveBlockDown()).toBe(true);
+    // The trailing-node plugin then adds an empty paragraph after the rule.
+    expect(types()?.slice(0, 3)).toEqual(["paragraph", "paragraph", "horizontalRule"]);
+  });
+
+  it("duplicates a node-selected image with Mod-D", () => {
+    setup(doc(p(text("a")), { type: "image", attrs: { src: "https://x.test/a.png" } }));
+    selectNodeAt(1);
+    expect(editor.commands.duplicateCurrentBlock()).toBe(true);
+    expect(types()?.filter((type) => type === "image")).toHaveLength(2);
+  });
+});
+
+describe("B7: Mod-K with a collapsed cursor", () => {
+  const selected = () => editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to);
+  // Through the view's key handlers like a real keypress: the keyboardShortcut
+  // command always returns true and replays only document steps, not selection.
+  const modK = () =>
+    editor.view.someProp("handleKeyDown", (handler) =>
+      handler(editor.view, new KeyboardEvent("keydown", { key: "k", ...(isMacOS() ? { metaKey: true } : { ctrlKey: true }) })),
+    ) ?? false;
+
+  it("extends to the word under the caret and opens the link popover", () => {
+    setup(doc(p(text("hello world"))));
+    editor.commands.setTextSelection(9); // "wo|rld"
+    const before = editor.storage.editorCommands.linkPopover;
+    expect(modK()).toBe(true);
+    expect(selected()).toBe("world");
+    expect(editor.storage.editorCommands.linkPopover).toBe(before + 1);
+  });
+
+  it("inside a link, selects the whole link to edit it", () => {
+    setup(doc(p(text("see "), text("the docs", [{ type: "link", attrs: { href: "https://x.test" } }]), text(" now"))));
+    editor.commands.setTextSelection(7);
+    expect(modK()).toBe(true);
+    expect(selected()).toBe("the docs");
+  });
+
+  it("on an empty line it does nothing and lets the key through", () => {
+    setup(doc(p(text("a")), p()));
+    editor.commands.setTextSelection(4);
+    const before = editor.storage.editorCommands.linkPopover;
+    expect(modK()).toBe(false);
+    expect(editor.storage.editorCommands.linkPopover).toBe(before);
   });
 });

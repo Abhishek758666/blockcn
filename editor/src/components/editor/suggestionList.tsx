@@ -24,6 +24,9 @@ const SuggestionList = forwardRef<
 
   useImperativeHandle(ref, () => ({
     onKeyDown({ event }) {
+      // With nothing to pick, let the editor have Enter/Tab/arrows; the
+      // suggestion closes once the caret leaves the trigger text.
+      if (items.length === 0) return false;
       if (event.key === "ArrowDown") {
         setIndex((current) => (current + 1) % Math.max(items.length, 1));
         return true;

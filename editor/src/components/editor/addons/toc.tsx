@@ -3,7 +3,12 @@ import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewPr
 import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
-import { collectOutline, readOutlineLevels } from "@/editor-core/outline/collectOutline";
+import { useMemo, useSyncExternalStore } from "react";
+import {
+  collectOutline,
+  getOutlineLevels,
+  subscribeOutlineLevels,
+} from "@/editor-core/outline/collectOutline";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
@@ -19,10 +24,10 @@ declare module "@tiptap/core" {
 }
 
 function TocView({ editor }: NodeViewProps) {
-  const items = useEditorState({
-    editor,
-    selector: ({ editor: current }) => collectOutline(current.state.doc, readOutlineLevels()),
-  });
+  // Shared with OutlineNav, so changing the levels there updates this block at once.
+  const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
+  const items = useMemo(() => collectOutline(doc, levels), [doc, levels]);
 
   return (
     <NodeViewWrapper className="toc-block" data-toc="" contentEditable={false}>
@@ -32,7 +37,7 @@ function TocView({ editor }: NodeViewProps) {
       ) : (
         <ul>
           {items.map((item) => (
-            <li key={item.id} style={{ marginLeft: (item.depth - 1) * 12 }}>
+            <li key={item.id} style={{ marginLeft: item.depth * 12 }}>
               <button
                 type="button"
                 onClick={() => {
@@ -90,7 +95,12 @@ const TocBlock = Node.create({
 
 export const tocExtensions = [TocBlock];
 
+/** The block is replaced outright, so only an empty block (or another contents block) qualifies. */
+const canTurnIntoToc = (_editor: Editor, block: TopLevelBlock) =>
+  block.node.type.name === "tocBlock" || (block.node.isTextblock && block.node.content.size === 0);
+
 function replaceWithToc(editor: Editor, block: TopLevelBlock) {
+  if (!canTurnIntoToc(editor, block)) return;
   editor.chain().focus().insertContentAt({ from: block.pos, to: block.end }, { type: "tocBlock" }).run();
 }
 
@@ -100,6 +110,7 @@ const TOC_TURN_INTO: TurnIntoItem[] = [
     label: "Table of contents",
     icon: ListTree,
     isActive: (editor) => editor.isActive("tocBlock"),
+    canApply: canTurnIntoToc,
     apply: replaceWithToc,
   },
 ];

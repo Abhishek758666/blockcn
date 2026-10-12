@@ -1,3 +1,4 @@
+import "./columnsSerialize";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useMessages } from "../../../editor-core/i18n/context";
 import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";

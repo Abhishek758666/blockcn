@@ -1,6 +1,16 @@
 import type { JSONContent } from "@tiptap/core";
-import { collectDrawingDataUrls, registerDrawingCollector } from "../../../lib/export/registry";
+import { CSS, escapeHtml, tag, withAlign } from "../../../lib/export/html";
+import { collectDrawingDataUrls, registerDrawingCollector, registerSerializer, type ExportHtmlCtx } from "../../../lib/export/registry";
+import { safeUrl } from "../../../lib/mediaUrl";
 import { parseScene } from "./hooks";
+
+registerSerializer<ExportHtmlCtx>("excalidrawBlock", {
+  html: (node, ctx) => {
+    const src = safeUrl(ctx.takeDrawing());
+    if (src) return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
+    return tag("p", CSS.drawing, "Drawing");
+  },
+});
 
 function attrString(node: JSONContent, key: string): string | null {
   const value = node.attrs?.[key];

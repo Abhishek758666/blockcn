@@ -18,6 +18,7 @@
 
 - Editor sources import each other with relative paths. The only alias left in registry files is `@/lib/utils`. Landing no longer needs per-file alias mappings, and `scripts/check-editor-imports.mjs` (run in CI) keeps it that way.
 
+- HTML export looks up each block through `registerSerializer`. Columns, media, math, the table of contents, and Excalidraw register their own HTML. A node with no serializer uses the schema's `renderHTML`.
 - **Smaller initial bundle.** The demo's main chunk is 344.5 kB gzipped (399.9 kB before this pass, 535.7 kB before the earlier split). `marked` loads the first time Markdown is pasted, imported, or exported. Code highlighting registers plaintext up front and loads every other grammar on first use. The drag handle loads in its own chunk, so Yjs is not in the main chunk. `scripts/check-main-chunk.mjs` fails the build report above 390 kB and runs with `pnpm test`. KaTeX still loads on the first math node (`lib/lazyKatex.ts`). The Ask AI panel loads on first open. The demo loads collaboration only for `?room=`.
 
 - Fixed: the Ask AI preview could re-type the same response forever, never showing Accept, when the reveal overshot the end of the text.

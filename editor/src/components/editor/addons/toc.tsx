@@ -1,3 +1,4 @@
+import "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { ListTree } from "lucide-react";

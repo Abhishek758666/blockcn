@@ -130,6 +130,16 @@
           "target": "src/editor-core/lock/EditorLock.ts"
         },
         {
+          "path": "src/editor-core/schema/urlSafety.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/urlSafety.ts"
+        },
+        {
+          "path": "src/lib/mediaUrl.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mediaUrl.ts"
+        },
+        {
           "path": "src/editor-core/outline/OutlineRole.ts",
           "type": "registry:lib",
           "target": "src/editor-core/outline/OutlineRole.ts"

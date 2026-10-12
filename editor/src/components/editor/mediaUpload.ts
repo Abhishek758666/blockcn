@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { Fragment, Slice } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { dropPoint } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
@@ -133,6 +133,7 @@ function prefersText(data: DataTransfer | null, files: File[]): boolean {
 
 /** Releases object URLs no block uses and revives released ones that are back (undo). */
 function syncObjectUrls(state: EditorState, urls: ObjectUrlUpload): Transaction | null {
+  if (!urls.isActive()) return null;
   const inDoc = new Set<string>();
   const revive: { pos: number; next: string }[] = [];
   state.doc.descendants((node, pos) => {
@@ -165,12 +166,34 @@ function syncObjectUrls(state: EditorState, urls: ObjectUrlUpload): Transaction 
  * and paste, or from another document) is stripped as well. Remote (Yjs)
  * changes are left to the client that made them.
  */
+const MEDIA_NODES = new Set(["image", "videoBlock", "audioBlock", "fileBlock", "linkBlock"]);
+
+function transactionTouchesMedia(tr: Transaction): boolean {
+  const event = tr.getMeta("uiEvent");
+  if (event === "paste" || event === "drop") return true;
+  for (const step of tr.steps) {
+    const slice = "slice" in step ? (step as { slice: Slice }).slice : null;
+    if (!slice) continue;
+    let found = false;
+    slice.content.descendants((node: PMNode) => {
+      if (MEDIA_NODES.has(node.type.name) || typeof node.attrs.uploadId === "string") {
+        found = true;
+        return false;
+      }
+      return true;
+    });
+    if (found) return true;
+  }
+  return false;
+}
+
 function stripCopiedPlaceholders(
   transactions: readonly Transaction[],
   oldState: EditorState,
   newState: EditorState,
 ): Transaction | null {
   if (transactions.some((tr) => tr.getMeta("y-sync$"))) return null;
+  if (!transactions.some(transactionTouchesMedia)) return null;
   const found = new Map<string, number[]>();
   newState.doc.descendants((node, pos) => {
     const id = node.attrs.uploadId;
@@ -325,6 +348,7 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
         // Copies of a placeholder lose its upload; object URLs no block uses are released, and a restored block (undo) gets a fresh one.
         appendTransaction(transactions, oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
+          manager()?.mapUploadPositions(transactions);
           // ProseMirror runs this again for the stripping transaction, so the URL sync sees its result.
           const stripped = stripCopiedPlaceholders(transactions, oldState, newState);
           if (stripped) return stripped;

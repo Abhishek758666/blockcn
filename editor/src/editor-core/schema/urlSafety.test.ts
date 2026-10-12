@@ -16,6 +16,17 @@ const hrefs = (e: Editor) => {
 const srcs = (e: Editor) => (e.getJSON().content ?? []).map((node: JSONContent) => node.attrs?.src);
 
 describe("UrlSafety", () => {
+  it("S6: a remote replacement sanitizes the changed span", () => {
+    editor = createEditor(doc(p(text("keep")), p(text("edit"))));
+    let pos = 0;
+    editor.state.doc.descendants((node, position) => {
+      if (node.isText && node.text === "edit") pos = position;
+    });
+    const link = editor.schema.marks.link.create({ href: "javascript:alert(1)" });
+    editor.view.dispatch(editor.state.tr.addMark(pos, pos + 4, link).setMeta("y-sync$", { isChangeOrigin: true }));
+    expect(hrefs(editor)).toEqual([]);
+  });
+
   it("strips unsafe hrefs and srcs that arrive through setContent", () => {
     editor = createEditor(doc(p(text("start"))));
     editor.commands.setContent(

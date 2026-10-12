@@ -83,11 +83,23 @@ export const UrlSafety = Extension.create<UrlSafetyOptions>({
           const allowBlob = resolveAllowBlob(options, newState, collaborative);
           const tr = newState.tr;
           let changed = false;
-          const transform = combineTransactionSteps(oldState.doc, [...transactions]);
-          for (const { newRange } of getChangedRanges(transform)) {
-            const from = Math.max(0, newRange.from - 1);
-            const to = Math.min(newState.doc.content.size, newRange.to + 1);
-            if (sanitizeRange(tr, from, to, allowBlob)) changed = true;
+          // y-tiptap replaces the whole document, so the step map covers everything.
+          // Diff the old and new content and sanitize only that span.
+          if (transactions.some((transaction) => transaction.getMeta("y-sync$"))) {
+            const start = oldState.doc.content.findDiffStart(newState.doc.content);
+            const end = start == null ? null : oldState.doc.content.findDiffEnd(newState.doc.content);
+            if (start != null && end) {
+              const from = Math.max(0, start);
+              const to = Math.min(newState.doc.content.size, end.b);
+              if (sanitizeRange(tr, from, to, allowBlob)) changed = true;
+            }
+          } else {
+            const transform = combineTransactionSteps(oldState.doc, [...transactions]);
+            for (const { newRange } of getChangedRanges(transform)) {
+              const from = Math.max(0, newRange.from - 1);
+              const to = Math.min(newState.doc.content.size, newRange.to + 1);
+              if (sanitizeRange(tr, from, to, allowBlob)) changed = true;
+            }
           }
           if (!changed) return null;
           return allowWhileLocked(tr).setMeta("addToHistory", false).setMeta(urlSafetyPluginKey, true);

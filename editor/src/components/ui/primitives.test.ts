@@ -15,7 +15,7 @@ describe("S4: one UI primitive source", () => {
     for (const name of duplicates) {
       const source = readFileSync(join(editorUiDir, name), "utf8");
       const moduleName = name.replace(/\.tsx$/, "");
-      expect(source, name).toBe(`export * from "@/components/ui/${moduleName}";\n`);
+      expect(source, name).toBe(`export * from "../../ui/${moduleName}";\n`);
     }
   });
 });

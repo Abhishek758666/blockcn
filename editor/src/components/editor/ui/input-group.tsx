@@ -1,1 +1,1 @@
-export * from "@/components/ui/input-group";
+export * from "../../ui/input-group";

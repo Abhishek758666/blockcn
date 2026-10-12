@@ -1,1 +1,1 @@
-export * from "@/components/ui/toggle";
+export * from "../../ui/toggle";

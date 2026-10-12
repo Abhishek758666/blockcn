@@ -8,11 +8,29 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
-    // integration/: multi-client collaboration tests against the real example server (../server).
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'integration/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
-    // One jsdom per worker, still isolated per file (each file gets its own VM context).
-    pool: 'vmThreads',
+    // vmThreads isolates each file in a VM, which cannot require() the ESM
+    // @exodus/bytes build jsdom pulls in. Node itself can. Integration tests
+    // construct JSDOM, so they run in forks; the unit suite stays on vmThreads.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+          pool: 'vmThreads',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          environment: 'node',
+          include: ['integration/**/*.test.ts'],
+          pool: 'forks',
+        },
+      },
+    ],
   },
 })

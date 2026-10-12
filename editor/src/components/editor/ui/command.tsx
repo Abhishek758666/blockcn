@@ -1,1 +1,1 @@
-export * from "@/components/ui/command";
+export * from "../../ui/command";

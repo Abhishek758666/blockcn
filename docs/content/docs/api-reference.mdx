@@ -354,7 +354,7 @@ import { CollaborationPresence } from "@/components/editor/collaboration/Collabo
   }}
 />
 
-`token` may be a string or `() => string | Promise<string>`. Use a function so tokens can be refreshed: the server closes connections whose token has expired (close code `4401`) and asks for a new one shortly before that. `onAuthenticationFailed(reason)` runs when the server rejects the token and refreshing didn't help.
+`token` may be a string or `() => string | Promise<string>`. Use a function so tokens can be refreshed: the server closes a document's connection once its token has expired (a `token-expired` auth failure; the socket stays open) and asks for a new one shortly before that. `onAuthenticationFailed(reason)` runs when the server rejects the token and refreshing didn't help.
 
 Returns `{ session, status, synced, connection, readOnly, authError }`. `session` is `{ doc, provider }`, or `null` until it's created. The session is recreated when `url`, `room` or a string `token` changes. `connection` is `"connecting"`, `"connected"`, `"reconnecting"`, `"offline"` or `"unauthorized"`. `readOnly` is true when the server granted read-only access. `authError` is the rejection reason, or `null`.
 
@@ -389,4 +389,4 @@ Returns `{ session, status, synced, connection, readOnly, authError }`. `session
 | `tokenSweepMs` | How often open connections are checked for expired tokens. Default 30 s. |
 | `tokenRefreshWindowMs` | How long before `exp` the client is asked for a fresh token. Default 60 s. |
 
-`CollabContext.user` is `{ id, name, readOnly, expiresAt }`. `TOKEN_EXPIRED_CLOSE_CODE` is `4401`. `signCollabToken({ permission: "upload" }, secret)` mints an upload-only token for `POST /api/upload`. Room files are stored as `room-<hex>.bin`, so names that differ only in case never share a file.
+`CollabContext.user` is `{ id, name, readOnly, expiresAt }`. `TOKEN_EXPIRED_CLOSE_CODE` (`4401`) is the close code `onDisconnect` hooks see for an expired document connection. `signCollabToken({ permission: "upload" }, secret)` mints an upload-only token for `POST /api/upload`. Room files are stored as `room-<hex>.bin` (or `room-h-<sha256>.bin` when the hex name would exceed the 255-byte file name limit), so names that differ only in case never share a file.

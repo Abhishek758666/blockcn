@@ -175,6 +175,30 @@ import { defaultSideMenuItems } from "@/components/editor/SideMenu";
   }}
 />
 
+## Messages (i18n)
+
+Every user-facing string in the editor comes from a messages object: placeholders, slash items, menus, toolbar labels, the Ask AI panel, media and upload states, columns, the table of contents, toggles, callouts, mentions, emoji, export/import, and collaboration presence. Pass a partial object to `Editor.Root`. It is deep-merged over the English `defaultMessages`:
+
+```tsx
+import { Editor } from "@/components/editor/Editor";
+import type { PartialMessages } from "@/editor-core/i18n/messages";
+
+const fr: PartialMessages = {
+  placeholder: { paragraph: "Tapez « / » pour les commandes…", heading: "Titre" },
+  toolbar: { bold: "Gras", italic: "Italique" },
+  slash: { noResults: "Aucun bloc", items: { heading1: { label: "Titre 1", keywords: ["titre"] } } },
+};
+
+<Editor.Root editor={editor} messages={fr}>…</Editor.Root>;
+```
+
+- Keep the object stable: define it at module scope, or wrap it in `useMemo`.
+- `{name}`-style placeholders in messages, for example `"Uploading {name}…"`, are filled in by the editor.
+- Item lists are keyed by item id: `slash.items`, `turnInto.items`, `ai.actions`, `ai.params`, `colors` and `emoji.names`. Add keys for your own slash items and actions too. A missing key falls back to the item's own English text. Translated slash keywords are searched along with the English ones.
+- Components read messages with `useMessages()`. Code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`, which `Editor.Root` keeps in sync through the `I18n` core extension. Without `Editor.Root`, pass them to `createEditorExtensions({ messages })`.
+- `useAskAI({ failedMessage })` sets its generic error text. AI tone and language params are still sent to the server in English; `ai.params` only changes how they're shown.
+- Exported documents (HTML, Markdown) are content, not chrome, and stay as written.
+
 ## Add-on exports
 
 | Add-on | Extensions | Slash category | UI |

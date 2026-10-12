@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
 import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -124,6 +125,7 @@ interface DragState {
 function ColumnView({ node, editor, getPos }: NodeViewProps) {
   const width = typeof node.attrs.width === "number" ? node.attrs.width : 50;
   const canEdit = useCanEdit(editor);
+  const messages = useMessages(editor).columns;
   const drag = useRef<DragState | null>(null);
 
   /** The column to the right of this one, with both positions, or null for the last column. */
@@ -209,7 +211,7 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
           contentEditable={false}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize column"
+          aria-label={messages.resize}
           aria-valuenow={width}
           aria-valuemin={MIN_WIDTH}
           aria-valuemax={100 - MIN_WIDTH}
@@ -227,6 +229,7 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
 function ColumnsView({ editor, getPos, node }: NodeViewProps) {
   const count = node.childCount;
   const canEdit = useCanEdit(editor);
+  const messages = useMessages(editor).columns;
   const at = () => getPos() ?? -1;
 
   return (
@@ -234,10 +237,10 @@ function ColumnsView({ editor, getPos, node }: NodeViewProps) {
       {canEdit ? (
         <div className="columns-toolbar" contentEditable={false}>
           <button type="button" onClick={() => addColumn(editor, at())} disabled={count >= MAX_COLUMNS}>
-            Add column
+            {messages.add}
           </button>
           <button type="button" onClick={() => removeLastColumn(editor, at())} disabled={count <= MIN_COLUMNS}>
-            Remove column
+            {messages.remove}
           </button>
         </div>
       ) : null}

@@ -24,6 +24,8 @@ export interface UseAskAIOptions {
   endpoint?: string;
   /** Headers for the default transport, e.g. an auth token. Ignored when `transport` is set. */
   headers?: HttpTransportOptions["headers"];
+  /** `error` for a failure that has no message. */
+  failedMessage?: string;
 }
 
 function isAbort(error: unknown): boolean {
@@ -35,16 +37,21 @@ function isAbort(error: unknown): boolean {
  * `output`. The latest options are read on each run, so inline objects
  * don't need memoizing.
  */
-export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIOptions = {}) {
+export function useAskAI({
+  transport,
+  endpoint = "/api/ai",
+  headers,
+  failedMessage = "Something went wrong",
+}: UseAskAIOptions = {}) {
   const [status, setStatus] = useState<AskAIStatus>("idle");
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [truncation, setTruncation] = useState<AskAITruncation | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const optionsRef = useRef({ transport, endpoint, headers });
+  const optionsRef = useRef({ transport, endpoint, headers, failedMessage });
   useEffect(() => {
-    optionsRef.current = { transport, endpoint, headers };
-  }, [transport, endpoint, headers]);
+    optionsRef.current = { transport, endpoint, headers, failedMessage };
+  }, [transport, endpoint, headers, failedMessage]);
 
   const run = useCallback(async (request: AskAIRequest) => {
     controllerRef.current?.abort();
@@ -70,7 +77,7 @@ export function useAskAI({ transport, endpoint = "/api/ai", headers }: UseAskAIO
       if (!controller.signal.aborted) setStatus("done");
     } catch (err) {
       if (controller.signal.aborted || isAbort(err)) return;
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error && err.message ? err.message : optionsRef.current.failedMessage);
       if (received) {
         setTruncation(err instanceof AskAITruncatedError ? err.reason : "error");
         setStatus("truncated");

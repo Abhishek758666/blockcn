@@ -3,6 +3,8 @@ import type { Editor } from "@tiptap/core";
 import { AlertCircle, X } from "lucide-react";
 import { Button } from "@/components/editor/ui/button";
 import { getUploadManager, type UploadNotice } from "@/components/editor/mediaUpload";
+import { useMessages } from "@/editor-core/i18n/context";
+import { format } from "@/editor-core/i18n/messages";
 
 const EMPTY: UploadNotice[] = [];
 const noopSubscribe = () => () => {};
@@ -10,9 +12,9 @@ const noopSubscribe = () => () => {};
 /** Lists at most this many file names in a notice, then "and N more". */
 const MAX_NAMES = 3;
 
-function fileList(names: string[]): string {
+function fileList(names: string[], andMore: string): string {
   if (names.length <= MAX_NAMES) return names.join(", ");
-  return `${names.slice(0, MAX_NAMES).join(", ")} and ${names.length - MAX_NAMES} more`;
+  return format(andMore, { names: names.slice(0, MAX_NAMES).join(", "), count: names.length - MAX_NAMES });
 }
 
 /**
@@ -22,6 +24,7 @@ function fileList(names: string[]): string {
  */
 export function MediaUploadNotices({ editor }: { editor: Editor | null }) {
   const manager = editor ? getUploadManager(editor) : null;
+  const messages = useMessages(editor);
   const notices = useSyncExternalStore(manager?.subscribe ?? noopSubscribe, manager?.getNotices ?? (() => EMPTY));
   if (!manager || !notices.length) return null;
 
@@ -37,14 +40,14 @@ export function MediaUploadNotices({ editor }: { editor: Editor | null }) {
           <div className="min-w-0 flex-1">
             <p>{notice.message}</p>
             {notice.fileNames.length ? (
-              <p className="truncate text-xs text-muted-foreground">{fileList(notice.fileNames)}</p>
+              <p className="truncate text-xs text-muted-foreground">{fileList(notice.fileNames, messages.media.andMore)}</p>
             ) : null}
           </div>
           <Button
             size="sm"
             variant="ghost"
             className="size-7 p-0"
-            aria-label="Dismiss"
+            aria-label={messages.notices.dismiss}
             onClick={() => manager.dismissNotice(notice.id)}
           >
             <X className="size-4" />

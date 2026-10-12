@@ -18,6 +18,15 @@ export {
 } from "@/components/editor/useAutosave";
 export { createEditorExtensions } from "@/editor-core/schema/extensions";
 export {
+  defaultMessages,
+  mergeMessages,
+  format as formatMessage,
+  type Messages,
+  type PartialMessages,
+} from "@/editor-core/i18n/messages";
+export { useMessages } from "@/editor-core/i18n/context";
+export { getMessages, I18n } from "@/editor-core/i18n/I18n";
+export {
   mediaExtensions,
   createMediaExtensions,
   type MediaExtensionsOptions,

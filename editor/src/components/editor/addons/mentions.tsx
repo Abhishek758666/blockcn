@@ -12,6 +12,7 @@ import {
 } from "@/editor-core/slash/items";
 import { filterEmoji, type EmojiItem } from "@/lib/emoji";
 import { suggestionRenderer } from "@/components/editor/suggestionList";
+import { getMessages } from "@/editor-core/i18n/I18n";
 
 export interface MentionItem {
   id: string;
@@ -78,7 +79,7 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
           ])
           .run();
       },
-      render: suggestionRenderer<MentionItem>((item) => item.label),
+      render: suggestionRenderer<MentionItem>((item) => item.label, undefined, { userData: true }),
     },
   }).extend({
     addCommands() {
@@ -114,11 +115,14 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
           editor: this.editor,
           char: ":",
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
-          items: ({ query }) => filterEmoji(query).slice(0, 8),
+          items: ({ query, editor }) => filterEmoji(query, getMessages(editor).emoji.names).slice(0, 8),
           command: ({ editor, range, props }) => {
             editor.chain().focus().insertContentAt(range, `${props.emoji} `).run();
           },
-          render: suggestionRenderer<EmojiItem>((item) => `${item.emoji} ${item.label}`),
+          render: suggestionRenderer<EmojiItem>(
+            (item, messages) => `${item.emoji} ${messages.emoji.names[item.id] ?? item.label}`,
+            (messages) => messages.emoji.noResults,
+          ),
         }),
       ];
     },

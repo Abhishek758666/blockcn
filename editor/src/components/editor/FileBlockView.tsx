@@ -1,3 +1,4 @@
+import { useMessages } from "@/editor-core/i18n/context";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
 import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
@@ -23,6 +24,7 @@ export function FileBlockView({
   editor,
   getPos,
 }: ReactNodeViewProps) {
+  const messages = useMessages(editor);
   const src = node.attrs.src as string | null;
   const name = (node.attrs.name as string | null) ?? null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
@@ -37,10 +39,10 @@ export function FileBlockView({
           editor={editor}
           kind="file"
           icon={File}
-          label="Add a file"
-          noun="file"
-          fileLabel="a file"
-          placeholder="https://example.com/document.pdf"
+          label={messages.media.kinds.file.add}
+          noun={messages.media.kinds.file.noun}
+          fileLabel={messages.media.kinds.file.file}
+          placeholder={messages.media.kinds.file.placeholder}
           selected={selected}
           uploadAttrs={node.attrs}
           getPos={getPos}
@@ -87,7 +89,7 @@ export function FileBlockView({
             href={src}
             target="_blank"
             rel="noreferrer"
-            aria-label="Open file"
+            aria-label={messages.media.openFile}
             onMouseDown={(event) => event.stopPropagation()}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm hover:bg-muted"
           >

@@ -4,6 +4,7 @@ import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "@/editor-core/commands/blockCommands";
 import { useMemo, useSyncExternalStore } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
 import {
   collectOutline,
   getOutlineLevels,
@@ -28,12 +29,14 @@ function TocView({ editor }: NodeViewProps) {
   const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
   const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
   const items = useMemo(() => collectOutline(doc, levels), [doc, levels]);
+  const messages = useMessages(editor).toc;
+  const untitled = useMessages(editor).outline.untitled;
 
   return (
     <NodeViewWrapper className="toc-block" data-toc="" contentEditable={false}>
-      <p className="toc-title">Contents</p>
+      <p className="toc-title">{messages.title}</p>
       {items.length === 0 ? (
-        <p className="toc-empty">Headings you add will show up here.</p>
+        <p className="toc-empty">{messages.empty}</p>
       ) : (
         <ul>
           {items.map((item) => (
@@ -47,7 +50,7 @@ function TocView({ editor }: NodeViewProps) {
                   editor.commands.focus();
                 }}
               >
-                {item.text}
+                {item.untitled ? untitled : item.text}
               </button>
             </li>
           ))}

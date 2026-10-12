@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { useMessages } from "@/editor-core/i18n/context";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { useEditorContext } from "@/editor-core/context";
 import {
@@ -29,6 +30,7 @@ interface TableToolbarProps {
  */
 export function TableToolbar({ editor }: TableToolbarProps = {}) {
   const current = useEditorContext(editor);
+  const messages = useMessages(current).table;
   return (
     <BubbleMenu
       editor={current}
@@ -39,13 +41,13 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       <ToolbarButton
-        label="Add column"
+        label={messages.addColumn}
         onClick={() => current.chain().focus().addColumnAfter().run()}
       >
         <BetweenVerticalEnd className="size-4" />
       </ToolbarButton>
       <ToolbarButton
-        label="Delete column"
+        label={messages.deleteColumn}
         onClick={() => current.chain().focus().deleteColumn().run()}
       >
         <Columns2 className="size-4" />
@@ -54,13 +56,13 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
       <ToolbarButton
-        label="Add row"
+        label={messages.addRow}
         onClick={() => current.chain().focus().addRowAfter().run()}
       >
         <BetweenHorizontalEnd className="size-4" />
       </ToolbarButton>
       <ToolbarButton
-        label="Delete row"
+        label={messages.deleteRow}
         onClick={() => current.chain().focus().deleteRow().run()}
       >
         <Rows2 className="size-4" />
@@ -69,7 +71,7 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
       <ToolbarButton
-        label="Delete table"
+        label={messages.deleteTable}
         onClick={() => current.chain().focus().deleteTable().run()}
       >
         <Trash2 className="size-4" />

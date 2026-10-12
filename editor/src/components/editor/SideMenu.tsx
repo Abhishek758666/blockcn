@@ -24,6 +24,7 @@ import {
 import { insertParagraphAndOpenSlash } from "@/editor-core/commands/editorCommands";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
+import { useMessages } from "@/editor-core/i18n/context";
 import {
   defaultSideMenuItems,
   SideMenuBlockContext,
@@ -59,15 +60,17 @@ function SideMenuEntries({
   editor: Editor;
   block: TopLevelBlock | null;
 }) {
+  const messages = useMessages(editor);
   const visible = items.filter((item) => item.when?.(editor, block) ?? true);
   return visible.map((item, index) => {
     const Icon = item.icon;
+    const label = item.localize?.(messages) ?? item.label;
     return (
       <Fragment key={item.id}>
         {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
         {item.items ? (
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{item.label}</DropdownMenuSubTrigger>
+            <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <SideMenuEntries items={item.items} editor={editor} block={block} />
             </DropdownMenuSubContent>
@@ -79,7 +82,7 @@ function SideMenuEntries({
             onClick={() => block && item.onSelect?.(editor, block)}
           >
             {Icon ? <Icon /> : null}
-            {item.label}
+            {label}
           </DropdownMenuItem>
         )}
       </Fragment>
@@ -121,6 +124,7 @@ function SideMenuHandle({
   children?: ReactNode;
   onAdd?: SideMenuProps["onAdd"];
 }) {
+  const messages = useMessages(editor);
   const [current, setCurrent] = useState<TopLevelBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRequest = useEditorState({
@@ -178,7 +182,7 @@ function SideMenuHandle({
             }}
             className="cursor-pointer flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
             onClick={() => current && (onAdd ?? insertParagraphAndOpenSlash)(editor, current)}
-            aria-label="Insert block below"
+            aria-label={messages.sideMenu.insertBelow}
           >
             <Plus className="size-4" />
           </button>
@@ -189,7 +193,7 @@ function SideMenuHandle({
               className="cursor-grab flex items-center justify-center active:cursor-grabbing h-6 w-6 hover:bg-muted rounded-sm"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label="Open block menu / drag to reorder"
+              aria-label={messages.sideMenu.openMenu}
               onClick={() => setMenuOpenLocked(true)}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" && event.key !== " ") return;

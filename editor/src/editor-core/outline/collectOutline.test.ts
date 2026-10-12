@@ -79,7 +79,7 @@ describe("collectOutline", () => {
 
   it("returns positions as ids and falls back to Untitled for empty headings", () => {
     const items = collectOutline(pmDoc(doc(p(text("intro")), { type: "heading", attrs: { level: 1 } })), [1]);
-    expect(items).toEqual([{ pos: 7, text: "Untitled", depth: 0, id: "7" }]);
+    expect(items).toEqual([{ pos: 7, text: "Untitled", depth: 0, id: "7", untitled: true }]);
   });
 
   it("trims heading text", () => {

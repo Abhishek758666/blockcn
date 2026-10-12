@@ -2,6 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { ReactRenderer } from "@tiptap/react";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
+import { getMessages } from "@/editor-core/i18n/I18n";
+import type { Messages } from "@/editor-core/i18n/messages";
 
 interface SuggestionEntry {
   id: string;
@@ -14,8 +16,8 @@ interface SuggestionListHandle {
 
 const SuggestionList = forwardRef<
   SuggestionListHandle,
-  { items: SuggestionEntry[]; command: (item: SuggestionEntry) => void }
->(function SuggestionList({ items, command }, ref) {
+  { items: SuggestionEntry[]; command: (item: SuggestionEntry) => void; noResults: string; userData?: boolean }
+>(function SuggestionList({ items, command, noResults, userData }, ref) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ const SuggestionList = forwardRef<
   }));
 
   if (items.length === 0) {
-    return <div className="suggestion-list">No matches</div>;
+    return <div className="suggestion-list">{noResults}</div>;
   }
 
   return (
@@ -56,6 +58,8 @@ const SuggestionList = forwardRef<
           type="button"
           role="option"
           aria-selected={itemIndex === index}
+          // People's names and other user data: not translated (also by the browser).
+          translate={userData ? "no" : undefined}
           className={itemIndex === index ? "is-selected" : undefined}
           onMouseDown={(event) => {
             event.preventDefault();
@@ -78,14 +82,21 @@ function position(anchor: HTMLElement, rect: DOMRect) {
   });
 }
 
-/** Popup renderer for @tiptap/suggestion. `label` is what the list shows. */
-export function suggestionRenderer<T extends SuggestionEntry>(label: (item: T) => string) {
+/**
+ * Popup renderer for @tiptap/suggestion. `label` is what the list shows;
+ * `noResults` picks the empty-list text. Both get the editor's messages.
+ */
+export function suggestionRenderer<T extends SuggestionEntry>(
+  label: (item: T, messages: Messages) => string,
+  noResults: (messages: Messages) => string = (messages) => messages.mention.noResults,
+  { userData = false }: { userData?: boolean } = {},
+) {
   return () => {
     let component: ReactRenderer<SuggestionListHandle> | null = null;
     let anchor: HTMLElement | null = null;
 
     const entries = (props: SuggestionProps<T>) =>
-      props.items.map((item) => ({ id: item.id, label: label(item), item }));
+      props.items.map((item) => ({ id: item.id, label: label(item, getMessages(props.editor)), item }));
 
     return {
       onStart: (props: SuggestionProps<T>) => {
@@ -97,6 +108,8 @@ export function suggestionRenderer<T extends SuggestionEntry>(label: (item: T) =
           editor: props.editor,
           props: {
             items: listed,
+            noResults: noResults(getMessages(props.editor)),
+            userData,
             command: (entry: SuggestionEntry & { item?: T }) => {
               const match = listed.find((item) => item.id === entry.id);
               if (match) props.command(match.item);
@@ -111,6 +124,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(label: (item: T) =
         const listed = entries(props);
         component?.updateProps({
           items: listed,
+          noResults: noResults(getMessages(props.editor)),
           command: (entry: SuggestionEntry) => {
             const match = listed.find((item) => item.id === entry.id);
             if (match) props.command(match.item);

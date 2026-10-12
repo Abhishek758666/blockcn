@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMessages } from "@/editor-core/i18n/context";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
 import { MediaEmptyState } from "@/components/editor/MediaEmptyState";
@@ -25,6 +26,7 @@ export function ImageBlockView({
   editor,
   getPos,
 }: ReactNodeViewProps) {
+  const messages = useMessages(editor);
   const src = node.attrs.src as string | null;
   const alt = (node.attrs.alt as string | null) ?? "";
   const width = node.attrs.width as number | null;
@@ -93,10 +95,10 @@ export function ImageBlockView({
           editor={editor}
           kind="image"
           icon={ImageIcon}
-          label="Add an image"
-          noun="image"
-          fileLabel="an image"
-          placeholder="https://example.com/image.png"
+          label={messages.media.kinds.image.add}
+          noun={messages.media.kinds.image.noun}
+          fileLabel={messages.media.kinds.image.file}
+          placeholder={messages.media.kinds.image.placeholder}
           selected={selected}
           uploadAttrs={node.attrs}
           getPos={getPos}
@@ -136,13 +138,13 @@ export function ImageBlockView({
           />
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">
-              Couldn’t load this image. Check the URL.
+              {messages.media.loadFailed.image}
             </p>
           ) : null}
           {editable && (selected || caption) ? (
             <input
-              aria-label="Image caption"
-              placeholder="Add a caption"
+              aria-label={messages.media.caption}
+              placeholder={messages.media.captionPlaceholder}
               value={caption}
               onChange={(event) =>
                 updateAttributes({ caption: event.target.value || null })
@@ -164,13 +166,13 @@ export function ImageBlockView({
             <>
               <button
                 type="button"
-                aria-label="Resize image"
+                aria-label={messages.media.resizeImage}
                 onPointerDown={(event) => startResize(event, "left")}
                 className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
               />
               <button
                 type="button"
-                aria-label="Resize image"
+                aria-label={messages.media.resizeImage}
                 onPointerDown={(event) => startResize(event, "right")}
                 className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
               />

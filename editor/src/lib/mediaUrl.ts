@@ -5,9 +5,12 @@ export type VideoEmbed =
 
 export type MediaKind = "image" | "video" | "audio" | "file" | "link";
 
+/** Matches the keys of `messages.media.url`. */
+export type MediaUrlErrorCode = "empty" | "invalid" | "notImage" | "notVideo" | "notAudio";
+
 export type MediaUrlResult =
   | { ok: true; url: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code: MediaUrlErrorCode };
 
 const IMAGE_EXT = new Set([
   "png",
@@ -212,11 +215,11 @@ export function parseVideoUrl(url: string): VideoEmbed | null {
 /** Returns a normalized URL or a type-specific error for a pasted media URL. */
 export function validateMediaUrl(kind: MediaKind, value: string): MediaUrlResult {
   const trimmed = value.trim();
-  if (!trimmed) return { ok: false, error: "Paste a URL to continue." };
+  if (!trimmed) return { ok: false, error: "Paste a URL to continue.", code: "empty" };
 
   const url = normalizeMediaUrl(trimmed);
   if (!isHttpUrl(url)) {
-    return { ok: false, error: "Enter a valid URL (https://…)." };
+    return { ok: false, error: "Enter a valid URL (https://…).", code: "invalid" };
   }
 
   const ext = pathExtension(url);
@@ -224,7 +227,7 @@ export function validateMediaUrl(kind: MediaKind, value: string): MediaUrlResult
   switch (kind) {
     case "image":
       if (ext && !IMAGE_EXT.has(ext)) {
-        return { ok: false, error: "This URL doesn’t look like an image." };
+        return { ok: false, error: "This URL doesn’t look like an image.", code: "notImage" };
       }
       return { ok: true, url };
     case "video":
@@ -232,15 +235,16 @@ export function validateMediaUrl(kind: MediaKind, value: string): MediaUrlResult
         return {
           ok: false,
           error: "Use a YouTube, Vimeo, or video file URL.",
+          code: "notVideo",
         };
       }
       return { ok: true, url };
     case "audio":
       if (ext && !AUDIO_EXT.has(ext)) {
-        return { ok: false, error: "This URL doesn’t look like an audio file." };
+        return { ok: false, error: "This URL doesn’t look like an audio file.", code: "notAudio" };
       }
       if (!ext) {
-        return { ok: false, error: "This URL doesn’t look like an audio file." };
+        return { ok: false, error: "This URL doesn’t look like an audio file.", code: "notAudio" };
       }
       return { ok: true, url };
     case "file":

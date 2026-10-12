@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
+import type { Messages } from "@/editor-core/i18n/messages";
 import {
   ChevronRight,
   Code2,
@@ -42,6 +43,11 @@ export interface SlashItem {
   keywords: string[];
   icon: LucideIcon;
   category: SlashCategoryId;
+  /**
+   * Translated label/description/keywords for the current messages. Without
+   * it, `messages.slash.items[id]` is used, then the item's own text.
+   */
+  localize?: (messages: Messages) => SlashItemText;
   disabled?: boolean;
   command: (editor: Editor, range: { from: number; to: number }) => void;
 }
@@ -248,6 +254,30 @@ export function mergeSlashCategories(
       return a.seen - b.seen;
     })
     .map((entry) => entry.category);
+}
+
+export interface SlashItemText {
+  label?: string;
+  description?: string;
+  /** Searched along with the item's own keywords. */
+  keywords?: string[];
+}
+
+/** Categories with titles, labels and descriptions from `messages`. */
+export function localizeSlashCategories(categories: readonly SlashCategory[], messages: Messages): SlashCategory[] {
+  return categories.map((category) => ({
+    ...category,
+    title: messages.slash.categories[category.id] ?? category.title,
+    items: category.items.map((item) => {
+      const text = item.localize?.(messages) ?? messages.slash.items[item.id] ?? {};
+      return {
+        ...item,
+        label: text.label ?? item.label,
+        description: text.description ?? item.description,
+        keywords: text.keywords ? [...item.keywords, ...text.keywords] : item.keywords,
+      };
+    }),
+  }));
 }
 
 /** Lowercase, with accents removed ("Résumé" → "resume"), for matching. */

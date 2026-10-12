@@ -500,6 +500,16 @@
           "target": "src/components/editor/mediaSerialize.ts"
         },
         {
+          "path": "src/components/editor/embedFrame.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/embedFrame.ts"
+        },
+        {
+          "path": "src/components/editor/EmbedFrameView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/EmbedFrameView.tsx"
+        },
+        {
           "path": "src/components/editor/mediaExtensions.ts",
           "type": "registry:lib",
           "target": "src/components/editor/mediaExtensions.ts"

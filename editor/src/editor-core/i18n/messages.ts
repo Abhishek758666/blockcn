@@ -53,6 +53,7 @@ export const defaultMessages = {
       audio: { label: "Audio", description: "Embed audio from a URL" },
       file: { label: "File", description: "Embed a file from a URL" },
       link: { label: "Link", description: "Embed a bookmark from a URL" },
+      embed: { label: "Embed", description: "Embed a page from an allowed site" },
       table: { label: "Table", description: "Insert a table" },
       excalidraw: { label: "Excalidraw", description: "Draw diagrams and wireframes" },
       columns: { label: "Columns", description: "Two to four resizable columns" },
@@ -208,7 +209,15 @@ export const defaultMessages = {
       urlTitle: "{noun} URL",
       update: "Update {noun}",
       delete: "Delete {noun}",
+      alt: "Alt text",
+      altPlaceholder: "Describe the image",
     },
+    embedFrame: {
+      title: "Embedded page",
+      blocked: "This site is not on the embed allowlist.",
+      empty: "Add a URL from an allowed site.",
+    },
+    pdfPreview: "PDF preview",
   },
 
   table: {

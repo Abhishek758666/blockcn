@@ -1,4 +1,4 @@
-import { AudioLines, File, Image as ImageIcon, Link2, Video } from "lucide-react";
+import { AppWindow, AudioLines, File, Image as ImageIcon, Link2, Video } from "lucide-react";
 import {
   SLASH_CATEGORY_MEDIA,
   SLASH_CATEGORY_ORDER,
@@ -9,7 +9,7 @@ import {
 
 function mediaItem(
   id: string,
-  nodeType: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock",
+  nodeType: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock" | "embedFrame",
   overrides: Pick<SlashItem, "label" | "description" | "keywords" | "icon">,
 ): SlashItem {
   return {
@@ -51,6 +51,12 @@ export const MEDIA_SLASH_CATEGORY: SlashCategory = {
       description: "Embed a file from a URL",
       keywords: ["file", "attachment", "pdf", "document", "media"],
       icon: File,
+    }),
+    mediaItem("embed", "embedFrame", {
+      label: "Embed",
+      description: "Embed a page from an allowed site",
+      keywords: ["embed", "iframe", "frame"],
+      icon: AppWindow,
     }),
     mediaItem("link", "linkBlock", {
       label: "Link",

@@ -5,6 +5,7 @@ import { SideMenu } from "./SideMenu";
 import { FormattingToolbar } from "./FormattingToolbar";
 import { OutlineNav } from "./OutlineNav";
 import { ExportMenu } from "./ExportMenu";
+import { MarkdownPasteNotice } from "./MarkdownPasteNotice";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { MessagesContext } from "../../editor-core/i18n/context";
 import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
@@ -122,6 +123,7 @@ function EditorChrome({ children }: { children?: ReactNode }) {
           <FormattingToolbar />
         </>
       )}
+      <MarkdownPasteNotice />
     </>
   );
 }

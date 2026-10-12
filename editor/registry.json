@@ -284,6 +284,11 @@
           "target": "src/components/editor/Editor.tsx"
         },
         {
+          "path": "src/components/editor/MarkdownPasteNotice.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MarkdownPasteNotice.tsx"
+        },
+        {
           "path": "src/components/editor/useEditor.ts",
           "type": "registry:hook",
           "target": "src/components/editor/useEditor.ts"

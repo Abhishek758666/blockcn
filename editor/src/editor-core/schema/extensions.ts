@@ -21,7 +21,7 @@ import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import { Markdown } from "@tiptap/markdown";
-import { MarkdownPaste } from "../paste/markdownPaste";
+import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
 import { EditorCommands } from "../commands/editorCommands";
 import {
   calloutExtension,
@@ -43,7 +43,11 @@ import {
  * required so dragged block ranges can be selected/moved.
  */
 
-function coreExtensions({ history = true, messages }: { history?: boolean; messages?: PartialMessages } = {}) {
+function coreExtensions({
+  history = true,
+  messages,
+  markdownPaste = "auto",
+}: { history?: boolean; messages?: PartialMessages; markdownPaste?: MarkdownPasteMode } = {}) {
   return [
     StarterKit.configure({
       codeBlock: false,
@@ -78,7 +82,7 @@ function coreExtensions({ history = true, messages }: { history?: boolean; messa
       defaultAlignment: null,
     }),
     Markdown,
-    MarkdownPaste,
+    MarkdownPaste.configure({ mode: markdownPaste }),
     NodeRange,
     TaskList,
     TaskItem.configure({ nested: true }),
@@ -107,15 +111,22 @@ export function createEditorExtensions({
   slashCategories = [],
   history = true,
   messages,
+  markdownPaste = "auto",
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
   history?: boolean;
   /** Initial messages, for editors rendered without `<Editor.Root messages>`. */
   messages?: PartialMessages;
+  /**
+   * `"auto"` converts a closed fence, a GFM table, or three different Markdown
+   * signals, and asks before converting anything weaker. `"prompt"` always
+   * asks. `"off"` pastes Markdown as plain text.
+   */
+  markdownPaste?: MarkdownPasteMode;
 } = {}) {
   return [
-    ...coreExtensions({ history, messages }),
+    ...coreExtensions({ history, messages, markdownPaste }),
     SlashCommand.configure({
       categories: mergeSlashCategories([CORE_SLASH_CATEGORIES, slashCategories]),
     }),

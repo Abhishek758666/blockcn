@@ -192,6 +192,36 @@ test("?dir=rtl lays the editor out right to left", async ({ page }) => {
   expect(handleBox!.x).toBeGreaterThan(blockBox!.x + blockBox!.width - 4);
 });
 
+test("ambiguous markdown paste can be converted, and undo restores the plain text", async ({ page }) => {
+  await emptyDocument(page);
+  const groceries = "Groceries:\n- note: remember milk\n- eggs";
+  await editor(page).evaluate((element, text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: data });
+    element.dispatchEvent(event);
+  }, groceries);
+
+  const live = page.locator("[data-markdown-paste-live]");
+  await expect(live).toHaveText("Pasted as plain text. Paste as Markdown.");
+  await expect(editor(page).locator("li")).toHaveCount(0);
+  await expect(editor(page)).toContainText("remember milk");
+
+  const convert = page.getByRole("button", { name: "Paste as Markdown" });
+  await expect(convert).toBeVisible();
+  await convert.focus();
+  await convert.click();
+  await expect(editor(page).locator("li")).toHaveCount(2);
+  await expect(live).toHaveText("");
+
+  await editor(page).focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor(page).locator("li")).toHaveCount(0);
+  await expect(editor(page)).toContainText("remember milk");
+  await expect(editor(page)).toContainText("- note: remember milk");
+});
+
 test.describe("phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 

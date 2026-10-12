@@ -4,6 +4,7 @@
 
 ### Added
 
+- Image blocks take alt text from the image toolbar. `media({ embedAllowlist })` adds an Embed block that iframes a URL only when its host is on the list. A PDF file block previews the file inline. Unsafe URLs are still rejected.
 - The table toolbar merges and splits cells, toggles a header row or column, and sets a cell background. The controls are buttons in a toolbar, so they are reachable from the keyboard.
 - `renderDocument(json, { addons })` returns HTML with no DOM and no React, so a saved document can be rendered on the server. The editable editor still loads with `ssr: false`.
 - `createBlockcnEditor({ addons })` installs each add-on in one piece: extensions, slash category, chrome, and serializer. `defineAddon` and `defineBlockcnNode` are exported. The default preset is the core blocks (lists, code, toggle) plus tables. Media, the whiteboard, Ask AI, columns, and collaboration are opt-in. See [Custom blocks](/docs/custom-blocks).

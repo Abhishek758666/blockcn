@@ -168,7 +168,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - [x] F3 Preset and DX. `defineAddon({ extensions, slash, chrome, serializer })` and `createBlockcnEditor({ addons })` return `{ extensions, slashCategories, chrome }`. The default preset is core blocks, lists, code, toggle, and table. Media, Excalidraw, AI, columns, and collaboration are opt-in. `defineBlockcnNode` and `defineAddon` are exported from `src/index.ts`. Demo `EditorPage.tsx` is 38 lines. Docs: custom-blocks.mdx. Tests: addon.test.ts.
 - [x] F4 Static rendering. `renderDocument(json, { addons })` walks the serializer registry and returns HTML. It does not use the DOM. Tests: renderDocument.test.ts (same text and tags as `generateHTML`) and renderDocument.node.test.ts (`@vitest-environment node`). The docs' `ssr: false` notes point at it for server rendering.
 - [x] F5 Tables. Table toolbar adds merge, split, header row, header column, and cell background. The toolbar uses the same roving tabindex as the formatting toolbar. `backgroundColor` is a cell attribute. Tests: tableCommands.test.ts. e2e focuses Header row and Cell background and presses Enter.
-- [ ] F6 Media
+- [x] F6 Media. Image toolbar has an Alt text field (`updateAttributes` on `alt`). `media({ embedAllowlist })` adds `embedFrame`: `allowedEmbedSrc` requires `safeUrl` and an exact host or subdomain, and an empty list embeds nothing. Static HTML writes the URL as text, not an iframe. A file block previews a PDF (`isPdfFile` plus `safeUrl`) in an iframe. Tests: embed.test.ts (allowlist, PDF, no iframe in HTML).
 - [ ] F7 Block links
 - [~] Deferred: comments, version history, find and replace, word count (not this round; log reasons if still deferred at the end)
 

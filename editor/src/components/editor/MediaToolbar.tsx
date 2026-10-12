@@ -8,6 +8,7 @@ import {
   AlignRight,
   Link2,
   Palette,
+  TextCursorInput,
   Trash2,
 } from "lucide-react";
 import { Toggle, toggleVariants } from "./ui/toggle";
@@ -83,13 +84,14 @@ interface MediaToolbarProps {
  */
 export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const [urlOpen, setUrlOpen] = useState(false);
+  const [altOpen, setAltOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const copy = MEDIA_COPY[nodeType];
   const messages = useMessages(editor);
   const noun = messages.media.kinds[copy.kind].noun;
 
-  const { align, background, src } = useEditorState({
+  const { align, background, src, alt } = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       const attrs = current.getAttributes(nodeType);
@@ -97,6 +99,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         align: (attrs.align as MediaAlign | null) ?? "center",
         background: (attrs.background as string | null) ?? null,
         src: (attrs.src as string | null) ?? "",
+        alt: (attrs.alt as string | null) ?? "",
       };
     },
   });
@@ -235,6 +238,39 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
           </div>
         </PopoverContent>
       </Popover>
+
+      {nodeType === "image" ? (
+        <Popover open={altOpen} onOpenChange={setAltOpen}>
+          <PopoverTrigger
+            className={toggleVariants({ size: "sm" })}
+            aria-label={messages.media.toolbar.alt}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <TextCursorInput className="size-4" />
+          </PopoverTrigger>
+          <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {messages.media.toolbar.alt}
+              <input
+                aria-label={messages.media.toolbar.alt}
+                placeholder={messages.media.toolbar.altPlaceholder}
+                defaultValue={alt}
+                className="rounded-md border border-border bg-background px-2 py-1 text-sm font-normal"
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  const value = event.currentTarget.value.trim();
+                  editor.chain().focus().updateAttributes("image", { alt: value || null }).run();
+                  setAltOpen(false);
+                }}
+                onBlur={(event) => {
+                  const value = event.currentTarget.value.trim();
+                  editor.chain().focus().updateAttributes("image", { alt: value || null }).run();
+                }}
+              />
+            </label>
+          </PopoverContent>
+        </Popover>
+      ) : null}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 

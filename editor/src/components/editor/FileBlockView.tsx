@@ -2,7 +2,7 @@ import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
-import { fileNameFromUrl } from "../../lib/mediaUrl";
+import { fileNameFromUrl, isPdfFile, safeUrl } from "../../lib/mediaUrl";
 import { formatFileSize } from "../../lib/mediaUpload";
 
 type MediaAlign = "left" | "center" | "right";
@@ -31,6 +31,8 @@ export function FileBlockView({
   const background = (node.attrs.background as string | null) ?? null;
   const size = (node.attrs.size as number | null) ?? null;
   const displayName = name || (src ? fileNameFromUrl(src) : "");
+  const mime = (node.attrs.mimeType as string | null) ?? null;
+  const pdfSrc = src && isPdfFile(name, mime, src) ? safeUrl(src) : null;
 
   if (!src) {
     return (
@@ -97,6 +99,13 @@ export function FileBlockView({
           </a>
         </div>
       </div>
+      {pdfSrc ? (
+        <iframe
+          src={pdfSrc}
+          title={messages.media.pdfPreview}
+          className="mt-2 h-96 w-full rounded-md border border-border"
+        />
+      ) : null}
     </NodeViewWrapper>
   );
 }

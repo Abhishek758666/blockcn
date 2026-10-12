@@ -19,4 +19,9 @@ describe("P3: editor CSS is direction-agnostic", () => {
       .filter(({ index }) => !/physical:/.test(lines.slice(Math.max(0, index - 6), index + 1).join("\n")));
     expect(offenders.map(({ line, index }) => `${index + 1}: ${line}`)).toEqual([]);
   });
+
+  it("editor chrome has a visible :focus-visible ring", () => {
+    const css = readFileSync(path.join(root, "editor.css"), "utf8");
+    expect(css).toMatch(/\[data-editor-frame\][^{]*:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
+  });
 });

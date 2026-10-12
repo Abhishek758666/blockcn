@@ -115,7 +115,7 @@ describe("P4: touch", () => {
       editor.commands.setTextSelection({ from: 1, to: 6 });
     });
     const bold = await screen.findByRole("button", { name: "Bold" });
-    const toolbar = bold.parentElement!;
+    const toolbar = bold.closest("[role=toolbar]")!.parentElement!;
     expect(toolbar.className).toContain("overflow-x-auto");
     expect(toolbar.className).toContain("max-w-[calc(100vw-16px)]");
   });

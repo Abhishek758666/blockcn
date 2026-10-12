@@ -1,11 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { setPopupAria } from "@/editor-core/popup";
 import {
   Command,
   CommandEmpty,
   CommandGroup,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/editor/ui/command";
 import { ScrollArea } from "@/components/editor/ui/scroll-area";
 import type { SlashCategory, SlashItem } from "@/editor-core/slash/items";
@@ -22,6 +23,8 @@ interface SlashMenuProps {
   noResults?: string;
   /** Accessible name of the list. */
   listLabel?: string;
+  /** The editor typing into this menu: it gets combobox ARIA pointing at the list while open. */
+  editor?: Editor;
 }
 
 /**
@@ -30,7 +33,7 @@ interface SlashMenuProps {
  * Notion-style block picker built on shadcn Command.
  */
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
-  ({ categories: allCategories, items, command, noResults = "No matching blocks", listLabel = "Blocks" }, ref) => {
+  ({ categories: allCategories, items, command, noResults = "No matching blocks", listLabel = "Blocks", editor }, ref) => {
     const categories = useMemo(() => {
       const allowed = new Set(items.map((item) => item.id));
       return allCategories
@@ -87,6 +90,22 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
       setSelectedIndex(next);
     };
 
+    // The caret stays in the editor, so the editor points screen readers at
+    // the list and its highlighted option (aria-activedescendant).
+    const activeId = flatItems[selectedIndex]?.id;
+    useLayoutEffect(() => {
+      const root = rootRef.current;
+      if (!editor || !root) return;
+      const list = root.querySelector<HTMLElement>("[cmdk-list]");
+      const option = activeId
+        ? root.querySelector<HTMLElement>(`[cmdk-item][data-value="${CSS.escape(activeId)}"]`)
+        : null;
+      if (list?.id) setPopupAria(editor, { controls: list.id, active: option?.id ?? null });
+    });
+    useEffect(() => () => {
+      if (editor) setPopupAria(editor, null);
+    }, [editor]);
+
     useImperativeHandle(ref, () => ({
       onKeyDown: (event: KeyboardEvent) => {
         // "No matching blocks": Enter and arrows belong to the editor.
@@ -130,7 +149,8 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
 
             {categories.map((category, categoryIndex) => (
               <div key={category.id}>
-                {categoryIndex > 0 && <CommandSeparator className="my-1" />}
+                {/* Decorative: a separator role isn't allowed inside a listbox. */}
+                {categoryIndex > 0 && <div aria-hidden="true" className="-mx-1 my-1 h-px bg-border" />}
                 <CommandGroup heading={category.title}>
                   {category.items.map((item) => {
                     const index = runningIndex++;

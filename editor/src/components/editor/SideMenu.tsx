@@ -26,6 +26,7 @@ import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
 import { useMessages } from "@/editor-core/i18n/context";
 import { useDirection, type TextDirection } from "@/editor-core/direction";
+import { focusEditorOnClose } from "@/components/editor/useRovingToolbar";
 import {
   defaultSideMenuItems,
   SideMenuBlockContext,
@@ -298,7 +299,11 @@ function SideMenuControls({
             tabIndex={-1}
             aria-hidden="true"
           />
-          <DropdownMenuContent align="start" side={dir === "rtl" ? "left" : "right"}>
+          <DropdownMenuContent
+            align="start"
+            side={dir === "rtl" ? "left" : "right"}
+            onCloseAutoFocus={focusEditorOnClose(editor)}
+          >
             {children ?? <SideMenuEntries items={items} editor={editor} block={block} />}
           </DropdownMenuContent>
         </DropdownMenu>

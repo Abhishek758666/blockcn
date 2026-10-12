@@ -1,6 +1,7 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useState } from "react";
+import type { Editor } from "@tiptap/core";
+import { positionPopup as position, setPopupAria } from "@/editor-core/popup";
 import { ReactRenderer } from "@tiptap/react";
-import { positionPopup as position } from "@/editor-core/popup";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
 import { getMessages } from "@/editor-core/i18n/I18n";
 import { editorDirection } from "@/editor-core/direction";
@@ -17,9 +18,29 @@ interface SuggestionListHandle {
 
 const SuggestionList = forwardRef<
   SuggestionListHandle,
-  { items: SuggestionEntry[]; command: (item: SuggestionEntry) => void; noResults: string; userData?: boolean }
->(function SuggestionList({ items, command, noResults, userData }, ref) {
+  {
+    items: SuggestionEntry[];
+    command: (item: SuggestionEntry) => void;
+    noResults: string;
+    userData?: boolean;
+    /** Gets combobox ARIA pointing at this list while it's open. */
+    editor?: Editor;
+  }
+>(function SuggestionList({ items, command, noResults, userData, editor }, ref) {
   const [index, setIndex] = useState(0);
+  const listId = useId();
+  const optionId = (itemIndex: number) => `${listId}-option-${itemIndex}`;
+
+  // The caret stays in the editor, which points at the highlighted option.
+  useLayoutEffect(() => {
+    if (!editor) return;
+    if (items.length === 0) setPopupAria(editor, null);
+    else setPopupAria(editor, { controls: listId, active: optionId(Math.min(index, items.length - 1)) });
+  });
+  useEffect(() => () => {
+    if (editor) setPopupAria(editor, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   useEffect(() => {
     setIndex(0);
@@ -52,10 +73,11 @@ const SuggestionList = forwardRef<
   }
 
   return (
-    <div className="suggestion-list" role="listbox">
+    <div className="suggestion-list" role="listbox" id={listId}>
       {items.map((item, itemIndex) => (
         <button
           key={item.id}
+          id={optionId(itemIndex)}
           type="button"
           role="option"
           aria-selected={itemIndex === index}
@@ -104,6 +126,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
             items: listed,
             noResults: noResults(getMessages(props.editor)),
             userData,
+            editor: props.editor,
             command: (entry: SuggestionEntry & { item?: T }) => {
               const match = listed.find((item) => item.id === entry.id);
               if (match) props.command(match.item);

@@ -59,8 +59,8 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] Q3 `pool: "vmThreads"` (one jsdom per worker, still per-file isolated) + `src/test/setup.ts` (stubs `window.scrollBy`/`scrollTo`/`scrollIntoView` and canvas `getContext`; copies Node web streams into VM contexts, which the AI transport tests need). Editor suite: 10.3–11.5 s → 6.5–7.0 s wall, 461/461 green in 5/5 runs, no "Not implemented" noise.
 
 ## Phase F — Final verification
-- [ ] F1 No it.fails left
-- [ ] F2 Playwright e2e
+- [x] F1 `grep -rn "it.fails" editor/src server/src` → nothing.
+- [x] F2 `editor/e2e/demo.spec.ts` + playwright.config.ts (starts the real example server on :8011 with uploads/anonymous-dev/collab secret/COLLAB_SEED=demo/temp dirs, and the Vite demo on :5183). 8 scenarios: type + slash + bold; dropped image uploads to the server; server upload error shown with Retry/Remove; undo removes the placeholder and aborts the XHR; two contexts on a new room → seeded once, edits sync, read-only token context (minted with collab-token) can't edit, has no column toolbar/resizer, token stripped from URL; Ask AI stream with trailer → "cut off" + Accept anyway (AI route stubbed with page.route); `?dir=rtl` (frame dir, padding-right 56px, handle on the right of the block); 360px phone (no horizontal scroll, columns side by side). 8/8 in 3 consecutive runs. CI job `e2e` (installs Chromium with deps, uploads report on failure). **Found and fixed a real bug:** `useTypewriter` overshot the text length, which its reset check read as a new run, so cut-off/odd-length responses re-typed forever and never showed Accept (unit test added). Also fixed e2e-only races (drop needs coordinates ProseMirror can map; wait for the toolbar before shortcuts after a native selection change; caret labels inside text).
 - [ ] F3 Docs
 - [ ] F4 Registry install in fresh projects
 - [ ] F5 CHANGELOG + summary

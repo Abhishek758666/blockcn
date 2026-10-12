@@ -13,7 +13,8 @@ export function useTypewriter(text: string): { visible: string; caughtUp: boolea
     if (shown >= text.length) return;
     const frame = requestAnimationFrame(() => {
       const backlog = text.length - shown;
-      setLength(shown + Math.max(2, Math.ceil(backlog / 16)));
+      // Clamped: overshooting the end would look like a new, shorter run below.
+      setLength(Math.min(text.length, shown + Math.max(2, Math.ceil(backlog / 16))));
     });
     return () => cancelAnimationFrame(frame);
   }, [text, shown]);

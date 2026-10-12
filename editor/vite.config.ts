@@ -14,7 +14,7 @@ const analyze = process.env.ANALYZE === '1'
  * Registry installs without this plugin keep the static import, which works too.
  */
 function lazyKatexForMath(): Plugin {
-  const shim = path.resolve(__dirname, './src/lib/lazyKatex.ts')
+  const shim = path.resolve(import.meta.dirname, './src/lib/lazyKatex.ts')
   return {
     name: 'blockcn-lazy-katex',
     enforce: 'pre',
@@ -34,7 +34,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
     // Several React versions live in the pnpm store; force one copy so
     // pre-bundled deps (e.g. Excalidraw) don't inline their own.

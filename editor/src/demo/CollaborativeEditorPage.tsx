@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { ADDON_EXTENSIONS, EditorPage, SLASH_CATEGORIES } from "@/demo/EditorPage";
+import { createBlockcnEditor, demoAddons } from "@/components/editor/preset";
+import { EditorPage } from "@/demo/EditorPage";
 import {
   useCollaboration,
   type CollaborationSession,
@@ -66,8 +66,7 @@ function CollaborativeEditor({
 }) {
   const extensions = useMemo(
     () => [
-      ...createEditorExtensions({ slashCategories: SLASH_CATEGORIES, history: false }),
-      ...ADDON_EXTENSIONS,
+      ...createBlockcnEditor({ history: false, addons: demoAddons() }).extensions,
       ...createCollaborationExtensions(session, user),
     ],
     [session, user],

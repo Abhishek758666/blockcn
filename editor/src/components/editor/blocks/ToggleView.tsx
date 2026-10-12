@@ -1,8 +1,34 @@
+import { useEffect, useState } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ChevronRight } from "lucide-react";
+import { TOGGLE_OPEN_META } from "@/editor-core/schema/toggleBlock";
 
-export function ToggleView({ node, updateAttributes }: NodeViewProps) {
-  const open = node.attrs.open !== false;
+/**
+ * Open/closed is local to this view: clicking never touches the document, so
+ * it adds no undo step, isn't sent to collaborators, and works while the
+ * editor is locked. ProseMirror keeps the view (and this state) across edits,
+ * including collaborators' updates. The `open` attribute is only the starting
+ * value; the view follows it when it changes, or when `setToggleOpen` targets
+ * this toggle.
+ */
+export function ToggleView({ node, editor, getPos }: NodeViewProps) {
+  const defaultOpen = node.attrs.open !== false;
+  const [open, setOpen] = useState(defaultOpen);
+
+  useEffect(() => {
+    setOpen(defaultOpen);
+  }, [defaultOpen]);
+
+  useEffect(() => {
+    const onTransaction = ({ transaction }: { transaction: { getMeta(key: string): unknown } }) => {
+      const meta = transaction.getMeta(TOGGLE_OPEN_META) as { pos: number; open: boolean } | undefined;
+      if (meta && meta.pos === getPos()) setOpen(meta.open);
+    };
+    editor.on("transaction", onTransaction);
+    return () => {
+      editor.off("transaction", onTransaction);
+    };
+  }, [editor, getPos]);
 
   return (
     <NodeViewWrapper className="toggle" data-toggle="" data-open={open ? "true" : "false"}>
@@ -12,7 +38,8 @@ export function ToggleView({ node, updateAttributes }: NodeViewProps) {
         contentEditable={false}
         aria-expanded={open}
         aria-label={open ? "Collapse toggle" : "Expand toggle"}
-        onClick={() => updateAttributes({ open: !open })}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setOpen((current) => !current)}
       >
         <ChevronRight className="size-4" />
       </button>

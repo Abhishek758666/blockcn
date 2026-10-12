@@ -61,6 +61,11 @@ export interface TurnIntoItem {
   label: string;
   icon: LucideIcon;
   isActive: (editor: Editor) => boolean;
+  /**
+   * Whether `apply` can turn this block into the item without losing content.
+   * Menus hide items that return false. Omit for "always".
+   */
+  canApply?: (editor: Editor, block: TopLevelBlock) => boolean;
   apply: (editor: Editor, block: TopLevelBlock) => void;
 }
 

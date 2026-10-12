@@ -89,3 +89,4 @@ export {
 } from "./components/editor/ai/transport";
 export { collectAskAIContext, type AskAIContextOptions } from "./components/editor/ai/documentContext";
 export type { JSONContent } from "@tiptap/core";
+export { renderDocument } from "./lib/export/serialize";

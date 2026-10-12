@@ -7,7 +7,7 @@
       "name": "editor-ui",
       "type": "registry:ui",
       "title": "Editor UI primitives",
-      "description": "The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...), bundled under components/editor/ui/ so the editor works in any shadcn project — Radix or Base UI styles — without touching your own components/ui. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.",
+      "description": "The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...). components/ui is the source; components/editor/ui re-exports it so editor imports stay stable. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.",
       "files": [
         {
           "path": "src/components/editor/ui/button.tsx",
@@ -68,6 +68,66 @@
           "path": "src/components/editor/ui/input-group.tsx",
           "type": "registry:ui",
           "target": "src/components/editor/ui/input-group.tsx"
+        },
+        {
+          "path": "src/components/ui/button.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "src/components/ui/dropdown-menu.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/dropdown-menu.tsx"
+        },
+        {
+          "path": "src/components/ui/popover.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/popover.tsx"
+        },
+        {
+          "path": "src/components/ui/scroll-area.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/scroll-area.tsx"
+        },
+        {
+          "path": "src/components/ui/separator.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/separator.tsx"
+        },
+        {
+          "path": "src/components/ui/toggle.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/toggle.tsx"
+        },
+        {
+          "path": "src/components/ui/input.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "src/components/ui/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/tooltip.tsx"
+        },
+        {
+          "path": "src/components/ui/command.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/command.tsx"
+        },
+        {
+          "path": "src/components/ui/dialog.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/dialog.tsx"
+        },
+        {
+          "path": "src/components/ui/textarea.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/textarea.tsx"
+        },
+        {
+          "path": "src/components/ui/input-group.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/input-group.tsx"
         }
       ],
       "registryDependencies": [],

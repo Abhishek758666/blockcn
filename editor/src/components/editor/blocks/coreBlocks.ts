@@ -79,8 +79,15 @@ function transactionTouchesCode(tr: Transaction, name: string): boolean {
       if (hit) return true;
     }
     if (typeof replace.from === "number" && typeof replace.to === "number" && replace.from < replace.to) {
+      // A later step in the same transaction uses positions in the doc so far,
+      // which can sit past `tr.before`. Clamping keeps the highlight scan from
+      // throwing and aborting undo.
+      const size = tr.before.content.size;
+      const from = Math.max(0, Math.min(replace.from, size));
+      const to = Math.max(from, Math.min(replace.to, size));
+      if (from >= to) continue;
       let hit = false;
-      tr.before.nodesBetween(replace.from, replace.to, (node) => {
+      tr.before.nodesBetween(from, to, (node) => {
         if (node.type.name === name) {
           hit = true;
           return false;

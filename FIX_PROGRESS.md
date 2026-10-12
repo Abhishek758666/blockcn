@@ -174,3 +174,8 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 
 ## Phase S gate
 - `pnpm typecheck && pnpm lint && pnpm test`: 552 tests passed. `pnpm build`: main chunk `index-q8bNJ1FO.js` 344.91 KB gzip. `pnpm e2e`: 10/10. The RTL handle check now hovers a second block first, because the drag-handle chunk attaches after the first mousemove and floating-ui sets `left` on a later frame.
+
+## Phase F gate
+- `pnpm typecheck && pnpm lint && pnpm test`: 578 tests passed. `pnpm build`: main chunk `index-BYqlj1iS.js` **351.35 KB gzip** (limit 390; 344.91 KB after phase S). `pnpm e2e`: 14/14.
+- Keystrokes (`keystrokeBench.test.ts`): 3k **0.86×** (0.38 ms vs 0.44 ms), 10k **1.30×** (1.52 ms vs 1.17 ms). Both under 1.5×.
+- A highlight scan clamps a step that sits past `tr.before`, so undo of a multi-block delete restores the blocks. The markdown e2e pastes with the real clipboard. The table e2e opens the slash menu, arrows across the table toolbar, toggles the header row, and sets a cell background.

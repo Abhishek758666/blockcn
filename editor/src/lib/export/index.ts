@@ -6,7 +6,7 @@ import {
   serializeMarkdown,
   slugifyFilename,
 } from "./serialize";
-import { collectDrawingDataUrls } from "./excalidraw";
+import { collectDrawingDataUrls } from "./registry";
 
 export type ExportFormat = "html" | "markdown" | (string & {});
 

@@ -34,6 +34,10 @@
 
 ### Breaking
 
+#### `editor-shell` no longer installs export, media, or the whiteboard
+
+`Editor.Export` is gone. Install `export-menu` and render `<ExportMenu />` inside `Editor` (it reads the editor from context). Install `media-blocks` and `excalidraw-block` on their own. Drawing export registers itself when the Excalidraw addon is loaded.
+
 #### Text alignment is logical by default
 
 `TextAlign` now has no default alignment (it used to be `left`), so blocks without an alignment follow the reading direction and no longer render `style="text-align: left"`. `start` and `end` are accepted alignments, and the toolbar's buttons are **Align start / center / end** (`messages.toolbar.alignStart/alignEnd`). Existing `left` and `right` values are unchanged. If you matched `text-align: left` in `getHTML()` output, match its absence instead.

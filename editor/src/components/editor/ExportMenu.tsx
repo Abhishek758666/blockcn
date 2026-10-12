@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useEditorContext } from "../../editor-core/context";
 import { useMessages } from "../../editor-core/i18n/context";
 import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
@@ -25,11 +26,13 @@ import { Textarea } from "./ui/textarea";
 import { useExport, type UseExportOptions } from "./useExport";
 
 type ExportMenuProps = {
-  editor: Editor;
+  /** Defaults to the editor from the surrounding `Editor`. */
+  editor?: Editor;
   hooks?: UseExportOptions;
 };
 
-function FileMenu({ editor, hooks }: ExportMenuProps) {
+function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
+  const editor = useEditorContext(editorProp);
   const {
     exportAs,
     importFile,

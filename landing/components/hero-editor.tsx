@@ -2,6 +2,7 @@
 
 import {
   Editor,
+  ExportMenu,
   useEditor,
   createEditorExtensions,
   mediaExtensions,
@@ -81,7 +82,7 @@ export function HeroEditor() {
             className="h-8 min-w-0 flex-1 rounded-md border-black/10 bg-white px-3 py-0 shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:border-black/15 hover:shadow-none dark:border-white/10 dark:bg-[#1c1c1e]"
           />
           <div className="shrink-0">
-            <Editor.Export />
+            <ExportMenu />
           </div>
         </div>
       </div>

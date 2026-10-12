@@ -150,7 +150,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - [x] R3 Autosave state per editor instance. A WeakMap slot per editor: an in-flight save only finishes its own editor. A swap flushes the old editor and starts the new one clean. `flush()` waits for the current editor's latest content. After a save settles with `dirty` still set, the timer is armed again. Tests (fake timers): swap during an in-flight save then edit the new editor; `flush()` during the swap; an old save failure doesn't block the new editor; unmount mid-save doesn't warn about setState.
 
 ## Phase M — Modularity and bundle
-- [ ] M1 editor-shell must not pull in Export/Excalidraw
+- [x] M1 editor-shell no longer imports ExportMenu or depends on export-menu. `<ExportMenu />` is the export slot (context editor). Drawing PNG export registers from the Excalidraw addon (`registerDrawingCollector`); the serializer no longer imports media upload or Excalidraw. `registry.test.ts` walks `editor-shell`'s closure and rejects export-menu, media-blocks, excalidraw-block, `@excalidraw/excalidraw`, mermaid, cytoscape, and yjs.
 - [ ] M2 Core bundle headroom (≤ 380 KB gzip, fail above 390)
 - [ ] M3 Serializer registry
 

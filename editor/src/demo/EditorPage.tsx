@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Editor } from "@/components/editor/Editor";
+import { ExportMenu } from "@/components/editor/ExportMenu";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { AskAI as AskAIExtension } from "@/editor-core/ai/AskAIExtension";
 import { createMediaExtensions } from "@/components/editor/mediaExtensions";
@@ -90,7 +91,7 @@ export function EditorPage({
           <div className="mb-4 flex items-center justify-between gap-2">
             {headerStart ?? <span />}
             <div className="flex items-center gap-2">
-              <Editor.Export />
+              <ExportMenu />
               {/* The demo's theme switch, not editor chrome. */}
               <span data-i18n-ignore="">
                 <ModeToggle />

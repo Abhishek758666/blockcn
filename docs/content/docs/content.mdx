@@ -126,7 +126,7 @@ Load `initialDoc` on the server or with your data-fetching library, and render `
 
 ## Convert to Markdown or standalone HTML
 
-The export helpers from `export-menu` (installed with `editor-shell`) also work outside the export menu, for example to store a Markdown copy next to the JSON:
+The export helpers from `export-menu` also work outside the export menu, for example to store a Markdown copy next to the JSON:
 
 ```ts
 import { importHTML, importMarkdown } from "@/lib/export";
@@ -140,6 +140,6 @@ importMarkdown(editor, markdown);
 importHTML(editor, "<p>Hello</p>");
 ```
 
-Excalidraw drawings appear as placeholders unless you pass rendered PNGs as the `drawings` argument: the second argument of `serializeMarkdown`, and the third of `serializeHtmlDocument` (after the title). `collectDrawingDataUrls(doc)` from `@/lib/export/excalidraw` returns that list.
+Excalidraw drawings appear as placeholders unless you pass rendered PNGs as the `drawings` argument: the second argument of `serializeMarkdown`, and the third of `serializeHtmlDocument` (after the title). `collectDrawingDataUrls(doc)` from `@/lib/export/registry` returns that list once the Excalidraw addon has registered its collector.
 
 Next: [tables, media and export](/docs/blocks).

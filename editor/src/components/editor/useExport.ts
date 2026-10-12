@@ -8,7 +8,7 @@ import {
   type ExportHandlers,
   type HtmlPreview,
 } from "../../lib/export";
-import { collectDrawingDataUrls } from "../../lib/export/excalidraw";
+import { collectDrawingDataUrls } from "../../lib/export/registry";
 import { importDocumentFile } from "../../lib/export/import";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
 import { editorDirection } from "../../editor-core/direction";

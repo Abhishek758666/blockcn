@@ -3,6 +3,7 @@
  * The Vite app still boots from `main.tsx`; this file is not that entry.
  */
 export { Editor } from "./components/editor/Editor";
+export { ExportMenu } from "./components/editor/ExportMenu";
 export {
   useEditor,
   DEFAULT_EDITOR_CONTENT,

@@ -13,6 +13,11 @@ export const defaultMessages = {
     label: "Editor",
   },
 
+  unknownBlock: {
+    /** Shown in place of a block this version of the editor does not understand. */
+    label: "Unsupported block",
+  },
+
   placeholder: {
     paragraph: 'Type "/" for commands…',
     heading: "Heading",

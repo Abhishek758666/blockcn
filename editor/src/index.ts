@@ -19,6 +19,11 @@ export {
 } from "./components/editor/useAutosave";
 export { createEditorExtensions } from "./editor-core/schema/extensions";
 export {
+  BLOCKCN_SCHEMA_VERSION,
+  type ContentErrorInfo,
+  type DocumentMigration,
+} from "./editor-core/schema/contentSchema";
+export {
   defaultMessages,
   mergeMessages,
   format as formatMessage,

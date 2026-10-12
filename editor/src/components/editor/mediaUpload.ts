@@ -7,6 +7,7 @@ import {
   DEFAULT_UPLOAD_ACCEPT,
   DEFAULT_UPLOAD_MAX_SIZE,
   createObjectUrlUpload,
+  isServerUploader,
   mediaNodeTypeForFile,
   formatFileSize,
   uploadRejectionReason,
@@ -199,8 +200,10 @@ export class UploadManager {
     this.unavailableReason = options.unavailableReason ?? null;
     this.isUploaderActiveOption = options.isUploaderActive;
     this.onUploadError = options.onUploadError;
-    this.accept = options.accept === undefined ? DEFAULT_UPLOAD_ACCEPT : options.accept;
-    this.maxSize = options.maxSize === undefined ? DEFAULT_UPLOAD_MAX_SIZE : options.maxSize;
+    // The example server's limits only make sense for its own client; other uploaders set their own.
+    const server = isServerUploader(uploadFile);
+    this.accept = options.accept === undefined ? (server ? DEFAULT_UPLOAD_ACCEPT : null) : options.accept;
+    this.maxSize = options.maxSize === undefined ? (server ? DEFAULT_UPLOAD_MAX_SIZE : null) : options.maxSize;
     this.objectUrls = options.objectUrls ?? null;
   }
 
@@ -672,12 +675,13 @@ export interface MediaUploadOptions {
   isUploaderActive?: (clientId: number) => boolean;
   /**
    * Files allowed before uploading: MIME types, `type/*` wildcards or `.ext`.
-   * Defaults to the example server's list (`DEFAULT_UPLOAD_ACCEPT`); `null`
-   * allows any file. Refused files never upload and are reported in one notice
+   * With `uploadFile` from `createUploadFile` (the example server's client),
+   * defaults to that server's list (`DEFAULT_UPLOAD_ACCEPT`); with any other
+   * uploader, or none, defaults to `null`, which allows any file. Refused files never upload and are reported in one notice
    * per paste or drop.
    */
   accept?: readonly string[] | null;
-  /** Largest file in bytes. Defaults to 10 MB, like the example server; `null` for no limit. */
+  /** Largest file in bytes. Defaults to 10 MB with `createUploadFile` (like the example server), otherwise `null` (no limit). */
   maxSize?: number | null;
   /**
    * Called for each file that fails, before upload (type, size) or from

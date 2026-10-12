@@ -153,9 +153,9 @@ Files are checked before they upload. Refused files never upload: one notice per
 ```tsx
 createMediaExtensions({
   uploadFile,
-  // MIME types, `type/*` or `.ext`. Default: the example server's list (DEFAULT_UPLOAD_ACCEPT). null allows anything.
+  // MIME types, `type/*` or `.ext`. Default with createUploadFile: the example server's list (DEFAULT_UPLOAD_ACCEPT); with your own uploadFile, none. null allows anything.
   accept: ["image/*", "application/pdf"],
-  // Bytes. Default: 10 MB, like the example server. null for no limit.
+  // Bytes. Default with createUploadFile: 10 MB, like the example server; with your own uploadFile, none. null for no limit.
   maxSize: 25 * 1024 * 1024,
   // Every failure, refused before upload or rejected by uploadFile.
   onUploadError: (error, file) => reportToSentry(error, { file: file.name }),

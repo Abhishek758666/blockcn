@@ -6,7 +6,7 @@ import { createMediaExtensions } from "@/components/editor/mediaExtensions";
 import { UPLOAD_HEARTBEAT_MS, getUploadManager, insertMediaFiles } from "@/components/editor/mediaUpload";
 import { duplicateBlock } from "@/editor-core/commands/blockCommands";
 import { editorExtensions } from "@/editor-core/schema/extensions";
-import type { UploadFileFn, UploadFileOptions, UploadFileResult } from "@/lib/mediaUpload";
+import { createUploadFile, type UploadFileFn, type UploadFileOptions, type UploadFileResult } from "@/lib/mediaUpload";
 import { createEditor, doc, p, text } from "@/test/editor";
 
 interface Call {
@@ -234,12 +234,34 @@ describe("U1: client-side validation", () => {
     expect(onUploadError).toHaveBeenCalledTimes(2);
   });
 
-  it("defaults match the example server (10 MB, its MIME list)", () => {
-    editor = createEditor(doc(p()), [...editorExtensions, ...createMediaExtensions({ uploadFile: controlledUpload().uploadFile })]);
+  const svg = new File(["x"], "a.svg", { type: "image/svg+xml" });
+  const big = () => Object.defineProperty(new File(["x"], "a.png", { type: "image/png" }), "size", { value: 11 * 1024 * 1024 });
+
+  it("R14: the built-in server uploader (createUploadFile) gets the example server's defaults (10 MB, its MIME list)", () => {
+    const uploadFile = createUploadFile({ endpoint: "/api/upload" });
+    editor = createEditor(doc(p()), [...editorExtensions, ...createMediaExtensions({ uploadFile })]);
     const manager = getUploadManager(editor)!;
-    expect(manager.validate(new File(["x"], "a.svg", { type: "image/svg+xml" }))).toMatch(/not allowed/);
+    expect(manager.validate(svg)).toMatch(/not allowed/);
     expect(manager.validate(new File(["x"], "a.png", { type: "image/png" }))).toBeNull();
-    expect(manager.validate(Object.defineProperty(new File(["x"], "a.png", { type: "image/png" }), "size", { value: 11 * 1024 * 1024 }))).toMatch(/larger than 10 MB/);
+    expect(manager.validate(big())).toMatch(/larger than 10 MB/);
+  });
+
+  it("R14: a custom uploadFile (and the object-URL fallback) get no defaults; explicit limits still apply", () => {
+    for (const options of [{ uploadFile: controlledUpload().uploadFile }, {}]) {
+      editor?.destroy();
+      editor = createEditor(doc(p()), [...editorExtensions, ...createMediaExtensions(options)]);
+      const manager = getUploadManager(editor)!;
+      expect(manager.validate(svg)).toBeNull();
+      expect(manager.validate(big())).toBeNull();
+    }
+    editor?.destroy();
+    editor = createEditor(doc(p()), [
+      ...editorExtensions,
+      ...createMediaExtensions({ uploadFile: controlledUpload().uploadFile, accept: ["image/png"], maxSize: 1024 }),
+    ]);
+    const manager = getUploadManager(editor)!;
+    expect(manager.validate(svg)).toMatch(/not allowed/);
+    expect(manager.validate(big())).toMatch(/larger than/);
   });
 
   it("uploadToNode refuses an invalid file and reports it", () => {

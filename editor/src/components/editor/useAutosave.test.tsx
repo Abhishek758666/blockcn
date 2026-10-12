@@ -1,8 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
-import type { Editor, JSONContent } from "@tiptap/core";
+import { Editor, type JSONContent } from "@tiptap/core";
+import Collaboration from "@tiptap/extension-collaboration";
+import type { Transaction } from "@tiptap/pm/state";
+import * as Y from "yjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAutosave } from "@/components/editor/useAutosave";
-import { useEditor } from "@/components/editor/useEditor";
+import { isLocalDocChange, useEditor } from "@/components/editor/useEditor";
+import { highlightWhenLoaded, loadCodeLanguage } from "@/components/editor/blocks/codeLanguages";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor, doc, p, text } from "@/test/editor";
 
 beforeEach(() => vi.useFakeTimers());
@@ -186,6 +191,95 @@ describe("useAutosave", () => {
     await act(async () => vi.advanceTimersByTime(500));
     expect(save).not.toHaveBeenCalled();
     expect(result.current.status).toBe("idle");
+    editor.destroy();
+  });
+});
+
+describe("R7: autosave edge cases", () => {
+  function collabEditor(document = new Y.Doc()) {
+    const editor = new Editor({
+      extensions: [...createEditorExtensions({ history: false }), Collaboration.configure({ document })],
+    });
+    return { editor, document };
+  }
+
+  it("the unmount flush saves the latest JSON even when the editor was destroyed first", async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const editor = createEditor(doc(p(text("a"))));
+    const { unmount } = renderHook(() => useAutosave(editor, save, { debounceMs: 10_000 }));
+    act(() => {
+      type(editor, "b");
+    });
+    editor.destroy();
+    unmount();
+    await act(async () => {});
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(save.mock.calls[0][0])).toContain("ab");
+  });
+
+  it("onChange: the unmount flush also survives an earlier destroy", () => {
+    const onChange = vi.fn();
+    const { result, unmount } = renderHook(() => useEditor({ content: "<p>a</p>", onChange }));
+    act(() => {
+      type(result.current!, "b");
+    });
+    result.current!.destroy();
+    unmount();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(onChange.mock.calls[0][0])).toContain("ab");
+  });
+
+  it("local Yjs undo/redo is a local change; a collaborator's edit is not", async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { editor, document } = collabEditor();
+    renderHook(() => useAutosave(editor, save, { debounceMs: 10 }));
+    act(() => {
+      editor.commands.insertContent("hello");
+    });
+    await act(async () => vi.advanceTimersByTime(50));
+    expect(save).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      editor.commands.undo();
+    });
+    await act(async () => vi.advanceTimersByTime(50));
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(save.mock.calls[1][0])).not.toContain("hello");
+
+    act(() => {
+      editor.commands.redo();
+    });
+    await act(async () => vi.advanceTimersByTime(50));
+    expect(save).toHaveBeenCalledTimes(3);
+
+    // A collaborator's edit (an update from another Y.Doc) is still remote.
+    const other = new Y.Doc();
+    Y.applyUpdate(other, Y.encodeStateAsUpdate(document));
+    other.getXmlFragment("default").insert(0, [new Y.XmlElement("paragraph")]);
+    act(() => Y.applyUpdate(document, Y.encodeStateAsUpdate(other, Y.encodeStateVector(document)), "provider"));
+    await act(async () => vi.advanceTimersByTime(50));
+    expect(save).toHaveBeenCalledTimes(3);
+    editor.destroy();
+  });
+
+  it("a late-loaded grammar re-highlights without counting as an edit or an undo step", async () => {
+    vi.useRealTimers();
+    const save = vi.fn().mockResolvedValue(undefined);
+    // Ends with a paragraph, so the trailing-node plugin has nothing to add.
+    const editor = createEditor({
+      type: "doc",
+      content: [{ type: "codeBlock", attrs: { language: "go" }, content: [text("x := 1")] }, p()],
+    });
+    renderHook(() => useAutosave(editor, save, { debounceMs: 10 }));
+    const seen: Transaction[] = [];
+    editor.on("transaction", ({ transaction }) => seen.push(transaction));
+    highlightWhenLoaded(editor, () => 0, "go");
+    await loadCodeLanguage("go");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(seen).toHaveLength(1);
+    expect(seen[0].getMeta("addToHistory")).toBe(false);
+    expect(isLocalDocChange(seen[0])).toBe(false);
+    expect(save).not.toHaveBeenCalled();
     editor.destroy();
   });
 });

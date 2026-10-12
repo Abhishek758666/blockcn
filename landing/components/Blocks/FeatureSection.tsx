@@ -50,7 +50,7 @@ export function FeaturesSection() {
       id="features"
       className="w-full scroll-mt-24 border-x border-b px-6"
     >
-      <div className="border-x px-14 relative">
+      <div className="border-x px-10 relative">
         <div
               className="w-10 h-full absolute top-0 left-0 scroll-mt-24 border-r bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
 

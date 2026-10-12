@@ -1,6 +1,6 @@
 import type { IncomingMessage, Server as HttpServer } from "node:http";
 import { WebSocketServer, type RawData } from "ws";
-import { Hocuspocus } from "@hocuspocus/server";
+import { Hocuspocus, OutgoingMessage } from "@hocuspocus/server";
 import * as Y from "yjs";
 import {
   CollabAuthError,
@@ -23,7 +23,11 @@ export interface CollabContext {
   user: { id: string | null; name: string | null; readOnly: boolean; expiresAt: number | null };
 }
 
-/** WebSocket close code for a connection whose token expired. The client reconnects with a fresh token. */
+/**
+ * Close code for a document connection whose token expired (passed to
+ * `connection.close`, so `onDisconnect` hooks see it). The socket stays open;
+ * the client gets a `token-expired` auth failure for that document.
+ */
 export const TOKEN_EXPIRED_CLOSE_CODE = 4401;
 
 export interface CollaborationOptions {
@@ -92,6 +96,16 @@ export function createCollaboration({
   const pendingStores = new Set<Promise<void>>();
   let accepting = true;
 
+  async function store(documentName: string, document: Y.Doc) {
+    const pending = storage.store(documentName, Y.encodeStateAsUpdate(document));
+    pendingStores.add(pending);
+    try {
+      await pending;
+    } finally {
+      pendingStores.delete(pending);
+    }
+  }
+
   const hocuspocus = new Hocuspocus<CollabContext>({
     quiet: true,
     async onConnect({ documentName }) {
@@ -124,26 +138,26 @@ export function createCollaboration({
         Y.applyUpdate(document, update);
       } else if (seed) {
         const content = await seed(documentName);
-        if (content) seedDocument(document, content);
+        // Store the seed before anyone syncs. Changes made here never trigger
+        // onStoreDocument, so an untouched seeded room would otherwise unload
+        // unsaved and be seeded again (with new Yjs ids) on the next load: a
+        // client that kept its Y.Doc would then merge both copies.
+        if (content && seedDocument(document, content)) await store(documentName, document);
       }
       return document;
     },
     async onStoreDocument({ documentName, document }) {
-      const store = storage.store(documentName, Y.encodeStateAsUpdate(document));
-      pendingStores.add(store);
-      try {
-        await store;
-      } finally {
-        pendingStores.delete(store);
-      }
+      await store(documentName, document);
     },
   });
 
   /**
    * A token is only checked when a connection opens, so without this a user
    * whose token expired (or was meant to) would stay connected indefinitely.
-   * Connections close with TOKEN_EXPIRED_CLOSE_CODE once `exp` passes; shortly
-   * before that, the client is asked for a fresh token.
+   * Once `exp` passes, that document's connection closes (TOKEN_EXPIRED_CLOSE_CODE)
+   * and the client gets a `token-expired` auth failure; the socket and any other
+   * documents on it stay open. Shortly before that, the client is asked for a
+   * fresh token.
    */
   // Connection context → the `exp` a refresh was already requested for.
   const refreshRequestedFor = new WeakMap<object, number>();
@@ -156,7 +170,14 @@ export function createCollaboration({
         if (expiresAt == null) continue;
         // Same tolerance as jwtVerify, so a reconnect with the old token isn't accepted and then closed again.
         if (expiresAt + toleranceMs <= now) {
-          connection.webSocket.close(TOKEN_EXPIRED_CLOSE_CODE, "token-expired");
+          // One socket can carry several documents (a shared
+          // HocuspocusProviderWebsocket), each with its own token: close only
+          // this document's connection. The client is told why, as an auth
+          // failure, and can re-authenticate on the same socket with a fresh token.
+          connection.close({ code: TOKEN_EXPIRED_CLOSE_CODE, reason: "token-expired" } as Parameters<typeof connection.close>[0]);
+          connection.webSocket.send(
+            new OutgoingMessage(connection.messageAddress).writePermissionDenied("token-expired").toUint8Array(),
+          );
         } else if (expiresAt - now <= tokenRefreshWindowMs && refreshRequestedFor.get(context) !== expiresAt) {
           // Once per token: a successful onTokenSync changes expiresAt.
           refreshRequestedFor.set(context, expiresAt);

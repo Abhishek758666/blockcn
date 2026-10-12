@@ -105,3 +105,43 @@ describe("B6: Turn into only offers what it can do without losing content", () =
     expect(visible).not.toContain("tocBlock");
   });
 });
+
+describe("R12: containers holding atoms or tables", () => {
+  const image = { type: "image", attrs: { src: "https://x.test/a.png" } };
+  const table = {
+    type: "table",
+    content: [{ type: "tableRow", content: [{ type: "tableCell", content: [p(text("cell"))] }] }],
+  };
+  const TEXT_ITEMS = ["paragraph", "heading1", "heading2", "heading3", "bulletList", "orderedList", "taskList", "blockquote", "codeBlock"];
+
+  it("text items aren't offered on a toggle, callout, quote or list that holds an image or a table", () => {
+    setup(
+      { type: "toggle", content: [p(text("summary")), image] },
+      { type: "callout", content: [p(text("intro")), table] },
+      { type: "blockquote", content: [p(text("q")), { type: "horizontalRule" }] },
+      { type: "bulletList", content: [{ type: "listItem", content: [p(text("one")), image] }] },
+    );
+    for (let index = 0; index < 4; index += 1) {
+      for (const id of TEXT_ITEMS) expect(canApply(id, index), `${id} on block ${index}`).toBe(false);
+    }
+  });
+
+  it("apply refuses too, so nothing is deleted", () => {
+    setup({ type: "toggle", content: [p(text("summary")), image] });
+    const before = JSON.stringify(editor.getJSON());
+    item("paragraph").apply(editor, block(0));
+    item("codeBlock").apply(editor, block(0));
+    expect(JSON.stringify(editor.getJSON())).toBe(before);
+  });
+
+  it("containers of text (nested lists, quotes, code) still convert", () => {
+    setup(
+      { type: "toggle", content: [p(text("a")), list("b", "c")] },
+      { type: "blockquote", content: [p(text("q")), { type: "codeBlock", content: [text("x")] }] },
+    );
+    for (const id of TEXT_ITEMS) {
+      expect(canApply(id, 0), id).toBe(true);
+      expect(canApply(id, 1), id).toBe(true);
+    }
+  });
+});

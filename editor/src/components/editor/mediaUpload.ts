@@ -7,6 +7,7 @@ import {
   DEFAULT_UPLOAD_ACCEPT,
   DEFAULT_UPLOAD_MAX_SIZE,
   createObjectUrlUpload,
+  isServerUploader,
   mediaNodeTypeForFile,
   formatFileSize,
   uploadRejectionReason,
@@ -56,6 +57,12 @@ const CLEARED_UPLOAD_ATTRS = { uploadId: null, uploaderClientId: null, uploadSta
 
 /** A foreign placeholder older than this is treated as abandoned, even if its uploader is still around. */
 export const UPLOAD_STALE_MS = 10 * 60 * 1000;
+
+/**
+ * While an upload makes progress, its `uploadStartedAt` is moved forward at
+ * most this often, so a long upload isn't treated as abandoned by others.
+ */
+export const UPLOAD_HEARTBEAT_MS = 60 * 1000;
 
 /** Shown instead of uploading when a shared document has no `uploadFile`. */
 export const COLLABORATIVE_UPLOAD_UNAVAILABLE = "Uploads need an upload endpoint in shared documents.";
@@ -166,6 +173,8 @@ export interface UploadManagerOptions {
 /** Runs uploads for one editor and swaps finished ones into their blocks. */
 export class UploadManager {
   private tasks = new Map<string, UploadTask>();
+  /** When each upload's `uploadStartedAt` was last written. */
+  private heartbeats = new Map<string, number>();
   private controllers = new Map<string, AbortController>();
   private listeners = new Set<() => void>();
   private notices: UploadNotice[] = [];
@@ -191,8 +200,10 @@ export class UploadManager {
     this.unavailableReason = options.unavailableReason ?? null;
     this.isUploaderActiveOption = options.isUploaderActive;
     this.onUploadError = options.onUploadError;
-    this.accept = options.accept === undefined ? DEFAULT_UPLOAD_ACCEPT : options.accept;
-    this.maxSize = options.maxSize === undefined ? DEFAULT_UPLOAD_MAX_SIZE : options.maxSize;
+    // The example server's limits only make sense for its own client; other uploaders set their own.
+    const server = isServerUploader(uploadFile);
+    this.accept = options.accept === undefined ? (server ? DEFAULT_UPLOAD_ACCEPT : null) : options.accept;
+    this.maxSize = options.maxSize === undefined ? (server ? DEFAULT_UPLOAD_MAX_SIZE : null) : options.maxSize;
     this.objectUrls = options.objectUrls ?? null;
   }
 
@@ -334,6 +345,9 @@ export class UploadManager {
     const controller = new AbortController();
     this.controllers.set(id, controller);
     this.set({ id, file, status: "uploading", progress: 0, error: null, removeOnError });
+    // A retry starts a new attempt; a first start already wrote the time with the placeholder.
+    if (this.heartbeats.has(id)) this.touch(id);
+    else this.heartbeats.set(id, Date.now());
 
     this.uploadFile(file, {
       signal: controller.signal,
@@ -341,6 +355,7 @@ export class UploadManager {
         const task = this.tasks.get(id);
         if (!task || controller.signal.aborted) return;
         this.set({ ...task, progress: Math.max(0, Math.min(100, pct)) });
+        if (Date.now() - (this.heartbeats.get(id) ?? 0) >= UPLOAD_HEARTBEAT_MS) this.touch(id);
       },
     }).then(
       (result) => {
@@ -364,6 +379,13 @@ export class UploadManager {
         this.onUploadError?.(failure, file);
       },
     );
+  }
+
+  /** Moves the block's `uploadStartedAt` to now, so collaborators keep seeing a live upload. */
+  private touch(id: string) {
+    const now = Date.now();
+    this.heartbeats.set(id, now);
+    this.updateNode(id, () => ({ uploadStartedAt: now }));
   }
 
   retry(id: string) {
@@ -400,6 +422,7 @@ export class UploadManager {
       this.controllers.get(id)?.abort();
       this.controllers.delete(id);
       this.tasks.delete(id);
+      this.heartbeats.delete(id);
       changed = true;
     }
     if (changed) this.emit();
@@ -409,6 +432,7 @@ export class UploadManager {
     for (const controller of this.controllers.values()) controller.abort();
     this.controllers.clear();
     this.tasks.clear();
+    this.heartbeats.clear();
     this.listeners.clear();
     this.awareness?.off("change", this.onAwarenessChange);
     this.awareness = null;
@@ -422,6 +446,7 @@ export class UploadManager {
 
   private finish(id: string) {
     this.controllers.delete(id);
+    this.heartbeats.delete(id);
     if (this.tasks.delete(id)) this.emit();
   }
 
@@ -561,6 +586,69 @@ function syncObjectUrls(state: EditorState, urls: ObjectUrlUpload): Transaction 
   return tr.setMeta("addToHistory", false);
 }
 
+/**
+ * Keeps an upload tied to exactly one block. A copy of a placeholder (Mod-D,
+ * Duplicate, copy and paste, Alt-drag) loses the upload attrs and becomes a
+ * plain empty block, so deleting the original still aborts the upload. The
+ * block that maps from the original's position keeps them, so a move keeps
+ * uploading. A pasted placeholder whose original isn't in the document (cut
+ * and paste, or from another document) is stripped as well. Remote (Yjs)
+ * changes are left to the client that made them.
+ */
+function stripCopiedPlaceholders(
+  transactions: readonly Transaction[],
+  oldState: EditorState,
+  newState: EditorState,
+): Transaction | null {
+  if (transactions.some((tr) => tr.getMeta("y-sync$"))) return null;
+  const found = new Map<string, number[]>();
+  newState.doc.descendants((node, pos) => {
+    const id = node.attrs.uploadId;
+    if (typeof id === "string" && id) found.set(id, [...(found.get(id) ?? []), pos]);
+    return true;
+  });
+  if (!found.size) return null;
+  const pasted = transactions.some((tr) => tr.getMeta("uiEvent") === "paste");
+  if (!pasted && [...found.values()].every((positions) => positions.length === 1)) return null;
+
+  const before = new Map<string, number>();
+  oldState.doc.descendants((node, pos) => {
+    const id = node.attrs.uploadId;
+    if (typeof id === "string" && id && !before.has(id)) before.set(id, pos);
+    return true;
+  });
+  const map = (pos: number) => {
+    let mapped: number | null = pos;
+    for (const tr of transactions) {
+      if (mapped === null) break;
+      const result = tr.mapping.mapResult(mapped, 1);
+      mapped = result.deleted ? null : result.pos;
+    }
+    return mapped;
+  };
+
+  const strip: number[] = [];
+  for (const [id, positions] of found) {
+    const old = before.get(id);
+    if (old === undefined) {
+      // New to this document: only a paste brings in someone else's placeholder.
+      if (pasted) strip.push(...positions);
+      continue;
+    }
+    if (positions.length === 1) continue;
+    const mapped = map(old);
+    const keep = mapped !== null && positions.includes(mapped) ? mapped : positions[0];
+    strip.push(...positions.filter((pos) => pos !== keep));
+  }
+  if (!strip.length) return null;
+  const tr = newState.tr;
+  for (const pos of strip) {
+    const node = tr.doc.nodeAt(pos)!;
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...CLEARED_UPLOAD_ATTRS });
+  }
+  return tr.setMeta("addToHistory", false);
+}
+
 /** An empty (or abandoned placeholder) media block under the drop point that this one file can fill. */
 function emptyBlockAt(view: EditorView, manager: UploadManager, inside: number, file: File): number | null {
   if (inside < 0) return null;
@@ -587,12 +675,13 @@ export interface MediaUploadOptions {
   isUploaderActive?: (clientId: number) => boolean;
   /**
    * Files allowed before uploading: MIME types, `type/*` wildcards or `.ext`.
-   * Defaults to the example server's list (`DEFAULT_UPLOAD_ACCEPT`); `null`
-   * allows any file. Refused files never upload and are reported in one notice
+   * With `uploadFile` from `createUploadFile` (the example server's client),
+   * defaults to that server's list (`DEFAULT_UPLOAD_ACCEPT`); with any other
+   * uploader, or none, defaults to `null`, which allows any file. Refused files never upload and are reported in one notice
    * per paste or drop.
    */
   accept?: readonly string[] | null;
-  /** Largest file in bytes. Defaults to 10 MB, like the example server; `null` for no limit. */
+  /** Largest file in bytes. Defaults to 10 MB with `createUploadFile` (like the example server), otherwise `null` (no limit). */
   maxSize?: number | null;
   /**
    * Called for each file that fails, before upload (type, size) or from
@@ -663,11 +752,14 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
     return [
       new Plugin({
         key: mediaUploadPluginKey,
-        // Object URLs: release ones no block uses; give a restored block (undo) a fresh one.
-        appendTransaction(transactions, _oldState, newState) {
+        // Copies of a placeholder lose its upload; object URLs no block uses are released, and a restored block (undo) gets a fresh one.
+        appendTransaction(transactions, oldState, newState) {
+          if (!transactions.some((tr) => tr.docChanged)) return null;
+          // ProseMirror runs this again for the stripping transaction, so the URL sync sees its result.
+          const stripped = stripCopiedPlaceholders(transactions, oldState, newState);
+          if (stripped) return stripped;
           const urls = manager()?.objectUrls;
-          if (!urls || !transactions.some((tr) => tr.docChanged)) return null;
-          return syncObjectUrls(newState, urls);
+          return urls ? syncObjectUrls(newState, urls) : null;
         },
         view: () => ({
           update(view, previous) {

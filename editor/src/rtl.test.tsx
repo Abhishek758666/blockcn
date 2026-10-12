@@ -87,7 +87,10 @@ describe("P3: RTL", () => {
   it("paragraphs default to text-align: start, not left", async () => {
     const { editor } = await mount({ dir: "rtl" });
     expect(editor.getHTML()).not.toContain("text-align: left");
-    expect(serializeHtmlBody(editor.getJSON())).not.toContain("text-align");
+    // R15: the export spells the default out as start (it follows the document's dir), never left.
+    const exported = serializeHtmlBody(editor.getJSON());
+    expect(exported).not.toContain("text-align:left");
+    expect(exported).toContain("text-align:start");
   });
 
   it("the toolbar aligns to start/end, with icons that follow the direction", async () => {

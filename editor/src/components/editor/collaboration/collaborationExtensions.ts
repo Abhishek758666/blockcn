@@ -19,7 +19,8 @@ export function createCollaborationExtensions(
   user: CollaborationUser,
 ) {
   return [
-    Collaboration.configure({ document: session.doc }),
+    // The provider also gives the columns addon awareness (who repairs shared layouts).
+    Collaboration.configure({ document: session.doc, provider: session.provider }),
     CollaborationCaret.configure({ provider: session.provider, user }),
   ];
 }

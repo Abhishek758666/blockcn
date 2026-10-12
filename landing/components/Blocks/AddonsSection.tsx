@@ -2,7 +2,6 @@ import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
 import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
-import { FlickeringGrid } from "@/components/ui/flickering-grid";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 

@@ -37,7 +37,7 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
     },
     onChange: {
       type: '(json: JSONContent, editor: Editor) => void',
-      description: 'Called with the document after it changes, debounced. Skips selection-only transactions and, unless includeRemote, changes that came from collaborators. A pending call is made on unmount.',
+      description: 'Called with the document after it changes, debounced. Skips selection-only transactions, steps marked NOT_AN_EDIT_META (such as re-highlighting once a grammar loads) and, unless includeRemote, changes that came from collaborators. Your own Yjs undo/redo counts as a change. A pending call is made on unmount, with the latest document even if the editor was destroyed first.',
     },
     onChangeDebounceMs: {
       type: 'number',
@@ -69,7 +69,7 @@ const { status, lastSavedAt, error, flush } = useAutosave(editor, (json) => api.
 });
 ```
 
-Saves the document after edits settle. Only one save runs at a time: edits made during a save are saved together right after it finishes. Pending changes are also saved on unmount, on `beforeunload`, and when the page becomes hidden. A failed save sets `status: "error"` and `error`, and is retried on the next change or `flush()`. Collaborators' changes are ignored unless `includeRemote: true`. In a collaborative document, usually only one client (or your server) should save.
+Saves the document after edits settle. Only one save runs at a time: edits made during a save are saved together right after it finishes. Pending changes are also saved on unmount (with the document as it was when the editor was destroyed, if that happened first), on `beforeunload`, and when the page becomes hidden. Your own undo/redo in a collaborative document counts as a change. A failed save sets `status: "error"` and `error`, and is retried on the next change or `flush()`. Collaborators' changes are ignored unless `includeRemote: true`. In a collaborative document, usually only one client (or your server) should save.
 
 <TypeTable
   type={{
@@ -183,6 +183,8 @@ import { defaultSideMenuItems } from "@/components/editor/SideMenu";
 - Lists, quotes, tables, the table of contents and the outline use logical (start/end) spacing.
 - Columns run right to left, and dragging or arrow-keying the divider follows the reading direction.
 - Text alignment is logical. The toolbar offers **Align start / center / end**, and a block with no alignment follows the reading direction. The alignment attribute also accepts `start` and `end`; existing `left` and `right` values are kept as they are.
+- HTML export writes the editor's direction on `<html dir>` and an explicit `text-align` on every paragraph and heading (`start` when the block has none), so the file reads the same wherever it is opened. `serializeHtmlDocument(doc, title, drawings, schema, dir)` and `buildHtmlPreview(doc, handlers, schema, dir)` take the direction; the export menu passes `editorDirection(editor)`.
+- `useDirection(editor)` re-reads after mount and whenever a `dir` attribute changes on the page.
 - Slash, mention, emoji and Ask AI popups take the editor's direction.
 
 The demo app switches to RTL with `?dir=rtl`.
@@ -213,7 +215,7 @@ const fr: PartialMessages = {
 - Keep the object stable: define it at module scope, or wrap it in `useMemo`.
 - `{name}`-style placeholders in messages, for example `"Uploading {name}…"`, are filled in by the editor.
 - Item lists are keyed by item id: `slash.items`, `turnInto.items`, `ai.actions`, `ai.params`, `colors` and `emoji.names`. Add keys for your own slash items and actions too. A missing key falls back to the item's own English text. Translated slash keywords are searched along with the English ones.
-- Components read messages with `useMessages()`. Code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`, which `Editor.Root` keeps in sync through the `I18n` core extension. Without `Editor.Root`, pass them to `createEditorExtensions({ messages })`.
+- Components read messages with `useMessages()`. Code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`, which `Editor.Root` keeps in sync through the `I18n` core extension. Without `Editor.Root`, pass them to `createEditorExtensions({ messages })`. `Editor.Root` without a `messages` prop leaves those in place and uses them for its components too; only an explicit prop replaces them.
 - `useAskAI({ failedMessage })` sets its generic error text. AI tone and language params are still sent to the server in English; `ai.params` only changes how they're shown.
 - Exported documents (HTML, Markdown) are content, not chrome, and stay as written.
 
@@ -246,12 +248,12 @@ import { createUploadFile } from "@/lib/mediaUpload";
     },
     accept: {
       type: 'string[] | null',
-      default: 'DEFAULT_UPLOAD_ACCEPT',
-      description: 'MIME types, type/* wildcards or .ext suffixes allowed before upload. The default is the example server\'s list; null allows any file. Refused files never upload and are listed in one notice per paste or drop.',
+      default: 'DEFAULT_UPLOAD_ACCEPT with createUploadFile, else null',
+      description: 'MIME types, type/* wildcards or .ext suffixes allowed before upload. With an uploadFile from createUploadFile (the example server\'s client) the default is that server\'s list; with any other uploader, or none, the default is null, which allows any file. Refused files never upload and are listed in one notice per paste or drop.',
     },
     maxSize: {
       type: 'number | null',
-      default: '10485760 (10 MB)',
+      default: '10485760 (10 MB) with createUploadFile, else null',
       description: 'Largest file in bytes, checked before upload. null for no limit.',
     },
     onUploadError: {
@@ -283,7 +285,7 @@ New block attributes:
 | `image` | `align` | `"left"`, `"center"` (default) or `"right"`. |
 | `image` | `caption` | Caption text, or `null`. |
 | `fileBlock` | `size`, `mimeType` | Filled in from the upload result. |
-| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
+| `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started (moved forward at most once a minute while it makes progress, and on Retry). Only one block holds an upload: duplicating, copying and pasting give the copy an empty block, and deleting the original aborts the upload. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
 
 ## AskAI
 
@@ -354,7 +356,7 @@ import { CollaborationPresence } from "@/components/editor/collaboration/Collabo
   }}
 />
 
-`token` may be a string or `() => string | Promise<string>`. Use a function so tokens can be refreshed: the server closes connections whose token has expired (close code `4401`) and asks for a new one shortly before that. `onAuthenticationFailed(reason)` runs when the server rejects the token and refreshing didn't help.
+`token` may be a string or `() => string | Promise<string>`. Use a function so tokens can be refreshed: the server closes a document's connection once its token has expired (a `token-expired` auth failure; the socket stays open) and asks for a new one shortly before that. `onAuthenticationFailed(reason)` runs when the server rejects the token and refreshing didn't help.
 
 Returns `{ session, status, synced, connection, readOnly, authError }`. `session` is `{ doc, provider }`, or `null` until it's created. The session is recreated when `url`, `room` or a string `token` changes. `connection` is `"connecting"`, `"connected"`, `"reconnecting"`, `"offline"` or `"unauthorized"`. `readOnly` is true when the server granted read-only access. `authError` is the rejection reason, or `null`.
 
@@ -389,4 +391,4 @@ Returns `{ session, status, synced, connection, readOnly, authError }`. `session
 | `tokenSweepMs` | How often open connections are checked for expired tokens. Default 30 s. |
 | `tokenRefreshWindowMs` | How long before `exp` the client is asked for a fresh token. Default 60 s. |
 
-`CollabContext.user` is `{ id, name, readOnly, expiresAt }`. `TOKEN_EXPIRED_CLOSE_CODE` is `4401`. `signCollabToken({ permission: "upload" }, secret)` mints an upload-only token for `POST /api/upload`. Room files are stored as `room-<hex>.bin`, so names that differ only in case never share a file.
+`CollabContext.user` is `{ id, name, readOnly, expiresAt }`. `TOKEN_EXPIRED_CLOSE_CODE` (`4401`) is the close code `onDisconnect` hooks see for an expired document connection. `signCollabToken({ permission: "upload" }, secret)` mints an upload-only token for `POST /api/upload`. Room files are stored as `room-<hex>.bin` (or `room-h-<sha256>.bin` when the hex name would exceed the 255-byte file name limit), so names that differ only in case never share a file.

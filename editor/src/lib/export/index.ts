@@ -71,12 +71,13 @@ export async function buildHtmlPreview(
   doc: JSONContent,
   handlers: ExportHandlers = {},
   schema?: Schema,
+  dir: "ltr" | "rtl" = "ltr",
 ): Promise<HtmlPreview> {
   const title = documentTitle(doc);
   const drawings = await collectDrawingDataUrls(doc);
   const content = handlers.serializeHtml
     ? handlers.serializeHtml(doc, title, drawings)
-    : serializeHtmlDocument(doc, title, drawings, schema);
+    : serializeHtmlDocument(doc, title, drawings, schema, dir);
   const preview = {
     title,
     filename: (handlers.getFilename ?? defaultFilename)(title, "html"),

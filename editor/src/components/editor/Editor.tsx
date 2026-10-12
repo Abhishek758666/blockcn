@@ -7,7 +7,7 @@ import { OutlineNav } from "./OutlineNav";
 import { ExportMenu } from "./ExportMenu";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { MessagesContext } from "../../editor-core/i18n/context";
-import { setEditorMessages } from "../../editor-core/i18n/I18n";
+import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
 import { mergeMessages, type PartialMessages } from "../../editor-core/i18n/messages";
 import { DirectionContext, type TextDirection } from "../../editor-core/direction";
 import { Direction } from "radix-ui";
@@ -21,6 +21,8 @@ type RootProps = {
   /**
    * Translations or rewordings, deep-merged over the English defaults
    * (`defaultMessages`). Keep the object stable (module scope or useMemo).
+   * Omit it to use the messages configured on the extensions
+   * (`createEditorExtensions({ messages })`).
    */
   messages?: PartialMessages;
   /**
@@ -32,18 +34,19 @@ type RootProps = {
 };
 
 function EditorRoot({ editor, messages, dir, children }: RootProps) {
-  const merged = useMemo(() => mergeMessages(messages), [messages]);
+  // Without the prop, the editor's own messages (set on its extensions) win; only an explicit prop replaces them.
+  const merged = useMemo(() => (messages ? mergeMessages(messages) : getMessages(editor)), [messages, editor]);
   // The editor's own copy is for code outside React: placeholders, popups.
   useLayoutEffect(() => {
     if (!editor || editor.isDestroyed) return;
-    setEditorMessages(editor, merged);
+    if (messages) setEditorMessages(editor, merged);
     // An accessible name for the editable area, unless the app set its own.
     const dom = editor.view.dom as HTMLElement;
     if (!dom.hasAttribute("aria-label") || dom.hasAttribute("data-blockcn-label")) {
       dom.setAttribute("aria-label", merged.editor.label);
       dom.setAttribute("data-blockcn-label", "");
     }
-  }, [editor, merged]);
+  }, [editor, merged, messages]);
   // On the editable element too, so popups anchored outside the frame can read it.
   useLayoutEffect(() => {
     if (!editor || editor.isDestroyed) return;

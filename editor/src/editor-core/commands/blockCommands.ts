@@ -81,8 +81,28 @@ function activeTopLevel(editor: Editor, name: string, attrs?: Record<string, unk
 /** Blocks the core text items can convert: textblocks, lists, and quote/callout/toggle containers. */
 const CONVERTIBLE_CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "blockquote", "callout", "toggle"]);
 
+/** Nodes that only wrap text: converting them to a text type keeps everything. */
+const TEXT_WRAPPERS = new Set([...CONVERTIBLE_CONTAINERS, "listItem", "taskItem"]);
+
+/** Whether every block inside `node` is a textblock or a wrapper of textblocks (no images, tables, math, …). */
+function holdsOnlyText(node: PMNode): boolean {
+  let ok = true;
+  node.descendants((child) => {
+    if (!ok || child.isTextblock) return false;
+    if (!TEXT_WRAPPERS.has(child.type.name)) ok = false;
+    return ok;
+  });
+  return ok;
+}
+
+/**
+ * Textblocks, and lists/quotes/callouts/toggles that hold only text. A
+ * container with an image, table, math block or other non-text block can't
+ * become text without losing it, so it isn't offered.
+ */
 export function canConvertText(_editor: Editor, block: TopLevelBlock): boolean {
-  return block.node.isTextblock || CONVERTIBLE_CONTAINERS.has(block.node.type.name);
+  if (block.node.isTextblock) return true;
+  return CONVERTIBLE_CONTAINERS.has(block.node.type.name) && holdsOnlyText(block.node);
 }
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);

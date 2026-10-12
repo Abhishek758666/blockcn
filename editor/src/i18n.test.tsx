@@ -285,3 +285,33 @@ describe("P2: messages without Editor.Root", () => {
     editor.destroy();
   });
 });
+
+describe("R8: Editor.Root without messages", () => {
+  it("keeps messages configured on the extensions, for the editor and the React chrome", async () => {
+    const { createEditorExtensions } = await import("@/editor-core/schema/extensions");
+    const { getMessages } = await import("@/editor-core/i18n/I18n");
+    const { Editor: EditorUI } = await import("@/components/editor/Editor");
+    const { useMessages } = await import("@/editor-core/i18n/context");
+    let editor!: Editor;
+    const Label = () => <span data-testid="label">{useMessages().editor.label}</span>;
+    function App() {
+      const instance = useEditor({
+        extensions: createEditorExtensions({ messages: { editor: { label: "Éditeur" }, placeholder: { paragraph: "Écrivez…" } } }),
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      return (
+        <EditorUI.Root editor={instance}>
+          <Label />
+        </EditorUI.Root>
+      );
+    }
+    render(<App />);
+    await waitFor(() => expect(editor).toBeDefined());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(getMessages(editor).placeholder.paragraph).toBe("Écrivez…");
+    expect(screen.getByTestId("label").textContent).toBe("Éditeur");
+    expect(editor.view.dom.getAttribute("aria-label")).toBe("Éditeur");
+  });
+});

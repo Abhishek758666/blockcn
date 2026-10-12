@@ -1,6 +1,7 @@
 import { Node, type Extensions, type JSONContent } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 import { importHTML, importMarkdown } from "@/lib/export/import";
+import { buildHtmlPreview } from "@/lib/export";
 import {
   serializeHtmlBody,
   serializeHtmlDocument,
@@ -130,14 +131,14 @@ describe("serialize: snapshots", () => {
 
 describe("serialize: blocks", () => {
   it("paragraphs: empty ones keep a <br>, and a blank line in Markdown", () => {
-    expect(html(doc(p()))).toBe('<p style="margin:0 0 16px"><br></p>');
+    expect(html(doc(p()))).toBe('<p style="margin:0 0 16px;text-align:start"><br></p>');
     expect(md(doc(p(text("a")), p(), p(text("b"))))).toBe("a\n\n\n\nb\n");
   });
 
-  it("paragraphs carry non-left alignment as inline style", () => {
+  it("paragraphs carry their alignment as inline style, start when unaligned (R15)", () => {
     const centered = { type: "paragraph", attrs: { textAlign: "center" }, content: [text("x")] };
     expect(html(doc(centered))).toContain("text-align:center");
-    expect(html(doc(p(text("x"))))).not.toContain("text-align");
+    expect(html(doc(p(text("x"))))).toContain("text-align:start");
   });
 
   it.each([1, 2, 3, 4])("heading %i", (level) => {
@@ -319,7 +320,7 @@ describe("serialize: blocks", () => {
 
   it("upload placeholders are not exported", () => {
     const placeholder = { type: "image", attrs: { src: null, uploadId: "upload-1" } };
-    expect(html(doc(placeholder, p(text("after"))))).toBe('<p style="margin:0 0 16px">after</p>');
+    expect(html(doc(placeholder, p(text("after"))))).toBe('<p style="margin:0 0 16px;text-align:start">after</p>');
     const editor = createEditor(doc({ type: "fileBlock", attrs: { src: null, uploadId: "upload-1" } }));
     expect(editor.getHTML()).not.toContain("upload-1");
     editor.destroy();
@@ -406,7 +407,7 @@ describe("serialize: blocks", () => {
   it.each(["image", "videoBlock", "audioBlock", "fileBlock", "linkBlock"])(
     "%s without a src is skipped",
     (type) => {
-      expect(html(doc({ type }, p(text("after"))))).toBe('<p style="margin:0 0 16px">after</p>');
+      expect(html(doc({ type }, p(text("after"))))).toBe('<p style="margin:0 0 16px;text-align:start">after</p>');
       expect(md(doc({ type }, p(text("after"))))).toBe("after\n");
     },
   );
@@ -488,7 +489,7 @@ describe("serialize: marks", () => {
   });
 
   it("textStyle without a color adds no wrapper", () => {
-    expect(html(mark("x", [{ type: "textStyle", attrs: { color: null } }]))).toBe('<p style="margin:0 0 16px">x</p>');
+    expect(html(mark("x", [{ type: "textStyle", attrs: { color: null } }]))).toBe('<p style="margin:0 0 16px;text-align:start">x</p>');
   });
 
   it("stacked marks nest in schema order", () => {
@@ -568,5 +569,38 @@ describe("serialize: table of contents", () => {
     const out = html(content, [], [...fullSchemaExtensions, ...tocExtensions]);
     expect(out).toContain('<li style="margin-left:0px">Intro</li><li style="margin-left:16px">Detail</li><li style="margin-left:0px">End</li>');
     expect(md(content, [], [...fullSchemaExtensions, ...tocExtensions])).toMatch(/^- Intro\n {2}- Detail\n- End\n/);
+  });
+});
+
+describe("R15: HTML export keeps direction and alignment", () => {
+  it("the document carries dir, and every text block an explicit text-align", () => {
+    const content = doc(
+      p(text("plain")),
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [text("centred")] },
+      h(2, "heading"),
+      { type: "heading", attrs: { level: 2, textAlign: "end" }, content: [text("end")] },
+    );
+    const rtl = serializeHtmlDocument(content, "T", [], undefined, "rtl");
+    expect(rtl).toContain('<html lang="en" dir="rtl">');
+    expect(rtl).toMatch(/<p style="[^"]*text-align:start[^"]*">plain<\/p>/);
+    expect(rtl).toMatch(/<p style="[^"]*text-align:center[^"]*">centred<\/p>/);
+    expect(rtl).toMatch(/<h2 style="[^"]*text-align:start[^"]*">heading<\/h2>/);
+    expect(rtl).toMatch(/<h2 style="[^"]*text-align:end[^"]*">end<\/h2>/);
+    expect(serializeHtmlDocument(content, "T")).toContain('<html lang="en" dir="ltr">');
+  });
+
+  it("table headers follow the direction instead of a fixed left", () => {
+    const table = {
+      type: "table",
+      content: [{ type: "tableRow", content: [{ type: "tableHeader", content: [p(text("H"))] }] }],
+    };
+    const html = serializeHtmlDocument(doc(table), "T", [], undefined, "rtl");
+    expect(html).not.toContain("text-align:left");
+    expect(html).toMatch(/<th style="[^"]*text-align:start/);
+  });
+
+  it("buildHtmlPreview passes the direction through", async () => {
+    const preview = await buildHtmlPreview(doc(p(text("x"))), {}, undefined, "rtl");
+    expect(preview.content).toContain('dir="rtl"');
   });
 });

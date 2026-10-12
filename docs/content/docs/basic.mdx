@@ -52,7 +52,7 @@ This uses only the core schema: paragraphs, headings (H1–H4), bulleted and num
 | `Editor.Content` | The editable document. |
 | `Editor.Chrome` | Floating UI. With no children it renders `Editor.SideMenu` and `Editor.FormattingToolbar`. Hidden when the editor is read-only. |
 | `Editor.Outline` | A heading list for quick navigation. Leave it out if you don't want it. |
-| `Editor.Export` | A file menu for import and HTML/Markdown export (see [Blocks and export](/docs/blocks)). |
+| `<ExportMenu />` | A file menu for import and HTML/Markdown export, from the `export-menu` install (see [Blocks and export](/docs/blocks)). |
 
 If you pass children to `Editor.Chrome`, you choose exactly what renders. Include `Editor.SideMenu` and `Editor.FormattingToolbar` yourself:
 
@@ -95,6 +95,8 @@ export default function Page() {
 ```
 
 `next/dynamic` with `ssr: false` only works in a client component, which is why the page has `"use client"`. To keep the page a server component, move the `dynamic()` call into a small client wrapper and import that.
+
+The editable editor needs a browser. A saved document can be rendered on the server with `renderDocument(json)`, which returns an HTML string and does not use the DOM. Pass `{ addons }` so each add-on's serializer is registered.
 
 </Tab>
 <Tab value="Vite">

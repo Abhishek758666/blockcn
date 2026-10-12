@@ -15,12 +15,12 @@ if (typeof window.PointerEvent === "undefined") {
   window.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
 }
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { Editor as CoreEditor, type Editor, type JSONContent } from "@tiptap/core";
+import { Editor as CoreEditor, Extension, type Editor, type JSONContent } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { Transaction } from "@tiptap/pm/state";
 import { useEffect } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import {
   addColumn,
@@ -54,6 +54,16 @@ function headless(content: JSONContent) {
 const json = (editor: Editor) => editor.getJSON() as JSONContent;
 const widths = (editor: Editor) =>
   (json(editor).content ?? []).filter((n) => n.type === "columns").map((n) => (n.content ?? []).map((c) => c.attrs?.width));
+
+/** Sets both widths to 30, as a change from Yjs (`meta`) or a local one (no meta). */
+function setBadWidths(editor: Editor, meta?: Record<string, unknown>) {
+  const tr = editor.state.tr.setNodeAttribute(1, "width", 30);
+  tr.setNodeAttribute(1 + tr.doc.nodeAt(1)!.nodeSize, "width", 30);
+  if (meta) tr.setMeta("y-sync$", meta);
+  editor.view.dispatch(tr);
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 describe("C8: columns layout constraints", () => {
   it("the schema only allows 2-4 columns", () => {
@@ -259,7 +269,12 @@ describe("R11: columns under concurrent edits", () => {
   function collaborative(otherIsLower: boolean) {
     const document = new Y.Doc();
     const other = otherIsLower ? document.clientID - 1 : document.clientID + 1;
-    const awareness = { getStates: () => new Map([[document.clientID, {}], [other, {}]]), on() {}, off() {} };
+    const eligible = { blockcnRepair: { eligible: true } };
+    const awareness = {
+      getStates: () => new Map([[document.clientID, eligible], [other, eligible]]),
+      on() {},
+      off() {},
+    };
     const editor = new CoreEditor({
       extensions: [
         ...createEditorExtensions({ history: false }),
@@ -271,16 +286,6 @@ describe("R11: columns under concurrent edits", () => {
     editor.commands.setContent(doc(columns(column("a"), column("b")), para("x")));
     return editor;
   }
-
-  /** Sets both widths to 30, as a change from Yjs (`meta`) or a local one (no meta). */
-  function setBadWidths(editor: Editor, meta?: Record<string, unknown>) {
-    const tr = editor.state.tr.setNodeAttribute(1, "width", 30);
-    tr.setNodeAttribute(1 + tr.doc.nodeAt(1)!.nodeSize, "width", 30);
-    if (meta) tr.setMeta("y-sync$", meta);
-    editor.view.dispatch(tr);
-  }
-
-  const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 
   it("structural repairs of collaborators' changes run on one client only (lowest clientID)", async () => {
     const leader = collaborative(false);
@@ -332,5 +337,159 @@ describe("R11: columns under concurrent edits", () => {
     editor.commands.setTextSelection(editor.state.doc.content.size - 1);
     expect(item.isAvailable?.(editor)).toBe(true);
     expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(1);
+  });
+});
+
+interface RepairAwareness {
+  getStates(): Map<number, { blockcnRepair?: { eligible?: boolean } }>;
+  setLocalStateField(field: string, value: unknown): void;
+  on(event: string, cb: () => void): void;
+  off(event: string, cb: () => void): void;
+  emit(): void;
+}
+
+function repairAwareness(localId: number, states: Map<number, { blockcnRepair?: { eligible?: boolean } }>): RepairAwareness {
+  const listeners = new Set<() => void>();
+  return {
+    getStates: () => states,
+    setLocalStateField(field, value) {
+      const prev = states.get(localId) ?? {};
+      states.set(localId, { ...prev, [field]: value as { eligible?: boolean } });
+    },
+    on(_event, cb) {
+      listeners.add(cb);
+    },
+    off(_event, cb) {
+      listeners.delete(cb);
+    },
+    emit() {
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+describe("R2: only editable clients repair column layout", () => {
+  function collabEditor({
+    document = new Y.Doc(),
+    fragment,
+    editable = true,
+    awareness,
+    extensions = [],
+  }: {
+    document?: Y.Doc;
+    fragment?: Y.XmlFragment;
+    editable?: boolean;
+    awareness?: RepairAwareness;
+    extensions?: Extension[];
+  }) {
+    const collab = fragment
+      ? Collaboration.configure({ fragment, provider: awareness ? { awareness } : null })
+      : awareness
+        ? Collaboration.configure({ document, provider: { awareness } })
+        : null;
+    const editor = new CoreEditor({
+      editable,
+      extensions: [
+        ...createEditorExtensions({ history: false }),
+        ...columnsExtensions,
+        ...extensions,
+        ...(collab ? [collab] : []),
+      ],
+    });
+    editors.push(editor);
+    editor.commands.setContent(doc(columns(column("a"), column("b")), para("x")));
+    return editor;
+  }
+
+  it("a read-only client with the lowest clientID does not repair; the editable client does", async () => {
+    const viewerDoc = new Y.Doc();
+    const writerDoc = new Y.Doc();
+    viewerDoc.clientID = 1;
+    writerDoc.clientID = 2;
+    const states = new Map<number, { blockcnRepair?: { eligible?: boolean } }>([
+      [1, { blockcnRepair: { eligible: false } }],
+      [2, { blockcnRepair: { eligible: true } }],
+    ]);
+    const viewer = collabEditor({ document: viewerDoc, editable: false, awareness: repairAwareness(1, states) });
+    const writer = collabEditor({ document: writerDoc, awareness: repairAwareness(2, states) });
+    await tick();
+    expect(isLayoutRepairLeader(viewer)).toBe(false);
+    expect(isLayoutRepairLeader(writer)).toBe(true);
+    expect(states.get(1)?.blockcnRepair?.eligible).toBe(false);
+    expect(states.get(2)?.blockcnRepair?.eligible).toBe(true);
+
+    setBadWidths(viewer);
+    setBadWidths(viewer, { isChangeOrigin: true, isUndoRedoOperation: false });
+    await tick();
+    expect(widths(viewer)).toEqual([[30, 30]]);
+
+    setBadWidths(writer, { isChangeOrigin: true, isUndoRedoOperation: false });
+    expect(widths(writer)).toEqual([[30, 30]]);
+    await tick();
+    expect(widths(writer)).toEqual([[50, 50]]);
+  });
+
+  it("a fragment-only collaboration config can lead and repairs a remote layout", async () => {
+    const document = new Y.Doc();
+    document.clientID = 4;
+    const states = new Map<number, { blockcnRepair?: { eligible?: boolean } }>([
+      [4, { blockcnRepair: { eligible: true } }],
+    ]);
+    const editor = collabEditor({
+      fragment: document.getXmlFragment("default"),
+      awareness: repairAwareness(4, states),
+    });
+    await tick();
+    expect(isLayoutRepairLeader(editor)).toBe(true);
+    setBadWidths(editor, { isChangeOrigin: true, isUndoRedoOperation: false });
+    expect(widths(editor)).toEqual([[30, 30]]);
+    await tick();
+    expect(widths(editor)).toEqual([[50, 50]]);
+  });
+
+  it("hands repair to the next eligible client when the leader leaves", async () => {
+    const document = new Y.Doc();
+    const leaderId = document.clientID - 1;
+    const states = new Map<number, { blockcnRepair?: { eligible?: boolean } }>([
+      [leaderId, { blockcnRepair: { eligible: true } }],
+      [document.clientID, { blockcnRepair: { eligible: true } }],
+    ]);
+    const awareness = repairAwareness(document.clientID, states);
+    const editor = collabEditor({ document, awareness });
+    // Tiptap emits `create` on a timeout, and that pass normalizes the document.
+    await tick();
+    expect(isLayoutRepairLeader(editor)).toBe(false);
+    setBadWidths(editor, { isChangeOrigin: true, isUndoRedoOperation: false });
+    expect(widths(editor)).toEqual([[30, 30]]);
+    await tick();
+    expect(widths(editor)).toEqual([[30, 30]]);
+
+    states.delete(leaderId);
+    awareness.emit();
+    expect(isLayoutRepairLeader(editor)).toBe(true);
+    await tick();
+    expect(widths(editor)).toEqual([[50, 50]]);
+  });
+
+  it("repairs locally and warns once when collaboration has no Y.Doc", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bare = Extension.create({
+      name: "collaboration",
+      addOptions() {
+        return { document: null, fragment: null, provider: null };
+      },
+    });
+    const editor = collabEditor({ extensions: [bare] });
+    await tick();
+    setBadWidths(editor, { isChangeOrigin: true, isUndoRedoOperation: false });
+    expect(widths(editor)).toEqual([[30, 30]]);
+    await tick();
+    expect(widths(editor)).toEqual([[50, 50]]);
+    const editor2 = collabEditor({ extensions: [bare] });
+    await tick();
+    setBadWidths(editor2, { isChangeOrigin: true, isUndoRedoOperation: false });
+    await tick();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

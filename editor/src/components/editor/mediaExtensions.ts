@@ -1,3 +1,4 @@
+import "./mediaSerialize";
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageBlockView } from "./ImageBlockView";
@@ -17,6 +18,7 @@ import {
   uploadAttributes,
   type MediaUploadOptions,
 } from "./mediaUpload";
+import { EmbedFrame } from "./embedFrame";
 
 const ImageBlock = Image.extend({
   addStorage() {
@@ -95,7 +97,10 @@ const LinkBlockViewExt = LinkBlock.extend({
   },
 });
 
-export type MediaExtensionsOptions = MediaUploadOptions;
+export type MediaExtensionsOptions = MediaUploadOptions & {
+  /** Hosts that `embedFrame` may show in an iframe. Empty means no iframe. */
+  embedAllowlist?: string[];
+};
 
 /**
  * Image, video, audio, file, and link block nodes with their React NodeViews,
@@ -104,14 +109,15 @@ export type MediaExtensionsOptions = MediaUploadOptions;
  * except in a shared (collaborative) document, where uploads are refused with
  * an inline message and only URL embeds work.
  */
-export function createMediaExtensions(options: MediaExtensionsOptions = {}) {
+export function createMediaExtensions({ embedAllowlist = [], ...upload }: MediaExtensionsOptions = {}) {
   return [
     ImageBlock,
     VideoBlockViewExt,
     AudioBlockViewExt,
     FileBlockViewExt,
     LinkBlockViewExt,
-    MediaUpload.configure(options),
+    EmbedFrame.configure({ allowlist: embedAllowlist }),
+    MediaUpload.configure(upload),
   ];
 }
 

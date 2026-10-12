@@ -599,6 +599,17 @@ describe("R15: HTML export keeps direction and alignment", () => {
     expect(html).toMatch(/<th style="[^"]*text-align:start/);
   });
 
+  it("S2: lang comes from the export option, otherwise the document locale", () => {
+    expect(serializeHtmlDocument(doc(p(text("x"))), "T", [], undefined, "ltr", "fr")).toContain('<html lang="fr"');
+    document.documentElement.lang = "ar";
+    try {
+      expect(serializeHtmlDocument(doc(p(text("x"))), "T")).toContain('<html lang="ar"');
+    } finally {
+      document.documentElement.lang = "";
+    }
+    expect(serializeHtmlDocument(doc(p(text("x"))), "T")).toContain('<html lang="en"');
+  });
+
   it("buildHtmlPreview passes the direction through", async () => {
     const preview = await buildHtmlPreview(doc(p(text("x"))), {}, undefined, "rtl");
     expect(preview.content).toContain('dir="rtl"');

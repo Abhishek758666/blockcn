@@ -3,6 +3,7 @@
  * The Vite app still boots from `main.tsx`; this file is not that entry.
  */
 export { Editor } from "./components/editor/Editor";
+export { ExportMenu } from "./components/editor/ExportMenu";
 export {
   useEditor,
   DEFAULT_EDITOR_CONTENT,
@@ -17,6 +18,25 @@ export {
   type UseAutosaveResult,
 } from "./components/editor/useAutosave";
 export { createEditorExtensions } from "./editor-core/schema/extensions";
+export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
+export {
+  ai,
+  columns,
+  createBlockcnEditor,
+  defineAddon,
+  excalidraw,
+  math,
+  media,
+  mentions,
+  table,
+  toc,
+  type BlockcnAddon,
+} from "./components/editor/preset";
+export {
+  BLOCKCN_SCHEMA_VERSION,
+  type ContentErrorInfo,
+  type DocumentMigration,
+} from "./editor-core/schema/contentSchema";
 export {
   defaultMessages,
   mergeMessages,
@@ -69,3 +89,4 @@ export {
 } from "./components/editor/ai/transport";
 export { collectAskAIContext, type AskAIContextOptions } from "./components/editor/ai/documentContext";
 export type { JSONContent } from "@tiptap/core";
+export { renderDocument } from "./lib/export/serialize";

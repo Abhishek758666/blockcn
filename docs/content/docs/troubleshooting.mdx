@@ -17,7 +17,7 @@ Then restart the dev server.
 </Accordion>
 <Accordion title="Next.js: 'document is not defined' or a hydration error">
 
-The editor was rendered on the server. Import it with `next/dynamic` and `{ ssr: false }` from a client component, as shown in [Basic editor](/docs/basic#nextjs).
+The editor was rendered on the server. Import it with `next/dynamic` and `{ ssr: false }` from a client component, as shown in [Basic editor](/docs/basic#nextjs). To show a saved document in a server component, use `renderDocument(json)` instead of mounting the editor.
 
 </Accordion>
 <Accordion title="The editor renders, but has no styles or the colors look wrong">

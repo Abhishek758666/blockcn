@@ -1,4 +1,6 @@
 // Shared jsdom test setup (vitest.config.ts setupFiles).
+const { loadMarkdownManager } = await import("@/editor-core/markdown/manager");
+await loadMarkdownManager();
 
 // jsdom has no layout: scrolling APIs log "Not implemented" on every call.
 if (typeof window !== "undefined") {

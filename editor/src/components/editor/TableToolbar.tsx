@@ -7,9 +7,15 @@ import {
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
   Columns2,
+  Paintbrush,
+  PanelLeft,
+  PanelTop,
   Rows2,
+  SquareSplitHorizontal,
+  TableCellsMerge,
   Trash2,
 } from "lucide-react";
+import { useRovingToolbar } from "./useRovingToolbar";
 import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { Separator } from "./ui/separator";
@@ -32,6 +38,10 @@ interface TableToolbarProps {
 export function TableToolbar({ editor }: TableToolbarProps = {}) {
   const current = useEditorContext(editor);
   const messages = useMessages(current).table;
+  const toolbar = useRovingToolbar(current);
+  const run = (command: () => boolean) => {
+    command();
+  };
   return (
     <BubbleMenu
       editor={current}
@@ -39,8 +49,15 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       shouldShow={({ editor: current }) =>
         current.isEditable && !isEditorLocked(current) && current.isActive("table")
       }
-      className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
+      <div
+        role="toolbar"
+        aria-label={messages.label}
+        className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
+        ref={toolbar.ref}
+        onKeyDown={toolbar.onKeyDown}
+        onFocus={toolbar.onFocus}
+      >
       <ToolbarButton
         label={messages.addColumn}
         onClick={() => current.chain().focus().addColumnAfter().run()}
@@ -77,6 +94,34 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       >
         <Trash2 className="size-4" />
       </ToolbarButton>
+
+      <Separator orientation="vertical" className="mx-0.5 h-5" />
+
+      <ToolbarButton label={messages.mergeCells} onClick={() => run(() => current.chain().focus().mergeCells().run())}>
+        <TableCellsMerge className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton label={messages.splitCell} onClick={() => run(() => current.chain().focus().splitCell().run())}>
+        <SquareSplitHorizontal className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton label={messages.headerRow} onClick={() => run(() => current.chain().focus().toggleHeaderRow().run())}>
+        <PanelTop className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton label={messages.headerColumn} onClick={() => run(() => current.chain().focus().toggleHeaderColumn().run())}>
+        <PanelLeft className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label={messages.cellBackground}
+        onClick={() => run(() => current.chain().focus().setCellAttribute("backgroundColor", "var(--blockcn-highlight-yellow)").run())}
+      >
+        <Paintbrush className="size-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label={messages.clearBackground}
+        onClick={() => run(() => current.chain().focus().setCellAttribute("backgroundColor", null).run())}
+      >
+        <Paintbrush className="size-4 opacity-40" />
+      </ToolbarButton>
+      </div>
     </BubbleMenu>
   );
 }

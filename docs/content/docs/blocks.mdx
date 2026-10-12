@@ -4,7 +4,7 @@ description: Turn on tables, media blocks, the Excalidraw whiteboard and HTML/Ma
 icon: Table2
 ---
 
-`editor-shell` already copied the media, whiteboard and export code into your project. Tables are a separate install. **None of them appear until you register them.**
+Media, the whiteboard, export, and tables are separate installs. **None of them appear until you register them.** Export is a component you place yourself (`<ExportMenu />` from `export-menu`), not part of `editor-shell`.
 
 Each add-on has up to three parts:
 
@@ -34,6 +34,7 @@ npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
 "use client";
 
 import { Editor } from "@/components/editor/Editor";
+import { ExportMenu } from "@/components/editor/ExportMenu";
 import { useEditor } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 // [!code highlight:9]
@@ -73,7 +74,7 @@ export function BlockEditor() {
   return (
     <Editor editor={editor}>
       <div className="mb-4 flex justify-end">
-        <Editor.Export />
+        <ExportMenu />
       </div>
       <Editor.Frame>
         <Editor.Content />
@@ -90,7 +91,7 @@ export function BlockEditor() {
 }
 ```
 
-- `MediaToolbars` and `TableToolbar` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render.
+- `MediaToolbars` and `TableToolbar` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render. The table toolbar is a keyboard-reachable toolbar: merge and split cells, header row, header column, and cell background, along with adding and deleting rows and columns.
 
 </Step>
 <Step>
@@ -112,7 +113,7 @@ Image, video, audio, file and link blocks store a URL. An empty block has two ta
 
 Pasting a file uploads it, unless the clipboard also has HTML (Office apps copy text plus a picture of it, and the text is kept) or plain text other than the files' names (Finder and Explorer put the names there).
 
-Images have resize handles, left/center/right alignment in the toolbar, and a caption field under the image.
+Images have resize handles, left/center/right alignment in the toolbar, a caption field under the image, and an **Alt text** field in the image toolbar. A file block whose name or type is a PDF shows that PDF in the card. `media({ embedAllowlist: ["youtube.com"] })` adds an Embed slash item: the URL is shown in an iframe only when its host is on that list (or a subdomain of one). `javascript:` and every other host stay as text.
 
 ### Store uploads
 
@@ -238,16 +239,16 @@ KaTeX is about 90 kB gzipped. The math addon ships `lib/lazyKatex.ts`, a stand-i
 }
 ```
 
-Without it, KaTeX is bundled up front, which works too. Code blocks bundle grammars for JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python and Markdown. The rest of lowlight's `common` set (C, C++, C#, Go, Java, Kotlin, Rust, Ruby, PHP, SQL, YAML, Swift, Lua and more, with aliases like `yml` and `c++`) loads the first time a block uses one, each as its own small chunk.
+Without it, KaTeX is bundled up front, which works too. Code blocks register plaintext up front. The rest of lowlight's `common` set (JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python, Markdown, C, C++, Go, Rust, and more, with aliases like `yml` and `c++`) loads the first time a block uses one, each as its own small chunk.
 
 ## Export
 
-`Editor.Export` opens a file menu. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. Excalidraw drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.
+`<ExportMenu />` (from `export-menu`) opens a file menu inside `Editor`. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. When the Excalidraw addon is registered, drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.
 
 To change the filename, serialization or download, pass `hooks`:
 
 ```tsx
-<Editor.Export
+<ExportMenu
   hooks={{
     getFilename: (title, format) => `${title || "untitled"}.${format === "markdown" ? "md" : "html"}`,
   }}

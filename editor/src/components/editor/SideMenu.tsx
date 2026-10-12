@@ -1,9 +1,10 @@
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
-import DragHandle from "@tiptap/extension-drag-handle-react";
+
+const DragHandle = lazy(() => import("@tiptap/extension-drag-handle-react"));
 import { GripVertical, Plus } from "lucide-react";
 import {
   DropdownMenu,
@@ -32,6 +33,7 @@ import {
   SideMenuBlockContext,
   type SideMenuItem,
 } from "./sideMenuItems";
+import { extendBlockSelectionTo } from "../../editor-core/selection/multiBlock";
 
 export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
@@ -222,14 +224,16 @@ function SideMenuHandle({
           {controls}
         </TouchHandle>
       ) : (
-        <DragHandle
-          editor={editor}
-          className="drag-handle pe-1"
-          computePositionConfig={COMPUTE_POSITION[dir]}
-          onNodeChange={onNodeChange}
-        >
-          {controls}
-        </DragHandle>
+        <Suspense fallback={null}>
+          <DragHandle
+            editor={editor}
+            className="drag-handle pe-1"
+            computePositionConfig={COMPUTE_POSITION[dir]}
+            onNodeChange={onNodeChange}
+          >
+            {controls}
+          </DragHandle>
+        </Suspense>
       )}
     </SideMenuBlockContext.Provider>
   );
@@ -282,8 +286,18 @@ function SideMenuControls({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-label={messages.sideMenu.openMenu}
-          onMouseDown={touch ? (event) => event.preventDefault() : undefined}
-          onClick={() => setMenuOpen(true)}
+          onMouseDown={(event) => {
+            if (!touch && !event.shiftKey) return;
+            event.preventDefault();
+          }}
+          onClick={(event) => {
+            if (event.shiftKey && block) {
+              event.preventDefault();
+              extendBlockSelectionTo(editor, block);
+              return;
+            }
+            setMenuOpen(true);
+          }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
             event.preventDefault();

@@ -126,7 +126,7 @@ Load `initialDoc` on the server or with your data-fetching library, and render `
 
 ## Convert to Markdown or standalone HTML
 
-The export helpers from `export-menu` (installed with `editor-shell`) also work outside the export menu, for example to store a Markdown copy next to the JSON:
+The export helpers from `export-menu` also work outside the export menu, for example to store a Markdown copy next to the JSON:
 
 ```ts
 import { importHTML, importMarkdown } from "@/lib/export";
@@ -140,6 +140,47 @@ importMarkdown(editor, markdown);
 importHTML(editor, "<p>Hello</p>");
 ```
 
-Excalidraw drawings appear as placeholders unless you pass rendered PNGs as the `drawings` argument: the second argument of `serializeMarkdown`, and the third of `serializeHtmlDocument` (after the title). `collectDrawingDataUrls(doc)` from `@/lib/export/excalidraw` returns that list.
+Excalidraw drawings appear as placeholders unless you pass rendered PNGs as the `drawings` argument: the second argument of `serializeMarkdown`, and the third of `serializeHtmlDocument` (after the title). `collectDrawingDataUrls(doc)` from `@/lib/export/registry` returns that list once the Excalidraw addon has registered its collector.
+
+## Select several blocks
+
+Shift+Arrow at the start or end of a block, or Shift+click on a block handle, extends a block selection. The selected blocks are highlighted. Dragging in the gutter selects every block the pointer crosses.
+
+The first Ctrl/Cmd+A selects the block the caret is in. The second selects every block. Escape does that second step when a block is already selected, and returns to a caret when every block is selected.
+
+The block menu then acts on the whole set, in one undo step: delete, duplicate, move (Alt+Shift+Arrow), colour, and Turn into. Turn into only lists types that fit every selected block. Copy and paste keep the selected blocks.
+
+## Link to a block
+
+**Copy link to block** in the block menu stores a `blockId` on that block and copies a URL ending in `#block-<id>`. Opening that URL scrolls to the block and highlights it. A duplicate of the block gets its own id. Blocks that were never linked omit the id from `getJSON()`. `@tiptap/extension-unique-id` is not a dependency; the id is assigned by the editor.
+
+## Versions, unknown blocks, and invalid content
+
+Every document stores `attrs.schemaVersion` on the `doc` node. `BLOCKCN_SCHEMA_VERSION` is the version this build writes. Pass `migrations` to `createEditorExtensions` to bring an older document forward before it is checked. The key is the version you are migrating from, and the functions run in that order. A document with no version is treated as version 1.
+
+A node this schema does not know is kept. It is shown as "Unsupported block" and `editor.getJSON()` writes the original node back, so a save does not drop it.
+
+`enableContentCheck` is on. If the document is still invalid after migrations and wrapping, `onContentError({ error, json, disableCollaboration })` runs. `disableCollaboration()` stops a collab session from syncing that document.
+
+```ts
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+
+const extensions = createEditorExtensions({
+  migrations: {
+    1: (json) => ({
+      ...json,
+      content: json.content?.map((node) =>
+        node.type === "note" ? { ...node, type: "paragraph" } : node,
+      ),
+    }),
+  },
+  onContentError({ error, disableCollaboration }) {
+    console.error(error);
+    disableCollaboration();
+  },
+});
+```
+
+`BLOCKCN_SCHEMA_VERSION` is `1` in this release. A migration keyed `1` produces a document at version 2.
 
 Next: [tables, media and export](/docs/blocks).

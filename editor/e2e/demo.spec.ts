@@ -17,6 +17,8 @@ async function emptyDocument(page: Page, url = "/") {
   await page.goto(url);
   await expect(editor(page)).toBeVisible();
   await editor(page).click();
+  // The first Select-all selects the current block; the second selects every block.
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
 }
@@ -185,11 +187,113 @@ test("?dir=rtl lays the editor out right to left", async ({ page }) => {
 
   // The block handle appears on the right of the hovered block.
   const paragraph = editor(page).locator("p").nth(1);
-  await paragraph.hover();
   const handle = page.locator(".drag-handle").first();
+  // The drag handle chunk loads after first paint. Move across two blocks so
+  // the plugin positions the handle after it has attached.
+  await editor(page).locator("p").nth(2).hover();
+  await paragraph.hover();
   await expect(handle).toHaveCSS("opacity", "1");
-  const [handleBox, blockBox] = [await handle.boundingBox(), await paragraph.boundingBox()];
-  expect(handleBox!.x).toBeGreaterThan(blockBox!.x + blockBox!.width - 4);
+  await expect.poll(async () => {
+    const [handleBox, blockBox] = [await handle.boundingBox(), await paragraph.boundingBox()];
+    if (!handleBox || !blockBox) return 0;
+    return handleBox.x - (blockBox.x + blockBox.width);
+  }).toBeGreaterThan(-4);
+});
+
+test("ambiguous markdown paste can be converted, and undo restores the plain text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await emptyDocument(page);
+  const groceries = "Groceries:\n- note: remember milk\n- eggs";
+  await page.evaluate((text) => navigator.clipboard.writeText(text), groceries);
+  await editor(page).click();
+  await page.keyboard.press("Control+v");
+
+  const live = page.locator("[data-markdown-paste-live]");
+  await expect(live).toHaveText("Pasted as plain text. Paste as Markdown.");
+  await expect(editor(page).locator("li")).toHaveCount(0);
+  await expect(editor(page)).toContainText("remember milk");
+
+  const convert = page.getByRole("button", { name: "Paste as Markdown" });
+  await expect(convert).toBeVisible();
+  await convert.focus();
+  await convert.click();
+  await expect(editor(page).locator("li")).toHaveCount(2);
+  await expect(live).toHaveText("");
+
+  await editor(page).focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor(page).locator("li")).toHaveCount(0);
+  await expect(editor(page)).toContainText("remember milk");
+  await expect(editor(page)).toContainText("- note: remember milk");
+});
+
+test("select five blocks, delete them, and undo", async ({ page }) => {
+  await emptyDocument(page);
+  // History groups keystrokes closer than 500ms. Pause so undo restores the
+  // five blocks and not the document from before it was cleared.
+  await page.waitForTimeout(600);
+  for (const word of ["one", "two", "three", "four", "five"]) {
+    await page.keyboard.type(word);
+    await page.keyboard.press("Enter");
+  }
+  await page.waitForTimeout(600);
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await expect(editor(page)).not.toContainText("three");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor(page)).toContainText("one");
+  await expect(editor(page)).toContainText("five");
+});
+
+test("select three blocks and turn them into a list", async ({ page }) => {
+  await emptyDocument(page);
+  for (const word of ["red", "green", "blue"]) {
+    await page.keyboard.type(word);
+    if (word !== "blue") await page.keyboard.press("Enter");
+  }
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+a");
+  const block = editor(page).locator("p").first();
+  await block.hover();
+  await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+  await page.getByRole("menuitem", { name: "Turn into" }).click();
+  await page.getByRole("menuitem", { name: "Bullet list" }).click();
+  await expect(editor(page).locator("li")).toHaveCount(3);
+  await expect(editor(page).locator("ul")).toHaveCount(1);
+});
+
+test("the table toolbar is keyboard reachable", async ({ page }) => {
+  await emptyDocument(page);
+  await editor(page).click();
+  await page.keyboard.type("/");
+  await expect(page.locator("[cmdk-root]")).toBeVisible();
+  await page.keyboard.type("table");
+  await page.getByText("Insert a table").click();
+  const table = editor(page).locator("table");
+  await expect(table).toBeVisible();
+  await expect(table.locator("th").first()).toBeVisible();
+  const toolbar = page.getByRole("toolbar", { name: "Table" });
+  await toolbar.getByRole("button").first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(toolbar.getByRole("button").nth(1)).toBeFocused();
+  await toolbar.getByRole("button", { name: "Header row" }).click();
+  await expect(table.locator("th")).toHaveCount(0);
+  await toolbar.getByRole("button", { name: "Cell background", exact: true }).click();
+  await expect(table.locator("[style*='background']").first()).toBeVisible();
+});
+
+test("copy link to block writes a hash for that block", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await emptyDocument(page);
+  await page.keyboard.type("Anchor");
+  await editor(page).locator("p").first().hover();
+  await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+  await page.getByRole("menuitem", { name: "Copy link to block" }).click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  const id = new URL(url).hash.replace(/^#/, "");
+  expect(id.startsWith("block-")).toBe(true);
+  await expect(editor(page).locator("p").first()).toHaveAttribute("id", id);
 });
 
 test.describe("phone", () => {

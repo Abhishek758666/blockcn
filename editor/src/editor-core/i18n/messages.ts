@@ -13,6 +13,11 @@ export const defaultMessages = {
     label: "Editor",
   },
 
+  unknownBlock: {
+    /** Shown in place of a block this version of the editor does not understand. */
+    label: "Unsupported block",
+  },
+
   placeholder: {
     paragraph: 'Type "/" for commands…',
     heading: "Heading",
@@ -48,6 +53,7 @@ export const defaultMessages = {
       audio: { label: "Audio", description: "Embed audio from a URL" },
       file: { label: "File", description: "Embed a file from a URL" },
       link: { label: "Link", description: "Embed a bookmark from a URL" },
+      embed: { label: "Embed", description: "Embed a page from an allowed site" },
       table: { label: "Table", description: "Insert a table" },
       excalidraw: { label: "Excalidraw", description: "Draw diagrams and wireframes" },
       columns: { label: "Columns", description: "Two to four resizable columns" },
@@ -86,6 +92,8 @@ export const defaultMessages = {
     insertBelow: "Insert block below",
     openMenu: "Open block menu / drag to reorder",
     duplicate: "Duplicate",
+    color: "Color",
+    copyLink: "Copy link to block",
     addSection: "Add as section",
     addSubsection: "Add as subsection",
     removeFromOutline: "Remove from outline",
@@ -202,15 +210,30 @@ export const defaultMessages = {
       urlTitle: "{noun} URL",
       update: "Update {noun}",
       delete: "Delete {noun}",
+      alt: "Alt text",
+      altPlaceholder: "Describe the image",
     },
+    embedFrame: {
+      title: "Embedded page",
+      blocked: "This site is not on the embed allowlist.",
+      empty: "Add a URL from an allowed site.",
+    },
+    pdfPreview: "PDF preview",
   },
 
   table: {
+    label: "Table",
     addColumn: "Add column",
     deleteColumn: "Delete column",
     addRow: "Add row",
     deleteRow: "Delete row",
     deleteTable: "Delete table",
+    mergeCells: "Merge cells",
+    splitCell: "Split cell",
+    headerRow: "Header row",
+    headerColumn: "Header column",
+    cellBackground: "Cell background",
+    clearBackground: "Clear cell background",
   },
 
   columns: {
@@ -383,6 +406,12 @@ export const defaultMessages = {
 
   notices: {
     dismiss: "Dismiss",
+  },
+
+  paste: {
+    /** Announced when an ambiguous paste is kept as plain text. */
+    ambiguous: "Pasted as plain text. Paste as Markdown.",
+    asMarkdown: "Paste as Markdown",
   },
 };
 

@@ -252,3 +252,30 @@ export function validateMediaUrl(kind: MediaKind, value: string): MediaUrlResult
       return { ok: true, url };
   }
 }
+
+/**
+ * HTTPS URL whose host is the allowlist entry or a subdomain of one.
+ * An empty allowlist embeds nothing.
+ */
+export function allowedEmbedSrc(url: string, allowlist: readonly string[]): string | null {
+  const safe = safeUrl(url);
+  if (!safe) return null;
+  let host = "";
+  try {
+    host = new URL(safe).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return null;
+  }
+  const permitted = allowlist.some((domain) => {
+    const normalized = domain.replace(/^www\./, "").toLowerCase();
+    return host === normalized || host.endsWith(`.${normalized}`);
+  });
+  return permitted ? safe : null;
+}
+
+/** True for a PDF upload or a URL/name that ends in `.pdf`. */
+export function isPdfFile(name: string | null, mime: string | null, src: string | null): boolean {
+  if (mime?.split(";")[0]?.trim().toLowerCase() === "application/pdf") return true;
+  const file = (name || src || "").split(/[?#]/)[0]?.toLowerCase() ?? "";
+  return file.endsWith(".pdf");
+}

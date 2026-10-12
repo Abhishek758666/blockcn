@@ -1,10 +1,14 @@
+import go from "highlight.js/lib/languages/go";
 import { common } from "lowlight";
-import { describe, expect, it } from "vitest";
-import { loadCodeLanguage, lowlight } from "@/components/editor/blocks/codeLanguages";
+import { describe, expect, it, vi } from "vitest";
+import { grammarLoaders, loadCodeLanguage, lowlight } from "@/components/editor/blocks/codeLanguages";
 import { CODE_LANGUAGES } from "@/components/editor/blocks/languages";
 
 describe("Q2: code languages", () => {
   it("ships a small built-in set and loads the rest on demand", async () => {
+    expect(lowlight.registered("plaintext")).toBe(true);
+    expect(lowlight.registered("javascript")).toBe(false);
+    expect(await loadCodeLanguage("javascript")).toBe(true);
     expect(lowlight.registered("javascript")).toBe(true);
     expect(lowlight.registered("rust")).toBe(false);
     expect(await loadCodeLanguage("rust")).toBe(true);
@@ -27,5 +31,38 @@ describe("Q2: code languages", () => {
       expect(await loadCodeLanguage(alias), alias).toBe(true);
       expect(lowlight.registered(alias), alias).toBe(true);
     }
+  });
+
+  it("S1: retries a failed grammar chunk, then highlights", async () => {
+    let calls = 0;
+    grammarLoaders.zztest = () => {
+      calls += 1;
+      if (calls === 1) return Promise.reject(new Error("chunk"));
+      return Promise.resolve({ default: go });
+    };
+    vi.useFakeTimers();
+    const pending = loadCodeLanguage("zztest");
+    await vi.runAllTimersAsync();
+    await expect(pending).resolves.toBe(true);
+    expect(lowlight.highlight("zztest", "package main").data?.language).toBe("zztest");
+    vi.useRealTimers();
+  });
+
+  it("S1: a grammar that fails three times can still load on the next use", async () => {
+    let calls = 0;
+    grammarLoaders.zzfail = () => {
+      calls += 1;
+      if (calls < 4) return Promise.reject(new Error("chunk"));
+      return Promise.resolve({ default: go });
+    };
+    vi.useFakeTimers();
+    const first = loadCodeLanguage("zzfail");
+    await vi.runAllTimersAsync();
+    await expect(first).resolves.toBe(false);
+    const second = loadCodeLanguage("zzfail");
+    await vi.runAllTimersAsync();
+    await expect(second).resolves.toBe(true);
+    expect(lowlight.registered("zzfail")).toBe(true);
+    vi.useRealTimers();
   });
 });

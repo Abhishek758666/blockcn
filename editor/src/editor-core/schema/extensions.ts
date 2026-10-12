@@ -11,6 +11,7 @@ import { UrlSafety } from "./urlSafety";
 import { I18n, getMessages } from "../i18n/I18n";
 import type { PartialMessages } from "../i18n/messages";
 import { OutlineRoleExtension } from "../outline/OutlineRole";
+import { BlockId } from "./blockId";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -20,9 +21,17 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
-import { Markdown } from "@tiptap/markdown";
-import { MarkdownPaste } from "../paste/markdownPaste";
+import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
+import { MultiBlockSelection } from "../selection/multiBlock";
 import { EditorCommands } from "../commands/editorCommands";
+import {
+  ContentSchema,
+  SchemaDocument,
+  UnknownBlock,
+  UnknownInline,
+  type ContentErrorInfo,
+  type DocumentMigration,
+} from "./contentSchema";
 import {
   calloutExtension,
   codeBlockExtension,
@@ -43,9 +52,22 @@ import {
  * required so dragged block ranges can be selected/moved.
  */
 
-function coreExtensions({ history = true, messages }: { history?: boolean; messages?: PartialMessages } = {}) {
+function coreExtensions({
+  history = true,
+  messages,
+  markdownPaste = "auto",
+  migrations = {},
+  onContentError,
+}: {
+  history?: boolean;
+  messages?: PartialMessages;
+  markdownPaste?: MarkdownPasteMode;
+  migrations?: Record<number, DocumentMigration>;
+  onContentError?: (info: ContentErrorInfo) => void;
+} = {}) {
   return [
     StarterKit.configure({
+      document: false,
       codeBlock: false,
       heading: { levels: [1, 2, 3, 4] },
       link: { openOnClick: false, autolink: true },
@@ -56,6 +78,10 @@ function coreExtensions({ history = true, messages }: { history?: boolean; messa
       },
       ...(history ? {} : { undoRedo: false as const }),
     }),
+    SchemaDocument,
+    UnknownBlock,
+    UnknownInline,
+    ContentSchema.configure({ migrations, onContentError }),
     codeBlockExtension,
     calloutExtension,
     toggleExtension,
@@ -66,6 +92,7 @@ function coreExtensions({ history = true, messages }: { history?: boolean; messa
     UrlSafety,
     I18n.configure({ messages }),
     OutlineRoleExtension,
+    BlockId,
     TextStyle,
     Color,
     Highlight.configure({
@@ -77,9 +104,9 @@ function coreExtensions({ history = true, messages }: { history?: boolean; messa
       alignments: ["left", "center", "right", "justify", "start", "end"],
       defaultAlignment: null,
     }),
-    Markdown,
-    MarkdownPaste,
+    MarkdownPaste.configure({ mode: markdownPaste }),
     NodeRange,
+    MultiBlockSelection,
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({
@@ -107,15 +134,31 @@ export function createEditorExtensions({
   slashCategories = [],
   history = true,
   messages,
+  markdownPaste = "auto",
+  migrations = {},
+  onContentError,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
   history?: boolean;
   /** Initial messages, for editors rendered without `<Editor.Root messages>`. */
   messages?: PartialMessages;
+  /**
+   * `"auto"` converts a closed fence, a GFM table, or three different Markdown
+   * signals, and asks before converting anything weaker. `"prompt"` always
+   * asks. `"off"` pastes Markdown as plain text.
+   */
+  markdownPaste?: MarkdownPasteMode;
+  /**
+   * Applied in order on load, before validation. The key is the source
+   * `schemaVersion`. A document with no version is treated as version 1.
+   */
+  migrations?: Record<number, DocumentMigration>;
+  /** Called when the document is still invalid after migrations and wrapping. */
+  onContentError?: (info: ContentErrorInfo) => void;
 } = {}) {
   return [
-    ...coreExtensions({ history, messages }),
+    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError }),
     SlashCommand.configure({
       categories: mergeSlashCategories([CORE_SLASH_CATEGORIES, slashCategories]),
     }),

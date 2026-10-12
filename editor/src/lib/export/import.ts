@@ -1,8 +1,14 @@
 import type { Editor } from "@tiptap/core";
+import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../../editor-core/markdown/manager";
 
 /** Replaces the document with Markdown parsed by the editor's schema. */
 export function importMarkdown(editor: Editor, markdown: string) {
-  editor.commands.setContent(markdown, { contentType: "markdown" });
+  const apply = () => {
+    const json = parseMarkdown(editor.extensionManager.extensions, markdown);
+    if (json && !editor.isDestroyed) editor.commands.setContent(json);
+  };
+  if (markdownManagerFor(editor.extensionManager.extensions)) apply();
+  else void loadMarkdownManager().then(apply);
 }
 
 /** Replaces the document with HTML parsed by the editor's schema. */

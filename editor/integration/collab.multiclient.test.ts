@@ -17,7 +17,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createMediaExtensions, type MediaExtensionsOptions } from "@/components/editor/mediaExtensions";
 import { getUploadManager } from "@/components/editor/mediaUpload";
-import { columnsExtensions } from "@/components/editor/addons/columns";
+import { columnsExtensions, isLayoutRepairLeader } from "@/components/editor/addons/columns";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import type { UploadFileFn, UploadFileResult } from "@/lib/mediaUpload";
 import { COLLABORATION_PATH, createCollaboration, type Collaboration as ServerCollaboration } from "../../server/src/collaboration";
@@ -103,9 +103,15 @@ afterAll(async () => {
 
 async function connect(
   room: string,
-  { permission = "write", media = {} }: { permission?: "read" | "write"; media?: MediaExtensionsOptions } = {},
+  {
+    permission = "write",
+    media = {},
+    clientID,
+    fragmentOnly = false,
+  }: { permission?: "read" | "write"; media?: MediaExtensionsOptions; clientID?: number; fragmentOnly?: boolean } = {},
 ): Promise<Client> {
   const doc = new Y.Doc();
+  if (clientID != null) doc.clientID = clientID;
   let synced = false;
   let readOnly = false;
   const token = await signCollabToken({ room, permission }, SECRET);
@@ -123,7 +129,9 @@ async function connect(
       ...createEditorExtensions({ history: false }),
       ...createMediaExtensions(media),
       ...columnsExtensions,
-      Collaboration.configure({ document: doc }),
+      fragmentOnly
+        ? Collaboration.configure({ fragment: doc.getXmlFragment("default"), provider })
+        : Collaboration.configure({ document: doc }),
       CollaborationCaret.configure({ provider, user: { name: room, color: "#3b82f6" } }),
     ],
   });
@@ -246,4 +254,98 @@ describe("multi-client collaboration (real server)", () => {
     const columns = blocks(writer).find((node) => node.type === "columns")!;
     expect(columns.content?.map((column) => column.attrs?.width)).toEqual([50, 50]);
   });
+
+  it("R2: a read-only client with the lowest clientID never repairs; the editable client does", async () => {
+    const room = `seeded-repair-${Date.now()}`;
+    const reader = await connect(room, { permission: "read", clientID: 1 });
+    const writer = await connect(room, { clientID: 2 });
+    await until(() => reader.synced() && writer.synced() && reader.readOnly());
+    await until(() => columnWidths(reader).join() === "50,50" && columnWidths(writer).join() === "50,50");
+    await until(
+      () =>
+        repairFlag(writer, reader.doc.clientID) === false &&
+        repairFlag(writer, writer.doc.clientID) === true &&
+        isLayoutRepairLeader(writer.editor) &&
+        !isLayoutRepairLeader(reader.editor),
+    );
+    expect(reader.doc.clientID).toBeLessThan(writer.doc.clientID);
+
+    const raw = await openRaw(room);
+    await until(() => raw.synced());
+    setSharedColumnWidth(raw.doc, 30);
+    await until(() => columnWidths(reader).join() === "50,50" && columnWidths(writer).join() === "50,50");
+    expect(writer.editor.getJSON()).toEqual(reader.editor.getJSON());
+    raw.provider.destroy();
+  });
+
+  it("R2: a fragment-only collaboration config repairs a remote layout", async () => {
+    const room = `seeded-fragment-${Date.now()}`;
+    const editor = await connect(room, { clientID: 4, fragmentOnly: true });
+    await until(() => editor.synced() && columnWidths(editor).join() === "50,50");
+    expect(isLayoutRepairLeader(editor.editor)).toBe(true);
+
+    const raw = await openRaw(room);
+    await until(() => raw.synced());
+    setSharedColumnWidth(raw.doc, 30);
+    await until(() => columnWidths(editor).join() === "50,50");
+    raw.provider.destroy();
+  });
+
+  it("R2: when the layout leader disconnects, the next eligible client takes over", async () => {
+    const room = `seeded-handover-${Date.now()}`;
+    const leader = await connect(room, { clientID: 1 });
+    const follower = await connect(room, { clientID: 2 });
+    await until(() => leader.synced() && follower.synced());
+    await until(() => columnWidths(leader).join() === "50,50" && columnWidths(follower).join() === "50,50");
+    await until(() => isLayoutRepairLeader(leader.editor) && !isLayoutRepairLeader(follower.editor));
+
+    leader.provider.destroy();
+    await until(() => isLayoutRepairLeader(follower.editor));
+
+    const raw = await openRaw(room);
+    await until(() => raw.synced());
+    setSharedColumnWidth(raw.doc, 30);
+    await until(() => columnWidths(follower).join() === "50,50");
+    raw.provider.destroy();
+  });
 });
+
+function columnWidths(client: Client): number[] {
+  const columns = blocks(client).find((node) => node.type === "columns");
+  return (columns?.content ?? []).map((column) => Number(column.attrs?.width));
+}
+
+function repairFlag(client: Client, clientID: number): boolean | undefined {
+  const state = client.provider.awareness?.getStates().get(clientID) as
+    | { blockcnRepair?: { eligible?: boolean } }
+    | undefined;
+  return state?.blockcnRepair?.eligible;
+}
+
+async function openRaw(room: string) {
+  const doc = new Y.Doc();
+  let synced = false;
+  const token = await signCollabToken({ room, permission: "write" }, SECRET);
+  const provider = new HocuspocusProvider({
+    url,
+    name: room,
+    document: doc,
+    token,
+    onSynced: () => (synced = true),
+  });
+  return { doc, provider, synced: () => synced };
+}
+
+function setSharedColumnWidth(doc: Y.Doc, width: number) {
+  doc.transact(() => {
+    const walk = (parent: Y.XmlFragment | Y.XmlElement) => {
+      for (let index = 0; index < parent.length; index += 1) {
+        const child = parent.get(index);
+        if (!(child instanceof Y.XmlElement)) continue;
+        if (child.nodeName === "column") child.setAttribute("width", String(width));
+        walk(child);
+      }
+    };
+    walk(doc.getXmlFragment("default"));
+  });
+}

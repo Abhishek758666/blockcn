@@ -112,6 +112,20 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       default: 'true',
       description: 'Undo/redo. Set to false when using collaboration.',
     },
+    markdownPaste: {
+      type: '"auto" | "prompt" | "off"',
+      default: '"auto"',
+      description: 'Plain-text Markdown pastes. "auto" converts a closed fence, a GFM table, or three different signals, and asks before converting anything weaker. "prompt" always asks. "off" pastes the text as is. The ask is a "Paste as Markdown" notice; one undo returns to the plain paste.',
+    },
+    migrations: {
+      type: 'Record<number, (json: JSONContent) => JSONContent>',
+      default: '{}',
+      description: 'Run on load, in order, before validation. The key is the document schemaVersion being migrated from. A document with no version is version 1.',
+    },
+    onContentError: {
+      type: '(info: { error, json, disableCollaboration }) => void',
+      description: 'Called when the document is still invalid after migrations and unknown-node wrapping. enableContentCheck is on. Unknown nodes are kept, so this fires for content that does not match the schema.',
+    },
   }}
 />
 
@@ -130,7 +144,7 @@ import { Editor } from "@/components/editor/Editor";
 | `Editor.SideMenu` | `turnInto?`, `menuItems?`, `children?`, `onAdd?`, `editor?` | Drag handle and block menu. `menuItems` replaces the dropdown (`defaultSideMenuItems()`). `children` replaces it with your own items. `onAdd` replaces the + button. `turnInto` still adds or replaces "Turn into" actions in the default menu. |
 | `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. Parts: `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`, `Separator`. |
 | `Editor.Outline` | none | Heading navigation. |
-| `Editor.Export` | `hooks?: ExportHandlers` | File menu: import `.md` / `.html`, export HTML or Markdown. |
+| `ExportMenu` | `editor?`, `hooks?: ExportHandlers` | From `export-menu`. File menu: import `.md` / `.html`, export HTML or Markdown. Uses the surrounding `Editor` when `editor` is omitted. |
 | `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
 
 `useEditorContext(editor?)` from `@/editor-core/context` returns the editor you pass, or the one from `Editor`. `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.

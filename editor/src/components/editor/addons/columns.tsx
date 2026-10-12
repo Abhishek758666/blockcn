@@ -1,9 +1,10 @@
+import "./columnsSerialize";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useMessages } from "../../../editor-core/i18n/context";
 import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { AttrStep } from "@tiptap/pm/transform";
 import {
   NodeViewContent,
@@ -21,6 +22,17 @@ import {
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
 } from "../../../editor-core/slash/items";
+import {
+  evenWidths,
+  isLayoutRepairLeader,
+  MAX_COLUMNS,
+  MIN_COLUMNS,
+  normalizeColumns,
+  repairAwareness,
+  repairEligible,
+} from "./columnsRepair";
+
+export { evenWidths, isLayoutRepairLeader, MAX_COLUMNS, MIN_COLUMNS };
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -30,29 +42,10 @@ declare module "@tiptap/core" {
   }
 }
 
-export const MIN_COLUMNS = 2;
-export const MAX_COLUMNS = 4;
 /** Narrowest a column can be dragged, in percent. */
 const MIN_WIDTH = 12;
 /** Arrow-key resize step, in percent. */
 const KEY_STEP = 5;
-
-/** `count` integer widths that sum to 100, larger ones first: 3 → [34, 33, 33]. */
-export function evenWidths(count: number): number[] {
-  const base = Math.floor(100 / count);
-  const extra = 100 - base * count;
-  return Array.from({ length: count }, (_, index) => base + (index < extra ? 1 : 0));
-}
-
-/** Scales `widths` to integers summing to 100, keeping their proportions. */
-function normalizeWidths(widths: unknown[]): number[] {
-  const valid = widths.map((width) => (typeof width === "number" && width > 0 ? width : 0));
-  const sum = valid.reduce((a, b) => a + b, 0);
-  if (valid.some((width) => width === 0) || sum <= 0) return evenWidths(widths.length);
-  const scaled = valid.map((width) => Math.max(1, Math.round((width / sum) * 100)));
-  scaled[0] += 100 - scaled.reduce((a, b) => a + b, 0);
-  return scaled;
-}
 
 /** Whether `$pos` is inside a column. Columns don't nest. */
 function insideColumn($pos: ResolvedPos): boolean {
@@ -60,32 +53,6 @@ function insideColumn($pos: ResolvedPos): boolean {
     if ($pos.node(depth).type.name === "column") return true;
   }
   return false;
-}
-
-interface AwarenessLike {
-  getStates(): Map<number, unknown>;
-}
-
-interface CollaborationLike {
-  name: string;
-  options: { document?: { clientID?: number }; provider?: { awareness?: AwarenessLike | null } | null };
-}
-
-/**
- * Whether this client repairs layouts that arrived from collaborators: the
- * connected client with the lowest Yjs clientID does, so a repair is made (and
- * synced) once rather than by everyone. Awareness comes from
- * CollaborationCaret's or Collaboration's `provider`; without it, no client
- * repairs remote changes (each client still repairs its own).
- */
-export function isLayoutRepairLeader(editor: Editor): boolean {
-  const find = (name: string) =>
-    editor.extensionManager.extensions.find((extension) => extension.name === name) as CollaborationLike | undefined;
-  const own = find("collaboration")?.options.document?.clientID;
-  const awareness =
-    find("collaborationCaret")?.options.provider?.awareness ?? find("collaboration")?.options.provider?.awareness;
-  if (own == null || !awareness) return false;
-  return Math.min(own, ...awareness.getStates().keys()) === own;
 }
 
 const Y_SYNC_META = "y-sync$";
@@ -321,58 +288,6 @@ const Column = Node.create({
 
 const columnsLayoutKey = new PluginKey("blockcnColumnsLayout");
 
-/**
- * Fixes layouts the schema alone can't keep valid when content arrives from
- * outside (setContent, JSON import, older documents): a lone column is
- * unwrapped, columns past the fourth are folded into the fourth, and widths
- * are rescaled to sum to 100. Returns whether it changed anything.
- */
-function normalizeColumns(tr: Transaction, from: number, to: number): boolean {
-  const fixes: { pos: number; node: PMNode }[] = [];
-  tr.doc.nodesBetween(from, to, (node, pos) => {
-    if (node.type.name !== "columns") return true;
-    fixes.push({ pos, node });
-    return true;
-  });
-  let changed = false;
-  // Last first, so earlier positions stay valid.
-  for (const { pos, node } of fixes.reverse()) {
-    const { schema } = tr.doc.type;
-    if (node.childCount === 0) {
-      tr.delete(pos, pos + node.nodeSize);
-      changed = true;
-      continue;
-    }
-    if (node.childCount === 1) {
-      tr.replaceWith(pos, pos + node.nodeSize, node.child(0).content);
-      changed = true;
-      continue;
-    }
-    let children: PMNode[] = [];
-    node.forEach((child) => children.push(child));
-    if (children.length > MAX_COLUMNS) {
-      const kept = children.slice(0, MAX_COLUMNS - 1);
-      const rest = children.slice(MAX_COLUMNS - 1);
-      const merged = rest.reduce<PMNode[]>((acc, child) => {
-        child.forEach((block) => acc.push(block));
-        return acc;
-      }, []);
-      children = [...kept, schema.nodes.column.create(rest[0].attrs, merged)];
-    }
-    const widths = children.map((child) => child.attrs.width);
-    const fixed = normalizeWidths(widths);
-    const widthsChanged = fixed.some((width, index) => width !== widths[index]);
-    if (children.length === node.childCount && !widthsChanged) continue;
-    const next = node.type.create(
-      node.attrs,
-      children.map((child, index) => child.type.create({ ...child.attrs, width: fixed[index] }, child.content, child.marks)),
-    );
-    tr.replaceWith(pos, pos + node.nodeSize, next);
-    changed = true;
-  }
-  return changed;
-}
-
 const Columns = Node.create({
   name: "columns",
   group: "block",
@@ -416,22 +331,50 @@ const Columns = Node.create({
     let repairScheduled = false;
     /** Repairs the whole document in its own transaction, so y-sync writes it to the shared doc. */
     const scheduleRepair = () => {
-      if (repairScheduled) return;
+      if (repairScheduled || !repairEligible(editor)) return;
       repairScheduled = true;
       setTimeout(() => {
         repairScheduled = false;
-        if (editor.isDestroyed) return;
+        if (editor.isDestroyed || !repairEligible(editor)) return;
         const tr = editor.state.tr;
         if (normalizeColumns(tr, 0, tr.doc.content.size)) {
           editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));
         }
       });
     };
+    const awareness = repairAwareness(editor);
+    let published: boolean | null = null;
+    const publish = () => {
+      if (!awareness?.setLocalStateField) return;
+      const eligible = repairEligible(editor);
+      if (published === eligible) return;
+      published = eligible;
+      awareness.setLocalStateField("blockcnRepair", { eligible });
+    };
+    const onAwareness = () => {
+      if (!editor.isDestroyed && isLayoutRepairLeader(editor)) scheduleRepair();
+    };
+    awareness?.on?.("change", onAwareness);
+    publish();
+    editor.on("transaction", publish);
+    editor.on("update", publish);
     return [
       new Plugin({
         key: columnsLayoutKey,
+        view() {
+          return {
+            destroy() {
+              editor.off("transaction", publish);
+              editor.off("update", publish);
+              awareness?.off?.("change", onAwareness);
+            },
+          };
+        },
         appendTransaction(transactions, oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
+          // Read-only and locked clients wait for an eligible peer. Their local repair would
+          // never reach the server, and every other client would then refuse to fix the doc.
+          if (!repairEligible(editor)) return null;
           // Changes applied from Yjs (collaborators, or this client's Yjs undo) run inside y-sync, which
           // wouldn't write an appended repair back to the shared doc. Repair afterwards instead: for
           // collaborators' changes only on one client, so it isn't made (and synced) by everyone.
@@ -446,7 +389,13 @@ const Columns = Node.create({
           let changed = false;
           const transform = combineTransactionSteps(oldState.doc, [...transactions]);
           // Attribute steps (setNodeAttribute) have empty step maps, so they show up in no changed range.
-          if (transform.steps.some((step) => step instanceof AttrStep)) {
+          // Only a column or columns target can change the layout, so other attrs skip the full walk.
+          const columnAttr = transform.steps.some((step) => {
+            if (!(step instanceof AttrStep)) return false;
+            const node = newState.doc.nodeAt(step.pos);
+            return node?.type.name === "column" || node?.type.name === "columns";
+          });
+          if (columnAttr) {
             return normalizeColumns(tr, 0, tr.doc.content.size) ? allowWhileLocked(tr) : null;
           }
           for (const { newRange } of getChangedRanges(transform)) {
@@ -462,6 +411,7 @@ const Columns = Node.create({
 
   onCreate() {
     this.editor.commands.registerTurnInto?.(COLUMNS_TURN_INTO);
+    if (!repairEligible(this.editor)) return;
     const tr = this.editor.state.tr;
     if (normalizeColumns(tr, 0, tr.doc.content.size)) {
       this.editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));

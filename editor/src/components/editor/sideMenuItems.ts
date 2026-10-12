@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { Link2 } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 import type { Messages } from "../../editor-core/i18n/messages";
@@ -10,6 +11,16 @@ import {
   type TopLevelBlock,
   type TurnIntoItem,
 } from "../../editor-core/commands/blockCommands";
+import { TEXT_PALETTE } from "../../lib/colorPalette";
+import {
+  blocksForMenu,
+  canApplyTurnInto,
+  colorSelectedBlocks,
+  deleteSelectedBlocks,
+  duplicateSelectedBlocks,
+  turnSelectedBlocksInto,
+} from "../../editor-core/selection/multiBlock";
+import { copyBlockLink } from "../../editor-core/schema/blockId";
 import {
   isOutlineBlock,
   readOutlineRole,
@@ -47,9 +58,31 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
         localize: (messages) => messages.turnInto.items[item.id] ?? messages.slash.items[item.id]?.label,
         icon: item.icon,
         isActive: item.isActive,
-        when: (editor, block) => block != null && (item.canApply?.(editor, block) ?? true),
+        when: (editor, block) => {
+          const blocks = blocksForMenu(editor.state, block);
+          if (blocks.length > 1) return canApplyTurnInto(editor, item.id, blocks);
+          return block != null && (item.canApply?.(editor, block) ?? true);
+        },
         onSelect: (editor, block) => {
-          if (item.canApply?.(editor, block) ?? true) item.apply(editor, block);
+          const blocks = blocksForMenu(editor.state, block);
+          if (blocks.length > 1) {
+            turnSelectedBlocksInto(editor, item.id, block);
+            return;
+          }
+          if (block && (item.canApply?.(editor, block) ?? true)) item.apply(editor, block);
+        },
+      })),
+    },
+    {
+      id: "color",
+      label: "Color",
+      localize: (messages) => messages.sideMenu.color,
+      items: TEXT_PALETTE.map((swatch) => ({
+        id: `color-${swatch.id ?? swatch.name}`,
+        label: swatch.name,
+        localize: (messages) => (swatch.id ? messages.colors[swatch.id] : undefined),
+        onSelect: (editor: Editor, block: TopLevelBlock) => {
+          colorSelectedBlocks(editor, swatch.value, block);
         },
       })),
     },
@@ -57,7 +90,20 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
       id: "duplicate",
       label: "Duplicate",
       localize: (messages) => messages.sideMenu.duplicate,
-      onSelect: (editor, block) => duplicateBlock(editor, block),
+      onSelect: (editor, block) => {
+        if (blocksForMenu(editor.state, block).length > 1) duplicateSelectedBlocks(editor, block);
+        else duplicateBlock(editor, block);
+      },
+    },
+    {
+      id: "copy-link",
+      label: "Copy link to block",
+      icon: Link2,
+      localize: (messages) => messages.sideMenu.copyLink,
+      separatorBefore: true,
+      onSelect: (editor, block) => {
+        void copyBlockLink(editor, block);
+      },
     },
     {
       id: "outline-section",
@@ -88,7 +134,10 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
       localize: (messages) => messages.sideMenu.delete,
       variant: "destructive",
       separatorBefore: true,
-      onSelect: (editor, block) => deleteBlock(editor, block),
+      onSelect: (editor, block) => {
+        if (blocksForMenu(editor.state, block).length > 1) deleteSelectedBlocks(editor, block);
+        else deleteBlock(editor, block);
+      },
     },
   ];
 }

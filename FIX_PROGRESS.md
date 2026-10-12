@@ -156,7 +156,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 
 ## Phase S — Small fixes
 - [x] S1 Grammar chunk loads retry up to 3 times with backoff and a failed load is not cached, so the next use tries again. Tests: first import rejects and the second highlights; three failures still allow a later load.
-- [ ] S2 Export `lang` from an option, else the editor locale
+- [x] S2 HTML export `lang` comes from the `lang` argument / `ExportHandlers.lang`, then `document.documentElement.lang`, then `en`. The existing direction test still expects `lang="en"` when neither is set.
 - [ ] S3 Collaboration sets history/undoRedo false unless explicitly enabled
 - [ ] S4 Merge forked UI primitives
 - [ ] S5 Split oversized files touched this round

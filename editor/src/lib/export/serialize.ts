@@ -391,10 +391,12 @@ export function serializeHtmlDocument(
   drawings: string[] = [],
   schema?: Schema,
   dir: "ltr" | "rtl" = "ltr",
+  lang?: string,
 ): string {
+  const language = lang || (typeof document !== "undefined" ? document.documentElement.lang : "") || "en";
   const body = serializeHtmlBody(doc, drawings, schema);
   return `<!DOCTYPE html>
-<html lang="en" dir="${dir}">
+<html lang="${escapeHtml(language)}" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

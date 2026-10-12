@@ -96,6 +96,8 @@ export default function Page() {
 
 `next/dynamic` with `ssr: false` only works in a client component, which is why the page has `"use client"`. To keep the page a server component, move the `dynamic()` call into a small client wrapper and import that.
 
+The editable editor needs a browser. A saved document can be rendered on the server with `renderDocument(json)`, which returns an HTML string and does not use the DOM. Pass `{ addons }` so each add-on's serializer is registered.
+
 </Tab>
 <Tab value="Vite">
 

@@ -207,6 +207,8 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     return `<details${open ? " open" : ""} style="margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</details>`;
   },
   horizontalRule: () => `<hr style="${CSS.hr}">`,
+  unknownBlock: () => `<div data-unknown-block="">Unsupported block</div>`,
+  unknownInline: () => `<span data-unknown-inline="">Unsupported block</span>`,
   bulletList: (node, ctx) =>
     tag("ul", CSS.ul, (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join("")),
   orderedList: (node, ctx) => {
@@ -276,6 +278,18 @@ function markdownManager(editor: Editor): MarkdownManager {
   const manager = markdownManagerFor(editor.extensionManager.extensions);
   if (manager) return manager;
   throw new Error("Markdown is not loaded yet");
+}
+
+/**
+ * HTML for a stored document. No DOM and no React, so it can run in Node.
+ * Pass add-ons so their serializers register before the walk.
+ */
+export function renderDocument(
+  json: JSONContent,
+  options?: { addons?: readonly { serializer?: () => void }[] },
+): string {
+  for (const addon of options?.addons ?? []) addon.serializer?.();
+  return serializeHtmlBody(json);
 }
 
 export function serializeHtmlBody(

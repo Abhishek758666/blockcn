@@ -248,6 +248,11 @@
           "target": "src/components/editor/useEditor.ts"
         },
         {
+          "path": "src/components/editor/useAutosave.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/useAutosave.ts"
+        },
+        {
           "path": "src/components/editor/SideMenu.tsx",
           "type": "registry:component",
           "target": "src/components/editor/SideMenu.tsx"

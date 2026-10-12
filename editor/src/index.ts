@@ -6,7 +6,16 @@ export { Editor } from "@/components/editor/Editor";
 export {
   useEditor,
   DEFAULT_EDITOR_CONTENT,
+  isLocalDocChange,
+  type ChangeOptions,
+  type UseEditorOptions,
 } from "@/components/editor/useEditor";
+export {
+  useAutosave,
+  type AutosaveStatus,
+  type UseAutosaveOptions,
+  type UseAutosaveResult,
+} from "@/components/editor/useAutosave";
 export { createEditorExtensions } from "@/editor-core/schema/extensions";
 export {
   mediaExtensions,

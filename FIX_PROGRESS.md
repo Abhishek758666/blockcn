@@ -47,7 +47,7 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] B10 `flattenInto`: list → every item; container → first heading + paragraphs; → code block joins lines. 3 it.fails flipped + 3 cases
 
 ## Phase P — Round-2 leftovers
-- [ ] P1 onChange + useAutosave
+- [x] P1 `useEditor({ onChange, onChangeDebounceMs=300, includeRemote })` (skips selection-only and y-sync-only tx; flushes on unmount); `useAutosave(editor, save, { debounceMs, flushOnUnmount, includeRemote })` → status/lastSavedAt/error/flush, single-flight with coalesced follow-up, flush on unmount/beforeunload/hidden, retry after error; exported from index.ts, registry editor-shell, api-reference.mdx. Tests: useAutosave.test.tsx (fake timers, 9 cases)
 - [ ] P2 i18n
 - [ ] P3 RTL
 - [ ] P4 Touch

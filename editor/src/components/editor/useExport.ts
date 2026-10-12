@@ -11,6 +11,7 @@ import {
 import { collectDrawingDataUrls } from "../../lib/export/excalidraw";
 import { importDocumentFile } from "../../lib/export/import";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
+import { editorDirection } from "../../editor-core/direction";
 
 export type UseExportOptions = ExportHandlers;
 
@@ -49,7 +50,7 @@ export function useExport(
           return;
         }
         if (format === "html") {
-          setHtmlPreview(await buildHtmlPreview(json, options, editor.schema));
+          setHtmlPreview(await buildHtmlPreview(json, options, editor.schema, editorDirection(editor)));
           return;
         }
         await exportMarkdown(json, options, editor);

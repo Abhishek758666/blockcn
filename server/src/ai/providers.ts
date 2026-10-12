@@ -34,6 +34,22 @@ export class ProviderError extends Error {
 
 const REFUSED = "The model declined this request.";
 const CUT_OFF = "The response hit the output limit and was cut off.";
+const STOPPED = "The response stopped before it finished.";
+
+const GEMINI_REFUSALS = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY"]);
+
+/**
+ * How a Gemini stream's `finishReason` ends the answer. Only STOP (or none)
+ * is a finished answer; MAX_TOKENS is cut off, safety reasons are refusals,
+ * and anything else (RECITATION, OTHER, reasons added later) stopped early,
+ * so it is reported as truncated rather than shown as complete.
+ */
+export function geminiFinishError(finish: string | undefined): ProviderError | null {
+  if (!finish || finish === "STOP" || finish === "FINISH_REASON_UNSPECIFIED") return null;
+  if (finish === "MAX_TOKENS") return new ProviderError(CUT_OFF, "max_tokens");
+  if (GEMINI_REFUSALS.has(finish)) return new ProviderError(REFUSED, "refusal");
+  return new ProviderError(STOPPED, "error");
+}
 
 function geminiProvider(): AIProvider {
   const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
@@ -54,10 +70,8 @@ function geminiProvider(): AIProvider {
         if (chunk.text) yield chunk.text;
         finish = chunk.candidates?.[0]?.finishReason ?? finish;
       }
-      if (finish === "MAX_TOKENS") throw new ProviderError(CUT_OFF, "max_tokens");
-      if (finish === "SAFETY" || finish === "PROHIBITED_CONTENT" || finish === "BLOCKLIST") {
-        throw new ProviderError(REFUSED, "refusal");
-      }
+      const error = geminiFinishError(finish);
+      if (error) throw error;
     },
   };
 }

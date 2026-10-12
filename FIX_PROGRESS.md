@@ -24,11 +24,11 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] C9 `editor/integration/collab.multiclient.test.ts`: real server (server/src/collaboration) + 2-3 HocuspocusProvider clients with headless editors; covers C1, C2, C3 (real awareness), C5, concurrent edits. Deviation: lives in editor/integration (own tsconfig, node env + JSDOM globals) instead of server/src/collab, because it needs the editor extensions and the server has no DOM/JSX toolchain. 3/3 stable
 
 ## Phase U — Uploads
-- [ ] U1 Upload failures visible
-- [ ] U2 Removed placeholders abort uploads
-- [ ] U3 Object URL leak
-- [ ] U4 Files ignored on paste
-- [ ] U5 PDF blocked by CSP
+- [x] U1 Failed uploads keep the block in error state (Retry + Remove/Dismiss); `onUploadError`; `accept`/`maxSize` (defaults = server list, 10 MB) checked before upload in paste/drop, uploadToNode and the Upload tab; refused files grouped into one notice per paste/drop. Tests: mediaUpload.test.ts (U1 + validation suites), MediaEmptyState.test.tsx
+- [x] U2 `syncWithDoc` in plugin view.update aborts + forgets tasks whose placeholder left the doc; redo -> stale/empty (C3 status); lib comment now true. Tests: delete aborts, undo aborts + redo empty
+- [x] U3 Object-URL store tracks doc usage (appendTransaction): releases unused (seen) URLs, revives released ones on undo with a fresh URL (non-history tr), keeps 20 Files for revival; revokeAll on destroy. Test: delete -> revoked, undo -> new URL, src replace -> revoked
+- [x] U4 `prefersText`: HTML wins; plain text wins unless it is just the files' names/paths. Tests: Office (kept text), Finder (uploads, names and paths), screenshot (uploads), other text (wins)
+- [x] U5 PDFs: inline, nosniff, CSP without sandbox; others unchanged. Test: uploads.test.ts serving suite
 
 ## Phase A — AI
 - [ ] A1 Truncated output accepted
@@ -72,3 +72,5 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - C1–C3 gate: all 16 green. Server expiry test hardened (3 s token) after one load-related timeout; then 3/3 green.
 - Flaky test fixed: FormattingToolbar "named color" test raced `chain().focus()`'s requestAnimationFrame (the popover really closes after a pick). Rewritten to pick → wait for close → reopen. Full suite 10/10 green afterwards.
 - Phase C gate: all 16 green.
+- FormattingToolbar highlight test had the same rAF focus race as the color test; fixed the same way. Full suite 8/8 green.
+- Phase U gate: all 16 green.

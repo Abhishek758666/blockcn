@@ -41,6 +41,15 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 - **Columns layout fix.** Columns were laid out vertically because the flex container wasn't the columns' parent element. Widths now apply (as `flex: <width> 1 0%` on each column's node view), and the resize handle shows between columns.
 - `TurnIntoItem` gains an optional `canApply(editor, block)`. The side menu hides items that return false.
 
+#### Upload failures stay visible; files are checked before upload
+
+- A failed paste or drop upload used to delete its placeholder and only log to the console. The block now stays, with the error, **Retry** and **Remove**. Upload-tab blocks show **Retry** and **Dismiss** as before.
+- New `createMediaExtensions` options: `accept` (MIME types, `type/*` or `.ext`), `maxSize` (bytes) and `onUploadError(error, file)`. `accept` and `maxSize` default to the example server's limits (`DEFAULT_UPLOAD_ACCEPT`, 10 MB). Files outside them never upload, and each paste or drop reports its refused files in one notice. **Migration:** if your backend accepts other types or larger files (SVG, Office documents, more than 10 MB), pass `accept` / `maxSize`, or `null` to turn a check off.
+- Deleting a placeholder, or undoing its insertion, aborts its upload and drops the task. Redo brings back an empty block, not a stuck spinner.
+- Object URLs from the no-`uploadFile` fallback are revoked once no block uses them (deleted block or replaced src), and recreated if undo brings the block back (the last 20 are kept for that). They are still revoked on destroy.
+- Pasting files together with plain text now uploads the files when the text is just their names (Finder, Explorer). Text still wins when the clipboard has HTML (Office) or other text.
+- Example server: PDFs are served `Content-Disposition: inline` without the CSP `sandbox`, which stopped Chrome from rendering them. Every other upload keeps the sandbox.
+
 #### Collaboration tokens are enforced on open connections
 
 The server used to check `exp` only when a connection opened. It now closes connections whose token has expired (close code `4401`, `TOKEN_EXPIRED_CLOSE_CODE`). About a minute before expiry, it asks the client for a fresh token, which calls `useCollaboration`'s `token` function again. Pass `token` as a function if your sessions outlive a token. After a `token-expired` rejection, the client tries a fresh token twice before calling `onAuthenticationFailed`. `CollabContext.user` gains `expiresAt`.

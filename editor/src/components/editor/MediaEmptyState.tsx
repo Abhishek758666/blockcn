@@ -64,25 +64,36 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
         </span>
         {!failed ? <span className="tabular-nums">{task.progress}%</span> : null}
         {failed ? (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => manager?.retry(task.id)}
+            >
+              Retry
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => manager?.cancel(task.id)}
+            >
+              {task.removeOnError ? "Remove" : "Dismiss"}
+            </Button>
+          </>
+        ) : (
           <Button
             size="sm"
-            variant="outline"
+            variant="ghost"
+            className="size-8 p-0"
+            aria-label="Cancel upload"
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => manager?.retry(task.id)}
+            onClick={() => manager?.cancel(task.id)}
           >
-            Retry
+            <X className="size-4" />
           </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="size-8 p-0"
-          aria-label={failed ? "Dismiss upload" : "Cancel upload"}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => manager?.cancel(task.id)}
-        >
-          <X className="size-4" />
-        </Button>
+        )}
       </div>
       {failed ? (
         <p className="text-xs text-destructive" role="alert">
@@ -111,10 +122,12 @@ interface MediaFileFieldsProps {
   kind: MediaKind;
   label: string;
   onFile: (file: File) => void;
+  /** Extra checks (the upload's type/size limits); returns an error or null. */
+  validate?: (file: File) => string | null;
 }
 
 /** File input + drop zone used by the Upload tab. */
-function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
+function MediaFileFields({ kind, label, onFile, validate }: MediaFileFieldsProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +135,7 @@ function MediaFileFields({ kind, label, onFile }: MediaFileFieldsProps) {
 
   const pick = (file: File | undefined) => {
     if (!file) return;
-    const problem = validateUploadFile(kind, file);
+    const problem = validateUploadFile(kind, file) ?? validate?.(file) ?? null;
     setError(problem);
     if (!problem) onFile(file);
   };
@@ -313,7 +326,12 @@ export function MediaEmptyState({
               {unavailable}
             </p>
           ) : tab === "upload" ? (
-            <MediaFileFields kind={kind} label={fileLabel} onFile={upload} />
+            <MediaFileFields
+              kind={kind}
+              label={fileLabel}
+              onFile={upload}
+              validate={(file) => manager?.validate(file) ?? null}
+            />
           ) : (
             <>
               {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}

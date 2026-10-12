@@ -51,6 +51,8 @@ export function useAutosave(
     timer: null as ReturnType<typeof setTimeout> | null,
     running: null as Promise<void> | null,
     mounted: true,
+    /** The document as it was when the editor was destroyed with unsaved changes. */
+    final: null as JSONContent | null,
   });
 
   const runSave = useCallback(async (): Promise<void> => {
@@ -64,14 +66,18 @@ export function useAutosave(
       await current.running;
       return;
     }
-    if (!editor || editor.isDestroyed || !current.dirty) return;
+    if (!editor || !current.dirty) return;
+    if (editor.isDestroyed && !current.final) return;
 
     const run = (async () => {
-      while (current.dirty && !editor.isDestroyed) {
+      while (current.dirty) {
+        const json = editor.isDestroyed ? current.final : editor.getJSON();
+        if (!json) return;
         current.dirty = false;
         if (current.mounted) setStatus("saving");
         try {
-          await saveRef.current(editor.getJSON(), editor);
+          await saveRef.current(json, editor);
+          if (editor.isDestroyed) current.final = null;
           if (current.mounted) {
             setLastSavedAt(new Date());
             setError(null);
@@ -106,6 +112,11 @@ export function useAutosave(
       if (current.timer) clearTimeout(current.timer);
       current.timer = setTimeout(() => void runSave(), debounceMs);
     });
+    // `destroy` is emitted before the editor is torn down, so getJSON() still works.
+    const onDestroy = () => {
+      if (current.dirty) current.final = editor.getJSON();
+    };
+    editor.on("destroy", onDestroy);
     const onBeforeUnload = () => void runSave();
     const onVisibility = () => {
       if (document.visibilityState === "hidden") void runSave();
@@ -114,6 +125,7 @@ export function useAutosave(
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       unsubscribe();
+      editor.off("destroy", onDestroy);
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("visibilitychange", onVisibility);
       current.mounted = false;

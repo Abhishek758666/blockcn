@@ -37,7 +37,7 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
     },
     onChange: {
       type: '(json: JSONContent, editor: Editor) => void',
-      description: 'Called with the document after it changes, debounced. Skips selection-only transactions and, unless includeRemote, changes that came from collaborators. A pending call is made on unmount.',
+      description: 'Called with the document after it changes, debounced. Skips selection-only transactions, steps marked NOT_AN_EDIT_META (such as re-highlighting once a grammar loads) and, unless includeRemote, changes that came from collaborators. Your own Yjs undo/redo counts as a change. A pending call is made on unmount, with the latest document even if the editor was destroyed first.',
     },
     onChangeDebounceMs: {
       type: 'number',
@@ -69,7 +69,7 @@ const { status, lastSavedAt, error, flush } = useAutosave(editor, (json) => api.
 });
 ```
 
-Saves the document after edits settle. Only one save runs at a time: edits made during a save are saved together right after it finishes. Pending changes are also saved on unmount, on `beforeunload`, and when the page becomes hidden. A failed save sets `status: "error"` and `error`, and is retried on the next change or `flush()`. Collaborators' changes are ignored unless `includeRemote: true`. In a collaborative document, usually only one client (or your server) should save.
+Saves the document after edits settle. Only one save runs at a time: edits made during a save are saved together right after it finishes. Pending changes are also saved on unmount (with the document as it was when the editor was destroyed, if that happened first), on `beforeunload`, and when the page becomes hidden. Your own undo/redo in a collaborative document counts as a change. A failed save sets `status: "error"` and `error`, and is retried on the next change or `flush()`. Collaborators' changes are ignored unless `includeRemote: true`. In a collaborative document, usually only one client (or your server) should save.
 
 <TypeTable
   type={{

@@ -9,6 +9,7 @@ import python from "highlight.js/lib/languages/python";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import { allowWhileLocked } from "../../../editor-core/lock/EditorLock";
+import { NOT_AN_EDIT_META } from "../../../editor-core/changeMeta";
 
 /**
  * A small set of grammars ships with the editor; the rest load the first time
@@ -55,8 +56,11 @@ export function highlightWhenLoaded(editor: Editor, getPos: () => number | undef
     if (!loaded || pos === undefined || editor.isDestroyed) return;
     const node = editor.state.doc.nodeAt(pos);
     if (!node || node.attrs.language !== language) return;
-    // A step spanning the block makes the lowlight plugin recompute it.
-    const tr = editor.state.tr.setNodeMarkup(pos, undefined, node.attrs).setMeta("addToHistory", false);
+    // A step spanning the block makes the lowlight plugin recompute it. Not an edit: no undo step, no onChange/autosave.
+    const tr = editor.state.tr
+      .setNodeMarkup(pos, undefined, node.attrs)
+      .setMeta("addToHistory", false)
+      .setMeta(NOT_AN_EDIT_META, true);
     editor.view.dispatch(allowWhileLocked(tr));
   });
 }

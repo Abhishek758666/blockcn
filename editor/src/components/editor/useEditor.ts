@@ -7,6 +7,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { editorExtensions } from "../../editor-core/schema/extensions";
 import { DEFAULT_EDITOR_CONTENT } from "../../editor-core/schema/demoContent";
+import { NOT_AN_EDIT_META } from "../../editor-core/changeMeta";
 
 export { DEFAULT_EDITOR_CONTENT };
 
@@ -36,9 +37,22 @@ export type UseEditorOptions = TiptapUseEditorOptions & ChangeOptions;
 const REMOTE_SYNC_META = "y-sync$";
 
 /**
+ * Whether a y-tiptap transaction came from a collaborator. Its sync plugin
+ * marks every change it applies from Yjs, including this client's own Yjs
+ * undo/redo; those carry `isUndoRedoOperation` (the Yjs transaction's origin
+ * is a `Y.UndoManager`, which only ever replays this client's changes), so
+ * they count as local.
+ */
+function isRemoteSync(tr: Transaction): boolean {
+  const meta = tr.getMeta(REMOTE_SYNC_META) as { isChangeOrigin?: boolean; isUndoRedoOperation?: boolean } | undefined;
+  return Boolean(meta) && !meta?.isUndoRedoOperation;
+}
+
+/**
  * Whether a dispatched transaction (with whatever plugins appended to it)
- * changed the document locally. Changes that only came from Yjs (remote
- * edits, Yjs undo) don't count unless `includeRemote`.
+ * changed the document locally. Collaborators' changes don't count unless
+ * `includeRemote`; local Yjs undo/redo does. Steps marked `NOT_AN_EDIT_META`
+ * (e.g. re-highlighting) never count.
  */
 export function isLocalDocChange(
   transaction: Transaction,
@@ -46,7 +60,7 @@ export function isLocalDocChange(
   includeRemote = false,
 ): boolean {
   return [transaction, ...appended].some(
-    (tr) => tr.docChanged && (includeRemote || !tr.getMeta(REMOTE_SYNC_META)),
+    (tr) => tr.docChanged && !tr.getMeta(NOT_AN_EDIT_META) && (includeRemote || !isRemoteSync(tr)),
   );
 }
 
@@ -150,16 +164,25 @@ function useResolvedEditor(
   useEffect(() => {
     if (!editor || !hasOnChange) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // The document as it was when the editor was destroyed, if a call was still pending.
+    let final: JSONContent | null = null;
     const emit = () => {
       timer = null;
-      if (!editor.isDestroyed) onChangeRef.current?.(editor.getJSON(), editor);
+      const json = editor.isDestroyed ? final : editor.getJSON();
+      if (json) onChangeRef.current?.(json, editor);
     };
     const unsubscribe = onDocChange(editor, includeRemote, () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(emit, onChangeDebounceMs);
     });
+    // `destroy` is emitted before the editor is torn down, so getJSON() still works.
+    const onDestroy = () => {
+      if (timer) final = editor.getJSON();
+    };
+    editor.on("destroy", onDestroy);
     return () => {
       unsubscribe();
+      editor.off("destroy", onDestroy);
       if (timer) {
         clearTimeout(timer);
         emit();

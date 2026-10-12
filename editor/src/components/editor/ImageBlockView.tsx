@@ -31,7 +31,6 @@ export function ImageBlockView({
   const align = (node.attrs.align as ImageAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
   const caption = (node.attrs.caption as string | null) ?? "";
-  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -99,7 +98,7 @@ export function ImageBlockView({
           fileLabel="an image"
           placeholder="https://example.com/image.png"
           selected={selected}
-          uploadId={uploadId}
+          uploadAttrs={node.attrs}
           getPos={getPos}
           onEmbed={(url) => updateAttributes({ src: url })}
         />

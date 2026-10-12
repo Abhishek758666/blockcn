@@ -29,7 +29,6 @@ export function VideoBlockView({
   const width = node.attrs.width as number | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
-  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -99,7 +98,7 @@ export function VideoBlockView({
           placeholder="https://youtube.com/watch?v=… or video.mp4"
           hint="Direct file, YouTube, or Vimeo."
           selected={selected}
-          uploadId={uploadId}
+          uploadAttrs={node.attrs}
           getPos={getPos}
           onEmbed={(url) => updateAttributes({ src: url })}
         />

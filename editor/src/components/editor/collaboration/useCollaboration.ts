@@ -184,25 +184,41 @@ export function useCollaboration({
   };
 }
 
+/** Y.Map holding blockcn's per-document flags. */
+const META_MAP = "blockcn";
+
 /**
- * Inserts `content` once the room has synced, but only if the shared
- * document is still empty — so a brand-new room gets starter content while
- * every later visitor loads what's already there. Don't pass `content` to
- * `useEditor` itself in collaborative mode: each client would insert it.
+ * Client-side seeding, for setups without a server `seed` hook. Prefer the
+ * server: the example server's `seed` option (COLLAB_SEED=demo) fills a new
+ * room once in `onLoadDocument`, which is race-free.
  *
- * Two clients opening the same brand-new room at the same instant can both
- * see it empty and both seed it; seed on the server (Hocuspocus
- * `onLoadDocument`) instead if that matters for your app.
+ * Inserts `content` once the room has synced, if the shared document is empty
+ * and was never seeded. The `seeded` flag is written to the `blockcn` Y.Map in
+ * the same Yjs transaction as the content, so a later visitor never re-seeds a
+ * room whose content was deleted. Read-only or non-editable clients never
+ * seed. Two clients that open a brand-new room at the same instant can still
+ * both seed it before either sees the other's flag; only the server avoids
+ * that. Don't pass `content` to `useEditor` itself in collaborative mode.
  */
 export function useSeedCollaborativeContent(
   editor: Editor | null,
-  { session, synced }: Pick<UseCollaborationResult, "session" | "synced">,
+  {
+    session,
+    synced,
+    readOnly,
+  }: Pick<UseCollaborationResult, "session" | "synced"> & Partial<Pick<UseCollaborationResult, "readOnly">>,
   content: Content,
 ) {
   useEffect(() => {
-    if (!editor || !session || !synced) return;
+    if (!editor || !session || !synced || readOnly || !editor.isEditable) return;
+    const meta = session.doc.getMap(META_MAP);
     // "default" is the Collaboration extension's default `field`.
-    if (session.doc.getXmlFragment("default").length > 0) return;
-    editor.commands.setContent(content);
-  }, [editor, session, synced, content]);
+    if (meta.get("seeded") || session.doc.getXmlFragment("default").length > 0) return;
+    // y-tiptap writes the editor change inside this transaction, so the flag
+    // and the content reach other clients as one update.
+    session.doc.transact(() => {
+      meta.set("seeded", true);
+      editor.commands.setContent(content);
+    });
+  }, [editor, session, synced, readOnly, content]);
 }

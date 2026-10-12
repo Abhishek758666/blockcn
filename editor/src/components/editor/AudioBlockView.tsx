@@ -25,7 +25,6 @@ export function AudioBlockView({
   const src = node.attrs.src as string | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
-  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -44,7 +43,7 @@ export function AudioBlockView({
           fileLabel="an audio file"
           placeholder="https://example.com/audio.mp3"
           selected={selected}
-          uploadId={uploadId}
+          uploadAttrs={node.attrs}
           getPos={getPos}
           onEmbed={(url) => updateAttributes({ src: url })}
         />

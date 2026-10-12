@@ -1,6 +1,6 @@
 import { mergeAttributes, type JSONContent } from "@tiptap/core";
 import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
-import { uploadIdAttribute } from "@/components/editor/mediaUpload";
+import { uploadAttributes } from "@/components/editor/mediaUpload";
 import { formatFileSize } from "@/lib/mediaUpload";
 
 /** Markdown link for a media block. Empty when there is no src (upload placeholder). */
@@ -45,7 +45,7 @@ const mediaAttributes = {
     renderHTML: (attributes: { background?: string | null }) =>
       attributes.background ? { "data-background": attributes.background } : {},
   },
-  uploadId: uploadIdAttribute,
+  ...uploadAttributes,
 };
 
 /** Block embeds. Names avoid native HTML `video` / `audio` tags. */
@@ -91,7 +91,7 @@ export const AudioBlock = defineBlockcnNode({
       src: mediaAttributes.src,
       align: mediaAttributes.align,
       background: mediaAttributes.background,
-      uploadId: mediaAttributes.uploadId,
+      ...uploadAttributes,
     };
   },
 
@@ -149,7 +149,7 @@ export const FileBlock = defineBlockcnNode({
       },
       align: mediaAttributes.align,
       background: mediaAttributes.background,
-      uploadId: mediaAttributes.uploadId,
+      ...uploadAttributes,
     };
   },
 

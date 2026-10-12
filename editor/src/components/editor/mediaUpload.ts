@@ -11,9 +11,19 @@ import {
 } from "@/lib/mediaUpload";
 
 /**
- * Transient attr linking a placeholder block to its upload task. Not rendered
- * to HTML; a block whose id has no task in this tab (a collaborator's
- * upload, or a reload mid-upload) shows its normal empty state.
+ * Transient attrs on a placeholder block whose file is uploading. They live in
+ * the document (and so sync to collaborators, because y-tiptap rebuilds the
+ * doc on every remote change and a position-only tracker would lose the
+ * block), but nothing else about the upload does: the File, progress and
+ * errors stay in this tab's `UploadManager`. Not rendered to HTML.
+ *
+ * - `uploadId` links the block to a task in the uploader's tab.
+ * - `uploaderClientId` is the uploader's Yjs clientID (null without
+ *   collaboration), so other clients can tell whether that user is still here.
+ * - `uploadStartedAt` lets a placeholder expire if the uploader vanished
+ *   without their awareness state being cleaned up.
+ *
+ * See `UploadManager.placeholderStatus` for how a block with these is shown.
  */
 export const uploadIdAttribute = {
   default: null as string | null,
@@ -21,14 +31,58 @@ export const uploadIdAttribute = {
   keepOnSplit: false,
 };
 
+const transientNumberAttribute = {
+  default: null as number | null,
+  rendered: false,
+  keepOnSplit: false,
+};
+
+/** Spread into a media node's attributes. */
+export const uploadAttributes = {
+  uploadId: uploadIdAttribute,
+  uploaderClientId: transientNumberAttribute,
+  uploadStartedAt: transientNumberAttribute,
+};
+
+/** Attrs that clear a block's placeholder state. */
+const CLEARED_UPLOAD_ATTRS = { uploadId: null, uploaderClientId: null, uploadStartedAt: null };
+
+/** A foreign placeholder older than this is treated as abandoned, even if its uploader is still around. */
+export const UPLOAD_STALE_MS = 10 * 60 * 1000;
+
+/** Shown instead of uploading when a shared document has no `uploadFile`. */
+export const COLLABORATIVE_UPLOAD_UNAVAILABLE = "Uploads need an upload endpoint in shared documents.";
+
+/**
+ * How a block with upload attrs should look in this tab:
+ * - `none`: not a placeholder
+ * - `local`: this tab is uploading (or failed to upload) its file
+ * - `foreign`: another user is uploading it; show that, with no actions
+ * - `stale`: nobody is uploading it any more (reload, closed tab, timeout, or
+ *   undo/redo brought back a placeholder whose task is gone); show the normal
+ *   empty block, which can be filled again
+ */
+export type PlaceholderStatus =
+  | { kind: "none" }
+  | { kind: "local"; task: UploadTask }
+  | { kind: "foreign" }
+  | { kind: "stale" };
+
 export interface UploadTask {
   id: string;
   file: File;
   status: "uploading" | "error";
   progress: number;
   error: string | null;
-  /** Paste/drop placeholders are removed on failure; Upload-tab uploads show retry. */
+  /** Paste/drop placeholders are removed when cancelled; Upload-tab blocks go back to empty. */
   removeOnError: boolean;
+}
+
+/** A problem with files that never became blocks (one per paste or drop, listing every file). */
+export interface UploadNotice {
+  id: string;
+  message: string;
+  fileNames: string[];
 }
 
 let nextUploadId = 0;
@@ -47,14 +101,45 @@ export function attrsFromUpload(
   result: UploadFileResult,
   file: File,
 ): Record<string, unknown> {
-  if (nodeType !== "fileBlock") return { src: result.url, uploadId: null };
+  if (nodeType !== "fileBlock") return { src: result.url, ...CLEARED_UPLOAD_ATTRS };
   return {
     src: result.url,
     name: result.name ?? file.name,
     size: result.size ?? file.size,
     mimeType: result.mimeType ?? (file.type || null),
-    uploadId: null,
+    ...CLEARED_UPLOAD_ATTRS,
   };
+}
+
+interface CollaborationLike {
+  name: string;
+  options: { document?: { clientID?: number }; provider?: { awareness?: AwarenessLike | null } };
+}
+
+interface AwarenessLike {
+  getStates(): Map<number, unknown>;
+  on(event: "change", listener: () => void): void;
+  off(event: "change", listener: () => void): void;
+}
+
+function findExtension(editor: Editor, name: string): CollaborationLike | undefined {
+  return editor.extensionManager.extensions.find((extension) => extension.name === name) as
+    | CollaborationLike
+    | undefined;
+}
+
+/** True when the Collaboration (Yjs) extension is registered. */
+export function isCollaborativeEditor(editor: Editor): boolean {
+  return Boolean(findExtension(editor, "collaboration"));
+}
+
+export interface UploadManagerOptions {
+  /** Called with `revokeAll` on destroy, e.g. for object URLs. */
+  cleanup?: () => void;
+  /** Uploads are refused with this message (e.g. a shared doc without `uploadFile`). */
+  unavailableReason?: string | null;
+  /** Whether a collaborator with this Yjs clientID is still connected. Defaults to the CollaborationCaret awareness. */
+  isUploaderActive?: (clientId: number) => boolean;
 }
 
 /** Runs uploads for one editor and swaps finished ones into their blocks. */
@@ -62,19 +147,91 @@ export class UploadManager {
   private tasks = new Map<string, UploadTask>();
   private controllers = new Map<string, AbortController>();
   private listeners = new Set<() => void>();
+  private notices: UploadNotice[] = [];
 
   private editor: Editor;
   private uploadFile: UploadFileFn;
   private cleanup?: () => void;
+  private isUploaderActiveOption?: (clientId: number) => boolean;
+  private awareness: AwarenessLike | null = null;
+  private onAwarenessChange = () => this.emit();
+  /** Why uploads can't run here, or null when they can. */
+  readonly unavailableReason: string | null;
 
-  constructor(editor: Editor, uploadFile: UploadFileFn, cleanup?: () => void) {
+  constructor(editor: Editor, uploadFile: UploadFileFn, options: UploadManagerOptions = {}) {
     this.editor = editor;
     this.uploadFile = uploadFile;
-    this.cleanup = cleanup;
+    this.cleanup = options.cleanup;
+    this.unavailableReason = options.unavailableReason ?? null;
+    this.isUploaderActiveOption = options.isUploaderActive;
+  }
+
+  /** Re-render foreign placeholders when collaborators come and go. Call once the editor exists. */
+  connectAwareness() {
+    if (this.awareness) return;
+    this.awareness = findExtension(this.editor, "collaborationCaret")?.options.provider?.awareness ?? null;
+    this.awareness?.on("change", this.onAwarenessChange);
   }
 
   get(id: string | null | undefined): UploadTask | undefined {
     return id ? this.tasks.get(id) : undefined;
+  }
+
+  /** Notices for files that were refused before uploading. Same array until it changes. */
+  getNotices = (): UploadNotice[] => this.notices;
+
+  /** Adds one notice for a group of refused files. */
+  notify(message: string, files: File[]) {
+    this.notices = [...this.notices, { id: createUploadId(), message, fileNames: files.map((file) => file.name) }];
+    this.emit();
+  }
+
+  dismissNotice(id: string) {
+    this.notices = this.notices.filter((notice) => notice.id !== id);
+    this.emit();
+  }
+
+  /** This tab's Yjs clientID, or null without collaboration. */
+  clientId(): number | null {
+    return findExtension(this.editor, "collaboration")?.options.document?.clientID ?? null;
+  }
+
+  private isUploaderActive(clientId: number): boolean {
+    if (this.isUploaderActiveOption) return this.isUploaderActiveOption(clientId);
+    // Without awareness there's no way to know; rely on the timeout.
+    return this.awareness ? this.awareness.getStates().has(clientId) : true;
+  }
+
+  /** See `PlaceholderStatus`. */
+  placeholderStatus(attrs: Record<string, unknown>, now = Date.now()): PlaceholderStatus {
+    const id = attrs.uploadId;
+    if (typeof id !== "string" || !id) return { kind: "none" };
+    const task = this.tasks.get(id);
+    if (task) return { kind: "local", task };
+    const uploader = attrs.uploaderClientId;
+    const startedAt = attrs.uploadStartedAt;
+    if (
+      typeof uploader === "number" &&
+      uploader !== this.clientId() &&
+      typeof startedAt === "number" &&
+      now - startedAt < UPLOAD_STALE_MS &&
+      this.isUploaderActive(uploader)
+    ) {
+      return { kind: "foreign" };
+    }
+    return { kind: "stale" };
+  }
+
+  /** True when a block can take a new file: no src, and no live upload of its own. */
+  isFillable(node: PMNode): boolean {
+    if (node.attrs.src) return false;
+    const status = this.placeholderStatus(node.attrs).kind;
+    return status === "none" || status === "stale";
+  }
+
+  /** Attrs that mark a block as this tab's placeholder for upload `id`. */
+  placeholderAttrs(id: string): Record<string, unknown> {
+    return { uploadId: id, uploaderClientId: this.clientId(), uploadStartedAt: Date.now() };
   }
 
   subscribe = (listener: () => void) => {
@@ -84,12 +241,17 @@ export class UploadManager {
     };
   };
 
-  /** Uploads `file` into the empty block at `pos`. */
+  /**
+   * Uploads `file` into the empty block at `pos`. Refuses a block with a src
+   * or with someone's live upload, so a collaborator's placeholder is never
+   * taken over.
+   */
   uploadToNode(pos: number, file: File): string | null {
+    if (this.unavailableReason) return null;
     const node = this.editor.state.doc.nodeAt(pos);
-    if (!node) return null;
+    if (!node || !this.isFillable(node)) return null;
     const id = createUploadId();
-    this.dispatch((tr) => tr.setNodeMarkup(pos, undefined, { ...node.attrs, uploadId: id }));
+    this.dispatch((tr) => tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...this.placeholderAttrs(id) }));
     this.start(id, file, false);
     return id;
   }
@@ -145,7 +307,7 @@ export class UploadManager {
     this.controllers.get(id)?.abort();
     this.finish(id);
     if (task?.removeOnError) this.removeNode(id);
-    else this.updateNode(id, () => ({ uploadId: null }));
+    else this.updateNode(id, () => ({ ...CLEARED_UPLOAD_ATTRS }));
   }
 
   destroy() {
@@ -153,6 +315,8 @@ export class UploadManager {
     this.controllers.clear();
     this.tasks.clear();
     this.listeners.clear();
+    this.awareness?.off("change", this.onAwarenessChange);
+    this.awareness = null;
     this.cleanup?.();
   }
 
@@ -225,11 +389,12 @@ export function insertMediaFiles(
   files: File[],
   pos?: number,
 ): boolean {
+  if (manager.unavailableReason) return false;
   const placeholders = files.flatMap((file) => {
     const type = blockTypeFor(view, file);
     if (!type) return [];
     const id = createUploadId();
-    const attrs: Record<string, unknown> = { uploadId: id };
+    const attrs: Record<string, unknown> = manager.placeholderAttrs(id);
     if (type.name === "fileBlock") attrs.name = file.name;
     return [{ id, file, node: type.create(attrs) }];
   });
@@ -253,11 +418,11 @@ function filesFrom(data: DataTransfer | null): File[] {
   return data ? Array.from(data.files) : [];
 }
 
-/** An empty media block under the drop point that this one file can fill. */
-function emptyBlockAt(view: EditorView, inside: number, file: File): number | null {
+/** An empty (or abandoned placeholder) media block under the drop point that this one file can fill. */
+function emptyBlockAt(view: EditorView, manager: UploadManager, inside: number, file: File): number | null {
   if (inside < 0) return null;
   const node = view.state.doc.nodeAt(inside);
-  if (!node || node.attrs.src || node.attrs.uploadId) return null;
+  if (!node || !manager.isFillable(node)) return null;
   const type = blockTypeFor(view, file);
   return type && node.type === type ? inside : null;
 }
@@ -268,6 +433,15 @@ export interface MediaUploadOptions {
    * object URLs that only last for this tab (demo only).
    */
   uploadFile?: UploadFileFn;
+  /**
+   * Whether the document is shared. Detected from the Collaboration extension
+   * when omitted. A shared document without `uploadFile` refuses uploads
+   * (object URLs would only work in the uploader's tab); embedding by URL
+   * still works.
+   */
+  collaborative?: boolean;
+  /** Whether the collaborator with this Yjs clientID is still connected. Defaults to CollaborationCaret's awareness. */
+  isUploaderActive?: (clientId: number) => boolean;
 }
 
 interface MediaUploadStorage {
@@ -281,7 +455,7 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
   name: "mediaUpload",
 
   addOptions() {
-    return { uploadFile: undefined };
+    return { uploadFile: undefined, collaborative: undefined, isUploaderActive: undefined };
   },
 
   addStorage() {
@@ -289,13 +463,27 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
   },
 
   onBeforeCreate() {
-    const { uploadFile } = this.options;
+    const { uploadFile, isUploaderActive } = this.options;
+    const collaborative = this.options.collaborative ?? isCollaborativeEditor(this.editor);
     if (uploadFile) {
-      this.storage.manager = new UploadManager(this.editor, uploadFile);
+      this.storage.manager = new UploadManager(this.editor, uploadFile, { isUploaderActive });
+    } else if (collaborative) {
+      const refuse: UploadFileFn = () => Promise.reject(new Error(COLLABORATIVE_UPLOAD_UNAVAILABLE));
+      this.storage.manager = new UploadManager(this.editor, refuse, {
+        unavailableReason: COLLABORATIVE_UPLOAD_UNAVAILABLE,
+        isUploaderActive,
+      });
     } else {
       const fallback = createObjectUrlUpload();
-      this.storage.manager = new UploadManager(this.editor, fallback, fallback.revokeAll);
+      this.storage.manager = new UploadManager(this.editor, fallback, {
+        cleanup: fallback.revokeAll,
+        isUploaderActive,
+      });
     }
+  },
+
+  onCreate() {
+    this.storage.manager?.connectAwareness();
   },
 
   onDestroy() {
@@ -316,6 +504,10 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
             if (!files.length || !current || event.clipboardData?.getData("text/plain")) {
               return false;
             }
+            if (current.unavailableReason) {
+              current.notify(current.unavailableReason, files);
+              return true;
+            }
             return insertMediaFiles(view, current, files);
           },
           handleDrop(view, event, _slice, moved) {
@@ -324,7 +516,12 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
             if (moved || !files.length || !current || !view.editable) return false;
             const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
             event.preventDefault();
-            const target = coords && files.length === 1 ? emptyBlockAt(view, coords.inside, files[0]) : null;
+            if (current.unavailableReason) {
+              current.notify(current.unavailableReason, files);
+              return true;
+            }
+            const target =
+              coords && files.length === 1 ? emptyBlockAt(view, current, coords.inside, files[0]) : null;
             if (target !== null) {
               current.uploadToNode(target, files[0]);
               return true;

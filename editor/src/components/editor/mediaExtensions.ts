@@ -14,7 +14,7 @@ import {
 import { blockcnStorage } from "@/editor-core/schema/blockcnNode";
 import {
   MediaUpload,
-  uploadIdAttribute,
+  uploadAttributes,
   type MediaUploadOptions,
 } from "@/components/editor/mediaUpload";
 
@@ -51,7 +51,7 @@ const ImageBlock = Image.extend({
         renderHTML: (attributes) =>
           attributes.caption ? { "data-caption": attributes.caption } : {},
       },
-      uploadId: uploadIdAttribute,
+      ...uploadAttributes,
     };
   },
   renderMarkdown(node) {
@@ -100,16 +100,18 @@ export type MediaExtensionsOptions = MediaUploadOptions;
 /**
  * Image, video, audio, file, and link block nodes with their React NodeViews,
  * plus file upload, paste and drop. Pass `uploadFile` to store files on your
- * own backend; without it, files become tab-local object URLs (demo only).
+ * own backend; without it, files become tab-local object URLs (demo only),
+ * except in a shared (collaborative) document, where uploads are refused with
+ * an inline message and only URL embeds work.
  */
-export function createMediaExtensions({ uploadFile }: MediaExtensionsOptions = {}) {
+export function createMediaExtensions(options: MediaExtensionsOptions = {}) {
   return [
     ImageBlock,
     VideoBlockViewExt,
     AudioBlockViewExt,
     FileBlockViewExt,
     LinkBlockViewExt,
-    MediaUpload.configure({ uploadFile }),
+    MediaUpload.configure(options),
   ];
 }
 

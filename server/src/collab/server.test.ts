@@ -159,7 +159,8 @@ describe("collaboration server: token expiry on open connections", () => {
   });
 
   it("closes a connection with 4401 once its token expires, and refuses the stale token on reconnect", async () => {
-    const stale = await signCollabToken({ room: "exp-1", permission: "write" }, SECRET, { expiresIn: "1s" });
+    // Long enough to authenticate under a loaded test run, short enough to expire during the test.
+    const stale = await signCollabToken({ room: "exp-1", permission: "write" }, SECRET, { expiresIn: "3s" });
     const closes: number[] = [];
     const failures: string[] = [];
     let authenticated = false;
@@ -174,9 +175,9 @@ describe("collaboration server: token expiry on open connections", () => {
       onClose: ({ event }) => closes.push(event.code),
     });
     providers.push(provider);
-    await until(() => authenticated);
-    await until(() => closes.includes(4401), 4000);
-    await until(() => failures.includes("token-expired"), 4000);
+    await until(() => authenticated, 3000);
+    await until(() => closes.includes(4401), 6000);
+    await until(() => failures.includes("token-expired"), 6000);
     const serverDoc = collaboration.hocuspocus.documents.get("exp-1");
     assert.equal(serverDoc?.getConnectionsCount() ?? 0, 0);
   });
@@ -207,5 +208,74 @@ describe("collaboration server: token expiry on open connections", () => {
     assert.deepEqual(closes, [], `never disconnected (calls ${calls})`);
     doc.getText("t").insert(0, "still live");
     await until(() => collaboration.hocuspocus.documents.get("exp-2")?.getText("t").toString() === "still live");
+  });
+});
+
+describe("collaboration server: seeding new rooms", () => {
+  let server: Server;
+  let collaboration: Collaboration;
+  let storage: SlowMemoryStorage;
+  let url: string;
+  const providers: HocuspocusProvider[] = [];
+  let seeds = 0;
+
+  before(async () => {
+    storage = new SlowMemoryStorage();
+    collaboration = createCollaboration({
+      storage,
+      auth: { allowAnonymous: true },
+      seed: (name) => {
+        seeds += 1;
+        return name.startsWith("seeded")
+          ? { type: "doc", content: [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Welcome" }] }] }
+          : null;
+      },
+    });
+    server = createServer();
+    collaboration.attach(server);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    url = `ws://localhost:${(server.address() as AddressInfo).port}${COLLABORATION_PATH}`;
+  });
+
+  after(async () => {
+    for (const provider of providers) provider.destroy();
+    await collaboration.close();
+    server.close();
+  });
+
+  const open = (room: string) => {
+    const doc = new Y.Doc();
+    let synced = false;
+    const provider = new HocuspocusProvider({ url, name: room, document: doc, onSynced: () => (synced = true) });
+    providers.push(provider);
+    return { doc, isSynced: () => synced };
+  };
+  const headings = (doc: Y.Doc) =>
+    doc.getXmlFragment("default").toArray().filter((node) => node instanceof Y.XmlElement && node.nodeName === "heading");
+
+  it("seeds a new room exactly once when three clients open it at the same moment", async () => {
+    const clients = [open("seeded-1"), open("seeded-1"), open("seeded-1")];
+    await until(() => clients.every((client) => client.isSynced()));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    for (const client of clients) {
+      assert.equal(headings(client.doc).length, 1);
+      assert.equal(client.doc.getXmlFragment("default").toString(), "<heading level=\"1\">Welcome</heading>");
+    }
+    assert.equal(seeds, 1);
+  });
+
+  it("never seeds a room that has stored state, even if it is empty of content", async () => {
+    const existing = new Y.Doc();
+    existing.getMap("other").set("x", 1);
+    storage.data.set("seeded-2", Y.encodeStateAsUpdate(existing));
+    const client = open("seeded-2");
+    await until(client.isSynced);
+    assert.equal(client.doc.getXmlFragment("default").length, 0);
+  });
+
+  it("leaves a room empty when the seed returns null", async () => {
+    const client = open("plain");
+    await until(client.isSynced);
+    assert.equal(client.doc.getXmlFragment("default").length, 0);
   });
 });

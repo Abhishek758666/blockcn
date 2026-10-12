@@ -1,4 +1,5 @@
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { registerContentPreparer } from "../../../editor-core/schema/contentSchema";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
@@ -104,6 +105,35 @@ export function isLayoutRepairLeader(editor: Editor): boolean {
  * unwrapped, columns past the fourth are folded into the fourth, and widths
  * are rescaled to sum to 100. Returns whether it changed anything.
  */
+/** Same rules as `normalizeColumns`, on JSON, so the content check sees a valid layout. */
+function repairColumnsJson(json: JSONContent): JSONContent[] {
+  const content = json.content?.flatMap((child) => repairColumnsJson(child));
+  const node = content ? { ...json, content } : json;
+  if (node.type !== "columns" || !node.content) return [node];
+  if (node.content.length === 0) return [];
+  if (node.content.length === 1) return node.content[0]?.content ?? [];
+  let columns = node.content;
+  if (columns.length > MAX_COLUMNS) {
+    const kept = columns.slice(0, MAX_COLUMNS - 1);
+    const rest = columns.slice(MAX_COLUMNS - 1);
+    const merged = rest.flatMap((column) => column.content ?? []);
+    const host = rest[0] ?? { type: "column" };
+    columns = [...kept, { ...host, content: merged }];
+  }
+  const widths = normalizeWidths(columns.map((column) => column.attrs?.width));
+  return [
+    {
+      ...node,
+      content: columns.map((column, index) => ({
+        ...column,
+        attrs: { ...column.attrs, width: widths[index] },
+      })),
+    },
+  ];
+}
+
+registerContentPreparer((json) => repairColumnsJson(json)[0] ?? { type: "doc", content: [] });
+
 export function normalizeColumns(tr: Transaction, from: number, to: number): boolean {
   const fixes: { pos: number; node: PMNode }[] = [];
   tr.doc.nodesBetween(from, to, (node, pos) => {

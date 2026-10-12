@@ -35,7 +35,14 @@ function EditorRoot({ editor, messages, dir, children }: RootProps) {
   const merged = useMemo(() => mergeMessages(messages), [messages]);
   // The editor's own copy is for code outside React: placeholders, popups.
   useLayoutEffect(() => {
-    if (editor) setEditorMessages(editor, merged);
+    if (!editor || editor.isDestroyed) return;
+    setEditorMessages(editor, merged);
+    // An accessible name for the editable area, unless the app set its own.
+    const dom = editor.view.dom as HTMLElement;
+    if (!dom.hasAttribute("aria-label") || dom.hasAttribute("data-blockcn-label")) {
+      dom.setAttribute("aria-label", merged.editor.label);
+      dom.setAttribute("data-blockcn-label", "");
+    }
   }, [editor, merged]);
   // On the editable element too, so popups anchored outside the frame can read it.
   useLayoutEffect(() => {

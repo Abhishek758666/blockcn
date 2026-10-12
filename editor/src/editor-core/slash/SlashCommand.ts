@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
-import { positionPopup as position } from "@/editor-core/popup";
+import { positionPopup as position, setPopupAria } from "@/editor-core/popup";
 import { SlashMenu, type SlashMenuHandle } from "@/components/editor/SlashMenu";
 import {
   filterSlashItems,
@@ -66,6 +66,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
                   categories: categories(),
                   noResults: getMessages(editor).slash.noResults,
                   listLabel: getMessages(editor).slash.listLabel,
+                  editor,
                   items: props.items,
                   command: (item: (typeof props.items)[number]) =>
                     props.command(item),
@@ -90,12 +91,14 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
             },
             onKeyDown: (props) => {
               if (props.event.key === "Escape") {
+                setPopupAria(editor, null);
                 anchor?.remove();
                 return true;
               }
               return component.ref?.onKeyDown(props.event) ?? false;
             },
             onExit: () => {
+              setPopupAria(editor, null);
               anchor?.remove();
               component.destroy();
             },

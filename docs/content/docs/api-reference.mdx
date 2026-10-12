@@ -187,6 +187,12 @@ import { defaultSideMenuItems } from "@/components/editor/SideMenu";
 
 The demo app switches to RTL with `?dir=rtl`.
 
+## Accessibility
+
+- The formatting toolbar is a `role="toolbar"` with a roving tabindex. **Alt+F10** moves focus into it from the editor, ←/→ (reversed in RTL), Home and End move between controls, and **Escape** returns to the editor with the selection intact. Closing a toolbar popover or the block menu also returns focus to the editor. Use `useRovingToolbar(editor)` for your own toolbars.
+- While the slash menu or a mention/emoji list is open, the editable element is a `combobox` with `aria-expanded`, `aria-controls` pointing at the `listbox`, and `aria-activedescendant` on the highlighted option. Otherwise it's a `textbox` named by `messages.editor.label`.
+- Every icon button, swatch and resize handle has an accessible name, and the column divider is a keyboard-operable `role="separator"` with `aria-valuenow`. All chrome shows a `:focus-visible` ring.
+
 ## Messages (i18n)
 
 Every user-facing string in the editor comes from a messages object: placeholders, slash items, menus, toolbar labels, the Ask AI panel, media and upload states, columns, the table of contents, toggles, callouts, mentions, emoji, export/import, and collaboration presence. Pass a partial object to `Editor.Root`. It is deep-merged over the English `defaultMessages`:

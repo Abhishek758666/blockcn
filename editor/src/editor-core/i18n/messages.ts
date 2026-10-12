@@ -8,6 +8,11 @@
  * to the item's own English text.
  */
 export const defaultMessages = {
+  editor: {
+    /** Accessible name of the editable area (unless `editorProps.attributes` gives one). */
+    label: "Editor",
+  },
+
   placeholder: {
     paragraph: 'Type "/" for commands…',
     heading: "Heading",

@@ -12,6 +12,8 @@ declare module "@tiptap/core" {
       duplicateCurrentBlock: () => ReturnType;
       openLinkPopover: () => ReturnType;
       openBlockMenu: () => ReturnType;
+      /** Moves focus into the formatting toolbar (Alt+F10) when it is showing. */
+      focusToolbar: () => ReturnType;
       registerTurnInto: (items: readonly TurnIntoItem[]) => ReturnType;
     };
   }
@@ -20,6 +22,7 @@ declare module "@tiptap/core" {
     editorCommands: {
       linkPopover: number;
       blockMenuRequest: number;
+      toolbarFocusRequest: number;
       turnInto: TurnIntoItem[];
     };
   }
@@ -111,7 +114,7 @@ export const EditorCommands = Extension.create({
   name: "editorCommands",
 
   addStorage() {
-    return { linkPopover: 0, blockMenuRequest: 0, turnInto: [] };
+    return { linkPopover: 0, blockMenuRequest: 0, toolbarFocusRequest: 0, turnInto: [] };
   },
 
   addCommands() {
@@ -130,6 +133,12 @@ export const EditorCommands = Extension.create({
       },
       openBlockMenu: () => ({ editor }) => {
         editor.storage.editorCommands.blockMenuRequest += 1;
+        return true;
+      },
+      focusToolbar: () => ({ editor }) => {
+        // The toolbar only shows for a text selection.
+        if (editor.state.selection.empty) return false;
+        editor.storage.editorCommands.toolbarFocusRequest += 1;
         return true;
       },
       registerTurnInto: (items) => ({ editor }) => {
@@ -159,6 +168,7 @@ export const EditorCommands = Extension.create({
       "Mod-Shift-k": () =>
         this.editor.chain().unsetMark("link", { extendEmptyMarkRange: true }).setMeta("preventAutolink", true).run(),
       "Mod-/": () => this.editor.commands.openBlockMenu(),
+      "Alt-F10": () => this.editor.commands.focusToolbar(),
     };
   },
 });

@@ -40,6 +40,7 @@ import { shouldShowTextToolbar } from "@/editor-core/schema/blockcnNode";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
 import { useMessages } from "@/editor-core/i18n/context";
 import { popupSize } from "@/editor-core/popup";
+import { focusEditorOnClose, useRovingToolbar } from "@/components/editor/useRovingToolbar";
 import { useDirection, type TextDirection } from "@/editor-core/direction";
 import { cn } from "@/lib/utils";
 
@@ -125,6 +126,8 @@ function FormattingToolbarRoot({
   children,
 }: Omit<FormattingToolbarProps, "onAskAI">) {
   const editor = useEditorContext(editorProp);
+  const label = useMessages(editor).toolbar.label;
+  const roving = useRovingToolbar(editor);
   return (
     <EditorContext.Provider value={{ editor }}>
       <BubbleMenu
@@ -133,11 +136,22 @@ function FormattingToolbarRoot({
         shouldShow={shouldShow ?? shouldShowTextToolbar}
         className={cn(
           // On a narrow screen the row scrolls sideways instead of overflowing.
-          "flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md [&>*]:shrink-0",
+          "max-w-[calc(100vw-16px)] overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md",
           className,
         )}
       >
-        {children}
+        {/* React handlers on our own element: BubbleMenu re-wraps native events. */}
+        <div
+          role="toolbar"
+          aria-label={label}
+          aria-orientation="horizontal"
+          ref={roving.ref}
+          onKeyDown={roving.onKeyDown}
+          onFocus={roving.onFocus}
+          className="flex items-center gap-0.5 [&>*]:shrink-0"
+        >
+          {children}
+        </div>
       </BubbleMenu>
     </EditorContext.Provider>
   );
@@ -246,7 +260,7 @@ function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly ColorSwatch[
       >
         <Palette className="size-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3">
+      <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={color} onSelect={apply} />
           <SeparatorRoot />
@@ -303,7 +317,7 @@ function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: readonly Col
       >
         <Highlighter className="size-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3">
+      <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={highlight} onSelect={apply} />
           <SeparatorRoot />
@@ -385,7 +399,7 @@ function LinkPopover() {
       >
         <Link2 className="size-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-72" align="start">
+      <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{messages.link}</p>
           <Input

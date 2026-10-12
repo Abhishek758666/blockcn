@@ -19,7 +19,6 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/editor/ui/command";
 import { ScrollArea } from "@/components/editor/ui/scroll-area";
 import { Button } from "@/components/editor/ui/button";
@@ -460,7 +459,8 @@ export function AskAIPanel({
                 </CommandEmpty>
                 {groups.map((group, index) => (
                   <div key={group.id}>
-                    {index > 0 && <CommandSeparator className="my-1" />}
+                    {/* Decorative: a separator role isn't allowed inside a listbox. */}
+                    {index > 0 && <div aria-hidden="true" className="-mx-1 my-1 h-px bg-border" />}
                     <CommandGroup heading={group.title}>
                       {group.items.map((entry) => (
                         <CommandItem

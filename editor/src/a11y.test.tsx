@@ -209,9 +209,4 @@ describe("P5: keyboard and ARIA behaviour", () => {
     expect(document.getElementById(active)?.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("chrome has a visible focus style", async () => {
-    const css = (await import("@/components/editor/editor.css?raw")).default;
-    // Vitest stubs CSS contents; the rule is checked from disk in integration/css-logical.test.ts.
-    expect(typeof css).toBe("string");
-  });
 });

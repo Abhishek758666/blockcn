@@ -21,6 +21,7 @@ import { buttonVariants } from "@/components/editor/ui/button";
 import { cn } from "@/lib/utils";
 import { useMessages } from "@/editor-core/i18n/context";
 import { popupSize } from "@/editor-core/popup";
+import { focusEditorOnClose } from "@/components/editor/useRovingToolbar";
 import { format } from "@/editor-core/i18n/messages";
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import {
@@ -155,7 +156,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         >
           <Palette className="size-4" />
         </PopoverTrigger>
-        <PopoverContent className="w-56 p-3" align="start">
+        <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
             <div className="flex flex-wrap gap-1.5">
@@ -214,7 +215,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         >
           <Link2 className="size-4" />
         </PopoverTrigger>
-        <PopoverContent className="w-80" align="start">
+        <PopoverContent className="w-80" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">
               {capitalize(format(messages.media.toolbar.urlTitle, { noun }))}

@@ -13,6 +13,8 @@
 
 - **Touch.** On `(pointer: coarse)` devices, the block handle is always shown beside the block with the caret, with 44px buttons. Slash and suggestion popups, and the bubble toolbars, fit the viewport (`max-width: calc(100vw - 16px)` and floating-ui `size`), and the toolbars scroll sideways on narrow screens. `useCoarsePointer` and `positionPopup` / `popupSize` are exported from their modules.
 
+- **Accessibility.** The formatting toolbar is a keyboard-navigable `role="toolbar"` (Alt+F10 to enter, arrows to move, Escape to leave). Slash and suggestion lists expose `aria-activedescendant` through the editor (a `combobox` while open). Focus returns to the editor when menus close, and all chrome has `:focus-visible` rings. The editable element gets an accessible name from `messages.editor.label`.
+
 ### Breaking
 
 #### Text alignment is logical by default

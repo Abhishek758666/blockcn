@@ -132,7 +132,7 @@ createMediaExtensions({
 
 In this repo's demo app, set `VITE_UPLOAD_URL=http://localhost:8001/api/upload` in `editor/.env.local` instead.
 
-Browsers on `localhost` can call the server directly. For anything else, list your app's origin in `CORS_ORIGINS`. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint. The demo app's Vite dev server already proxies `/api` to port 8001.
+Browsers on `localhost` can call the server directly. For anything else, list your app's origin in `CORS_ORIGINS`. The server exposes the `X-Blockcn-Stream` response header to those origins; if you put your own proxy or CORS layer in front, expose it too (`Access-Control-Expose-Headers: X-Blockcn-Stream`), or cross-origin clients can't tell a cut-off answer from a finished one. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint. The demo app's Vite dev server already proxies `/api` to port 8001.
 
 </Step>
 </Steps>

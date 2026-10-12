@@ -1,4 +1,4 @@
-/** Languages registered with lowlight's common grammar set. */
+/** Languages offered in the code block picker. Grammars outside the built-in set load on first use (codeLanguages.ts). */
 export const CODE_LANGUAGES = [
   "bash",
   "c",

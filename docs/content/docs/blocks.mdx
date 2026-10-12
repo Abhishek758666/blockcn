@@ -215,6 +215,25 @@ const extensions = [
 
 Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so they are already in `createEditorExtensions`.
 
+
+### Loading KaTeX lazily
+
+KaTeX is about 90 kB gzipped. The math addon ships `lib/lazyKatex.ts`, a stand-in that shows an expression's plain LaTeX and loads KaTeX when the first math node renders. To use it, point the math extension's `katex` import at it in your bundler. With Vite:
+
+```ts title="vite.config.ts"
+{
+  name: "lazy-katex",
+  enforce: "pre",
+  resolveId(source, importer) {
+    if (source === "katex" && importer?.includes("@tiptap/extension-mathematics")) {
+      return path.resolve(__dirname, "src/lib/lazyKatex.ts");
+    }
+  },
+}
+```
+
+Without it, KaTeX is bundled up front, which works too. Code blocks bundle grammars for JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python and Markdown. C, C++, Go, Java, Rust, SQL and YAML load the first time a block uses them.
+
 ## Export
 
 `Editor.Export` opens a file menu. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. Excalidraw drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.

@@ -41,21 +41,22 @@ const items = [
 
 export function FaqSection() {
   return (
-    <section id="faq" className="scroll-mt-24 border-x border-b bg-[#f6f7f9] dark:bg-neutral-950">
-      <div className="px-6 pb-10 pt-16 text-center sm:pt-20">
-        <Text variant="heading2" className="mx-auto font-bold tracking-tight">
+    <section id="faq" className="scroll-mt-24 border-x border-b px-6 relative">
+      <div className="border-x">
+
+      <div className="px-6 pb-10 pt-16 border-b text-center sm:pt-20">
+        <Text variant="heading2" className="mx-auto">
           Frequently Asked Questions
         </Text>
         <Text
           variant="base"
-          className="mt-3 max-w-md text-sm leading-6 text-gray-500 dark:text-gray-400"
+          className="mt-3 max-w-md"
         >
           Answers to common questions about blockcn and its features. If you
           have any other questions, please don&apos;t hesitate to contact us.
         </Text>
       </div>
 
-      <div className="border-t border-gray-200 dark:border-white/10" />
 
       <div className="px-6 py-10 sm:py-12">
         <Accordion className="mx-auto w-full max-w-3xl gap-3">
@@ -74,6 +75,7 @@ export function FaqSection() {
             </AccordionItem>
           ))}
         </Accordion>
+      </div>
       </div>
     </section>
   );

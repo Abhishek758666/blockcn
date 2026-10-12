@@ -12,6 +12,8 @@ import {
 } from "./collab/auth.js";
 import { assertValidRoomName, isValidRoomName } from "./collab/rooms.js";
 import { createStorage, describeStorage, type Storage } from "./collab/storage.js";
+import { seedDocument, type CollabSeed, type SeedJSON } from "./collab/seed.js";
+import demoSeed from "./collab/demo-seed.json" with { type: "json" };
 
 export const COLLABORATION_PATH = "/collaboration";
 
@@ -31,6 +33,13 @@ export interface CollaborationOptions {
   tokenSweepMs?: number;
   /** Ask the client for a fresh token when its current one expires within this window. Defaults to 60 s. */
   tokenRefreshWindowMs?: number;
+  /**
+   * Starter content for brand-new rooms (nothing in storage yet). It runs once
+   * per room inside `onLoadDocument`, which Hocuspocus calls once even when
+   * several clients open the room at the same moment, so the content is never
+   * inserted twice. Clients should not seed.
+   */
+  seed?: CollabSeed;
 }
 
 export interface Collaboration {
@@ -78,6 +87,7 @@ export function createCollaboration({
   auth,
   tokenSweepMs = 30_000,
   tokenRefreshWindowMs = 60_000,
+  seed,
 }: CollaborationOptions): Collaboration {
   const pendingStores = new Set<Promise<void>>();
   let accepting = true;
@@ -110,7 +120,12 @@ export function createCollaboration({
     async onLoadDocument({ documentName, document }) {
       assertValidRoomName(documentName);
       const update = await storage.load(documentName);
-      if (update) Y.applyUpdate(document, update);
+      if (update) {
+        Y.applyUpdate(document, update);
+      } else if (seed) {
+        const content = await seed(documentName);
+        if (content) seedDocument(document, content);
+      }
       return document;
     },
     async onStoreDocument({ documentName, document }) {
@@ -225,10 +240,21 @@ export function createCollaboration({
   };
 }
 
-/** The server's instance, configured from env (COLLAB_SECRET, COLLAB_ALLOW_ANONYMOUS, COLLAB_STORAGE, ...). */
+/** The editor's demo document (`DEFAULT_EDITOR_CONTENT`). */
+export const DEMO_SEED = demoSeed as SeedJSON;
+
+/** COLLAB_SEED=demo seeds new rooms with the demo document; unset or `none` leaves them empty. */
+export function seedFromEnv(env: NodeJS.ProcessEnv = process.env): CollabSeed | undefined {
+  const value = (env.COLLAB_SEED || "none").toLowerCase();
+  if (value === "none") return undefined;
+  if (value === "demo") return () => DEMO_SEED;
+  throw new Error(`Unknown COLLAB_SEED "${env.COLLAB_SEED}". Use demo or none.`);
+}
+
+/** The server's instance, configured from env (COLLAB_SECRET, COLLAB_ALLOW_ANONYMOUS, COLLAB_STORAGE, COLLAB_SEED, ...). */
 export function createCollaborationFromEnv(env: NodeJS.ProcessEnv = process.env): Collaboration {
   const auth = collabAuthConfigFromEnv(env);
   const problem = collabAuthConfigProblem(auth);
   if (problem) console.warn(`Collaboration: ${problem}`);
-  return createCollaboration({ storage: createStorage(env), auth });
+  return createCollaboration({ storage: createStorage(env), auth, seed: seedFromEnv(env) });
 }

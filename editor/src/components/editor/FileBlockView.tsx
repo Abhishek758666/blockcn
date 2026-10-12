@@ -28,7 +28,6 @@ export function FileBlockView({
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
   const size = (node.attrs.size as number | null) ?? null;
-  const uploadId = (node.attrs.uploadId as string | null) ?? null;
   const displayName = name || (src ? fileNameFromUrl(src) : "");
 
   if (!src) {
@@ -43,7 +42,7 @@ export function FileBlockView({
           fileLabel="a file"
           placeholder="https://example.com/document.pdf"
           selected={selected}
-          uploadId={uploadId}
+          uploadAttrs={node.attrs}
           getPos={getPos}
           onEmbed={(url) =>
             updateAttributes({

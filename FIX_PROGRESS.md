@@ -13,9 +13,9 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] S6 `expiresAt` in context, sweep (30s) closes with 4401 after exp(+tolerance), requests refresh via Hocuspocus token sync within 60s of exp, `onTokenSync` verifies; client retries `token-expired` with the token function (2x). Decision: the existing `token` function is the getToken callback (no duplicate option). Tests: server.test.ts expiry suite, useCollaboration.test.tsx
 
 ## Phase C — Collaboration
-- [ ] C1 Blob URLs in shared docs
-- [ ] C2 Double seeding (server-side seed)
-- [ ] C3 Dead uploadId placeholders
+- [x] C1 MediaUpload detects Collaboration (or `collaborative` option); without uploadFile → `unavailableReason`, paste/drop → grouped inline notice (MediaUploadNotices), Upload tab shows message, Embed link works; UrlSafety strips blob: when collaborative. Tests: mediaUpload.collab.test.ts (C1 suite)
+- [x] C2 `createCollaboration({ seed })` in onLoadDocument (only when storage has nothing); schema-less `jsonToYXmlFragment` (server/src/collab/seed.ts) mirroring y-tiptap encoding; `COLLAB_SEED=demo`; demo no longer client-seeds; `useSeedCollaborativeContent` kept opt-in with readOnly/editable guard + `seeded` Y.Map flag in same transaction. Tests: server.test.ts seeding suite (3 concurrent clients → seeded once), editor serverSeed.test.ts (converter output decodes via real schema == normalized DEFAULT_EDITOR_CONTENT; demo-seed.json == DEFAULT_EDITOR_CONTENT), seedContent.test.tsx. **Needs owner review.**
+- [x] C3 Design: y-tiptap replaces the whole doc on every remote/undo change (`tr.replace(0, size, …)`), so a position-mapped local tracker loses placeholders. Used the spec fallback: synced `uploadId` + `uploaderClientId` + `uploadStartedAt`; `placeholderStatus()` → local / foreign (uploader in awareness and < 10 min) / stale (empty block); `uploadToNode` refuses non-stale; `emptyBlockAt` uses `isFillable`. Tests: mediaUpload.collab.test.ts (C3 suite). **Needs owner review.**
 - [ ] C4 Toggle open state local
 - [ ] C5 Columns writable by read-only users
 - [ ] C6 Column resize floods history
@@ -68,3 +68,5 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 ## Notes / log
 - Baseline (before any change): all 16 gates green. Note pnpm 12 rejects `pnpm -s`.
 - Phase S gate: editor/server/landing/docs typecheck+lint+test+build all green.
+- Registry: added `src/registry.test.ts`, which fails when an item's files import an `@/` file not shipped by the item or its registryDependencies.
+- C1–C3 gate: all 16 green. Server expiry test hardened (3 s token) after one load-related timeout; then 3/3 green.

@@ -47,6 +47,7 @@ GEMINI_MODEL=gemini-3.6-flash
 PORT=8001
 COLLAB_ALLOW_ANONYMOUS=true
 COLLAB_DATA_DIR=data
+COLLAB_SEED=demo
 ENABLE_UPLOADS=true
 UPLOADS_ALLOW_ANONYMOUS=true
 ```
@@ -76,6 +77,7 @@ UPLOADS_ALLOW_ANONYMOUS=true
 | `COLLAB_JWT_ISSUER` / `COLLAB_JWT_AUDIENCE` | No | Also require these `iss` / `aud` claims. |
 | `COLLAB_STORAGE` | No | `file` (default) or `sqlite`. |
 | `COLLAB_DATA_DIR` | No | Where `file` storage saves rooms. Defaults to `data`. |
+| `COLLAB_SEED` | No | Starter content for brand-new rooms: `demo` (the editor's demo document) or `none` (default). See [Starter content](/docs/collaboration#starter-content). |
 | `COLLAB_SQLITE_PATH` | No | The `sqlite` database. Defaults to `data/collab.sqlite`. |
 | `COLLAB_SHUTDOWN_TIMEOUT_MS` | No | How long shutdown waits for document writes. Defaults to `10000`. |
 | `ENABLE_UPLOADS` | No | `true` turns on `POST /api/upload` and serves files from `/uploads`. Off by default. |

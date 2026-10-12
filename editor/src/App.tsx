@@ -24,7 +24,6 @@ import { tocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/to
 import { AskAI } from "@/components/editor/ai/AskAI";
 import {
   useCollaboration,
-  useSeedCollaborativeContent,
   type CollaborationSession,
   type UseCollaborationResult,
 } from "@/components/editor/collaboration/useCollaboration";
@@ -156,8 +155,8 @@ function CollaborativeEditor({
   );
   // Read-only tokens can't edit; the server drops their changes anyway.
   const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
+  // New rooms get their starter content from the server (COLLAB_SEED=demo), once.
   const editor = useEditor({ extensions, content: "", editable }, [extensions]);
-  useSeedCollaborativeContent(editor, collaboration, DEFAULT_EDITOR_CONTENT);
 
   return (
     <EditorPage

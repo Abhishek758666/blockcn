@@ -1,4 +1,4 @@
-import { combineTransactionSteps, Extension, getChangedRanges } from "@tiptap/core";
+import { combineTransactionSteps, Extension, getChangedRanges, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { allowWhileLocked } from "@/editor-core/lock/EditorLock";
@@ -10,10 +10,10 @@ export type UrlSafetyOptions = {
   /**
    * Whether `blob:` srcs are kept. Object URLs only resolve in the tab that
    * created them, so they are fine for a local document and wrong for a shared
-   * one. Defaults to true; set to false (or let the collaboration addon do it)
-   * for documents that sync.
+   * one. By default they are kept unless the Collaboration extension is
+   * registered, so a `blob:` src never reaches a Yjs-synced document.
    */
-  allowBlob: boolean | ((state: EditorState) => boolean);
+  allowBlob?: boolean | ((state: EditorState) => boolean);
 };
 
 /** `safeUrl`, plus `blob:` when allowed. */
@@ -59,26 +59,28 @@ export const UrlSafety = Extension.create<UrlSafetyOptions>({
   name: "urlSafety",
 
   addOptions() {
-    return { allowBlob: true };
+    return { allowBlob: undefined };
   },
 
   onCreate() {
     const { state, view } = this.editor;
     const tr = state.tr;
-    if (sanitizeRange(tr, 0, state.doc.content.size, resolveAllowBlob(this.options, state))) {
+    const collaborative = isCollaborative(this.editor);
+    if (sanitizeRange(tr, 0, state.doc.content.size, resolveAllowBlob(this.options, state, collaborative))) {
       view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false).setMeta(urlSafetyPluginKey, true));
     }
   },
 
   addProseMirrorPlugins() {
     const options = this.options;
+    const collaborative = isCollaborative(this.editor);
     return [
       new Plugin({
         key: urlSafetyPluginKey,
         appendTransaction(transactions, oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
           if (transactions.every((tr) => tr.getMeta(urlSafetyPluginKey))) return null;
-          const allowBlob = resolveAllowBlob(options, newState);
+          const allowBlob = resolveAllowBlob(options, newState, collaborative);
           const tr = newState.tr;
           let changed = false;
           const transform = combineTransactionSteps(oldState.doc, [...transactions]);
@@ -95,6 +97,11 @@ export const UrlSafety = Extension.create<UrlSafetyOptions>({
   },
 });
 
-function resolveAllowBlob(options: UrlSafetyOptions, state: EditorState): boolean {
+function isCollaborative(editor: Editor): boolean {
+  return editor.extensionManager.extensions.some((extension) => extension.name === "collaboration");
+}
+
+function resolveAllowBlob(options: UrlSafetyOptions, state: EditorState, collaborative: boolean): boolean {
+  if (options.allowBlob === undefined) return !collaborative;
   return typeof options.allowBlob === "function" ? options.allowBlob(state) : options.allowBlob;
 }

@@ -142,7 +142,11 @@ export interface ObjectUrlUpload extends UploadFileFn {
   isLive(url: string): boolean;
   /** Revokes a live URL that no block uses any more. Its File is kept for a while in case undo restores the block. */
   release(url: string): void;
-  /** A fresh object URL for a released `url` whose block came back (undo), or null when it can't be restored. */
+  /**
+   * A fresh object URL for a released `url` whose block came back (undo), or
+   * null when it can't be restored. Asking again for the same `url` returns
+   * the same fresh URL, so several blocks that shared it keep sharing one.
+   */
   revive(url: string): string | null;
   /**
    * Given every object URL the document uses, releases live ones that were
@@ -162,6 +166,8 @@ export interface ObjectUrlUpload extends UploadFileFn {
 export function createObjectUrlUpload(): ObjectUrlUpload {
   const live = new Map<string, File>();
   const released = new Map<string, File>();
+  /** Released URL → the URL it was revived as, so every block that used it gets the same one. */
+  const revivedAs = new Map<string, string>();
   const seen = new Set<string>();
   let warned = false;
   const upload: UploadFileFn = async (file, { onProgress, signal }) => {
@@ -182,6 +188,7 @@ export function createObjectUrlUpload(): ObjectUrlUpload {
       for (const url of live.keys()) URL.revokeObjectURL(url);
       live.clear();
       released.clear();
+      revivedAs.clear();
       seen.clear();
     },
     isLive: (url: string) => live.has(url),
@@ -196,11 +203,16 @@ export function createObjectUrlUpload(): ObjectUrlUpload {
       if (released.size > REVIVABLE_URLS) released.delete(released.keys().next().value!);
     },
     revive(url: string) {
+      const earlier = revivedAs.get(url);
+      if (earlier && live.has(earlier)) return earlier;
       const file = released.get(url);
       if (!file) return null;
       released.delete(url);
       const next = URL.createObjectURL(file);
       live.set(next, file);
+      revivedAs.set(url, next);
+      // Only the newest revivals matter (undo); keep the map as small as the released list.
+      if (revivedAs.size > REVIVABLE_URLS) revivedAs.delete(revivedAs.keys().next().value!);
       return next;
     },
     releaseUnused(inDoc: ReadonlySet<string>) {

@@ -4,6 +4,7 @@ import { ReactRenderer } from "@tiptap/react";
 import { positionPopup as position, setPopupAria } from "../popup";
 import { SlashMenu, type SlashMenuHandle } from "../../components/editor/SlashMenu";
 import {
+  availableSlashCategories,
   filterSlashItems,
   localizeSlashCategories,
   type SlashCategory,
@@ -38,8 +39,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
-    // Localized on each use, so messages set by Editor.Root apply.
-    const categories = () => localizeSlashCategories(this.options.categories, getMessages(editor));
+    // Localized on each use, so messages set by Editor.Root apply; filtered by what applies at the caret.
+    const categories = () =>
+      availableSlashCategories(localizeSlashCategories(this.options.categories, getMessages(editor)), editor);
 
     return [
       Suggestion({

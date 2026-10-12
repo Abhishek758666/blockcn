@@ -18,10 +18,20 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { Editor as CoreEditor, type Editor, type JSONContent } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import { EditorContent, useEditor } from "@tiptap/react";
+import type { Transaction } from "@tiptap/pm/state";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { addColumn, columnsExtensions, COLUMNS_TURN_INTO, evenWidths, removeLastColumn } from "@/components/editor/addons/columns";
+import {
+  addColumn,
+  columnsExtensions,
+  COLUMNS_SLASH_CATEGORY,
+  COLUMNS_TURN_INTO,
+  evenWidths,
+  isLayoutRepairLeader,
+  removeLastColumn,
+} from "@/components/editor/addons/columns";
+import { availableSlashCategories } from "@/editor-core/slash/items";
 import { createEditorExtensions, editorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor } from "@/test/editor";
 
@@ -223,5 +233,104 @@ describe("C6: resizing commits once", () => {
     fireEvent.pointerUp(handle, { clientX: 0.2, pointerId: 1 });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(updates).toBe(1);
+  });
+});
+
+describe("R11: columns under concurrent edits", () => {
+  it("a drag commits to the columns' current position, even if the document shifted meanwhile", async () => {
+    const { editor, container } = await mount({ content: doc(columns(column("a"), column("b")), para("x")) });
+    const handle = container.querySelector<HTMLElement>(".column-resize")!;
+    fireEvent.pointerDown(handle, { clientX: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0.2, pointerId: 1 });
+    // Someone inserts a block above the columns before the drag ends.
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insert(0, editor.schema.nodes.paragraph.create(null, editor.schema.text("above"))));
+    });
+    fireEvent.pointerUp(handle, { clientX: 0.2, pointerId: 1 });
+    const content = json(editor).content!;
+    expect(content.map((node) => node.type)).toEqual(["paragraph", "columns", "paragraph"]);
+    expect(content[0].attrs?.width).toBeUndefined();
+    const after = widths(editor)[0] as number[];
+    expect(after).not.toEqual([50, 50]);
+    expect(after[0] + after[1]).toBe(100);
+  });
+
+  /** A collaborative editor whose awareness lists one other client, with a lower or higher clientID. */
+  function collaborative(otherIsLower: boolean) {
+    const document = new Y.Doc();
+    const other = otherIsLower ? document.clientID - 1 : document.clientID + 1;
+    const awareness = { getStates: () => new Map([[document.clientID, {}], [other, {}]]), on() {}, off() {} };
+    const editor = new CoreEditor({
+      extensions: [
+        ...createEditorExtensions({ history: false }),
+        ...columnsExtensions,
+        Collaboration.configure({ document, provider: { awareness } }),
+      ],
+    });
+    editors.push(editor);
+    editor.commands.setContent(doc(columns(column("a"), column("b")), para("x")));
+    return editor;
+  }
+
+  /** Sets both widths to 30, as a change from Yjs (`meta`) or a local one (no meta). */
+  function setBadWidths(editor: Editor, meta?: Record<string, unknown>) {
+    const tr = editor.state.tr.setNodeAttribute(1, "width", 30);
+    tr.setNodeAttribute(1 + tr.doc.nodeAt(1)!.nodeSize, "width", 30);
+    if (meta) tr.setMeta("y-sync$", meta);
+    editor.view.dispatch(tr);
+  }
+
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+  it("structural repairs of collaborators' changes run on one client only (lowest clientID)", async () => {
+    const leader = collaborative(false);
+    const follower = collaborative(true);
+    expect(isLayoutRepairLeader(leader)).toBe(true);
+    expect(isLayoutRepairLeader(follower)).toBe(false);
+
+    for (const editor of [leader, follower]) {
+      const repairs: Transaction[] = [];
+      editor.on("transaction", ({ transaction }) => {
+        if (transaction.docChanged && !transaction.getMeta("y-sync$")) repairs.push(transaction);
+      });
+      setBadWidths(editor, { isChangeOrigin: true, isUndoRedoOperation: false });
+      // Never inside y-sync's own transaction, which wouldn't write it to the shared doc.
+      expect(widths(editor)).toEqual([[30, 30]]);
+      await tick();
+      if (editor === leader) {
+        expect(widths(editor)).toEqual([[50, 50]]);
+        expect(repairs).toHaveLength(1);
+        expect(repairs[0].getMeta("addToHistory")).toBe(false);
+      } else {
+        expect(widths(editor)).toEqual([[30, 30]]);
+        expect(repairs).toHaveLength(0);
+      }
+    }
+  });
+
+  it("this client's own changes are repaired right away, and its Yjs undo/redo afterwards, leader or not", async () => {
+    const editor = collaborative(true);
+    expect(isLayoutRepairLeader(editor)).toBe(false);
+    setBadWidths(editor);
+    expect(widths(editor)).toEqual([[50, 50]]);
+    setBadWidths(editor, { isChangeOrigin: true, isUndoRedoOperation: true });
+    expect(widths(editor)).toEqual([[30, 30]]);
+    await tick();
+    expect(widths(editor)).toEqual([[50, 50]]);
+  });
+
+  it("the slash menu has no Columns inside a column, and insertColumns refuses there", () => {
+    const editor = headless(doc(columns(column("a"), column("b")), para("x")));
+    const item = COLUMNS_SLASH_CATEGORY.items[0];
+    editor.commands.setTextSelection(4);
+    expect(editor.state.selection.$from.node(2).type.name).toBe("column");
+    expect(item.isAvailable?.(editor)).toBe(false);
+    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)).toEqual([]);
+    expect(editor.commands.insertColumns(2)).toBe(false);
+    expect(widths(editor)).toHaveLength(1);
+
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    expect(item.isAvailable?.(editor)).toBe(true);
+    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(1);
   });
 });

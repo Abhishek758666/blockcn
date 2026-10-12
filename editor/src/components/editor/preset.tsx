@@ -20,7 +20,11 @@ import { MediaToolbars } from "./MediaToolbars";
 import { tableExtensions } from "./tableExtensions";
 import { TABLE_SLASH_CATEGORY } from "./tableSlashItems";
 import { TableToolbar } from "./TableToolbar";
-import { createUploadFile } from "../../lib/mediaUpload";
+import {
+  createUploadFile,
+  DEFAULT_UPLOAD_ACCEPT,
+  DEFAULT_UPLOAD_MAX_SIZE,
+} from "../../lib/mediaUpload";
 
 export { defineAddon, type BlockcnAddon };
 
@@ -103,6 +107,10 @@ const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
 export function demoAddons(): BlockcnAddon<ReactNode>[] {
   return [
     media({
+      // The example server's limits, even when files stay as object URLs.
+      // Otherwise the demo (and its tests) only refuse files when VITE_UPLOAD_URL is set.
+      accept: DEFAULT_UPLOAD_ACCEPT,
+      maxSize: DEFAULT_UPLOAD_MAX_SIZE,
       uploadFile: UPLOAD_URL
         ? createUploadFile({
             endpoint: UPLOAD_URL,

@@ -1,1 +1,1 @@
-export * from "@/components/ui/textarea";
+export * from "../../ui/textarea";

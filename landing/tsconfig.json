@@ -20,14 +20,6 @@
     ],
     "paths": {
       "@blockcn/editor": ["../editor/src/index.ts"],
-      "@/components/ui/command": ["../editor/src/components/ui/command.tsx"],
-      "@/components/ui/dialog": ["../editor/src/components/ui/dialog.tsx"],
-      "@/components/ui/dropdown-menu": ["../editor/src/components/ui/dropdown-menu.tsx"],
-      "@/components/ui/input": ["../editor/src/components/ui/input.tsx"],
-      "@/components/ui/input-group": ["../editor/src/components/ui/input-group.tsx"],
-      "@/components/ui/popover": ["../editor/src/components/ui/popover.tsx"],
-      "@/components/ui/textarea": ["../editor/src/components/ui/textarea.tsx"],
-      "@/components/ui/tooltip": ["../editor/src/components/ui/tooltip.tsx"],
       "@/*": ["./*"]
     }
   },

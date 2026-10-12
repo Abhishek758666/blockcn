@@ -1,1 +1,1 @@
-export * from "@/components/ui/tooltip";
+export * from "../../ui/tooltip";

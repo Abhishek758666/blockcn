@@ -25,7 +25,7 @@ const Text = ({ variant, className, children }: TextProps) => {
     return (
       <h2
         className={cn(
-          "text-3xl font-medium tracking-tighter text-gray-900 dark:text-white max-w-3xl sm:text-6xl",
+          "text-3xl font-medium tracking-tighter text-gray-900 dark:text-white max-w-3xl sm:text-4xl",
           className,
         )}
       >

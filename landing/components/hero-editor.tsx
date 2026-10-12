@@ -46,62 +46,12 @@ const PLAYGROUND_CONTENT: JSONContent = {
     {
       type: "heading",
       attrs: { level: 1 },
-      content: [text("A page you can actually edit")],
+      content: [text("Type / for a block.")],
     },
     {
       type: "paragraph",
       content: [
-        text("Blocks, tables, and a whiteboard — installed into your repo, not hidden in an SDK.", [
-          { type: "italic" },
-        ]),
-      ],
-    },
-    {
-      type: "paragraph",
-      content: [
-        text("Type "),
-        text("/", [{ type: "code" }]),
-        text(" for a block, select text to format it, or drag the handle to reorder."),
-      ],
-    },
-    {
-      type: "heading",
-      attrs: { level: 2 },
-      content: [text("This week")],
-    },
-    {
-      type: "taskList",
-      content: [
-        task("Slash menu, drag handle, and formatting toolbar", true),
-        task("Tables with a row and column toolbar", true),
-        task("Ask AI — bring your own model", false),
-        task("Live cursors over Yjs", false),
-      ],
-    },
-    {
-      type: "heading",
-      attrs: { level: 2 },
-      content: [text("Roadmap")],
-    },
-    {
-      type: "table",
-      content: [
-        {
-          type: "tableRow",
-          content: [cell("Block", true), cell("What it does", true), cell("Status", true)],
-        },
-        {
-          type: "tableRow",
-          content: [cell("Editor"), cell("Pages, lists, slash menu"), cell("Ready")],
-        },
-        {
-          type: "tableRow",
-          content: [cell("Tables"), cell("Resize columns, add rows"), cell("Ready")],
-        },
-        {
-          type: "tableRow",
-          content: [cell("Ask AI"), cell("Rewrite in place, your model"), cell("Add-on")],
-        },
+        text("Blocks, tables, and a whiteboard — installed into your repo, not hidden in an SDK."),
       ],
     },
     {
@@ -117,19 +67,6 @@ const PLAYGROUND_CONTENT: JSONContent = {
         },
       ],
     },
-    {
-      type: "heading",
-      attrs: { level: 2 },
-      content: [text("Try it")],
-    },
-    {
-      type: "paragraph",
-      content: [
-        text("Insert a whiteboard or an image with "),
-        text("/", [{ type: "code" }]),
-        text(". Select a sentence for the formatting toolbar. Drag a block to move it."),
-      ],
-    },
   ],
 };
 
@@ -138,8 +75,8 @@ export function HeroEditor() {
 
   return (
     <Editor editor={editor}>
-      <div className="sticky top-0 z-20">
-        <div className="relative flex h-10 items-center border-b border-black/10 bg-primary px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:border-white/10 dark:bg-[#3a3a3c] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="sticky top-0 z-[99]">
+        <div className="relative flex h-10 items-center border-b border-black/10 bg-muted px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:border-white/10 dark:bg-[#3a3a3c] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
           <div className="flex items-center gap-[7px]" aria-hidden>
             <span className="size-3 rounded-full bg-[#ff5f57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
             <span className="size-3 rounded-full bg-[#febc2e] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
@@ -159,7 +96,7 @@ export function HeroEditor() {
           </div>
         </div>
       </div>
-      <Editor.Frame className="[&_.blockcn-editor]:min-h-[18rem] [&_.blockcn-editor]:px-2 [&_.blockcn-editor]:pb-16 [&_.blockcn-editor>h1]:mt-4 pr-6">
+      <Editor.Frame className="[&_.blockcn-editor]:min-h-[10rem] pt-10 min-w-full w-full [&_.blockcn-editor]:px-2 [&_.blockcn-editor]:pb-16 [&_.blockcn-editor>h1]:mt-4 pr-6">
         <Editor.Content />
         <Editor.Chrome>
           <Editor.SideMenu />

@@ -2,133 +2,246 @@
 
 import { cn } from "@/lib/utils";
 import {
-  FileDown,
+  Heading1,
+  ImageIcon,
   LayoutGrid,
+  ListTodo,
   Sparkles,
-  SquareSlash,
-  Type,
   Users,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import type { ReactNode } from "react";
 import Text from "../ui/text";
 
+const features: {
+  title: string;
+  description: string;
+  visual: ReactNode;
+}[] = [
+  {
+    title: "Ask AI",
+    description:
+      "Rewrite, summarize, or translate in the page. Bring your own model, then accept or reject the result.",
+    visual: <AskAIVisual />,
+  },
+  {
+    title: "Live collaboration",
+    description:
+      "Edit together with live cursors, names, and presence. Self-host it, or point it at the cloud.",
+    visual: <CollabVisual />,
+  },
+  {
+    title: "Slash commands",
+    description:
+      "Type / to insert a block, then drag the handle to reorder it.",
+    visual: <SlashVisual />,
+  },
+  {
+    title: "Media and tables",
+    description:
+      "Images, real tables, and whiteboards live in the page with the rest of the document.",
+    visual: <MediaVisual />,
+  },
+];
+
 export function FeaturesSection() {
-  const features = [
-    {
-      title: "Slash commands & drag handles",
-      description:
-        "Type / and pick a block — heading, checklist, table, image, whiteboard. Grab the handle to reorder, or use the block menu to turn into, duplicate, or delete.",
-      icon: <SquareSlash />,
-    },
-    {
-      title: "Floating formatting",
-      description:
-        "Select text and the toolbar is right there — bold, italic, code, color, highlight, alignment and links. No modal, no menu-diving.",
-      icon: <Type />,
-    },
-    {
-      title: "Media, tables & whiteboards",
-      description:
-        "Image, video, audio, file and link blocks with their own inline chrome, real tables with row/column controls, and an Excalidraw block for diagrams.",
-      icon: <LayoutGrid />,
-    },
-    {
-      title: "Ask AI, Notion-style",
-      description:
-        "Improve, rewrite, translate, summarize or generate. Responses type into the page as a preview you accept or reject — and you bring your own model backend.",
-      icon: <Sparkles />,
-    },
-    {
-      title: "Real-time collaboration",
-      description:
-        "Edit together over Yjs with live cursors, names, and presence. Self-host a free Hocuspocus server, or point it at Tiptap Cloud.",
-      icon: <Users />,
-    },
-    {
-      title: "Export, your way",
-      description:
-        "Ship the document out as clean HTML or Markdown — whiteboards flatten to images automatically.",
-      icon: <FileDown />,
-    },
-  ];
   return (
-    <div
+    <section
       id="features"
-      className="w-full border-x border-b px-6"
+      className="w-full scroll-mt-24 border-x border-b px-6"
     >
-      <div className="border-x">
+      <div className="border-x px-10 relative">
+        <div
+              className="w-10 h-full absolute top-0 left-0 scroll-mt-24 border-r bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
 
-      <motion.div
-        className="text-center mb-16"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.5 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <Text variant="heading2" className="mx-auto pt-12">
-          Everything a real editor needs.
-        </Text>
-        <Text variant="base">
-          Nothing you didn&apos;t ask for. Start with the core editor and add
-          only the blocks your product needs.
-        </Text>
-      </motion.div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 relative z-10">
-        {features.map((feature, index) => (
-          <Feature key={feature.title} {...feature} index={index} />
-        ))}
+        />
+          <div
+              className="w-10 h-full absolute top-0 right-0 scroll-mt-24 border-l bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
+
+        />
+        <motion.div
+          className="px-6 pt-16 pb-14 text-center"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Text variant="heading2" className="mx-auto">
+            Everything a real editor needs.
+          </Text>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+            Blocks, AI, and live collaboration. Install only the pieces your
+            product needs.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 gap-px border-t bg-border md:grid-cols-2">
+          {features.map((feature, index) => (
+            <FeatureCard key={feature.title} {...feature} index={index} />
+          ))}
+        </div>
       </div>
-    </div>
-    </div>
-
+    </section>
   );
 }
 
-const Feature = ({
+function FeatureCard({
   title,
   description,
-  icon,
+  visual,
   index,
 }: {
   title: string;
   description: string;
-  icon: React.ReactNode;
+  visual: ReactNode;
   index: number;
-}) => {
+}) {
+  const reduce = useReducedMotion() === true;
+
   return (
     <motion.div
-      className={cn(
-        "flex flex-col lg:border-r  py-10 relative group/feature dark:border-neutral-800",
-        (index === 0 || index === 3) && "lg:border-l dark:border-neutral-800",
-        index < 3 && "lg:border-b dark:border-neutral-800",
-      )}
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      className="flex h-full flex-col bg-background"
+      initial={{ opacity: reduce ? 1 : 0 }}
+      whileInView={{ opacity: 1 }}
       viewport={{ once: true, amount: 0.3 }}
       transition={{
-        duration: 0.5,
-        delay: index * 0.15,
+        duration: reduce ? 0 : 0.5,
+        delay: reduce ? 0 : index * 0.08,
         ease: [0.22, 1, 0.36, 1],
       }}
     >
-      {index < 3 && (
-        <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-linear-to-t from-blue-100 dark:from-blue-800/20 to-transparent pointer-events-none" />
-      )}
-      {index >= 3 && (
-        <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-linear-to-b from-blue-100 dark:from-blue-800/20 to-transparent pointer-events-none" />
-      )}
-      <div className="mb-4 relative z-10 px-10 text-neutral-600 dark:text-neutral-400 group-hover/feature:text-primary group-hover/feature:scale-101 transition duration-200">
-        {icon}
+      <div className="flex min-h-72 flex-1 items-center justify-center px-8 py-10">
+        {visual}
       </div>
-      <div className="text-lg font-bold mb-2 relative z-10 px-10">
-        <div className="absolute left-0 inset-y-0 h-6 group-hover/feature:h-8 w-1 rounded-tr-full rounded-br-full bg-neutral-300 dark:bg-neutral-700 group-hover/feature:bg-primary transition-all duration-200 origin-center" />
-        <span className="group-hover/feature:translate-x-2 transition duration-200 inline-block text-neutral-800 dark:text-neutral-100">
+      <div className="px-8 pb-10">
+        <h3 className="text-base font-semibold tracking-tight text-foreground">
           {title}
-        </span>
+        </h3>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
       </div>
-      <p className="text-sm text-neutral-600 dark:text-neutral-300 max-w-xs relative z-10 px-10">
-        {description}
-      </p>
     </motion.div>
   );
-};
+}
+
+function AskAIVisual() {
+  return (
+    <div className="flex w-full max-w-md flex-col gap-3">
+      <div className="flex items-end justify-end gap-2">
+        <div className="max-w-[16rem] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-6 text-primary-foreground">
+          Rewrite this paragraph so it reads shorter.
+        </div>
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-medium text-white dark:bg-neutral-200 dark:text-neutral-900">
+          A
+        </div>
+      </div>
+      <div className="flex items-end gap-2">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background">
+          <Sparkles className="size-3.5 text-primary" />
+        </div>
+        <div className="max-w-[18rem] rounded-2xl rounded-bl-md border bg-background px-4 py-3 text-sm leading-6 text-muted-foreground shadow-sm">
+          Here’s a tighter version. Accept it to drop the text into the page.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CollabVisual() {
+  const people = [
+    { name: "L", color: "bg-sky-500", position: "top-[8%] left-1/2 -translate-x-1/2" },
+    { name: "M", color: "bg-indigo-400", position: "top-1/2 right-[6%] -translate-y-1/2" },
+    { name: "K", color: "bg-emerald-500", position: "bottom-[10%] left-[12%]" },
+  ];
+
+  return (
+    <div className="relative size-56">
+      <div className="absolute inset-0 rounded-full border border-neutral-200 dark:border-white/10" />
+      <div className="absolute inset-8 rounded-full border border-neutral-200 dark:border-white/10" />
+      <div className="absolute inset-[4.5rem] rounded-full border border-neutral-200 dark:border-white/10" />
+      <div className="absolute top-1/2 left-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <Users className="size-5" />
+      </div>
+      {people.map((person) => (
+        <div
+          key={person.name}
+          className={cn(
+            "absolute flex size-8 items-center justify-center rounded-full text-[11px] font-medium text-white",
+            person.color,
+            person.position,
+          )}
+        >
+          {person.name}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SlashVisual() {
+  const items = [
+    { icon: Heading1, label: "Heading 1" },
+    { icon: ListTodo, label: "To-do list" },
+    { icon: ImageIcon, label: "Image" },
+    { icon: LayoutGrid, label: "Table" },
+  ];
+
+  return (
+    <div className="w-full max-w-xs overflow-hidden rounded-xl border bg-background shadow-sm">
+      <div className="border-b px-3 py-2 font-mono text-xs text-muted-foreground">
+        <span className="text-primary">/</span> block
+      </div>
+      {items.map((item, index) => (
+        <div
+          key={item.label}
+          className={cn(
+            "flex items-center gap-2 px-3 py-2 text-sm",
+            index === 0 && "bg-primary/10 text-primary",
+          )}
+        >
+          <item.icon className="size-3.5 shrink-0" />
+          <span>{item.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MediaVisual() {
+  const cells = ["Name", "Type", "Status", "Cover", "Image", "Ready"];
+
+  return (
+    <div className="flex w-full max-w-sm flex-col gap-3">
+      <div className="relative h-28 overflow-hidden rounded-xl border bg-linear-to-br from-primary/25 via-sky-100 to-background shadow-sm dark:via-primary/15 dark:to-background">
+        <svg
+          viewBox="0 0 120 48"
+          className="absolute inset-x-4 top-5 h-10 text-primary/70"
+          fill="none"
+          aria-hidden
+        >
+          <path
+            d="M2 32c14-18 22-18 32-4s16 16 28 0 18-20 28-6 16 18 28 4"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+        <ImageIcon className="absolute right-3 bottom-3 size-4 text-primary" />
+      </div>
+      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border bg-border shadow-sm">
+        {cells.map((cell, index) => (
+          <div
+            key={cell}
+            className={cn(
+              "bg-background px-3 py-2.5 text-xs text-muted-foreground",
+              index < 3 && "bg-muted font-medium text-foreground",
+            )}
+          >
+            {cell}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

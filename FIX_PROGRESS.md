@@ -62,8 +62,8 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] F1 `grep -rn "it.fails" editor/src server/src` → nothing.
 - [x] F2 `editor/e2e/demo.spec.ts` + playwright.config.ts (starts the real example server on :8011 with uploads/anonymous-dev/collab secret/COLLAB_SEED=demo/temp dirs, and the Vite demo on :5183). 8 scenarios: type + slash + bold; dropped image uploads to the server; server upload error shown with Retry/Remove; undo removes the placeholder and aborts the XHR; two contexts on a new room → seeded once, edits sync, read-only token context (minted with collab-token) can't edit, has no column toolbar/resizer, token stripped from URL; Ask AI stream with trailer → "cut off" + Accept anyway (AI route stubbed with page.route); `?dir=rtl` (frame dir, padding-right 56px, handle on the right of the block); 360px phone (no horizontal scroll, columns side by side). 8/8 in 3 consecutive runs. CI job `e2e` (installs Chromium with deps, uploads report on failure). **Found and fixed a real bug:** `useTypewriter` overshot the text length, which its reset check read as a new run, so cut-off/odd-length responses re-typed forever and never showed Accept (unit test added). Also fixed e2e-only races (drop needs coordinates ProseMirror can map; wait for the toolbar before shortcuts after a native selection change; caret labels inside text).
 - [x] F3 Docs audited for every new option: ai.mdx (truncation, trailer, AskAITruncatedError), collaboration.mdx (token refresh/4401, server seed, URL tokens), backend.mdx (upload auth, UPLOADS_*, PDF, COLLAB_SEED, TRUST_PROXY, stream trailer), api-reference.mdx (messages, RTL, a11y, onChange, useAutosave, media accept/maxSize/onUploadError/collaborative/isUploaderActive, getHeaders, upload attrs, AI truncation/failedMessage, collab server seed/token sweep/CollabContext), blocks.mdx (upload limits/errors, lazy KaTeX + grammars, columns/toggles/Turn into). Docs build green.
-- [ ] F4 Registry install in fresh projects
-- [ ] F5 CHANGELOG + summary
+- [x] F4 `shadcn build`, then served locally with registryDependencies rewritten from blockycn.vercel.app to the local server (otherwise installs pull the old published items). Two fresh projects via `shadcn@4.14.1 init -t vite -p nova`: **radix-nova** and **base-nova**. `shadcn add` of all 11 items (editor-shell, media-blocks, table-toolbar, excalidraw-block, export-menu, ai-menu, collaboration, math, columns, mentions, toc) → exit 0 in both; relative imports landed intact (91 editor files). An App.tsx using every addon + `messages`, `dir`, `useAutosave`, `useCollaboration`: `tsc -b` clean and `vite build` OK in both (radix 499 kB / base 525 kB gzip main chunk, as these don't opt in to the lazy-KaTeX alias). Rendered with `vite preview` + Chromium: demo content shown, translated toolbar label ("Fett") present, autosave "idle", zero console/page errors. (One Base UI check initially missed the toolbar on timing; passed 2/2 on rerun with the same wait.) Note: editor/ui primitives use radix-ui in both styles, as before (the registry ships its own `components/editor/ui`).
+- [x] F5 CHANGELOG.md "Unreleased" (Added + Breaking with migrations) complete; summary below.
 
 ## Notes / log
 - Baseline (before any change): all 16 gates green. Note pnpm 12 rejects `pnpm -s`.
@@ -77,3 +77,38 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - Phase A gate: all 16 green.
 - Phase B gate: all 16 green; `grep -rn it.fails editor/src server/src` → nothing.
 - External commits appeared on this branch during the session: `970b3ca` (axe deps + in-progress a11y test, then finished in the P5 commit) and `b943ad9` (landing refactor). `b943ad9` makes `landing lint` fail with 4 unused-variable warnings (Hero.tsx ShimmerButton, hero-editor.tsx task/cell, navbar.tsx Button). Left untouched as the owner's in-progress work; flagged for the owner.
+
+## Final summary
+
+### What changed
+- **Security (S1–S6):** `safeUrl` for every exported href/src and a `UrlSafety` core extension for loaded content; uploads need a Bearer token (or a dev-only allowlisted Origin) plus a disk quota; hex room file names so `Team`/`team` can't collide; `?token=` stripped from the demo URL with no-referrer; token `exp` enforced on open sockets (4401) with refresh through the client's `token` function.
+- **Collaboration (C1–C9):** no `blob:` URLs in shared docs; server-side seeding exactly once; upload placeholders carry their owner and go stale when the uploader leaves; toggle open state is per-viewer; columns are 2–4 with single-step add/remove/resize, a keyboard separator, read-only/locked hiding, and a fixed flex layout (columns used to stack); multi-client tests against the real server.
+- **Uploads (U1–U5):** visible errors with Retry/Remove, `accept`/`maxSize`/`onUploadError`, grouped refusal notices, aborts when placeholders are deleted or undone, object URLs released and revived, Finder pastes upload, PDFs render in Chrome.
+- **AI (A1–A2):** truncated streams report `"truncated"` (plain-text trailer / SSE reason); `TRUST_PROXY` parsing validated at startup.
+- **Editing (B1–B10):** outline (nested headings, shared level store, TOC indent), empty popups pass Enter, stricter Markdown/code paste and Mod-Shift-V, shortcuts on selected atoms, `canApply` for Turn into, Mod-K on the word under the caret, export fixes, accent-insensitive search, turn-into on lists and containers.
+- **Round-2 leftovers (P1–P5):** `onChange` + `useAutosave`; full i18n (`Editor.Root messages`); RTL (`dir`, logical CSS, start/end alignment); touch (caret-following 44px handle, viewport-capped popups); accessibility (toolbar roving tabindex + Alt+F10, combobox/listbox ARIA, focus return, focus rings, axe-clean in three states).
+- **Build (Q1–Q3):** relative imports inside editor sources (landing alias hack removed, CI guard); code splitting; faster tests.
+- **Verification (F1–F5):** no `it.fails`; 8-scenario Playwright e2e + CI job; docs updated; registry installed into fresh Radix and Base UI projects.
+- **Bugs found by the new tests along the way:** column layout never applied widths (C6); the Ask AI typewriter looped forever on some response lengths (F2); two toolbar tests and one server test were timing-dependent.
+
+### Breaking changes (details and migrations in CHANGELOG.md)
+Upload auth on the example server; room file names; unsafe URLs dropped; collab tokens enforced on open sockets; shared docs need `uploadFile`; placeholder attrs and `MediaEmptyState uploadAttrs`; toggle state local; columns schema `column{2,4}`; upload failures keep the block, and default `accept`/`maxSize`; `useAskAI` `"truncated"` status; Markdown paste and Turn-into behaviour; text alignment logical by default.
+
+### Bundle sizes (demo, main chunk, no collaboration)
+1,734.26 kB / **535.74 kB gzip** → 1,278.23 kB / **396.18 kB gzip** (target < 400 kB). Remaining large items in the core chunk: react-dom, ProseMirror/Tiptap core, ~38 kB of Yjs pulled in by @tiptap/extension-drag-handle, and `marked` (used by @tiptap/markdown).
+
+### Blocked / skipped
+- Nothing in the task list is skipped.
+- **Final gate caveat:** `landing lint` fails on 4 unused-variable warnings introduced by `b943ad9` (an external landing commit on this branch: Hero.tsx `ShimmerButton`, hero-editor.tsx `task`/`cell`, navbar.tsx `Button`). It is the owner's in-progress landing work, so it was left untouched. Every other gate (editor, server, docs, and landing typecheck/test/build) passes.
+
+### Deviations from the brief, with reasons
+- C3 keeps a synced placeholder attribute (the brief's fallback): y-tiptap rebuilds the whole document on remote changes and Yjs undo, so position-mapped local tracking loses placeholders.
+- C9's harness lives in `editor/integration/` rather than `server/src/collab/`: it needs the editor extensions, and the server package has no DOM/JSX toolchain.
+- S6 reuses `useCollaboration`'s existing `token` function as the refresh callback instead of adding a separate `getToken` option.
+- Q1 chose (b): `#editor/*` would break `shadcn add` installs.
+
+### Follow-ups
+- Comments/threads and version history (not in scope this round).
+- Upstream: @tiptap/extension-drag-handle's static y-tiptap import keeps Yjs in non-collab bundles; prosemirror-tables' column-resize handle is physical (right edge) in RTL.
+- Exported HTML/Markdown text (e.g. the TOC title "Contents") is not localized; decide whether exports should follow `messages`.
+- Fix the 4 landing lint warnings once the landing work they belong to is settled.

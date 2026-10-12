@@ -74,7 +74,7 @@ export function useAutosave(
   }, []);
 
   const runSave = useCallback(
-    async (instance: Editor): Promise<void> => {
+    async function saveEditor(instance: Editor): Promise<void> {
       const current = slotFor(instance);
       if (current.timer) {
         clearTimeout(current.timer);
@@ -83,7 +83,7 @@ export function useAutosave(
       if (current.running) {
         await current.running;
         // That save only finishes this editor. A change that landed during it still needs a save.
-        if (current.dirty) return runSave(instance);
+        if (current.dirty) return saveEditor(instance);
         return;
       }
       if (!current.dirty) return;
@@ -119,7 +119,7 @@ export function useAutosave(
       } finally {
         current.running = null;
         if (current.dirty && current.mounted) {
-          current.timer = setTimeout(() => void runSave(instance), debounceRef.current);
+          current.timer = setTimeout(() => void saveEditor(instance), debounceRef.current);
         }
       }
     },

@@ -116,7 +116,7 @@ Upload auth on the example server; room file names; unsafe URLs dropped; collab 
 ## Round 4
 Each item: failing test first, then the fix, then all gates (typecheck/lint/test/build × 4 packages).
 
-- [ ] R1 Landing lint: remove unused imports/vars (AddonsSection FlickeringGrid, Hero ShimmerButton, hero-editor task/cell, navbar Button). CI green.
+- [x] R1 Landing lint: removed AddonsSection `FlickeringGrid`, Hero `ShimmerButton`, hero-editor `task`/`cell`, navbar `Button` (5 warnings; `pnpm lint` failed before, passes now). Gate: 16/16 green + import check.
 - [ ] R2 Persist the seed: onLoadDocument stores the seeded state right away. Test: seed → all clients disconnect → reconnect with the old Y.Doc → content once.
 - [ ] R3 Storage filenames ≤ 255 bytes (incl. `.tmp`) for every valid room name: hash over-long hex names, keep legacy lookup. Tests: 128-char ASCII and CJK names.
 - [ ] R4 Duplicate (Mod-D, duplicateBlock, paste) strips uploadId/uploaderClientId/uploadStartedAt; uploadStartedAt refreshed on progress (throttled) and retry; deleting the original aborts even if a copy exists.

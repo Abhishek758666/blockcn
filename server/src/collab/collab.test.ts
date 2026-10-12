@@ -5,7 +5,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { CollabAuthError, authenticateCollab, collabAuthConfigProblem, signCollabToken } from "./auth.js";
 import { isValidRoomName } from "./rooms.js";
-import { FileStorage, SqliteStorage, createStorage, type Storage } from "./storage.js";
+import { FileStorage, SqliteStorage, createStorage, roomFileName, tempFileName, type Storage } from "./storage.js";
 
 const SECRET = "test-secret-that-is-at-least-32-chars!!";
 const auth = { secret: SECRET, allowAnonymous: false };
@@ -150,6 +150,43 @@ describe("storage", () => {
     await storage.store("Team", new Uint8Array([9]));
     assert.deepEqual(await storage.load("Team"), new Uint8Array([9]));
     assert.ok((await readdir(files)).includes(`room-${Buffer.from("Team").toString("hex")}.bin`));
+  });
+
+  it("file names (and their temp files) stay within 255 bytes for every room name", async () => {
+    const files = path.join(dir, "long");
+    const storage = new FileStorage(files);
+    const ascii = "a".repeat(128);
+    const other = "a".repeat(127) + "b";
+    await storage.store(ascii, new Uint8Array([1]));
+    await storage.store(other, new Uint8Array([2]));
+    assert.deepEqual(await storage.load(ascii), new Uint8Array([1]));
+    assert.deepEqual(await storage.load(other), new Uint8Array([2]));
+    const names = await readdir(files);
+    assert.equal(names.length, 2);
+    for (const name of names) assert.ok(Buffer.byteLength(name) <= 255, name);
+    // CJK names aren't valid rooms, but the file name function must still never exceed the limit.
+    const cjk = "文".repeat(128);
+    assert.equal(isValidRoomName(cjk), false);
+    await assert.rejects(storage.store(cjk, new Uint8Array([1])), /Invalid room name/);
+    for (const name of [ascii, cjk, "x".repeat(102), "x".repeat(103), "a"]) {
+      assert.ok(Buffer.byteLength(roomFileName(name)) <= 255, `${name.length}: ${roomFileName(name)}`);
+      assert.ok(Buffer.byteLength(tempFileName(roomFileName(name))) <= 255, `${name.length}: temp`);
+    }
+    // Short names keep their hex file name (no migration); long ones are hashed and never collide with it.
+    assert.equal(roomFileName("Team"), `room-${Buffer.from("Team").toString("hex")}.bin`);
+    assert.notEqual(roomFileName(ascii), roomFileName(other));
+    assert.match(roomFileName(ascii), /^room-h-[0-9a-f]{64}\.bin$/);
+  });
+
+  it("file storage still loads a legacy <room>.bin for a 128-character name", async () => {
+    const files = path.join(dir, "legacy-long");
+    await mkdir(files, { recursive: true });
+    const name = "L".repeat(128);
+    await writeFile(path.join(files, `${name}.bin`), new Uint8Array([5]));
+    const storage = new FileStorage(files);
+    assert.deepEqual(await storage.load(name), new Uint8Array([5]));
+    await storage.store(name, new Uint8Array([6]));
+    assert.deepEqual(await storage.load(name), new Uint8Array([6]));
   });
 
   it("sqlite storage persists across instances", async () => {

@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { assertValidRoomName } from "./rooms.js";
@@ -17,12 +17,34 @@ export interface Storage {
   close?(): Promise<void> | void;
 }
 
+/** Most filesystems (ext4, APFS, NTFS) cap a file name at 255 bytes. */
+const MAX_FILE_NAME_BYTES = 255;
+
+/** The temp file a store writes before renaming it over `fileName`. */
+export function tempFileName(fileName: string): string {
+  return `${fileName}.${randomBytes(6).toString("hex")}.tmp`;
+}
+
+const TEMP_SUFFIX_BYTES = Buffer.byteLength(tempFileName(""));
+
 /**
- * One `room-<hex>.bin` file per room under `dir`, where `<hex>` is the room
- * name's UTF-8 bytes. Hex keeps `Team` and `team` apart on case-insensitive
- * filesystems (macOS, Windows), which would otherwise share a file and let a
- * token for one room read the other. Writes go to a temp file first, so a
- * crash can't leave a torn file.
+ * `room-<hex>.bin`, where `<hex>` is the name's UTF-8 bytes, while that and
+ * its temp file fit in 255 bytes (names up to ~110 ASCII characters). Longer
+ * names use `room-h-<sha256 of the name>.bin`; the `h-` keeps the two forms
+ * from ever colliding, and a hash is still case-safe.
+ */
+export function roomFileName(name: string): string {
+  const hex = `room-${Buffer.from(name, "utf8").toString("hex")}.bin`;
+  if (Buffer.byteLength(hex) + TEMP_SUFFIX_BYTES <= MAX_FILE_NAME_BYTES) return hex;
+  return `room-h-${createHash("sha256").update(name, "utf8").digest("hex")}.bin`;
+}
+
+/**
+ * One file per room under `dir`, named by `roomFileName`. Hex (or a hash)
+ * keeps `Team` and `team` apart on case-insensitive filesystems (macOS,
+ * Windows), which would otherwise share a file and let a token for one room
+ * read the other. Writes go to a temp file first, so a crash can't leave a
+ * torn file.
  */
 export class FileStorage implements Storage {
   readonly dir: string;
@@ -33,7 +55,7 @@ export class FileStorage implements Storage {
 
   private file(name: string): string {
     assertValidRoomName(name);
-    return path.join(this.dir, `room-${Buffer.from(name, "utf8").toString("hex")}.bin`);
+    return path.join(this.dir, roomFileName(name));
   }
 
   /** The pre-hex file name (`encodeURIComponent(name).bin`), read until the room is next stored. */
@@ -61,7 +83,7 @@ export class FileStorage implements Storage {
   async store(name: string, update: Uint8Array): Promise<void> {
     const file = this.file(name);
     await mkdir(this.dir, { recursive: true });
-    const temp = `${file}.${randomUUID()}.tmp`;
+    const temp = path.join(this.dir, tempFileName(path.basename(file)));
     await writeFile(temp, update);
     await rename(temp, file);
   }

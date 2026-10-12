@@ -1,11 +1,15 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice, type Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { dropPoint } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 import {
+  DEFAULT_UPLOAD_ACCEPT,
+  DEFAULT_UPLOAD_MAX_SIZE,
   createObjectUrlUpload,
   mediaNodeTypeForFile,
+  uploadRejection,
+  type ObjectUrlUpload,
   type UploadFileFn,
   type UploadFileResult,
 } from "@/lib/mediaUpload";
@@ -74,7 +78,11 @@ export interface UploadTask {
   status: "uploading" | "error";
   progress: number;
   error: string | null;
-  /** Paste/drop placeholders are removed when cancelled; Upload-tab blocks go back to empty. */
+  /**
+   * Paste/drop placeholders: Cancel/Remove deletes the block. Upload-tab
+   * blocks go back to their empty state instead. Either way a failure keeps
+   * the block in an error state with Retry and Remove.
+   */
   removeOnError: boolean;
 }
 
@@ -133,9 +141,19 @@ export function isCollaborativeEditor(editor: Editor): boolean {
   return Boolean(findExtension(editor, "collaboration"));
 }
 
+/** Called for every file that fails: refused before upload (type, size) or rejected by `uploadFile`. */
+export type UploadErrorHandler = (error: Error, file: File) => void;
+
 export interface UploadManagerOptions {
   /** Called with `revokeAll` on destroy, e.g. for object URLs. */
   cleanup?: () => void;
+  /** The object-URL fallback, whose URLs are released when no block uses them. */
+  objectUrls?: ObjectUrlUpload;
+  /** Allowed MIME types / `type/*` / `.ext`; null allows any. */
+  accept?: readonly string[] | null;
+  /** Largest file in bytes; null for no limit. */
+  maxSize?: number | null;
+  onUploadError?: UploadErrorHandler;
   /** Uploads are refused with this message (e.g. a shared doc without `uploadFile`). */
   unavailableReason?: string | null;
   /** Whether a collaborator with this Yjs clientID is still connected. Defaults to the CollaborationCaret awareness. */
@@ -153,6 +171,11 @@ export class UploadManager {
   private uploadFile: UploadFileFn;
   private cleanup?: () => void;
   private isUploaderActiveOption?: (clientId: number) => boolean;
+  private onUploadError?: UploadErrorHandler;
+  private accept: readonly string[] | null;
+  private maxSize: number | null;
+  /** The object-URL fallback, when no `uploadFile` is configured. */
+  readonly objectUrls: ObjectUrlUpload | null;
   private awareness: AwarenessLike | null = null;
   private onAwarenessChange = () => this.emit();
   /** Why uploads can't run here, or null when they can. */
@@ -164,6 +187,44 @@ export class UploadManager {
     this.cleanup = options.cleanup;
     this.unavailableReason = options.unavailableReason ?? null;
     this.isUploaderActiveOption = options.isUploaderActive;
+    this.onUploadError = options.onUploadError;
+    this.accept = options.accept === undefined ? DEFAULT_UPLOAD_ACCEPT : options.accept;
+    this.maxSize = options.maxSize === undefined ? DEFAULT_UPLOAD_MAX_SIZE : options.maxSize;
+    this.objectUrls = options.objectUrls ?? null;
+  }
+
+  /** Why `file` would be refused before uploading (type or size), or null. */
+  validate(file: File): string | null {
+    return uploadRejection(file, { accept: this.accept, maxSize: this.maxSize });
+  }
+
+  /**
+   * Splits `files` into ones to upload and ones refused by `validate`. The
+   * refused ones are reported together: one notice, plus `onUploadError` each.
+   */
+  filterValid(files: File[]): File[] {
+    const valid: File[] = [];
+    const refused: { file: File; reason: string }[] = [];
+    for (const file of files) {
+      const reason = this.validate(file);
+      if (reason) refused.push({ file, reason });
+      else valid.push(file);
+    }
+    if (refused.length) {
+      const message =
+        refused.length === 1 ? "1 file wasn’t uploaded." : `${refused.length} files weren’t uploaded.`;
+      this.notices = [
+        ...this.notices,
+        {
+          id: createUploadId(),
+          message,
+          fileNames: refused.map(({ file, reason }) => `${file.name} — ${reason}`),
+        },
+      ];
+      this.emit();
+      for (const { file, reason } of refused) this.onUploadError?.(new Error(reason), file);
+    }
+    return valid;
   }
 
   /** Re-render foreign placeholders when collaborators come and go. Call once the editor exists. */
@@ -250,6 +311,7 @@ export class UploadManager {
     if (this.unavailableReason) return null;
     const node = this.editor.state.doc.nodeAt(pos);
     if (!node || !this.isFillable(node)) return null;
+    if (!this.filterValid([file]).length) return null;
     const id = createUploadId();
     this.dispatch((tr) => tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...this.placeholderAttrs(id) }));
     this.start(id, file, false);
@@ -272,7 +334,11 @@ export class UploadManager {
       },
     }).then(
       (result) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          // The block went away while the file was stored; don't leave an object URL behind.
+          this.objectUrls?.release(result.url);
+          return;
+        }
         this.finish(id);
         this.updateNode(id, (node) => attrsFromUpload(node.type.name, result, file));
       },
@@ -280,18 +346,11 @@ export class UploadManager {
         if (controller.signal.aborted || isAbortError(error)) return;
         const task = this.tasks.get(id);
         if (!task) return;
-        if (task.removeOnError) {
-          this.finish(id);
-          this.removeNode(id);
-          console.error("blockcn media: upload failed", error);
-          return;
-        }
+        const failure = error instanceof Error ? error : new Error("Upload failed.");
+        // Keep the block, with the message, Retry and Remove (see MediaUploadStatus).
         this.controllers.delete(id);
-        this.set({
-          ...task,
-          status: "error",
-          error: error instanceof Error ? error.message : "Upload failed.",
-        });
+        this.set({ ...task, status: "error", error: failure.message || "Upload failed." });
+        this.onUploadError?.(failure, file);
       },
     );
   }
@@ -308,6 +367,31 @@ export class UploadManager {
     this.finish(id);
     if (task?.removeOnError) this.removeNode(id);
     else this.updateNode(id, () => ({ ...CLEARED_UPLOAD_ATTRS }));
+  }
+
+  /**
+   * Called after every doc change: aborts uploads whose placeholder is gone
+   * (deleted, or removed by undo) and forgets their tasks so the File is
+   * released. A placeholder that comes back later (redo) has no task and
+   * shows as an empty block.
+   */
+  syncWithDoc(doc: PMNode) {
+    if (!this.tasks.size) return;
+    const present = new Set<string>();
+    doc.descendants((node) => {
+      const id = node.attrs.uploadId;
+      if (typeof id === "string") present.add(id);
+      return true;
+    });
+    let changed = false;
+    for (const id of [...this.tasks.keys()]) {
+      if (present.has(id)) continue;
+      this.controllers.get(id)?.abort();
+      this.controllers.delete(id);
+      this.tasks.delete(id);
+      changed = true;
+    }
+    if (changed) this.emit();
   }
 
   destroy() {
@@ -390,7 +474,8 @@ export function insertMediaFiles(
   pos?: number,
 ): boolean {
   if (manager.unavailableReason) return false;
-  const placeholders = files.flatMap((file) => {
+  if (!files.some((file) => blockTypeFor(view, file))) return false;
+  const placeholders = manager.filterValid(files).flatMap((file) => {
     const type = blockTypeFor(view, file);
     if (!type) return [];
     const id = createUploadId();
@@ -398,7 +483,8 @@ export function insertMediaFiles(
     if (type.name === "fileBlock") attrs.name = file.name;
     return [{ id, file, node: type.create(attrs) }];
   });
-  if (!placeholders.length) return false;
+  // Every file was refused (and reported); the paste/drop is still handled.
+  if (!placeholders.length) return true;
 
   const slice = new Slice(Fragment.from(placeholders.map((p) => p.node)), 0, 0);
   const { tr, doc } = view.state;
@@ -416,6 +502,52 @@ export function insertMediaFiles(
 
 function filesFrom(data: DataTransfer | null): File[] {
   return data ? Array.from(data.files) : [];
+}
+
+/**
+ * Whether a paste with files is really a text paste. Office apps put the
+ * text as HTML plus a picture of it, so HTML wins. Finder/Explorer put the
+ * copied files' names (or paths) in text/plain, which shouldn't stop the
+ * upload; any other plain text wins.
+ */
+function prefersText(data: DataTransfer | null, files: File[]): boolean {
+  if (!data) return false;
+  if (data.getData("text/html")) return true;
+  const lines = data
+    .getData("text/plain")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) return false;
+  const names = files.map((file) => file.name);
+  const isFileName = (line: string) =>
+    names.some((name) => line === name || line.endsWith(`/${name}`) || line.endsWith(`\\${name}`));
+  return !lines.every(isFileName);
+}
+
+/** Releases object URLs no block uses and revives released ones that are back (undo). */
+function syncObjectUrls(state: EditorState, urls: ObjectUrlUpload): Transaction | null {
+  const inDoc = new Set<string>();
+  const revive: { pos: number; next: string }[] = [];
+  state.doc.descendants((node, pos) => {
+    const src = node.attrs.src;
+    if (typeof src !== "string" || !src.startsWith("blob:")) return true;
+    if (urls.isLive(src)) {
+      inDoc.add(src);
+    } else {
+      const next = urls.revive(src);
+      if (next) {
+        inDoc.add(next);
+        revive.push({ pos, next });
+      }
+    }
+    return true;
+  });
+  urls.releaseUnused(inDoc);
+  if (!revive.length) return null;
+  const tr = state.tr;
+  for (const { pos, next } of revive) tr.setNodeAttribute(pos, "src", next);
+  return tr.setMeta("addToHistory", false);
 }
 
 /** An empty (or abandoned placeholder) media block under the drop point that this one file can fill. */
@@ -442,6 +574,20 @@ export interface MediaUploadOptions {
   collaborative?: boolean;
   /** Whether the collaborator with this Yjs clientID is still connected. Defaults to CollaborationCaret's awareness. */
   isUploaderActive?: (clientId: number) => boolean;
+  /**
+   * Files allowed before uploading: MIME types, `type/*` wildcards or `.ext`.
+   * Defaults to the example server's list (`DEFAULT_UPLOAD_ACCEPT`); `null`
+   * allows any file. Refused files never upload and are reported in one notice
+   * per paste or drop.
+   */
+  accept?: readonly string[] | null;
+  /** Largest file in bytes. Defaults to 10 MB, like the example server; `null` for no limit. */
+  maxSize?: number | null;
+  /**
+   * Called for each file that fails, before upload (type, size) or from
+   * `uploadFile`. The block keeps an error state with Retry and Remove either way.
+   */
+  onUploadError?: UploadErrorHandler;
 }
 
 interface MediaUploadStorage {
@@ -455,7 +601,14 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
   name: "mediaUpload",
 
   addOptions() {
-    return { uploadFile: undefined, collaborative: undefined, isUploaderActive: undefined };
+    return {
+      uploadFile: undefined,
+      collaborative: undefined,
+      isUploaderActive: undefined,
+      accept: undefined,
+      maxSize: undefined,
+      onUploadError: undefined,
+    };
   },
 
   addStorage() {
@@ -463,21 +616,23 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
   },
 
   onBeforeCreate() {
-    const { uploadFile, isUploaderActive } = this.options;
+    const { uploadFile, isUploaderActive, accept, maxSize, onUploadError } = this.options;
+    const shared = { isUploaderActive, accept, maxSize, onUploadError };
     const collaborative = this.options.collaborative ?? isCollaborativeEditor(this.editor);
     if (uploadFile) {
-      this.storage.manager = new UploadManager(this.editor, uploadFile, { isUploaderActive });
+      this.storage.manager = new UploadManager(this.editor, uploadFile, shared);
     } else if (collaborative) {
       const refuse: UploadFileFn = () => Promise.reject(new Error(COLLABORATIVE_UPLOAD_UNAVAILABLE));
       this.storage.manager = new UploadManager(this.editor, refuse, {
+        ...shared,
         unavailableReason: COLLABORATIVE_UPLOAD_UNAVAILABLE,
-        isUploaderActive,
       });
     } else {
       const fallback = createObjectUrlUpload();
       this.storage.manager = new UploadManager(this.editor, fallback, {
+        ...shared,
         cleanup: fallback.revokeAll,
-        isUploaderActive,
+        objectUrls: fallback,
       });
     }
   },
@@ -496,14 +651,22 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
     return [
       new Plugin({
         key: mediaUploadPluginKey,
+        // Object URLs: release ones no block uses; give a restored block (undo) a fresh one.
+        appendTransaction(transactions, _oldState, newState) {
+          const urls = manager()?.objectUrls;
+          if (!urls || !transactions.some((tr) => tr.docChanged)) return null;
+          return syncObjectUrls(newState, urls);
+        },
+        view: () => ({
+          update(view, previous) {
+            if (!view.state.doc.eq(previous.doc)) manager()?.syncWithDoc(view.state.doc);
+          },
+        }),
         props: {
           handlePaste(view, event) {
             const files = filesFrom(event.clipboardData);
             const current = manager();
-            // Office apps paste text with a picture of it; keep the text.
-            if (!files.length || !current || event.clipboardData?.getData("text/plain")) {
-              return false;
-            }
+            if (!files.length || !current || prefersText(event.clipboardData, files)) return false;
             if (current.unavailableReason) {
               current.notify(current.unavailableReason, files);
               return true;

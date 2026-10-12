@@ -3,7 +3,7 @@ import type { MediaKind } from "@/lib/mediaUrl";
 export interface UploadFileOptions {
   /** Report progress as a percentage (0–100). */
   onProgress(pct: number): void;
-  /** Aborted when the user cancels or the block is removed. */
+  /** Aborted when the user cancels, or when the placeholder block is deleted (including by undo). */
   signal: AbortSignal;
 }
 
@@ -56,6 +56,61 @@ export function validateUploadFile(
   return `Choose ${kind === "image" ? "an image" : kind === "audio" ? "an audio" : "a video"} file.`;
 }
 
+/**
+ * MIME types the example server accepts by default (server/src/uploads.ts).
+ * `createMediaExtensions({ accept })` defaults to this list.
+ */
+export const DEFAULT_UPLOAD_ACCEPT: readonly string[] = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/avif",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/webm",
+  "application/pdf",
+  "text/plain",
+  "application/zip",
+];
+
+/** The example server's default UPLOAD_MAX_BYTES (10 MB). */
+export const DEFAULT_UPLOAD_MAX_SIZE = 10 * 1024 * 1024;
+
+/** Whether `file` matches an accept list of MIME types, `type/*` wildcards or `.ext` suffixes. */
+export function fileMatchesAccept(file: Pick<File, "type" | "name">, accept: readonly string[]): boolean {
+  const type = file.type.toLowerCase();
+  const name = file.name.toLowerCase();
+  return accept.some((entry) => {
+    const rule = entry.trim().toLowerCase();
+    if (!rule) return false;
+    if (rule === "*" || rule === "*/*") return true;
+    if (rule.startsWith(".")) return name.endsWith(rule);
+    if (rule.endsWith("/*")) return type.startsWith(rule.slice(0, -1));
+    return type === rule;
+  });
+}
+
+/**
+ * Why `file` can't be uploaded under these limits, or null. `accept: null`
+ * and `maxSize: null` turn a check off.
+ */
+export function uploadRejection(
+  file: Pick<File, "type" | "name" | "size">,
+  { accept, maxSize }: { accept: readonly string[] | null; maxSize: number | null },
+): string | null {
+  if (accept && !fileMatchesAccept(file, accept)) {
+    return `Files of type ${file.type || "unknown"} are not allowed.`;
+  }
+  if (maxSize != null && file.size > maxSize) return `File is larger than ${formatFileSize(maxSize)}.`;
+  return null;
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];
@@ -68,31 +123,82 @@ export function formatFileSize(bytes: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
 
+/** How many released object URLs keep their File, so undo can bring the block back. */
+const REVIVABLE_URLS = 20;
+
+export interface ObjectUrlUpload extends UploadFileFn {
+  /** Revokes every URL; call on destroy. */
+  revokeAll(): void;
+  /** Whether `url` was created here and is still live. */
+  isLive(url: string): boolean;
+  /** Revokes a live URL that no block uses any more. Its File is kept for a while in case undo restores the block. */
+  release(url: string): void;
+  /** A fresh object URL for a released `url` whose block came back (undo), or null when it can't be restored. */
+  revive(url: string): string | null;
+  /**
+   * Given every object URL the document uses, releases live ones that were
+   * used before and no longer are. URLs not yet seen in the document (an
+   * upload about to fill its block) are left alone.
+   */
+  releaseUnused(inDoc: ReadonlySet<string>): void;
+}
+
 /**
  * Fallback when no `uploadFile` is configured: the file stays in this tab as
  * an object URL. It is gone after a reload and means nothing to anyone else,
- * so it is for demos only.
+ * so it is for demos only. The media extension releases URLs that no block
+ * uses (deleted block, replaced src) and revives them if undo restores the
+ * block, so files aren't held for the life of the tab.
  */
-export function createObjectUrlUpload(): UploadFileFn & { revokeAll(): void } {
-  const urls = new Set<string>();
+export function createObjectUrlUpload(): ObjectUrlUpload {
+  const live = new Map<string, File>();
+  const released = new Map<string, File>();
+  const seen = new Set<string>();
   let warned = false;
   const upload: UploadFileFn = async (file, { onProgress, signal }) => {
     if (signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
-    if (import.meta.env.DEV && !warned) {
+    if (import.meta.env?.DEV && !warned) {
       warned = true;
       console.warn(
         "blockcn media: no uploadFile configured, so files are kept as object URLs that only work in this tab until reload. Pass createMediaExtensions({ uploadFile }) to store them.",
       );
     }
     const url = URL.createObjectURL(file);
-    urls.add(url);
+    live.set(url, file);
     onProgress(100);
     return { url, name: file.name, size: file.size, mimeType: file.type || undefined };
   };
   return Object.assign(upload, {
     revokeAll() {
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.clear();
+      for (const url of live.keys()) URL.revokeObjectURL(url);
+      live.clear();
+      released.clear();
+      seen.clear();
+    },
+    isLive: (url: string) => live.has(url),
+    release(url: string) {
+      const file = live.get(url);
+      if (!file) return;
+      URL.revokeObjectURL(url);
+      live.delete(url);
+      seen.delete(url);
+      released.set(url, file);
+      // Oldest first: drop the File behind the oldest released URL.
+      if (released.size > REVIVABLE_URLS) released.delete(released.keys().next().value!);
+    },
+    revive(url: string) {
+      const file = released.get(url);
+      if (!file) return null;
+      released.delete(url);
+      const next = URL.createObjectURL(file);
+      live.set(next, file);
+      return next;
+    },
+    releaseUnused(inDoc: ReadonlySet<string>) {
+      for (const url of [...live.keys()]) {
+        if (inDoc.has(url)) seen.add(url);
+        else if (seen.has(url)) this.release(url);
+      }
     },
   });
 }

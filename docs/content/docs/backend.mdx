@@ -156,7 +156,7 @@ createUploadFile({
 });
 ```
 
-It responds `201` with `{ url, name, size, mimeType }`. A file over `UPLOAD_MAX_BYTES` returns `413`. A type that isn't allowed returns `415`. When `UPLOAD_DIR` would grow past `UPLOADS_MAX_TOTAL_MB` it returns `507`. Errors come back as `{ error }`, which the editor shows on the block. Files are saved under a random name with an extension picked from the MIME type, and served from `/uploads` with `nosniff` and a sandboxing CSP. Allowed by default: PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, QuickTime, MP3, WAV, Ogg, M4A, WebM audio, PDF, plain text and ZIP. SVG and HTML are excluded because they can run script.
+It responds `201` with `{ url, name, size, mimeType }`. A file over `UPLOAD_MAX_BYTES` returns `413`. A type that isn't allowed returns `415`. When `UPLOAD_DIR` would grow past `UPLOADS_MAX_TOTAL_MB` it returns `507`. Errors come back as `{ error }`, which the editor shows on the block. Files are saved under a random name with an extension picked from the MIME type, and served from `/uploads` with `nosniff` and a sandboxing CSP. PDFs are the exception: Chrome won't render a sandboxed PDF, so they're served `Content-Disposition: inline` with `nosniff` and a CSP without `sandbox`. Allowed by default: PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, QuickTime, MP3, WAV, Ogg, M4A, WebM audio, PDF, plain text and ZIP. SVG and HTML are excluded because they can run script.
 
 ## Security
 

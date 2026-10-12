@@ -213,11 +213,18 @@ export function attachUploads(app: Express, config: UploadsConfig = uploadsConfi
     express.static(config.dir, {
       index: false,
       dotfiles: "deny",
-      setHeaders: (res) => {
+      setHeaders: (res, filePath) => {
         res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        if (path.extname(filePath).toLowerCase() === ".pdf") {
+          // Chrome refuses to render a PDF under a CSP sandbox. PDFs can't run
+          // script in this origin's context, so serve them inline without it.
+          res.setHeader("Content-Disposition", "inline");
+          res.setHeader("Content-Security-Policy", "default-src 'none'; object-src 'self'; img-src 'self'");
+          return;
+        }
         // Opened directly, an upload gets no script and no same-origin access.
         res.setHeader("Content-Security-Policy", "default-src 'none'; media-src 'self'; img-src 'self'; sandbox");
-        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       },
     }),
   );

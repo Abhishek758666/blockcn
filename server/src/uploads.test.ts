@@ -120,3 +120,31 @@ describe("uploads: quota", () => {
     assert.equal(uploadsConfigFromEnv({ UPLOADS_MAX_TOTAL_MB: "5" }).maxTotalBytes, 5 * 1024 * 1024);
   });
 });
+
+describe("uploads: serving", () => {
+  it("serves PDFs inline without the CSP sandbox (Chrome won't render a sandboxed PDF), everything else sandboxed", async () => {
+    const app = await start({ allowAnonymous: false });
+    try {
+      const auth = { Authorization: `Bearer ${await signCollabToken({ permission: "upload" }, SECRET)}` };
+      const upload = async (type: string, name: string) => {
+        const form = new FormData();
+        form.append("file", new Blob([new Uint8Array(4)], { type }), name);
+        const res = await fetch(`${app.base}/api/upload`, { method: "POST", body: form, headers: auth });
+        assert.equal(res.status, 201);
+        return ((await res.json()) as { url: string }).url;
+      };
+
+      const pdf = await fetch(await upload("application/pdf", "r.pdf"));
+      assert.equal(pdf.headers.get("content-type"), "application/pdf");
+      assert.equal(pdf.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(pdf.headers.get("content-disposition"), "inline");
+      assert.doesNotMatch(pdf.headers.get("content-security-policy") ?? "", /sandbox/);
+
+      const png = await fetch(await upload("image/png", "a.png"));
+      assert.equal(png.headers.get("x-content-type-options"), "nosniff");
+      assert.match(png.headers.get("content-security-policy") ?? "", /sandbox/);
+    } finally {
+      await app.close();
+    }
+  });
+});

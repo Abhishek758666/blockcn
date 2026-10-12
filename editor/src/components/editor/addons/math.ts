@@ -1,3 +1,4 @@
+import "./mathSerialize";
 import "katex/dist/katex.min.css";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { Sigma } from "lucide-react";

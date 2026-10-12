@@ -1,40 +1,14 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { MarkdownManager } from "@tiptap/markdown";
 import { markdownManagerFor } from "../../editor-core/markdown/manager";
+import { serializerFor, type ExportHtmlCtx } from "./registry";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "../colorPalette";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
-import { parseVideoUrl, safeUrl } from "../mediaUrl";
+import { safeUrl } from "../mediaUrl";
+import { CSS, attrNumber, attrString, escapeHtml, tag, withAlign } from "./html";
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function attrString(node: JSONContent, key: string): string | null {
-  const value = node.attrs?.[key];
-  return typeof value === "string" && value ? value : null;
-}
-
-function attrNumber(node: JSONContent, key: string): number | null {
-  const value = node.attrs?.[key];
-  return typeof value === "number" ? value : null;
-}
+export { CSS, attrNumber, attrString, escapeHtml, figure, mediaBoxStyle, tag, withAlign } from "./html";
 
 export function nodeText(node: JSONContent): string {
   if (node.text) return node.text;
@@ -85,12 +59,7 @@ export function sanitizeExportUrls(node: JSONContent): JSONContent {
   return next;
 }
 
-type SerializeCtx = {
-  drawings: string[];
-  i: number;
-  schema?: Schema;
-  root?: JSONContent;
-};
+export type SerializeCtx = ExportHtmlCtx;
 
 /**
  * The schema's own `renderHTML`, which is what `editor.getHTML()` uses.
@@ -108,81 +77,13 @@ function nodeHtmlFromSchema(schema: Schema | undefined, node: JSONContent): stri
   }
 }
 
-function takeDrawing(ctx: SerializeCtx): string | null {
+export function takeDrawing(ctx: SerializeCtx): string | null {
   const url = ctx.drawings[ctx.i] ?? "";
   ctx.i += 1;
   return url || null;
 }
 
 type Mark = NonNullable<JSONContent["marks"]>[number];
-
-const CSS = {
-  body: "font-family:ui-sans-serif,system-ui,sans-serif;color:#111827;line-height:1.65;max-width:720px;margin:0 auto;padding:40px 24px;background:#ffffff",
-  h1: "font-size:2em;line-height:1.25;margin:24px 0 12px;font-weight:700",
-  h2: "font-size:1.5em;line-height:1.25;margin:20px 0 12px;font-weight:700",
-  h3: "font-size:1.25em;line-height:1.25;margin:16px 0 8px;font-weight:600",
-  h4: "font-size:1.1em;line-height:1.25;margin:16px 0 8px;font-weight:600",
-  p: "margin:0 0 16px",
-  ul: "margin:0 0 16px;padding-left:24px",
-  ol: "margin:0 0 16px;padding-left:24px",
-  li: "margin:0",
-  blockquote:
-    "margin:0 0 16px;padding-left:12px;border-left:3px solid #cbd5e1;color:#64748b;font-style:italic",
-  pre: "margin:0 0 16px;background:#f1f5f9;border-radius:8px;padding:12px 16px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.875em;white-space:pre-wrap",
-  code: "font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.875em;background:#f1f5f9;border-radius:4px;padding:2px 6px",
-  a: "color:#2563eb;text-decoration:underline",
-  img: "max-width:100%;height:auto;display:block;margin:0 0 16px",
-  media: "max-width:100%;height:auto;display:block",
-  figure: "margin:0 0 16px",
-  figcaption: "margin:8px 0 0;font-size:0.875em;color:#64748b;text-align:center",
-  audio: "width:100%;margin:0 0 16px",
-  iframe: "width:100%;aspect-ratio:16/9;border:0;margin:0 0 16px",
-  table: "width:100%;border-collapse:collapse;margin:0 0 16px",
-  th: "border:1px solid #cbd5e1;padding:8px 10px;background:#f1f5f9;font-weight:600;text-align:start;vertical-align:top",
-  td: "border:1px solid #cbd5e1;padding:8px 10px;vertical-align:top",
-  hr: "border:none;border-top:1px solid #cbd5e1;margin:24px 0",
-  mark: "background:#fef08a",
-  strong: "font-weight:700",
-  em: "font-style:italic",
-  s: "text-decoration:line-through",
-  drawing: "margin:0 0 16px;color:#64748b;font-style:italic",
-} as const;
-
-function tag(
-  name: string,
-  style: string,
-  inner: string,
-  attrs = "",
-): string {
-  return `<${name} style="${style}"${attrs}>${inner}</${name}>`;
-}
-
-/** Always explicit, so the export looks the same wherever it's opened; unaligned blocks follow `dir` (start). */
-function withAlign(style: string, node: JSONContent): string {
-  const align = attrString(node, "textAlign") ?? attrString(node, "align") ?? "start";
-  return `${style};text-align:${escapeHtml(align)}`;
-}
-
-const MEDIA_MARGIN = {
-  left: "0 auto 0 0",
-  center: "0 auto",
-  right: "0 0 0 auto",
-} as const;
-
-/** Width and left/center/right placement for a block-level img/video/iframe. */
-function mediaBoxStyle(node: JSONContent, base: string): string {
-  const align = attrString(node, "align");
-  const margin = MEDIA_MARGIN[align === "left" || align === "right" ? align : "center"];
-  const width = attrNumber(node, "width");
-  const widthStyle = width && width > 0 ? `;width:${Math.round(width)}px` : "";
-  return `${base};margin:${margin}${widthStyle}`;
-}
-
-/** Wraps a media element in a figure, with a caption when there is one. */
-function figure(inner: string, caption: string | null): string {
-  const figcaption = caption ? tag("figcaption", CSS.figcaption, escapeHtml(caption)) : "";
-  return tag("figure", CSS.figure, inner + figcaption);
-}
 
 function wrapHtmlMark(html: string, mark: Mark): string {
   switch (mark.type) {
@@ -223,7 +124,7 @@ function wrapHtmlMark(html: string, mark: Mark): string {
   }
 }
 
-function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema): string {
+export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema): string {
   return (nodes ?? [])
     .map((node) => {
       if (node.type === "hardBreak") return "<br>";
@@ -246,7 +147,7 @@ function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema):
     .join("");
 }
 
-function serializeBlocksHtml(
+export function serializeBlocksHtml(
   nodes: JSONContent[] | undefined,
   ctx: SerializeCtx,
 ): string {
@@ -278,155 +179,66 @@ function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
   return tag("li", CSS.li, html);
 }
 
+const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string> = {
+  doc: (node, ctx) => serializeBlocksHtml(node.content, ctx),
+  paragraph: (node, ctx) => {
+    const inner = serializeInlineHtml(node.content, ctx.schema);
+    return tag("p", withAlign(CSS.p, node), inner || "<br>");
+  },
+  heading: (node, ctx) => {
+    const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 4);
+    const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4"];
+    return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema));
+  },
+  blockquote: (node, ctx) => tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx)),
+  codeBlock: (node) => {
+    const language = attrString(node, "language");
+    const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
+    return `<pre style="${CSS.pre}"${langAttr}>${escapeHtml(nodeText(node))}</pre>`;
+  },
+  callout: (node, ctx) => {
+    const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
+    const color = attrString(node, "color") ?? "yellow";
+    const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
+    return `<aside style="display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
+  },
+  toggle: (node, ctx) => {
+    const open = node.attrs?.open !== false;
+    return `<details${open ? " open" : ""} style="margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</details>`;
+  },
+  horizontalRule: () => `<hr style="${CSS.hr}">`,
+  bulletList: (node, ctx) =>
+    tag("ul", CSS.ul, (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join("")),
+  orderedList: (node, ctx) => {
+    const start = attrNumber(node, "start");
+    const startAttr = start && start !== 1 ? ` start="${start}"` : "";
+    return tag("ol", CSS.ol, (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""), startAttr);
+  },
+  taskList: (node, ctx) =>
+    tag(
+      "ul",
+      `${CSS.ul};list-style:none;padding-left:4px`,
+      (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
+    ),
+  taskItem: (node, ctx) => serializeListItemHtml(node, ctx),
+  listItem: (node, ctx) => serializeListItemHtml(node, ctx),
+  table: (node, ctx) => tag("table", CSS.table, (node.content ?? []).map((row) => serializeBlockHtml(row, ctx)).join("")),
+  tableRow: (node, ctx) => `<tr>${(node.content ?? []).map((cell) => serializeBlockHtml(cell, ctx)).join("")}</tr>`,
+  tableHeader: (node, ctx) => tag("th", CSS.th, serializeBlocksHtml(node.content, ctx)),
+  tableCell: (node, ctx) => tag("td", CSS.td, serializeBlocksHtml(node.content, ctx)),
+};
+
 function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
-  switch (node.type) {
-    case "doc":
-      return serializeBlocksHtml(node.content, ctx);
-    case "paragraph": {
-      const inner = serializeInlineHtml(node.content, ctx.schema);
-      return tag("p", withAlign(CSS.p, node), inner || "<br>");
-    }
-    case "heading": {
-      const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 4);
-      const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4"];
-      return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema));
-    }
-    case "blockquote":
-      return tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx));
-    case "codeBlock": {
-      const language = attrString(node, "language");
-      const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
-      return `<pre style="${CSS.pre}"${langAttr}>${escapeHtml(nodeText(node))}</pre>`;
-    }
-    case "callout": {
-      const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
-      const color = attrString(node, "color") ?? "yellow";
-      const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
-      return `<aside style="display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
-    }
-    case "toggle": {
-      const open = node.attrs?.open !== false;
-      return `<details${open ? " open" : ""} style="margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</details>`;
-    }
-    case "columns":
-      return `<div style="display:flex;gap:16px;margin:0 0 16px">${serializeBlocksHtml(node.content, ctx)}</div>`;
-    case "column": {
-      const width = attrNumber(node, "width") ?? 50;
-      return `<div style="flex:1 1 ${width}%">${serializeBlocksHtml(node.content, ctx)}</div>`;
-    }
-    case "blockMath":
-      return tag("pre", CSS.pre, escapeHtml(attrString(node, "latex") ?? ""));
-    case "tocBlock": {
-      const items = ctx.schema && ctx.root
-        ? collectOutline(ctx.schema.nodeFromJSON(ctx.root), readOutlineLevels())
-        : [];
-      const list = items
-        .map((item) => `<li style="margin-left:${item.depth * 16}px">${escapeHtml(item.text)}</li>`)
-        .join("");
-      return `<nav style="margin:0 0 16px"><p style="font-weight:600;margin:0 0 8px">Contents</p><ul style="list-style:none;padding:0;margin:0">${list}</ul></nav>`;
-    }
-    case "horizontalRule":
-      return `<hr style="${CSS.hr}">`;
-    case "bulletList":
-      return tag(
-        "ul",
-        CSS.ul,
-        (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
-      );
-    case "orderedList": {
-      const start = attrNumber(node, "start");
-      const startAttr = start && start !== 1 ? ` start="${start}"` : "";
-      return tag(
-        "ol",
-        CSS.ol,
-        (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
-        startAttr,
-      );
-    }
-    case "taskList":
-      return tag(
-        "ul",
-        `${CSS.ul};list-style:none;padding-left:4px`,
-        (node.content ?? []).map((item) => serializeListItemHtml(item, ctx)).join(""),
-      );
-    case "taskItem":
-    case "listItem":
-      return serializeListItemHtml(node, ctx);
-    case "table":
-      return tag(
-        "table",
-        CSS.table,
-        (node.content ?? []).map((row) => serializeBlockHtml(row, ctx)).join(""),
-      );
-    case "tableRow":
-      return `<tr>${(node.content ?? []).map((cell) => serializeBlockHtml(cell, ctx)).join("")}</tr>`;
-    case "tableHeader":
-      return tag("th", CSS.th, serializeBlocksHtml(node.content, ctx));
-    case "tableCell":
-      return tag("td", CSS.td, serializeBlocksHtml(node.content, ctx));
-    case "image": {
-      const src = safeUrl(attrString(node, "src"));
-      if (!src) return "";
-      const alt = escapeHtml(attrString(node, "alt") ?? "");
-      const img = `<img src="${escapeHtml(src)}" alt="${alt}" style="${mediaBoxStyle(node, CSS.media)}">`;
-      return figure(img, attrString(node, "caption"));
-    }
-    case "videoBlock": {
-      const src = safeUrl(attrString(node, "src"));
-      if (!src) return "";
-      const embed = parseVideoUrl(src);
-      if (embed?.kind === "youtube" || embed?.kind === "vimeo") {
-        const style = attrNumber(node, "width")
-          ? mediaBoxStyle(node, `${CSS.iframe};max-width:100%`)
-          : CSS.iframe;
-        return `<iframe src="${escapeHtml(embed.embedSrc)}" title="Video" allowfullscreen style="${style}"></iframe>`;
-      }
-      return figure(
-        `<video src="${escapeHtml(src)}" controls style="${mediaBoxStyle(node, CSS.media)}"></video>`,
-        null,
-      );
-    }
-    case "audioBlock": {
-      const src = safeUrl(attrString(node, "src"));
-      if (!src) return "";
-      return `<audio src="${escapeHtml(src)}" controls style="${CSS.audio}"></audio>`;
-    }
-    case "fileBlock": {
-      const raw = attrString(node, "src");
-      if (!raw) return "";
-      const src = safeUrl(raw);
-      const name = escapeHtml(attrString(node, "name") ?? raw);
-      const size = attrNumber(node, "size");
-      const sizeText = size ? ` (${formatFileSize(size)})` : "";
-      const label = src ? tag("a", CSS.a, name, ` href="${escapeHtml(src)}"`) : name;
-      return tag("p", CSS.p, label + sizeText);
-    }
-    case "linkBlock": {
-      const raw = attrString(node, "src");
-      if (!raw) return "";
-      const src = safeUrl(raw);
-      const label = escapeHtml(raw);
-      return tag("p", CSS.p, src ? tag("a", CSS.a, label, ` href="${escapeHtml(src)}"`) : label);
-    }
-    case "excalidrawBlock": {
-      const src = safeUrl(takeDrawing(ctx));
-      if (src) {
-        return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
-      }
-      return tag("p", CSS.drawing, "Drawing");
-    }
-    default: {
-      // Known nodes stay on the inline-styled path above so a downloaded file
-      // looks right without the editor stylesheet, and so media and drawings
-      // can become <video>, embeds, and PNGs. `editor.getHTML()` would drop
-      // that: media renderHTML is an empty data-div, and palette tokens would
-      // not resolve. Nodes this switch does not know use that same renderHTML.
-      const fromSchema = nodeHtmlFromSchema(ctx.schema, node);
-      if (fromSchema) return fromSchema;
-      if (node.content) return serializeBlocksHtml(node.content, ctx);
-      return "";
-    }
-  }
+  const registered = node.type ? serializerFor<SerializeCtx>(node.type)?.html : undefined;
+  if (registered) return registered(node, ctx);
+  const core = node.type ? CORE_HTML[node.type] : undefined;
+  if (core) return core(node, ctx);
+  // Nodes without a serializer use the schema's renderHTML. Media and drawings
+  // register their own so a download can become a video, an embed, or a PNG.
+  const fromSchema = nodeHtmlFromSchema(ctx.schema, node);
+  if (fromSchema) return fromSchema;
+  if (node.content) return serializeBlocksHtml(node.content, ctx);
+  return "";
 }
 
 /** Gives each drawing block the PNG from `drawings`, in document order. */
@@ -472,7 +284,15 @@ export function serializeHtmlBody(
   schema?: Schema,
 ): string {
   const safe = sanitizeExportUrls(doc);
-  return serializeBlocksHtml(safe.content ?? [safe], { drawings, i: 0, schema, root: safe });
+  const ctx: SerializeCtx = {
+    drawings,
+    i: 0,
+    schema,
+    root: safe,
+    renderBlocks: (nodes) => serializeBlocksHtml(nodes, ctx),
+    takeDrawing: () => takeDrawing(ctx),
+  };
+  return serializeBlocksHtml(safe.content ?? [safe], ctx);
 }
 
 /**

@@ -250,6 +250,11 @@
           "target": "src/lib/emoji.ts"
         },
         {
+          "path": "src/lib/export/html.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/html.ts"
+        },
+        {
           "path": "src/lib/export/registry.ts",
           "type": "registry:lib",
           "target": "src/lib/export/registry.ts"
@@ -413,6 +418,11 @@
           "path": "src/components/editor/mediaNodes.ts",
           "type": "registry:lib",
           "target": "src/components/editor/mediaNodes.ts"
+        },
+        {
+          "path": "src/components/editor/mediaSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaSerialize.ts"
         },
         {
           "path": "src/components/editor/mediaExtensions.ts",
@@ -701,6 +711,11 @@
       "description": "KaTeX inline math and math blocks. Contributes mathExtensions (spread into your extensions array) and MATH_SLASH_CATEGORY (pass into createEditorExtensions({ slashCategories })). Also registers a Turn into action.",
       "files": [
         {
+          "path": "src/components/editor/addons/mathSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/mathSerialize.ts"
+        },
+        {
           "path": "src/components/editor/addons/math.ts",
           "type": "registry:lib",
           "target": "src/components/editor/addons/math.ts"
@@ -727,6 +742,11 @@
       "title": "Columns",
       "description": "A 2–4 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
+        {
+          "path": "src/components/editor/addons/columnsSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsSerialize.ts"
+        },
         {
           "path": "src/components/editor/addons/columns.tsx",
           "type": "registry:component",
@@ -778,6 +798,11 @@
       "title": "Table of contents",
       "description": "A table-of-contents block that lists headings from collectOutline, the same source as the outline nav. Contributes tocExtensions and TOC_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
+        {
+          "path": "src/components/editor/addons/tocSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/tocSerialize.ts"
+        },
         {
           "path": "src/components/editor/addons/toc.tsx",
           "type": "registry:component",

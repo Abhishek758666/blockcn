@@ -283,3 +283,100 @@ describe("R7: autosave edge cases", () => {
     editor.destroy();
   });
 });
+
+describe("R3: autosave across editor swaps", () => {
+  function deferred() {
+    let resolve!: () => void;
+    let reject!: (error: Error) => void;
+    const promise = new Promise<void>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  const saved = (save: ReturnType<typeof vi.fn>, needle: string) =>
+    save.mock.calls.some((call) => JSON.stringify(call[0]).includes(needle));
+
+  it("saves the new editor after a swap without another keystroke", async () => {
+    const first = deferred();
+    const save = vi.fn((json: JSONContent) => (JSON.stringify(json).includes("a1") ? first.promise : Promise.resolve()));
+    const editorA = createEditor(doc(p(text("a"))));
+    const editorB = createEditor(doc(p(text("b"))));
+    const { rerender } = renderHook(({ editor }) => useAutosave(editor, save, { debounceMs: 100 }), {
+      initialProps: { editor: editorA },
+    });
+    act(() => type(editorA, "1"));
+    await act(async () => vi.advanceTimersByTime(100));
+    expect(save).toHaveBeenCalledTimes(1);
+
+    rerender({ editor: editorB });
+    act(() => type(editorB, "2"));
+    await act(async () => vi.advanceTimersByTime(100));
+    expect(saved(save, "b2")).toBe(true);
+
+    await act(async () => first.resolve());
+    editorA.destroy();
+    editorB.destroy();
+  });
+
+  it("flush() during the swap saves the new editor's latest content", async () => {
+    const first = deferred();
+    const save = vi.fn((json: JSONContent) => (JSON.stringify(json).includes("a1") ? first.promise : Promise.resolve()));
+    const editorA = createEditor(doc(p(text("a"))));
+    const editorB = createEditor(doc(p(text("b"))));
+    const { result, rerender } = renderHook(({ editor }) => useAutosave(editor, save, { debounceMs: 10_000 }), {
+      initialProps: { editor: editorA },
+    });
+    act(() => type(editorA, "1"));
+    await act(async () => vi.advanceTimersByTime(10_000));
+    rerender({ editor: editorB });
+    act(() => type(editorB, "2"));
+    const flushed = result.current.flush();
+    await act(async () => first.resolve());
+    await act(async () => flushed);
+    expect(saved(save, "b2")).toBe(true);
+    editorA.destroy();
+    editorB.destroy();
+  });
+
+  it("a save failure on the old editor does not block the new one", async () => {
+    const first = deferred();
+    const save = vi.fn((json: JSONContent) => (JSON.stringify(json).includes("a1") ? first.promise : Promise.resolve()));
+    const editorA = createEditor(doc(p(text("a"))));
+    const editorB = createEditor(doc(p(text("b"))));
+    const { result, rerender } = renderHook(({ editor }) => useAutosave(editor, save, { debounceMs: 100 }), {
+      initialProps: { editor: editorA },
+    });
+    act(() => type(editorA, "1"));
+    await act(async () => vi.advanceTimersByTime(100));
+    rerender({ editor: editorB });
+    act(() => type(editorB, "2"));
+    await act(async () => vi.advanceTimersByTime(100));
+    await act(async () => first.reject(new Error("old failed")));
+    expect(saved(save, "b2")).toBe(true);
+    expect(result.current.status).toBe("saved");
+    expect(result.current.error).toBeNull();
+    editorA.destroy();
+    editorB.destroy();
+  });
+
+  it("unmount mid-save does not update state after unmount", async () => {
+    const errors: unknown[][] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      errors.push(args);
+    });
+    const first = deferred();
+    const save = vi.fn(() => first.promise);
+    const editor = createEditor(doc(p(text("a"))));
+    const { unmount } = renderHook(() => useAutosave(editor, save, { debounceMs: 100 }));
+    act(() => type(editor, "b"));
+    await act(async () => vi.advanceTimersByTime(100));
+    unmount();
+    await act(async () => first.resolve());
+    const warning = errors.flat().map(String).join(" ");
+    expect(warning).not.toMatch(/unmounted|Can't perform a React state update/i);
+    spy.mockRestore();
+    editor.destroy();
+  });
+});

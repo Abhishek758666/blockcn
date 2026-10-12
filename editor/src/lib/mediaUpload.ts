@@ -58,7 +58,8 @@ export function validateUploadFile(
 
 /**
  * MIME types the example server accepts by default (server/src/uploads.ts).
- * `createMediaExtensions({ accept })` defaults to this list.
+ * `createMediaExtensions({ accept })` defaults to this list when `uploadFile`
+ * comes from `createUploadFile`.
  */
 export const DEFAULT_UPLOAD_ACCEPT: readonly string[] = [
   "image/png",
@@ -81,6 +82,17 @@ export const DEFAULT_UPLOAD_ACCEPT: readonly string[] = [
 
 /** The example server's default UPLOAD_MAX_BYTES (10 MB). */
 export const DEFAULT_UPLOAD_MAX_SIZE = 10 * 1024 * 1024;
+
+const serverUploaders = new WeakSet<UploadFileFn>();
+
+/**
+ * Whether `uploadFile` came from `createUploadFile`, the client for the
+ * example server. Only those get `DEFAULT_UPLOAD_ACCEPT` and
+ * `DEFAULT_UPLOAD_MAX_SIZE` by default; any other uploader's limits are its own.
+ */
+export function isServerUploader(uploadFile: UploadFileFn | undefined): boolean {
+  return Boolean(uploadFile && serverUploaders.has(uploadFile));
+}
 
 /** Whether `file` matches an accept list of MIME types, `type/*` wildcards or `.ext` suffixes. */
 export function fileMatchesAccept(file: Pick<File, "type" | "name">, accept: readonly string[]): boolean {
@@ -302,7 +314,7 @@ export function createUploadFile({
       xhr.send(form);
     });
 
-  return (file, opts) => {
+  const uploadFile: UploadFileFn = (file, opts) => {
     if (!getHeaders) return send(file, opts, {});
     let extra: Record<string, string> | Promise<Record<string, string>>;
     try {
@@ -314,4 +326,6 @@ export function createUploadFile({
     if (!(extra instanceof Promise)) return send(file, opts, extra);
     return extra.then((resolved) => send(file, opts, resolved));
   };
+  serverUploaders.add(uploadFile);
+  return uploadFile;
 }

@@ -246,12 +246,12 @@ import { createUploadFile } from "@/lib/mediaUpload";
     },
     accept: {
       type: 'string[] | null',
-      default: 'DEFAULT_UPLOAD_ACCEPT',
-      description: 'MIME types, type/* wildcards or .ext suffixes allowed before upload. The default is the example server\'s list; null allows any file. Refused files never upload and are listed in one notice per paste or drop.',
+      default: 'DEFAULT_UPLOAD_ACCEPT with createUploadFile, else null',
+      description: 'MIME types, type/* wildcards or .ext suffixes allowed before upload. With an uploadFile from createUploadFile (the example server\'s client) the default is that server\'s list; with any other uploader, or none, the default is null, which allows any file. Refused files never upload and are listed in one notice per paste or drop.',
     },
     maxSize: {
       type: 'number | null',
-      default: '10485760 (10 MB)',
+      default: '10485760 (10 MB) with createUploadFile, else null',
       description: 'Largest file in bytes, checked before upload. null for no limit.',
     },
     onUploadError: {

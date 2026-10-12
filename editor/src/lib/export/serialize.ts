@@ -1,5 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
+import type { MarkdownManager } from "@tiptap/markdown";
+import { markdownManagerFor } from "../../editor-core/markdown/manager";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "../colorPalette";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
@@ -460,7 +461,9 @@ function listItemMarker(parentNode: JSONContent | undefined, index: number): str
 
 function markdownManager(editor: Editor): MarkdownManager {
   if (editor.markdown) return editor.markdown;
-  return new MarkdownManager({ extensions: editor.extensionManager.extensions });
+  const manager = markdownManagerFor(editor.extensionManager.extensions);
+  if (manager) return manager;
+  throw new Error("Markdown is not loaded yet");
 }
 
 export function serializeHtmlBody(

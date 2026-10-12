@@ -5,6 +5,9 @@ import { CODE_LANGUAGES } from "@/components/editor/blocks/languages";
 
 describe("Q2: code languages", () => {
   it("ships a small built-in set and loads the rest on demand", async () => {
+    expect(lowlight.registered("plaintext")).toBe(true);
+    expect(lowlight.registered("javascript")).toBe(false);
+    expect(await loadCodeLanguage("javascript")).toBe(true);
     expect(lowlight.registered("javascript")).toBe(true);
     expect(lowlight.registered("rust")).toBe(false);
     expect(await loadCodeLanguage("rust")).toBe(true);

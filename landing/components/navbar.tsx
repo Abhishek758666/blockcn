@@ -6,6 +6,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { Logo } from "./Blocks/logo";
+import { MainButton } from "./ui/main-button";
 
 const menuItems = [
   { name: "Features", href: "#features" },
@@ -90,16 +91,14 @@ export const Navbar = () => {
                 ))}
               </ul>
             </div>
-            <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
-              <Button
-                size="sm"
+            <div className="flex gap-4 w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
+            <AnimatedThemeToggler />
+              <MainButton
                 className={"lg:inline-flex rounded-full h-8 px-3 text-sm"}
                 render={<Link href="#how-it-works" />}
-                nativeButton={false}
               >
-                <span>Get Started</span>
-              </Button>
-              <AnimatedThemeToggler />
+                Get Started
+              </MainButton>
             </div>
           </div>
         </div>

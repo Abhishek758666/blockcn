@@ -8,6 +8,7 @@ import Text from "../ui/text";
 import { Button } from "../ui/button";
 import { ArrowRight, Layers2 } from "lucide-react";
 import { ScrollArea } from "../ui/scroll-area";
+import { MainButton } from "../ui/main-button";
 
 const HeroEditor = dynamic(
   () => import("@/components/hero-editor").then((mod) => mod.HeroEditor),
@@ -77,7 +78,8 @@ const Hero = () => {
 
         <div className="text-center mt-8">
           <Text variant="heading">
-            A Notion-style block editor you own the code for.
+            A Notion-style editor <br/>   Your code, your control.
+
           </Text>
           <Text variant="base">
             Blocks, tables, media, whiteboards, AI, and real-time collaboration
@@ -90,8 +92,8 @@ const Hero = () => {
           <Button variant={"outline"} className={"h-11 rounded-full px-6"}>
             View Docs <ArrowRight/>
           </Button>
-          <ShimmerButton
-            className="shrink-0"
+          <MainButton 
+            className="shrink-0 rounded-full"
             onClick={() =>
               document
                 .getElementById("how-it-works")
@@ -99,14 +101,14 @@ const Hero = () => {
             }
           >
             Playground
-          </ShimmerButton>
+          </MainButton>
 
 
         </div>
 
         <ScrollArea
           id="demo"
-          className="relative h-[600px] border bg-card rounded-2xl"
+          className="relative shadow-lg border-none mt-12 h-[600px] border w-full bg-card overflow-hidden rounded-2xl"
         >
           <HeroEditor />
         </ScrollArea>

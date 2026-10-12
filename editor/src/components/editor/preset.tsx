@@ -89,8 +89,15 @@ export function toc(): BlockcnAddon<ReactNode> {
   return addon({ id: "toc", extensions: tocExtensions, slash: TOC_SLASH_CATEGORY });
 }
 
-const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL as string | undefined;
-const UPLOAD_TOKEN = import.meta.env.VITE_UPLOAD_TOKEN as string | undefined;
+// Vite injects these on the demo. Next's ImportMetaEnv has no index signature,
+// so the shared entry reads them without naming Vite-only keys.
+function viteEnv(key: string): string | undefined {
+  const value = (import.meta.env as unknown as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : undefined;
+}
+
+const UPLOAD_URL = viteEnv("VITE_UPLOAD_URL");
+const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
 
 /** The demo's opt-in add-ons. Table comes from the default preset. Collaboration stays out. */
 export function demoAddons(): BlockcnAddon<ReactNode>[] {
@@ -105,7 +112,7 @@ export function demoAddons(): BlockcnAddon<ReactNode>[] {
         : undefined,
     }),
     excalidraw(),
-    ai({ endpoint: import.meta.env.VITE_AI_URL as string | undefined }),
+    ai({ endpoint: viteEnv("VITE_AI_URL") }),
     columns(),
     math(),
     mentions(),

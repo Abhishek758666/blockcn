@@ -39,9 +39,18 @@ import {
 import { shouldShowTextToolbar } from "@/editor-core/schema/blockcnNode";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
 import { useMessages } from "@/editor-core/i18n/context";
+import { useDirection, type TextDirection } from "@/editor-core/direction";
 import { cn } from "@/lib/utils";
 
-type TextAlign = "left" | "center" | "right";
+type TextAlign = "start" | "center" | "end" | "left" | "right" | "justify";
+
+/** start/end, resolving physical left/right for the direction. No alignment is "start". */
+function logicalAlign(value: unknown, dir: TextDirection): TextAlign {
+  if (value === "left") return dir === "rtl" ? "end" : "start";
+  if (value === "right") return dir === "rtl" ? "start" : "end";
+  if (value === "center" || value === "end" || value === "justify") return value;
+  return "start";
+}
 
 function storedColor(value: string | null | undefined): string | null {
   return value ? value : null;
@@ -163,27 +172,46 @@ function MarkToggle({
   );
 }
 
+/**
+ * Text alignment button. `start` and `end` follow the reading direction (and
+ * their default icons flip in RTL); `start` clears the alignment, since that
+ * is what an unaligned block does.
+ */
 function AlignToggle({
   align,
-  icon: Icon,
+  icon,
   label,
 }: {
   align: TextAlign;
-  icon: LucideIcon;
+  /** Defaults to the icon for that side in the current direction. */
+  icon?: LucideIcon;
   label: string;
 }) {
   const editor = useEditorContext();
+  const dir = useDirection(editor);
   const pressed = useEditorState({
     editor,
-    selector: ({ editor: current }) => current.isActive({ textAlign: align }),
+    selector: ({ editor: current }) =>
+      logicalAlign(current.state.selection.$from.parent.attrs.textAlign, dir) === logicalAlign(align, dir),
   });
+  const Icon =
+    icon ??
+    (align === "center"
+      ? AlignCenter
+      : (logicalAlign(align, dir) === "start") === (dir === "ltr")
+        ? AlignLeft
+        : AlignRight);
   return (
     <Toggle
       size="sm"
       pressed={pressed}
       aria-label={label}
       onMouseDown={keepSelection}
-      onPressedChange={() => editor.chain().focus().setTextAlign(align).run()}
+      onPressedChange={() =>
+        align === "start"
+          ? editor.chain().focus().unsetTextAlign().run()
+          : editor.chain().focus().setTextAlign(align).run()
+      }
     >
       <Icon className="size-4" />
     </Toggle>
@@ -439,9 +467,9 @@ function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
       <MarkToggle mark="superscript" icon={Superscript} label={messages.superscript} />
       <ClearFormatting />
       <ToolbarSeparator />
-      <AlignToggle align="left" icon={AlignLeft} label={messages.alignLeft} />
-      <AlignToggle align="center" icon={AlignCenter} label={messages.alignCenter} />
-      <AlignToggle align="right" icon={AlignRight} label={messages.alignRight} />
+      <AlignToggle align="start" label={messages.alignStart} />
+      <AlignToggle align="center" label={messages.alignCenter} />
+      <AlignToggle align="end" label={messages.alignEnd} />
       <ToolbarSeparator />
       <ColorPicker />
       <ToolbarSeparator />

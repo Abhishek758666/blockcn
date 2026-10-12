@@ -150,6 +150,11 @@
           "target": "src/editor-core/i18n/context.tsx"
         },
         {
+          "path": "src/editor-core/direction.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/direction.ts"
+        },
+        {
           "path": "src/lib/mediaUrl.ts",
           "type": "registry:lib",
           "target": "src/lib/mediaUrl.ts"

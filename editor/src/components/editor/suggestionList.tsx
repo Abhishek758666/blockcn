@@ -3,6 +3,7 @@ import { ReactRenderer } from "@tiptap/react";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
 import { getMessages } from "@/editor-core/i18n/I18n";
+import { editorDirection } from "@/editor-core/direction";
 import type { Messages } from "@/editor-core/i18n/messages";
 
 interface SuggestionEntry {
@@ -102,6 +103,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
       onStart: (props: SuggestionProps<T>) => {
         anchor = document.createElement("div");
         anchor.className = "suggestion-anchor";
+        anchor.dir = editorDirection(props.editor);
         document.body.appendChild(anchor);
         const listed = entries(props);
         component = new ReactRenderer(SuggestionList, {

@@ -9,7 +9,13 @@
 
 - **i18n.** `<Editor.Root messages={partial}>` translates or rewords every user-facing string. Partial messages are deep-merged over `defaultMessages` (`editor-core/i18n/messages.ts`). Components read them with `useMessages()`, and code outside React (placeholders, slash and suggestion popups, upload notices) reads `getMessages(editor)`. Without `Editor.Root`, pass `createEditorExtensions({ messages })`. Extension points: `SlashItem.localize`, `SideMenuItem.localize`, `ColorSwatch.id`, `groupAskAIActions(actions, needsSelection, messages)`, and `useAskAI({ failedMessage })`. `validateMediaUrl` results now carry a `code`, and `uploadRejectionReason` returns the refusal as data.
 
+- **RTL.** `<Editor.Root dir="rtl">` (or an inherited page `dir`) lays out the editor right to left: the handle on the right, logical spacing, columns right to left, and popups in the editor's direction. The demo switches with `?dir=rtl`.
+
 ### Breaking
+
+#### Text alignment is logical by default
+
+`TextAlign` now has no default alignment (it used to be `left`), so blocks without an alignment follow the reading direction and no longer render `style="text-align: left"`. `start` and `end` are accepted alignments, and the toolbar's buttons are **Align start / center / end** (`messages.toolbar.alignStart/alignEnd`). Existing `left` and `right` values are unchanged. If you matched `text-align: left` in `getHTML()` output, match its absence instead.
 
 #### Example server: `POST /api/upload` requires a token
 

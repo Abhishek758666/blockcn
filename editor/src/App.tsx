@@ -17,6 +17,9 @@ import {
 import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
 import { takeUrlParam } from "@/demoUrlToken";
 
+// Open /?dir=rtl to check right-to-left layout.
+const DIR = new URLSearchParams(window.location.search).get("dir") === "rtl" ? "rtl" : undefined;
+
 const COLLAB_URL =
   import.meta.env.VITE_COLLAB_URL ?? "ws://localhost:8001/collaboration";
 
@@ -40,7 +43,7 @@ function App() {
 
 function LocalEditorPage() {
   const editor = useEditor({ extensions: LOCAL_EXTENSIONS, content: DEFAULT_EDITOR_CONTENT });
-  return <EditorPage editor={editor} />;
+  return <EditorPage editor={editor} dir={DIR} />;
 }
 
 // A collaboration token from ?token= (handy for trying read-only links) or VITE_COLLAB_TOKEN.
@@ -97,6 +100,7 @@ function CollaborativeEditor({
   return (
     <EditorPage
       editor={editor}
+      dir={DIR}
       headerStart={
         <div className="flex items-center gap-3">
           <CollaborationPresence

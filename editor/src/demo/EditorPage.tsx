@@ -20,6 +20,7 @@ import { mentionExtensions, MENTION_SLASH_CATEGORY } from "@/components/editor/a
 import { tocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/toc";
 import { AskAI } from "@/components/editor/ai/AskAI";
 import type { PartialMessages } from "@/editor-core/i18n/messages";
+import type { TextDirection } from "@/editor-core/direction";
 
 /** The demo app's editor: every addon, and the chrome around it. */
 export const SLASH_CATEGORIES = [
@@ -73,16 +74,19 @@ export function EditorPage({
   editor,
   headerStart,
   messages,
+  dir,
 }: {
   editor: EditorInstance | null;
   headerStart?: ReactNode;
   /** Passed to Editor.Root. */
   messages?: PartialMessages;
+  /** Reading direction; the demo sets it from `?dir=rtl`. */
+  dir?: TextDirection;
 }) {
   return (
     <div className="min-h-screen bg-background px-4 py-10 text-foreground">
       <div className="mx-auto max-w-3xl">
-        <Editor editor={editor} messages={messages}>
+        <Editor editor={editor} messages={messages} dir={dir}>
           <div className="mb-4 flex items-center justify-between gap-2">
             {headerStart ?? <span />}
             <div className="flex items-center gap-2">

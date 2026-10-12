@@ -99,9 +99,9 @@ function textPositionInBlock(editor: Editor, pos: number): number {
 }
 
 function depthPadding(depth: number): string {
-  if (depth <= 0) return "pl-2.5";
-  if (depth === 1) return "pl-6";
-  return "pl-10";
+  if (depth <= 0) return "ps-2.5";
+  if (depth === 1) return "ps-6";
+  return "ps-10";
 }
 
 /**
@@ -233,7 +233,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
       aria-label={messages.label}
       onMouseEnter={openPanel}
       onMouseLeave={scheduleClose}
-      className="fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 md:block"
+      className="fixed top-1/2 end-3 z-20 hidden -translate-y-1/2 md:block"
     >
       {/* Marker rail — at most 20 short lines, top-level sections only */}
       <div
@@ -257,7 +257,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
         <div
           role="dialog"
           aria-label={messages.headings}
-          className="absolute top-1/2 right-full mr-3 w-64 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
+          className="absolute top-1/2 end-full me-3 w-64 -translate-y-1/2 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
             <span className="text-xs font-medium text-muted-foreground">
@@ -303,7 +303,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                       <button
                         type="button"
                         onClick={() => scrollTo(item.pos)}
-                        className={`w-full rounded-lg py-1.5 pr-2.5 text-left text-sm transition-colors ${depthPadding(item.depth)} ${
+                        className={`w-full rounded-lg py-1.5 pe-2.5 text-start text-sm transition-colors ${depthPadding(item.depth)} ${
                           active
                             ? "bg-accent font-medium text-accent-foreground"
                             : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"

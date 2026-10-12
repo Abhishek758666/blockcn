@@ -175,6 +175,18 @@ import { defaultSideMenuItems } from "@/components/editor/SideMenu";
   }}
 />
 
+## Right-to-left
+
+`<Editor.Root dir="rtl">` sets `dir` on `Editor.Frame` and the editable element, and passes it to menus and popovers (a Radix `DirectionProvider`). Leave `dir` out to inherit the page's `dir`. In RTL:
+
+- The block handle sits on the right, and the gutter uses `ps-14`.
+- Lists, quotes, tables, the table of contents and the outline use logical (start/end) spacing.
+- Columns run right to left, and dragging or arrow-keying the divider follows the reading direction.
+- Text alignment is logical. The toolbar offers **Align start / center / end**, and a block with no alignment follows the reading direction. The alignment attribute also accepts `start` and `end`; existing `left` and `right` values are kept as they are.
+- Slash, mention, emoji and Ask AI popups take the editor's direction.
+
+The demo app switches to RTL with `?dir=rtl`.
+
 ## Messages (i18n)
 
 Every user-facing string in the editor comes from a messages object: placeholders, slash items, menus, toolbar labels, the Ask AI panel, media and upload states, columns, the table of contents, toggles, callouts, mentions, emoji, export/import, and collaboration presence. Pass a partial object to `Editor.Root`. It is deep-merged over the English `defaultMessages`:

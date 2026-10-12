@@ -14,6 +14,7 @@ import {
 import { Columns2 } from "lucide-react";
 import type { TurnIntoItem, TopLevelBlock } from "@/editor-core/commands/blockCommands";
 import { allowWhileLocked, isEditorLocked } from "@/editor-core/lock/EditorLock";
+import { useDirection } from "@/editor-core/direction";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
@@ -126,6 +127,8 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
   const width = typeof node.attrs.width === "number" ? node.attrs.width : 50;
   const canEdit = useCanEdit(editor);
   const messages = useMessages(editor).columns;
+  // In RTL the first column is on the right, so moving the divider left widens it.
+  const sign = useDirection(editor) === "rtl" ? -1 : 1;
   const drag = useRef<DragState | null>(null);
 
   /** The column to the right of this one, with both positions, or null for the last column. */
@@ -175,7 +178,7 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
   const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const state = drag.current;
     if (!state) return;
-    const delta = ((event.clientX - state.startX) / state.widthPx) * 100;
+    const delta = (sign * (event.clientX - state.startX) / state.widthPx) * 100;
     state.current = clamp(state.startLeft + delta, state.total);
     state.leftEl.style.flex = columnFlex(state.current);
     state.rightEl.style.flex = columnFlex(state.total - state.current);
@@ -193,7 +196,7 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const step = event.key === "ArrowRight" ? KEY_STEP : event.key === "ArrowLeft" ? -KEY_STEP : 0;
+    const step = sign * (event.key === "ArrowRight" ? KEY_STEP : event.key === "ArrowLeft" ? -KEY_STEP : 0);
     if (!step) return;
     const columns = pair();
     if (!columns) return;

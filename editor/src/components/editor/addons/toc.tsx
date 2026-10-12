@@ -40,7 +40,7 @@ function TocView({ editor }: NodeViewProps) {
       ) : (
         <ul>
           {items.map((item) => (
-            <li key={item.id} style={{ marginLeft: item.depth * 12 }}>
+            <li key={item.id} style={{ marginInlineStart: item.depth * 12 }}>
               <button
                 type="button"
                 onClick={() => {

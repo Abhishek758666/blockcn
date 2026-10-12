@@ -15,7 +15,12 @@ const sources = Object.fromEntries(
 // Provided by a shadcn project itself, not by this registry.
 const PROVIDED = [/^src\/lib\/utils\.ts$/];
 
-type Item = { name: string; registryDependencies?: string[]; files: { path: string }[] };
+type Item = {
+  name: string;
+  registryDependencies?: string[];
+  dependencies?: string[];
+  files: { path: string }[];
+};
 const items = registry.items as Item[];
 const byName = new Map(items.map((item) => [item.name, item]));
 
@@ -72,4 +77,46 @@ describe("registry.json", () => {
       expect(missing).toEqual([]);
     },
   );
+
+  it("editor-shell's install closure excludes export, media, Excalidraw, mermaid, cytoscape, and yjs", () => {
+    const forbiddenItems = new Set(["export-menu", "media-blocks", "excalidraw-block"]);
+    const forbiddenPackages = new Set(["@excalidraw/excalidraw", "mermaid", "cytoscape", "yjs"]);
+    const seen = new Set<string>();
+    const walk = (name: string) => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      const item = byName.get(name);
+      if (!item) return;
+      for (const dep of item.registryDependencies ?? []) {
+        const next = /\/r\/([^/]+)\.json$/.exec(dep)?.[1];
+        if (next) walk(next);
+      }
+    };
+    walk("editor-shell");
+
+    const installed = [...seen].filter((name) => forbiddenItems.has(name));
+    const packages = new Set<string>();
+    for (const name of seen) {
+      for (const dep of byName.get(name)?.dependencies ?? []) packages.add(packageName(dep));
+      for (const file of byName.get(name)?.files ?? []) {
+        const source = sources[file.path] ?? "";
+        for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*)["']([^"']+)["']/g)) {
+          const spec = match[1];
+          if (spec.startsWith(".") || spec.startsWith("@/")) continue;
+          packages.add(packageName(spec));
+        }
+      }
+    }
+    const pulled = [...packages].filter((name) => forbiddenPackages.has(name));
+    expect(installed).toEqual([]);
+    expect(pulled).toEqual([]);
+  });
 });
+
+function packageName(spec: string): string {
+  if (spec.startsWith("@")) {
+    const [scope, name] = spec.split("/");
+    return `${scope}/${name}`;
+  }
+  return spec.split("/")[0];
+}

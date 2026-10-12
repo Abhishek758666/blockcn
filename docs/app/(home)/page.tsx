@@ -149,7 +149,7 @@ export default function HomePage() {
         <div className="mx-auto w-full max-w-5xl px-4 py-16">
           <h2 className="text-center text-2xl font-semibold tracking-tight">Start small, add what you need</h2>
           <p className="mt-2 text-center text-fd-muted-foreground">
-            editor-shell includes media, the whiteboard and export. Tables, math, columns, mentions, a table of contents, Ask AI and collaboration are separate installs. Register each extension before it shows up.
+            editor-shell is the text editor. Media, the whiteboard, export, tables, math, columns, mentions, a table of contents, Ask AI and collaboration are separate installs. Register each extension before it shows up.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (

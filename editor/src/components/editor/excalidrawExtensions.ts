@@ -1,3 +1,4 @@
+import "./excalidraw/exportDrawings";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ExcalidrawBlockView } from "./ExcalidrawBlockView";
 import { ExcalidrawBlockNode } from "./excalidraw/node";

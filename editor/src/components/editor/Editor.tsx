@@ -4,7 +4,6 @@ import { EditorContent, useEditorState } from "@tiptap/react";
 import { SideMenu } from "./SideMenu";
 import { FormattingToolbar } from "./FormattingToolbar";
 import { OutlineNav } from "./OutlineNav";
-import { ExportMenu } from "./ExportMenu";
 import { MarkdownPasteNotice } from "./MarkdownPasteNotice";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { MessagesContext } from "../../editor-core/i18n/context";
@@ -100,13 +99,6 @@ function EditorOutline(
   return <OutlineNav editor={editor} {...props} />;
 }
 
-function EditorExport(
-  props: Omit<ComponentProps<typeof ExportMenu>, "editor">,
-) {
-  const editor = useEditorContext();
-  return <ExportMenu editor={editor} {...props} />;
-}
-
 /** Block chrome + floating toolbars, hidden while the editor is read-only. */
 function EditorChrome({ children }: { children?: ReactNode }) {
   const editor = useEditorContext();
@@ -147,7 +139,6 @@ export const Editor = Object.assign(EditorRoot, {
   SideMenu,
   FormattingToolbar,
   Outline: EditorOutline,
-  Export: EditorExport,
   Chrome: EditorChrome,
   Default: EditorDefault,
 });

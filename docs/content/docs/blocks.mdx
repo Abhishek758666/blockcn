@@ -4,7 +4,7 @@ description: Turn on tables, media blocks, the Excalidraw whiteboard and HTML/Ma
 icon: Table2
 ---
 
-`editor-shell` already copied the media, whiteboard and export code into your project. Tables are a separate install. **None of them appear until you register them.**
+Media, the whiteboard, export, and tables are separate installs. **None of them appear until you register them.** Export is a component you place yourself (`<ExportMenu />` from `export-menu`), not part of `editor-shell`.
 
 Each add-on has up to three parts:
 
@@ -34,6 +34,7 @@ npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
 "use client";
 
 import { Editor } from "@/components/editor/Editor";
+import { ExportMenu } from "@/components/editor/ExportMenu";
 import { useEditor } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 // [!code highlight:9]
@@ -73,7 +74,7 @@ export function BlockEditor() {
   return (
     <Editor editor={editor}>
       <div className="mb-4 flex justify-end">
-        <Editor.Export />
+        <ExportMenu />
       </div>
       <Editor.Frame>
         <Editor.Content />
@@ -242,12 +243,12 @@ Without it, KaTeX is bundled up front, which works too. Code blocks bundle gramm
 
 ## Export
 
-`Editor.Export` opens a file menu. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. Excalidraw drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.
+`<ExportMenu />` (from `export-menu`) opens a file menu inside `Editor`. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. When the Excalidraw addon is registered, drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.
 
 To change the filename, serialization or download, pass `hooks`:
 
 ```tsx
-<Editor.Export
+<ExportMenu
   hooks={{
     getFilename: (title, format) => `${title || "untitled"}.${format === "markdown" ? "md" : "html"}`,
   }}

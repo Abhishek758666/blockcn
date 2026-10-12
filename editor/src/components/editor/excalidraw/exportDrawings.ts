@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
-import { parseScene } from "../../components/editor/excalidraw/hooks";
+import { collectDrawingDataUrls, registerDrawingCollector } from "../../../lib/export/registry";
+import { parseScene } from "./hooks";
 
 function attrString(node: JSONContent, key: string): string | null {
   const value = node.attrs?.[key];
@@ -15,14 +16,10 @@ function blobToDataUrl(blob: Blob) {
   });
 }
 
-async function sceneToPngDataUrl(
-  sceneJson: string | null,
-): Promise<string | null> {
+async function sceneToPngDataUrl(sceneJson: string | null): Promise<string | null> {
   if (!sceneJson) return null;
   const scene = parseScene(sceneJson);
-  const elements = scene.elements.filter(
-    (element) => !("isDeleted" in element && element.isDeleted),
-  );
+  const elements = scene.elements.filter((element) => !("isDeleted" in element && element.isDeleted));
   if (!elements.length) return null;
 
   try {
@@ -45,18 +42,16 @@ async function sceneToPngDataUrl(
   }
 }
 
-export async function collectDrawingDataUrls(
-  doc: JSONContent,
-): Promise<string[]> {
+registerDrawingCollector(async (doc) => {
   const urls: string[] = [];
-
   const walk = async (node: JSONContent) => {
     if (node.type === "excalidrawBlock") {
       urls.push((await sceneToPngDataUrl(attrString(node, "scene"))) ?? "");
     }
     for (const child of node.content ?? []) await walk(child);
   };
-
   await walk(doc);
   return urls;
-}
+});
+
+export { collectDrawingDataUrls };

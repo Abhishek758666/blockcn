@@ -191,9 +191,13 @@ export async function GET(req: Request) {
 }
 ```
 
-For local testing, `pnpm collab:token --room demo --permission read` in `server/` prints a token. The demo app reads one from `?token=…`.
+For local testing, `pnpm collab:token --room demo --permission read` in `server/` prints a token. The demo app reads one from `?token=…`, then removes it from the address bar with `history.replaceState` and sends no `Referer` (`<meta name="referrer" content="no-referrer">`).
 
-A read-only connection still shows presence, but the server ignores its edits. `useCollaboration` sets `readOnly`; make the editor non-editable with it, as in the example above. A token is checked when the connection opens. A user who loses access keeps the open connection until it drops, and is rejected on reconnect.
+<Callout type="warn">
+  Don't put tokens in URLs in production: they end up in browser history, bookmarks, server logs and `Referer` headers. Fetch them from your own backend with the `token` function shown above.
+</Callout>
+
+A read-only connection still shows presence, but the server ignores its edits. `useCollaboration` sets `readOnly`; make the editor non-editable with it, as in the example above. A token is checked when the connection opens, and its `exp` keeps being enforced while the connection is open. About a minute before it expires, the server asks the client for a new one, which calls your `token` function again. If no valid token arrives, the server closes the connection with code `4401` once `exp` passes; the provider reconnects and calls `token` again. A rejected `token-expired` is retried with fresh tokens twice before `onAuthenticationFailed` fires. Pass a function, not a string, so tokens can be refreshed. A user who loses access is disconnected no later than their token's expiry, so keep tokens short-lived (minutes, not days).
 
 ## Connection status
 

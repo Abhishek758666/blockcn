@@ -1,33 +1,12 @@
 import "dotenv/config";
 import express from "express";
-import cors, { type CorsOptions } from "cors";
+import cors from "cors";
 import { createCollaborationFromEnv } from "./collaboration.js";
 import { attachAI, describeAI } from "./ai/route.js";
+import { corsOptions } from "./cors.js";
 import { attachUploads, describeUploads } from "./uploads.js";
 
 const PORT = Number(process.env.PORT) || 8001;
-
-/**
- * CORS_ORIGINS is a comma-separated allowlist ("*" allows any origin). When
- * unset, only localhost origins are allowed, which suits local development.
- * Requests without an Origin header (curl, server-to-server) aren't affected;
- * CORS only governs browsers.
- */
-function corsOptions(): CorsOptions {
-  const configured = process.env.CORS_ORIGINS?.split(",")
-    .map((origin) => origin.trim().replace(/\/$/, ""))
-    .filter(Boolean);
-  if (configured?.includes("*")) return { origin: true };
-  const isLocalhost = (origin: string) =>
-    /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
-  return {
-    origin: (origin, done) => {
-      if (!origin) return done(null, true);
-      const allowed = configured?.length ? configured.includes(origin) : isLocalhost(origin);
-      done(null, allowed);
-    },
-  };
-}
 
 const app = express();
 // Behind a proxy, set TRUST_PROXY (e.g. 1) so rate limits see the client's IP.

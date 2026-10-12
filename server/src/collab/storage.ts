@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -17,7 +17,13 @@ export interface Storage {
   close?(): Promise<void> | void;
 }
 
-/** One `<room>.bin` file per room under `dir`. Writes go to a temp file first, so a crash can't leave a torn file. */
+/**
+ * One `room-<hex>.bin` file per room under `dir`, where `<hex>` is the room
+ * name's UTF-8 bytes. Hex keeps `Team` and `team` apart on case-insensitive
+ * filesystems (macOS, Windows), which would otherwise share a file and let a
+ * token for one room read the other. Writes go to a temp file first, so a
+ * crash can't leave a torn file.
+ */
 export class FileStorage implements Storage {
   readonly dir: string;
 
@@ -27,17 +33,29 @@ export class FileStorage implements Storage {
 
   private file(name: string): string {
     assertValidRoomName(name);
-    // Same naming as before the Storage interface, so existing rooms still load (":" becomes %3A).
-    return path.join(this.dir, `${encodeURIComponent(name)}.bin`);
+    return path.join(this.dir, `room-${Buffer.from(name, "utf8").toString("hex")}.bin`);
+  }
+
+  /** The pre-hex file name (`encodeURIComponent(name).bin`), read until the room is next stored. */
+  private legacyFileName(name: string): string {
+    return `${encodeURIComponent(name)}.bin`;
   }
 
   async load(name: string): Promise<Uint8Array | null> {
+    const current = await readIfExists(this.file(name));
+    if (current) return current;
+    // Only open a legacy file whose directory entry matches the name exactly:
+    // on a case-insensitive filesystem "team.bin" would also open "Team.bin".
+    const legacy = this.legacyFileName(name);
+    let entries: string[];
     try {
-      return new Uint8Array(await readFile(this.file(name)));
+      entries = await readdir(this.dir);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw error;
     }
+    if (!entries.includes(legacy)) return null;
+    return readIfExists(path.join(this.dir, legacy));
   }
 
   async store(name: string, update: Uint8Array): Promise<void> {
@@ -46,6 +64,15 @@ export class FileStorage implements Storage {
     const temp = `${file}.${randomUUID()}.tmp`;
     await writeFile(temp, update);
     await rename(temp, file);
+  }
+}
+
+async function readIfExists(file: string): Promise<Uint8Array | null> {
+  try {
+    return new Uint8Array(await readFile(file));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
 }
 

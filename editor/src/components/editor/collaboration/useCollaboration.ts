@@ -16,11 +16,18 @@ export interface UseCollaborationOptions {
   /** Document name — everyone connected to the same room edits the same document. */
   room: string;
   /**
-   * Sent to the server's `onAuthenticate` hook. A function is called on every
-   * (re)connect, so it can fetch a fresh token; it doesn't need memoizing.
+   * Sent to the server's `onAuthenticate` hook. Pass a function (your
+   * `getToken`) to fetch a fresh token: it is called on every (re)connect, when
+   * the server asks for a refresh before the current token expires, and once
+   * or twice more when the server rejects a token as `token-expired`. It
+   * doesn't need memoizing.
    */
   token?: CollaborationToken;
-  /** Called when the server rejects the token, with its reason (e.g. "token-expired"). */
+  /**
+   * Called when the server rejects the token, with its reason (e.g.
+   * "token-expired"). With a token function, an expired token is first retried
+   * with fresh tokens; this fires only if that fails too.
+   */
   onAuthenticationFailed?: (reason: string) => void;
 }
 
@@ -87,6 +94,9 @@ function useOnline(): boolean {
   return online;
 }
 
+/** Fresh-token retries after a `token-expired` rejection, before giving up. */
+const MAX_TOKEN_REFRESHES = 2;
+
 /**
  * Owns the Y.Doc + HocuspocusProvider pair for one room. Created inside an
  * effect rather than during render so React StrictMode's mount → unmount →
@@ -119,7 +129,8 @@ export function useCollaboration({
 
   useEffect(() => {
     const doc = new Y.Doc();
-    const provider = new HocuspocusProvider({
+    let refreshes = 0;
+    const provider: HocuspocusProvider = new HocuspocusProvider({
       url,
       name: room,
       document: doc,
@@ -133,10 +144,18 @@ export function useCollaboration({
       },
       onSynced: ({ state }) => setSynced(state),
       onAuthenticated: ({ scope }) => {
+        refreshes = 0;
         setReadOnly(scope === "readonly");
         setAuthError(null);
       },
       onAuthenticationFailed: ({ reason }) => {
+        // The server closes an expired connection with 4401 and the provider
+        // reconnects with token(); if that token is stale too, ask again.
+        if (reason === "token-expired" && typeof tokenRef.current === "function" && refreshes < MAX_TOKEN_REFRESHES) {
+          refreshes += 1;
+          void provider.sendToken();
+          return;
+        }
         setAuthError(reason || "permission-denied");
         onFailedRef.current?.(reason);
       },

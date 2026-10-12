@@ -91,6 +91,54 @@ export function normalizeLinkHref(value: string): string {
   return trimmed;
 }
 
+const SAFE_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|gif|webp)[;,]/i;
+const NAMED_ENTITIES: Record<string, string> = {
+  colon: ":",
+  tab: "\t",
+  newline: "\n",
+  amp: "&",
+  lpar: "(",
+  rpar: ")",
+  sol: "/",
+  period: ".",
+};
+
+/** Decodes the character references a browser or Markdown parser would decode in an href. */
+function decodeEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (match, ref: string) => {
+    if (ref[0] === "#") {
+      const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    }
+    return NAMED_ENTITIES[ref.toLowerCase()] ?? match;
+  });
+}
+
+/**
+ * Returns `url` when it is safe to put in an href or src: http(s), mailto,
+ * tel, relative paths, #anchors, and data:image/(png|jpeg|gif|webp). Anything
+ * else (javascript:, vbscript:, other data:, blob:, …) returns null. The scheme
+ * check runs on the entity-decoded value with whitespace and control
+ * characters removed, as browsers ignore those inside a scheme.
+ */
+export function safeUrl(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  // eslint-disable-next-line no-control-regex
+  const probe = decodeEntities(trimmed).replace(/[\u0000- \u007f-\u009f]/g, "");
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(probe);
+  if (!scheme) {
+    // A colon before any / ? # still reads as a scheme to some parsers.
+    return /^[^/?#]*:/.test(probe) ? null : trimmed;
+  }
+  const name = scheme[1].toLowerCase();
+  if (SAFE_SCHEMES.has(name)) return trimmed;
+  if (name === "data" && SAFE_DATA_IMAGE_RE.test(probe)) return trimmed;
+  return null;
+}
+
 function pathExtension(url: string): string | null {
   try {
     const path = new URL(normalizeMediaUrl(url)).pathname;

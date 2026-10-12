@@ -102,7 +102,14 @@ export interface CreateUploadFileOptions {
   endpoint: string;
   /** Form field holding the file. Defaults to `file`. */
   fieldName?: string;
+  /** Sent with every upload. */
   headers?: Record<string, string>;
+  /**
+   * Called before each upload; its headers are merged over `headers`. Use it
+   * for a short-lived token, e.g. `async () => ({ Authorization: \`Bearer ${await getUploadToken()}\` })`.
+   * Throw to fail the upload with that error.
+   */
+  getHeaders?: () => Record<string, string> | Promise<Record<string, string>>;
   withCredentials?: boolean;
 }
 
@@ -114,10 +121,15 @@ export function createUploadFile({
   endpoint,
   fieldName = "file",
   headers = {},
+  getHeaders,
   withCredentials = false,
 }: CreateUploadFileOptions): UploadFileFn {
-  return (file, { onProgress, signal }) =>
-    new Promise((resolve, reject) => {
+  const send = (
+    file: File,
+    { onProgress, signal }: UploadFileOptions,
+    extraHeaders: Record<string, string>,
+  ) =>
+    new Promise<UploadFileResult>((resolve, reject) => {
       if (signal.aborted) {
         reject(new DOMException("Upload cancelled", "AbortError"));
         return;
@@ -125,7 +137,7 @@ export function createUploadFile({
       const xhr = new XMLHttpRequest();
       xhr.open("POST", endpoint);
       xhr.withCredentials = withCredentials;
-      for (const [key, value] of Object.entries(headers)) {
+      for (const [key, value] of Object.entries({ ...headers, ...extraHeaders })) {
         xhr.setRequestHeader(key, value);
       }
       xhr.upload.onprogress = (event) => {
@@ -162,4 +174,17 @@ export function createUploadFile({
       form.append(fieldName, file, file.name);
       xhr.send(form);
     });
+
+  return (file, opts) => {
+    if (!getHeaders) return send(file, opts, {});
+    let extra: Record<string, string> | Promise<Record<string, string>>;
+    try {
+      extra = getHeaders();
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    // A synchronous getHeaders sends right away, like plain `headers`.
+    if (!(extra instanceof Promise)) return send(file, opts, extra);
+    return extra.then((resolved) => send(file, opts, resolved));
+  };
 }

@@ -34,6 +34,7 @@ import {
   type CollaborationUser,
 } from "@/components/editor/collaboration/collaborationExtensions";
 import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
+import { takeUrlParam } from "@/demoUrlToken";
 
 const SLASH_CATEGORIES = [
   MEDIA_SLASH_CATEGORY,
@@ -48,11 +49,21 @@ const SLASH_CATEGORIES = [
 
 // Set VITE_UPLOAD_URL=http://localhost:8001/api/upload (server with
 // ENABLE_UPLOADS=true) to store files; otherwise they stay as object URLs.
+// The server needs a Bearer token (VITE_UPLOAD_TOKEN, minted with
+// `pnpm collab:token --upload`) unless UPLOADS_ALLOW_ANONYMOUS=true (dev).
+// A real app fetches a short-lived token from its own backend in getHeaders.
 const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL as string | undefined;
+const UPLOAD_TOKEN = import.meta.env.VITE_UPLOAD_TOKEN as string | undefined;
 
 const ADDON_EXTENSIONS = [
   ...createMediaExtensions({
-    uploadFile: UPLOAD_URL ? createUploadFile({ endpoint: UPLOAD_URL }) : undefined,
+    uploadFile: UPLOAD_URL
+      ? createUploadFile({
+          endpoint: UPLOAD_URL,
+          getHeaders: (): Record<string, string> =>
+            UPLOAD_TOKEN ? { Authorization: `Bearer ${UPLOAD_TOKEN}` } : {},
+        })
+      : undefined,
   }),
   ...tableExtensions,
   ...excalidrawExtensions,
@@ -98,10 +109,10 @@ function LocalEditorPage() {
 }
 
 // A collaboration token from ?token= (handy for trying read-only links) or VITE_COLLAB_TOKEN.
-// Mint one with `pnpm collab:token --room <name>` in ../server.
-const COLLAB_TOKEN =
-  new URLSearchParams(window.location.search).get("token") ??
-  (import.meta.env.VITE_COLLAB_TOKEN as string | undefined);
+// Mint one with `pnpm collab:token --room <name>` in ../server. The ?token= is
+// removed from the address bar on load and kept in memory only; production
+// apps should fetch tokens from their own backend instead.
+const COLLAB_TOKEN = takeUrlParam("token") ?? (import.meta.env.VITE_COLLAB_TOKEN as string | undefined);
 
 function CollaborativeEditorPage({ room }: { room: string }) {
   const collaboration = useCollaboration({

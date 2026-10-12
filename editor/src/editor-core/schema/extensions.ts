@@ -11,6 +11,7 @@ import { UrlSafety } from "./urlSafety";
 import { I18n, getMessages } from "../i18n/I18n";
 import type { PartialMessages } from "../i18n/messages";
 import { OutlineRoleExtension } from "../outline/OutlineRole";
+import { BlockId } from "./blockId";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -91,6 +92,7 @@ function coreExtensions({
     UrlSafety,
     I18n.configure({ messages }),
     OutlineRoleExtension,
+    BlockId,
     TextStyle,
     Color,
     Highlight.configure({

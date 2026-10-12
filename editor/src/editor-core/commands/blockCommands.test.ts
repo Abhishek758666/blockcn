@@ -10,6 +10,7 @@ import {
   turnBlockInto,
   type TurnIntoItem,
 } from "@/editor-core/commands/blockCommands";
+import { stripNullBlockIds } from "@/editor-core/schema/blockId";
 import { createEditor, doc, h, p, text } from "@/test/editor";
 
 let editor: Editor;
@@ -279,7 +280,7 @@ describe("duplicateBlock", () => {
     duplicateBlock(editor, blockAt());
     const [first, second, third] = editor.getJSON().content!;
     expect(second).toEqual(first);
-    expect(third).toEqual(editor.schema.nodeFromJSON(p(text("after"))).toJSON());
+    expect(third).toEqual(stripNullBlockIds(editor.schema.nodeFromJSON(p(text("after"))).toJSON()));
   });
 
   it("copies block attributes such as the outline pin", () => {

@@ -277,6 +277,19 @@ test("the table toolbar is keyboard reachable", async ({ page }) => {
   await expect(table.locator("[style*='background']").first()).toBeVisible();
 });
 
+test("copy link to block writes a hash for that block", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await emptyDocument(page);
+  await page.keyboard.type("Anchor");
+  await editor(page).locator("p").first().hover();
+  await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+  await page.getByRole("menuitem", { name: "Copy link to block" }).click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  const id = new URL(url).hash.replace(/^#/, "");
+  expect(id.startsWith("block-")).toBe(true);
+  await expect(editor(page).locator("p").first()).toHaveAttribute("id", id);
+});
+
 test.describe("phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 

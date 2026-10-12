@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { Link2 } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 import type { Messages } from "../../editor-core/i18n/messages";
@@ -19,6 +20,7 @@ import {
   duplicateSelectedBlocks,
   turnSelectedBlocksInto,
 } from "../../editor-core/selection/multiBlock";
+import { copyBlockLink } from "../../editor-core/schema/blockId";
 import {
   isOutlineBlock,
   readOutlineRole,
@@ -91,6 +93,16 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
       onSelect: (editor, block) => {
         if (blocksForMenu(editor.state, block).length > 1) duplicateSelectedBlocks(editor, block);
         else duplicateBlock(editor, block);
+      },
+    },
+    {
+      id: "copy-link",
+      label: "Copy link to block",
+      icon: Link2,
+      localize: (messages) => messages.sideMenu.copyLink,
+      separatorBefore: true,
+      onSelect: (editor, block) => {
+        void copyBlockLink(editor, block);
       },
     },
     {

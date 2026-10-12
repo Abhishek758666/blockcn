@@ -1,6 +1,7 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
+import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../markdown/manager";
 import { Plugin, type Transaction } from "@tiptap/pm/state";
 import { isEditorLocked } from "../lock/EditorLock";
 
@@ -220,6 +221,17 @@ export function dismissMarkdownPaste(editor: Editor) {
   clearPrompt(editor);
 }
 
+function applyMarkdown(editor: Editor, text: string, range?: { from: number; to: number }): boolean {
+  const json = parseMarkdown(editor.extensionManager.extensions, normalizeNewlines(text));
+  if (!json || editor.isDestroyed) return false;
+  const content = json.type === "doc" ? (json.content ?? []) : json;
+  const chain = editor.chain().command(({ tr }) => {
+    closeHistory(tr);
+    return true;
+  });
+  return range ? chain.insertContentAt(range, content).run() : chain.insertContent(content).run();
+}
+
 /** Replaces the pasted plain-text range with parsed Markdown, in one transaction. */
 export function convertMarkdownPaste(editor: Editor): boolean {
   const prompt = getMarkdownPastePrompt(editor);
@@ -227,14 +239,9 @@ export function convertMarkdownPaste(editor: Editor): boolean {
   const { from, to, text } = prompt;
   // The plain paste is its own undo step. Close that group so one undo
   // returns to the pasted text instead of wiping it.
-  return editor
-    .chain()
-    .command(({ tr }) => {
-      closeHistory(tr);
-      return true;
-    })
-    .insertContentAt({ from, to }, normalizeNewlines(text), { contentType: "markdown" })
-    .run();
+  if (markdownManagerFor(editor.extensionManager.extensions)) return applyMarkdown(editor, text, { from, to });
+  void loadMarkdownManager().then(() => applyMarkdown(editor, text, { from, to }));
+  return true;
 }
 
 /** VS Code puts `{ mode: "<language>" }` in a `vscode-editor-data` clipboard entry. */
@@ -264,11 +271,9 @@ function richHtmlPaste(html: string): boolean {
 }
 
 function insertMarkdown(editor: Editor, text: string): boolean {
-  try {
-    return editor.chain().insertContent(normalizeNewlines(text), { contentType: "markdown" }).run();
-  } catch {
-    return false;
-  }
+  if (markdownManagerFor(editor.extensionManager.extensions)) return applyMarkdown(editor, text);
+  void loadMarkdownManager().then(() => applyMarkdown(editor, text));
+  return true;
 }
 
 function plainSlice(schema: Schema, text: string): Slice {

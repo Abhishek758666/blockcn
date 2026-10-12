@@ -2,6 +2,7 @@ import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
+import { parseMarkdown } from "../markdown/manager";
 
 export type AskAIMode = "selection" | "block";
 
@@ -82,7 +83,8 @@ export function topLevelBlockEnd(doc: PMNode, pos: number): number {
  */
 export function parseAskAIOutput(editor: Editor, text: string): JSONContent {
   try {
-    const parsed = editor.markdown?.parse(text);
+    const parsed =
+      editor.markdown?.parse(text) ?? parseMarkdown(editor.extensionManager.extensions, text) ?? undefined;
     if (parsed?.type === "doc") return parsed;
     if (parsed) return { type: "doc", content: [parsed] };
   } catch {

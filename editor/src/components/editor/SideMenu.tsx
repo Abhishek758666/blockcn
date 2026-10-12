@@ -1,9 +1,10 @@
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
-import DragHandle from "@tiptap/extension-drag-handle-react";
+
+const DragHandle = lazy(() => import("@tiptap/extension-drag-handle-react"));
 import { GripVertical, Plus } from "lucide-react";
 import {
   DropdownMenu,
@@ -222,14 +223,16 @@ function SideMenuHandle({
           {controls}
         </TouchHandle>
       ) : (
-        <DragHandle
-          editor={editor}
-          className="drag-handle pe-1"
-          computePositionConfig={COMPUTE_POSITION[dir]}
-          onNodeChange={onNodeChange}
-        >
-          {controls}
-        </DragHandle>
+        <Suspense fallback={null}>
+          <DragHandle
+            editor={editor}
+            className="drag-handle pe-1"
+            computePositionConfig={COMPUTE_POSITION[dir]}
+            onNodeChange={onNodeChange}
+          >
+            {controls}
+          </DragHandle>
+        </Suspense>
       )}
     </SideMenuBlockContext.Provider>
   );

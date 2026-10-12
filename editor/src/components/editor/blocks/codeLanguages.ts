@@ -1,28 +1,28 @@
 import type { Editor } from "@tiptap/core";
 import { createLowlight } from "lowlight";
-import bash from "highlight.js/lib/languages/bash";
-import css from "highlight.js/lib/languages/css";
-import javascript from "highlight.js/lib/languages/javascript";
-import json from "highlight.js/lib/languages/json";
-import markdown from "highlight.js/lib/languages/markdown";
-import python from "highlight.js/lib/languages/python";
-import typescript from "highlight.js/lib/languages/typescript";
-import xml from "highlight.js/lib/languages/xml";
+import plaintext from "highlight.js/lib/languages/plaintext";
 import { allowWhileLocked } from "../../../editor-core/lock/EditorLock";
 import { NOT_AN_EDIT_META } from "../../../editor-core/changeMeta";
 
 /**
- * A small set of grammars ships with the editor; the rest of lowlight's
- * `common` set loads the first time a code block uses one, so the main bundle
- * doesn't carry every language.
+ * Only plaintext is registered up front. Every other grammar in lowlight's
+ * `common` set loads the first time a code block uses it.
  */
-export const lowlight = createLowlight({ bash, css, javascript, json, markdown, python, typescript, xml });
+export const lowlight = createLowlight({ plaintext });
 
 /**
  * The rest of lowlight's `common` set, one lazy chunk each. Literal import
  * paths, so bundlers can split them.
  */
 const LOADERS: Record<string, () => Promise<{ default: Parameters<typeof lowlight.register>[1] }>> = {
+  bash: () => import("highlight.js/lib/languages/bash"),
+  css: () => import("highlight.js/lib/languages/css"),
+  javascript: () => import("highlight.js/lib/languages/javascript"),
+  json: () => import("highlight.js/lib/languages/json"),
+  markdown: () => import("highlight.js/lib/languages/markdown"),
+  python: () => import("highlight.js/lib/languages/python"),
+  typescript: () => import("highlight.js/lib/languages/typescript"),
+  xml: () => import("highlight.js/lib/languages/xml"),
   arduino: () => import("highlight.js/lib/languages/arduino"),
   c: () => import("highlight.js/lib/languages/c"),
   cpp: () => import("highlight.js/lib/languages/cpp"),
@@ -40,7 +40,6 @@ const LOADERS: Record<string, () => Promise<{ default: Parameters<typeof lowligh
   perl: () => import("highlight.js/lib/languages/perl"),
   php: () => import("highlight.js/lib/languages/php"),
   "php-template": () => import("highlight.js/lib/languages/php-template"),
-  plaintext: () => import("highlight.js/lib/languages/plaintext"),
   "python-repl": () => import("highlight.js/lib/languages/python-repl"),
   r: () => import("highlight.js/lib/languages/r"),
   ruby: () => import("highlight.js/lib/languages/ruby"),
@@ -56,6 +55,22 @@ const LOADERS: Record<string, () => Promise<{ default: Parameters<typeof lowligh
 
 /** Aliases of the lazy grammars, which lowlight only knows once a grammar is registered. */
 const ALIASES: Record<string, string> = {
+  sh: "bash",
+  zsh: "bash",
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  md: "markdown",
+  mkd: "markdown",
+  py: "python",
+  ts: "typescript",
+  tsx: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  html: "xml",
+  htm: "xml",
+  xhtml: "xml",
   ino: "arduino",
   h: "c",
   cc: "cpp",
@@ -106,6 +121,7 @@ const loading = new Map<string, Promise<boolean>>();
 export function loadCodeLanguage(language: string): Promise<boolean> {
   if (lowlight.registered(language)) return Promise.resolve(true);
   language = ALIASES[language] ?? language;
+  if (lowlight.registered(language)) return Promise.resolve(true);
   const loader = LOADERS[language];
   if (!loader) return Promise.resolve(false);
   let pending = loading.get(language);

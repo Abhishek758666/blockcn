@@ -20,7 +20,6 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
-import { Markdown } from "@tiptap/markdown";
 import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
 import { EditorCommands } from "../commands/editorCommands";
 import {
@@ -81,7 +80,6 @@ function coreExtensions({
       alignments: ["left", "center", "right", "justify", "start", "end"],
       defaultAlignment: null,
     }),
-    Markdown,
     MarkdownPaste.configure({ mode: markdownPaste }),
     NodeRange,
     TaskList,

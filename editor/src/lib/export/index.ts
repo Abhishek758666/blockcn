@@ -7,6 +7,7 @@ import {
   slugifyFilename,
 } from "./serialize";
 import { collectDrawingDataUrls } from "./registry";
+import { loadMarkdownManager } from "../../editor-core/markdown/manager";
 
 export type ExportFormat = "html" | "markdown" | (string & {});
 
@@ -92,6 +93,7 @@ export async function exportMarkdown(
   handlers: ExportHandlers = {},
   editor?: Editor | null,
 ) {
+  await loadMarkdownManager();
   const title = documentTitle(doc);
   const filename = (handlers.getFilename ?? defaultFilename)(title, "markdown");
   const drawings = await collectDrawingDataUrls(doc);

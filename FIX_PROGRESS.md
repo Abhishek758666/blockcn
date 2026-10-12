@@ -151,7 +151,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 
 ## Phase M — Modularity and bundle
 - [x] M1 editor-shell no longer imports ExportMenu or depends on export-menu. `<ExportMenu />` is the export slot (context editor). Drawing PNG export registers from the Excalidraw addon (`registerDrawingCollector`); the serializer no longer imports media upload or Excalidraw. `registry.test.ts` walks `editor-shell`'s closure and rejects export-menu, media-blocks, excalidraw-block, `@excalidraw/excalidraw`, mermaid, cytoscape, and yjs.
-- [ ] M2 Core bundle headroom (≤ 380 KB gzip, fail above 390)
+- [x] M2 Core bundle. Before: 399.89 KB gzip (round baseline 398.27 KB). After: 344.51 KB gzip (`pnpm exec vite build`, entry `index-*.js`). `marked` loads on paste, import, or export. Lowlight registers plaintext only. The drag handle is a separate chunk, which is what pulled Yjs into the entry. `scripts/check-main-chunk.mjs` fails above 390 KB and `src/bundleSize.test.ts` runs it in `pnpm test`. The old language test expected JavaScript to be registered immediately; that set is now on demand, and the test loads it first.
 - [ ] M3 Serializer registry
 
 ## Phase S — Small fixes

@@ -6,6 +6,7 @@
 
 - **Copy link to block** stores a `blockId` on that block and copies `#block-<id>`. Loading that hash scrolls to the block and highlights it. A duplicate gets a new id. Blocks that were never linked leave the id out of `getJSON()`.
 - A one-column or five-column layout is repaired before the content check, so loading it still unwraps or folds the columns instead of rejecting the document.
+- Code highlighting no longer throws while undoing a change whose later step sits past the document from before that change, so a multi-block delete can be undone.
 - Image blocks take alt text from the image toolbar. `media({ embedAllowlist })` adds an Embed block that iframes a URL only when its host is on the list. A PDF file block previews the file inline. Unsafe URLs are still rejected.
 - The table toolbar merges and splits cells, toggles a header row or column, and sets a cell background. The controls are buttons in a toolbar, so they are reachable from the keyboard.
 - `renderDocument(json, { addons })` returns HTML with no DOM and no React, so a saved document can be rendered on the server. The editable editor still loads with `ssr: false`.

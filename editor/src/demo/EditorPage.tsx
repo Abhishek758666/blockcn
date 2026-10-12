@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Editor } from "@/components/editor/Editor";
@@ -27,7 +27,7 @@ export function EditorPage({ editor, headerStart, messages, dir }: {
             <Editor.Chrome>
               <Editor.SideMenu />
               <Editor.FormattingToolbar onAskAI={ask} />
-              {kit.chrome}
+              {kit.chrome.map((node, index) => (isValidElement(node) ? cloneElement(node, { key: index }) : node))}
             </Editor.Chrome>
           </Editor.Frame>
           <Editor.Outline />

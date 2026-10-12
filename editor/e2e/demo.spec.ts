@@ -200,16 +200,13 @@ test("?dir=rtl lays the editor out right to left", async ({ page }) => {
   }).toBeGreaterThan(-4);
 });
 
-test("ambiguous markdown paste can be converted, and undo restores the plain text", async ({ page }) => {
+test("ambiguous markdown paste can be converted, and undo restores the plain text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await emptyDocument(page);
   const groceries = "Groceries:\n- note: remember milk\n- eggs";
-  await editor(page).evaluate((element, text) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", text);
-    const event = new Event("paste", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "clipboardData", { value: data });
-    element.dispatchEvent(event);
-  }, groceries);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), groceries);
+  await editor(page).click();
+  await page.keyboard.press("Control+v");
 
   const live = page.locator("[data-markdown-paste-live]");
   await expect(live).toHaveText("Pasted as plain text. Paste as Markdown.");
@@ -232,10 +229,14 @@ test("ambiguous markdown paste can be converted, and undo restores the plain tex
 
 test("select five blocks, delete them, and undo", async ({ page }) => {
   await emptyDocument(page);
+  // History groups keystrokes closer than 500ms. Pause so undo restores the
+  // five blocks and not the document from before it was cleared.
+  await page.waitForTimeout(600);
   for (const word of ["one", "two", "three", "four", "five"]) {
     await page.keyboard.type(word);
     await page.keyboard.press("Enter");
   }
+  await page.waitForTimeout(600);
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
@@ -264,16 +265,21 @@ test("select three blocks and turn them into a list", async ({ page }) => {
 
 test("the table toolbar is keyboard reachable", async ({ page }) => {
   await emptyDocument(page);
-  await page.keyboard.type("/table");
-  await page.keyboard.press("Enter");
+  await editor(page).click();
+  await page.keyboard.type("/");
+  await expect(page.locator("[cmdk-root]")).toBeVisible();
+  await page.keyboard.type("table");
+  await page.getByText("Insert a table").click();
   const table = editor(page).locator("table");
   await expect(table).toBeVisible();
-  const header = page.getByRole("button", { name: "Header row" });
-  await header.focus();
-  await page.keyboard.press("Enter");
   await expect(table.locator("th").first()).toBeVisible();
-  await page.getByRole("button", { name: "Cell background" }).focus();
-  await page.keyboard.press("Enter");
+  const toolbar = page.getByRole("toolbar", { name: "Table" });
+  await toolbar.getByRole("button").first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(toolbar.getByRole("button").nth(1)).toBeFocused();
+  await toolbar.getByRole("button", { name: "Header row" }).click();
+  await expect(table.locator("th")).toHaveCount(0);
+  await toolbar.getByRole("button", { name: "Cell background", exact: true }).click();
   await expect(table.locator("[style*='background']").first()).toBeVisible();
 });
 

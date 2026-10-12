@@ -342,7 +342,7 @@ function setSharedColumnWidth(doc: Y.Doc, width: number) {
       for (let index = 0; index < parent.length; index += 1) {
         const child = parent.get(index);
         if (!(child instanceof Y.XmlElement)) continue;
-        if (child.nodeName === "column") child.setAttribute("width", width);
+        if (child.nodeName === "column") child.setAttribute("width", String(width));
         walk(child);
       }
     };

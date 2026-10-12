@@ -212,11 +212,18 @@ export const defaultMessages = {
   },
 
   table: {
+    label: "Table",
     addColumn: "Add column",
     deleteColumn: "Delete column",
     addRow: "Add row",
     deleteRow: "Delete row",
     deleteTable: "Delete table",
+    mergeCells: "Merge cells",
+    splitCell: "Split cell",
+    headerRow: "Header row",
+    headerColumn: "Header column",
+    cellBackground: "Cell background",
+    clearBackground: "Clear cell background",
   },
 
   columns: {

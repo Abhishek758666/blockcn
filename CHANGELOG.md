@@ -4,6 +4,7 @@
 
 ### Added
 
+- The table toolbar merges and splits cells, toggles a header row or column, and sets a cell background. The controls are buttons in a toolbar, so they are reachable from the keyboard.
 - `renderDocument(json, { addons })` returns HTML with no DOM and no React, so a saved document can be rendered on the server. The editable editor still loads with `ssr: false`.
 - `createBlockcnEditor({ addons })` installs each add-on in one piece: extensions, slash category, chrome, and serializer. `defineAddon` and `defineBlockcnNode` are exported. The default preset is the core blocks (lists, code, toggle) plus tables. Media, the whiteboard, Ask AI, columns, and collaboration are opt-in. See [Custom blocks](/docs/custom-blocks).
 - Several blocks can be selected at once. Shift+Arrow at a block edge, Shift+click on a handle, or a drag in the gutter highlights them. Ctrl/Cmd+A selects the current block, then every block. Delete, duplicate, move, colour, and Turn into apply to the set in one undo step. Turn into only offers a type that fits every selected block.

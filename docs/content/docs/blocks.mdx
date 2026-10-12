@@ -91,7 +91,7 @@ export function BlockEditor() {
 }
 ```
 
-- `MediaToolbars` and `TableToolbar` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render.
+- `MediaToolbars` and `TableToolbar` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render. The table toolbar is a keyboard-reachable toolbar: merge and split cells, header row, header column, and cell background, along with adding and deleting rows and columns.
 
 </Step>
 <Step>

@@ -262,6 +262,21 @@ test("select three blocks and turn them into a list", async ({ page }) => {
   await expect(editor(page).locator("ul")).toHaveCount(1);
 });
 
+test("the table toolbar is keyboard reachable", async ({ page }) => {
+  await emptyDocument(page);
+  await page.keyboard.type("/table");
+  await page.keyboard.press("Enter");
+  const table = editor(page).locator("table");
+  await expect(table).toBeVisible();
+  const header = page.getByRole("button", { name: "Header row" });
+  await header.focus();
+  await page.keyboard.press("Enter");
+  await expect(table.locator("th").first()).toBeVisible();
+  await page.getByRole("button", { name: "Cell background" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(table.locator("[style*='background']").first()).toBeVisible();
+});
+
 test.describe("phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 

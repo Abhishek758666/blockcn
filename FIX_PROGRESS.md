@@ -171,3 +171,6 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - [ ] F6 Media
 - [ ] F7 Block links
 - [~] Deferred: comments, version history, find and replace, word count (not this round; log reasons if still deferred at the end)
+
+## Phase S gate
+- `pnpm typecheck && pnpm lint && pnpm test`: 552 tests passed. `pnpm build`: main chunk `index-q8bNJ1FO.js` 344.91 KB gzip. `pnpm e2e`: 10/10. The RTL handle check now hovers a second block first, because the drag-handle chunk attaches after the first mousemove and floating-ui sets `left` on a later frame.

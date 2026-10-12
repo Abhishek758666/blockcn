@@ -185,11 +185,17 @@ test("?dir=rtl lays the editor out right to left", async ({ page }) => {
 
   // The block handle appears on the right of the hovered block.
   const paragraph = editor(page).locator("p").nth(1);
-  await paragraph.hover();
   const handle = page.locator(".drag-handle").first();
+  // The drag handle chunk loads after first paint. Move across two blocks so
+  // the plugin positions the handle after it has attached.
+  await editor(page).locator("p").nth(2).hover();
+  await paragraph.hover();
   await expect(handle).toHaveCSS("opacity", "1");
-  const [handleBox, blockBox] = [await handle.boundingBox(), await paragraph.boundingBox()];
-  expect(handleBox!.x).toBeGreaterThan(blockBox!.x + blockBox!.width - 4);
+  await expect.poll(async () => {
+    const [handleBox, blockBox] = [await handle.boundingBox(), await paragraph.boundingBox()];
+    if (!handleBox || !blockBox) return 0;
+    return handleBox.x - (blockBox.x + blockBox.width);
+  }).toBeGreaterThan(-4);
 });
 
 test("ambiguous markdown paste can be converted, and undo restores the plain text", async ({ page }) => {

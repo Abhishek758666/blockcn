@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 function warnedAboutHistory(warn: ReturnType<typeof vi.spyOn>): boolean {
-  return warn.mock.calls.some((call) => String(call[0]).includes("undo-redo"));
+  return warn.mock.calls.some((call: unknown[]) => String(call[0]).includes("undo-redo"));
 }
 
 describe("S3: collaboration history", () => {

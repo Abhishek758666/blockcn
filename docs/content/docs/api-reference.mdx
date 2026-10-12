@@ -183,6 +183,8 @@ import { defaultSideMenuItems } from "@/components/editor/SideMenu";
 - Lists, quotes, tables, the table of contents and the outline use logical (start/end) spacing.
 - Columns run right to left, and dragging or arrow-keying the divider follows the reading direction.
 - Text alignment is logical. The toolbar offers **Align start / center / end**, and a block with no alignment follows the reading direction. The alignment attribute also accepts `start` and `end`; existing `left` and `right` values are kept as they are.
+- HTML export writes the editor's direction on `<html dir>` and an explicit `text-align` on every paragraph and heading (`start` when the block has none), so the file reads the same wherever it is opened. `serializeHtmlDocument(doc, title, drawings, schema, dir)` and `buildHtmlPreview(doc, handlers, schema, dir)` take the direction; the export menu passes `editorDirection(editor)`.
+- `useDirection(editor)` re-reads after mount and whenever a `dir` attribute changes on the page.
 - Slash, mention, emoji and Ask AI popups take the editor's direction.
 
 The demo app switches to RTL with `?dir=rtl`.

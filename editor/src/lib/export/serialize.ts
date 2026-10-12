@@ -126,7 +126,7 @@ const CSS = {
   audio: "width:100%;margin:0 0 16px",
   iframe: "width:100%;aspect-ratio:16/9;border:0;margin:0 0 16px",
   table: "width:100%;border-collapse:collapse;margin:0 0 16px",
-  th: "border:1px solid #cbd5e1;padding:8px 10px;background:#f1f5f9;font-weight:600;text-align:left;vertical-align:top",
+  th: "border:1px solid #cbd5e1;padding:8px 10px;background:#f1f5f9;font-weight:600;text-align:start;vertical-align:top",
   td: "border:1px solid #cbd5e1;padding:8px 10px;vertical-align:top",
   hr: "border:none;border-top:1px solid #cbd5e1;margin:24px 0",
   mark: "background:#fef08a",
@@ -145,9 +145,9 @@ function tag(
   return `<${name} style="${style}"${attrs}>${inner}</${name}>`;
 }
 
+/** Always explicit, so the export looks the same wherever it's opened; unaligned blocks follow `dir` (start). */
 function withAlign(style: string, node: JSONContent): string {
-  const align = attrString(node, "textAlign") ?? attrString(node, "align");
-  if (!align || align === "left" || align === "start") return style;
+  const align = attrString(node, "textAlign") ?? attrString(node, "align") ?? "start";
   return `${style};text-align:${escapeHtml(align)}`;
 }
 
@@ -550,15 +550,17 @@ export function serializeMarkdown(
   }
 }
 
+/** `dir` is the editor's reading direction (`editorDirection(editor)`); unaligned text follows it. */
 export function serializeHtmlDocument(
   doc: JSONContent,
   title: string,
   drawings: string[] = [],
   schema?: Schema,
+  dir: "ltr" | "rtl" = "ltr",
 ): string {
   const body = serializeHtmlBody(doc, drawings, schema);
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

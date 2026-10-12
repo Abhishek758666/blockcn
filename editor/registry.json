@@ -230,6 +230,11 @@
           "target": "src/components/editor/blocks/languages.ts"
         },
         {
+          "path": "src/components/editor/blocks/codeLanguages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/codeLanguages.ts"
+        },
+        {
           "path": "src/lib/emoji.ts",
           "type": "registry:lib",
           "target": "src/lib/emoji.ts"
@@ -258,7 +263,8 @@
         "@tiptap/extension-subscript",
         "@tiptap/extension-superscript",
         "@tiptap/markdown",
-        "lowlight"
+        "lowlight",
+        "highlight.js"
       ]
     },
     {
@@ -681,6 +687,11 @@
           "path": "src/components/editor/addons/math.ts",
           "type": "registry:lib",
           "target": "src/components/editor/addons/math.ts"
+        },
+        {
+          "path": "src/lib/lazyKatex.ts",
+          "type": "registry:lib",
+          "target": "src/lib/lazyKatex.ts"
         }
       ],
       "registryDependencies": [

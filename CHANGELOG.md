@@ -17,6 +17,8 @@
 
 - Editor sources import each other with relative paths. The only alias left in registry files is `@/lib/utils`. Landing no longer needs per-file alias mappings, and `scripts/check-editor-imports.mjs` (run in CI) keeps it that way.
 
+- **Smaller initial bundle.** The demo's main chunk dropped from 535.7 kB to 396.2 kB gzipped. KaTeX loads on the first math node (`lib/lazyKatex.ts`, opt in with a bundler alias; see blocks.mdx). Code blocks bundle 8 grammars and load the other 7 on first use. The Ask AI panel loads on first open. The demo loads collaboration only for `?room=`. `pnpm analyze` shows the bundle treemap.
+
 ### Breaking
 
 #### Text alignment is logical by default

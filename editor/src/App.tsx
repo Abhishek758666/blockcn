@@ -1,21 +1,12 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEFAULT_EDITOR_CONTENT, useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { ADDON_EXTENSIONS, EditorPage, LOCAL_EXTENSIONS, SLASH_CATEGORIES } from "@/demo/EditorPage";
-import {
-  useCollaboration,
-  type CollaborationSession,
-  type UseCollaborationResult,
-} from "@/components/editor/collaboration/useCollaboration";
-import {
-  createCollaborationExtensions,
-  createRandomCollaborationUser,
-  type CollaborationUser,
-} from "@/components/editor/collaboration/collaborationExtensions";
-import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
+import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
 import { takeUrlParam } from "@/demoUrlToken";
+
+// Collaboration (Yjs, Hocuspocus) is only downloaded for ?room= pages.
+const CollaborativeEditorPage = lazy(() => import("@/demo/CollaborativeEditorPage"));
 
 // Open /?dir=rtl to check right-to-left layout.
 const DIR = new URLSearchParams(window.location.search).get("dir") === "rtl" ? "rtl" : undefined;
@@ -35,7 +26,13 @@ function App() {
       disableTransitionOnChange
     >
       <TooltipProvider>
-        {room ? <CollaborativeEditorPage room={room} /> : <LocalEditorPage />}
+        {room ? (
+          <Suspense fallback={null}>
+            <CollaborativeEditorPage room={room} url={COLLAB_URL} token={COLLAB_TOKEN} dir={DIR} />
+          </Suspense>
+        ) : (
+          <LocalEditorPage />
+        )}
       </TooltipProvider>
     </ThemeProvider>
   );
@@ -51,69 +48,5 @@ function LocalEditorPage() {
 // removed from the address bar on load and kept in memory only; production
 // apps should fetch tokens from their own backend instead.
 const COLLAB_TOKEN = takeUrlParam("token") ?? (import.meta.env.VITE_COLLAB_TOKEN as string | undefined);
-
-function CollaborativeEditorPage({ room }: { room: string }) {
-  const collaboration = useCollaboration({
-    url: COLLAB_URL,
-    room,
-    token: COLLAB_TOKEN,
-    onAuthenticationFailed: (reason) =>
-      console.warn(`Collaboration: the server rejected the connection (${reason}).`),
-  });
-  const [user] = useState(createRandomCollaborationUser);
-
-  if (!collaboration.session) return null;
-  return (
-    <CollaborativeEditor
-      room={room}
-      user={user}
-      session={collaboration.session}
-      collaboration={collaboration}
-    />
-  );
-}
-
-function CollaborativeEditor({
-  room,
-  user,
-  session,
-  collaboration,
-}: {
-  room: string;
-  user: CollaborationUser;
-  session: CollaborationSession;
-  collaboration: UseCollaborationResult;
-}) {
-  const extensions = useMemo(
-    () => [
-      ...createEditorExtensions({ slashCategories: SLASH_CATEGORIES, history: false }),
-      ...ADDON_EXTENSIONS,
-      ...createCollaborationExtensions(session, user),
-    ],
-    [session, user],
-  );
-  // Read-only tokens can't edit; the server drops their changes anyway.
-  const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
-  // New rooms get their starter content from the server (COLLAB_SEED=demo), once.
-  const editor = useEditor({ extensions, content: "", editable }, [extensions]);
-
-  return (
-    <EditorPage
-      editor={editor}
-      dir={DIR}
-      headerStart={
-        <div className="flex items-center gap-3">
-          <CollaborationPresence
-            session={session}
-            status={collaboration.status}
-            connection={collaboration.connection}
-            readOnly={collaboration.readOnly}
-          />
-          <span className="text-xs text-muted-foreground">Room: {room}</span>
-        </div>
-      }
-    />
-  );
-}
 
 export default App;

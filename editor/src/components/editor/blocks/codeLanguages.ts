@@ -14,7 +14,7 @@ export const lowlight = createLowlight({ plaintext });
  * The rest of lowlight's `common` set, one lazy chunk each. Literal import
  * paths, so bundlers can split them.
  */
-const LOADERS: Record<string, () => Promise<{ default: Parameters<typeof lowlight.register>[1] }>> = {
+export const grammarLoaders: Record<string, () => Promise<{ default: Parameters<typeof lowlight.register>[1] }>> = {
   bash: () => import("highlight.js/lib/languages/bash"),
   css: () => import("highlight.js/lib/languages/css"),
   javascript: () => import("highlight.js/lib/languages/javascript"),
@@ -122,17 +122,24 @@ export function loadCodeLanguage(language: string): Promise<boolean> {
   if (lowlight.registered(language)) return Promise.resolve(true);
   language = ALIASES[language] ?? language;
   if (lowlight.registered(language)) return Promise.resolve(true);
-  const loader = LOADERS[language];
+  const loader = grammarLoaders[language];
   if (!loader) return Promise.resolve(false);
   let pending = loading.get(language);
   if (!pending) {
-    pending = loader().then(
-      (module) => {
-        lowlight.register(language, module.default);
-        return true;
-      },
-      () => false,
-    );
+    pending = (async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const module = await loader();
+          lowlight.register(language, module.default);
+          return true;
+        } catch {
+          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 50 * 2 ** attempt));
+        }
+      }
+      return false;
+    })().finally(() => {
+      if (!lowlight.registered(language)) loading.delete(language);
+    });
     loading.set(language, pending);
   }
   return pending;

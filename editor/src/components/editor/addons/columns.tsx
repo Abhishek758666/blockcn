@@ -389,7 +389,13 @@ const Columns = Node.create({
           let changed = false;
           const transform = combineTransactionSteps(oldState.doc, [...transactions]);
           // Attribute steps (setNodeAttribute) have empty step maps, so they show up in no changed range.
-          if (transform.steps.some((step) => step instanceof AttrStep)) {
+          // Only a column or columns target can change the layout, so other attrs skip the full walk.
+          const columnAttr = transform.steps.some((step) => {
+            if (!(step instanceof AttrStep)) return false;
+            const node = newState.doc.nodeAt(step.pos);
+            return node?.type.name === "column" || node?.type.name === "columns";
+          });
+          if (columnAttr) {
             return normalizeColumns(tr, 0, tr.doc.content.size) ? allowWhileLocked(tr) : null;
           }
           for (const { newRange } of getChangedRanges(transform)) {

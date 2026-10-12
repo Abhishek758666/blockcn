@@ -91,6 +91,8 @@ export interface UploadManagerOptions {
 /** Runs uploads for one editor and swaps finished ones into their blocks. */
 export class UploadManager {
   private tasks = new Map<string, UploadTask>();
+  /** Document position of each live placeholder, mapped through later transactions. */
+  private positions = new Map<string, number>();
   /** When each upload's `uploadStartedAt` was last written. */
   private heartbeats = new Map<string, number>();
   private controllers = new Map<string, AbortController>();
@@ -253,6 +255,8 @@ export class UploadManager {
     this.controllers.get(id)?.abort();
     const controller = new AbortController();
     this.controllers.set(id, controller);
+    const placed = this.findNode(id);
+    if (placed) this.positions.set(id, placed.pos);
     this.set({ id, file, status: "uploading", progress: 0, error: null, removeOnError });
     // A retry starts a new attempt; a first start already wrote the time with the placeholder.
     if (this.heartbeats.has(id)) this.touch(id);
@@ -317,17 +321,31 @@ export class UploadManager {
    * released. A placeholder that comes back later (redo) has no task and
    * shows as an empty block.
    */
+  /** Moves stored placeholder positions through `transactions` so a later check can use `nodeAt`. */
+  mapUploadPositions(transactions: readonly { docChanged: boolean; mapping: { mapResult: (pos: number, assoc: number) => { deleted: boolean; pos: number } } }[]) {
+    if (!this.positions.size) return;
+    for (const tr of transactions) {
+      if (!tr.docChanged) continue;
+      for (const [id, pos] of this.positions) {
+        const mapped = tr.mapping.mapResult(pos, 1);
+        if (mapped.deleted) this.positions.delete(id);
+        else this.positions.set(id, mapped.pos);
+      }
+    }
+  }
+
   syncWithDoc(doc: PMNode) {
     if (!this.tasks.size) return;
-    const present = new Set<string>();
-    doc.descendants((node) => {
-      const id = node.attrs.uploadId;
-      if (typeof id === "string") present.add(id);
-      return true;
-    });
     let changed = false;
     for (const id of [...this.tasks.keys()]) {
-      if (present.has(id)) continue;
+      const pos = this.positions.get(id);
+      const node = pos == null ? null : doc.nodeAt(pos);
+      if (node?.attrs.uploadId === id) continue;
+      const found = this.findNode(id);
+      if (found) {
+        this.positions.set(id, found.pos);
+        continue;
+      }
       this.controllers.get(id)?.abort();
       this.controllers.delete(id);
       this.tasks.delete(id);
@@ -342,6 +360,7 @@ export class UploadManager {
     this.controllers.clear();
     this.tasks.clear();
     this.heartbeats.clear();
+    this.positions.clear();
     this.listeners.clear();
     this.awareness?.off("change", this.onAwarenessChange);
     this.awareness = null;
@@ -356,6 +375,7 @@ export class UploadManager {
   private finish(id: string) {
     this.controllers.delete(id);
     this.heartbeats.delete(id);
+    this.positions.delete(id);
     if (this.tasks.delete(id)) this.emit();
   }
 

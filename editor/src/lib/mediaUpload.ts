@@ -166,6 +166,8 @@ export interface ObjectUrlUpload extends UploadFileFn {
    * upload about to fill its block) are left alone.
    */
   releaseUnused(inDoc: ReadonlySet<string>): void;
+  /** True when a live or released URL might need a document check. */
+  isActive(): boolean;
 }
 
 /**
@@ -233,6 +235,7 @@ export function createObjectUrlUpload(): ObjectUrlUpload {
         else if (seen.has(url)) this.release(url);
       }
     },
+    isActive: () => live.size > 0 || released.size > 0,
   });
 }
 

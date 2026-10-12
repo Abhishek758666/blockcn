@@ -16,12 +16,12 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - [x] C1 MediaUpload detects Collaboration (or `collaborative` option); without uploadFile → `unavailableReason`, paste/drop → grouped inline notice (MediaUploadNotices), Upload tab shows message, Embed link works; UrlSafety strips blob: when collaborative. Tests: mediaUpload.collab.test.ts (C1 suite)
 - [x] C2 `createCollaboration({ seed })` in onLoadDocument (only when storage has nothing); schema-less `jsonToYXmlFragment` (server/src/collab/seed.ts) mirroring y-tiptap encoding; `COLLAB_SEED=demo`; demo no longer client-seeds; `useSeedCollaborativeContent` kept opt-in with readOnly/editable guard + `seeded` Y.Map flag in same transaction. Tests: server.test.ts seeding suite (3 concurrent clients → seeded once), editor serverSeed.test.ts (converter output decodes via real schema == normalized DEFAULT_EDITOR_CONTENT; demo-seed.json == DEFAULT_EDITOR_CONTENT), seedContent.test.tsx. **Needs owner review.**
 - [x] C3 Design: y-tiptap replaces the whole doc on every remote/undo change (`tr.replace(0, size, …)`), so a position-mapped local tracker loses placeholders. Used the spec fallback: synced `uploadId` + `uploaderClientId` + `uploadStartedAt`; `placeholderStatus()` → local / foreign (uploader in awareness and < 10 min) / stale (empty block); `uploadToNode` refuses non-stale; `emptyBlockAt` uses `isFillable`. Tests: mediaUpload.collab.test.ts (C3 suite). **Needs owner review.**
-- [ ] C4 Toggle open state local
-- [ ] C5 Columns writable by read-only users
-- [ ] C6 Column resize floods history
-- [ ] C7 Column add/remove single transaction
-- [ ] C8 Invalid column layouts
-- [ ] C9 Multi-client tests
+- [x] C4 Open state is React state in ToggleView (PM keeps node views across y-tiptap rebuilds); no transaction on click; `open` attr = default; `setToggleOpen` sets attr + `TOGGLE_OPEN_META` so the view follows. Tests: ToggleView.test.tsx (no doc change/undo, works locked, follows attr)
+- [x] C5 `useCanEdit` (isEditable && !locked via useEditorState) gates toolbar + resizer. Tests: columns.test.tsx C5 suite; server-side drop of read-only edits in integration C5
+- [x] C6 Drag updates DOM `flex` only; pointerup commits one tr (cancel reverts). Also fixed the latent layout bug (flex items are `.node-column` outer elements; widths via ReactNodeViewRenderer `attrs`). Keyboard separator added (counts toward P5). Tests: columns.test.tsx C6 (1 doc change, 1 undo, 1 Yjs update)
+- [x] C7 `addColumn`/`removeLastColumn` single tr with `evenWidths` (sum 100). Tests: columns.test.tsx C7
+- [x] C8 schema `column{2,4}` + appendTransaction/onCreate normalizer (unwrap lone, fold 5th+ into 4th, rescale widths); Turn-into Columns `canApply` false on columns; `TurnIntoItem.canApply` + side menu hides. Tests: columns.test.tsx C8
+- [x] C9 `editor/integration/collab.multiclient.test.ts`: real server (server/src/collaboration) + 2-3 HocuspocusProvider clients with headless editors; covers C1, C2, C3 (real awareness), C5, concurrent edits. Deviation: lives in editor/integration (own tsconfig, node env + JSDOM globals) instead of server/src/collab, because it needs the editor extensions and the server has no DOM/JSX toolchain. 3/3 stable
 
 ## Phase U — Uploads
 - [ ] U1 Upload failures visible
@@ -70,3 +70,5 @@ Review checkpoints requested by the owner: after C2/C3 and after P2.
 - Phase S gate: editor/server/landing/docs typecheck+lint+test+build all green.
 - Registry: added `src/registry.test.ts`, which fails when an item's files import an `@/` file not shipped by the item or its registryDependencies.
 - C1–C3 gate: all 16 green. Server expiry test hardened (3 s token) after one load-related timeout; then 3/3 green.
+- Flaky test fixed: FormattingToolbar "named color" test raced `chain().focus()`'s requestAnimationFrame (the popover really closes after a pick). Rewritten to pick → wait for close → reopen. Full suite 10/10 green afterwards.
+- Phase C gate: all 16 green.

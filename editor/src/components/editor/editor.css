@@ -467,16 +467,21 @@
   padding: 2px 6px;
 }
 
-.columns-content {
+/* The row is the React content wrapper; each column's outer node-view element
+   is a flex item whose `flex` (from the column width) is set inline. */
+.columns-content > [data-node-view-content-react] {
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
 
+.columns-content .node-column {
+  min-width: 0;
+}
+
 .column {
   position: relative;
   min-width: 0;
-  flex-grow: 1;
 }
 
 .column-resize {
@@ -490,7 +495,7 @@
   background: transparent;
 }
 
-.column:last-child .column-resize {
+.node-column:last-child .column-resize {
   display: none;
 }
 

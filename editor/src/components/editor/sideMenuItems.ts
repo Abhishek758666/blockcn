@@ -42,7 +42,10 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
         label: item.label,
         icon: item.icon,
         isActive: item.isActive,
-        onSelect: (editor, block) => item.apply(editor, block),
+        when: (editor, block) => block != null && (item.canApply?.(editor, block) ?? true),
+        onSelect: (editor, block) => {
+          if (item.canApply?.(editor, block) ?? true) item.apply(editor, block);
+        },
       })),
     },
     {

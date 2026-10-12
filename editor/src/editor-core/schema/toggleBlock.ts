@@ -1,4 +1,5 @@
 import { Node, mergeAttributes } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { JSONContent } from "@tiptap/react";
 
 declare module "@tiptap/core" {
@@ -10,6 +11,19 @@ declare module "@tiptap/core" {
   }
 }
 
+/**
+ * Meta on a `setToggleOpen` transaction: `{ pos, open }`. Toggle views apply it
+ * to their local open state, which an unchanged attribute wouldn't reach.
+ */
+export const TOGGLE_OPEN_META = "blockcnToggleOpen";
+
+/**
+ * A collapsible block. Clicking the chevron only changes this view's local
+ * state (see ToggleView): no transaction, no undo step, nothing sent to
+ * collaborators, and it works while the editor is locked. The `open`
+ * attribute is the default for newly rendered toggles and for exports;
+ * `setToggleOpen` edits it (an undoable document change).
+ */
 export const ToggleBlock = Node.create({
   name: "toggle",
   group: "block",
@@ -52,8 +66,20 @@ export const ToggleBlock = Node.create({
           commands.insertContent(toggleContent()),
       setToggleOpen:
         (open) =>
-        ({ commands }) =>
-          commands.updateAttributes("toggle", { open }),
+        ({ tr, state, dispatch }) => {
+          const { $from } = state.selection;
+          for (let depth = $from.depth; depth > 0; depth -= 1) {
+            if ($from.node(depth).type.name !== this.name) continue;
+            const pos = $from.before(depth);
+            if (dispatch) tr.setNodeAttribute(pos, "open", open).setMeta(TOGGLE_OPEN_META, { pos, open });
+            return true;
+          }
+          const node = state.selection instanceof NodeSelection ? state.selection.node : null;
+          if (node?.type.name !== this.name) return false;
+          const pos = state.selection.from;
+          if (dispatch) tr.setNodeAttribute(pos, "open", open).setMeta(TOGGLE_OPEN_META, { pos, open });
+          return true;
+        },
     };
   },
 

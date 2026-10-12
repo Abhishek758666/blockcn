@@ -1,0 +1,186 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { COLLAB_SECRET } from "../playwright.config";
+
+// A 1×1 transparent PNG.
+const PNG = [
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137,
+  0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 15, 4, 0, 9, 251, 3, 253, 227, 85, 242, 156, 0, 0, 0, 0, 73, 69, 78,
+  68, 174, 66, 96, 130,
+];
+
+const editor = (page: Page) => page.locator(".ProseMirror").first();
+
+/** Starts from an empty document in the local demo. */
+async function emptyDocument(page: Page, url = "/") {
+  await page.goto(url);
+  await expect(editor(page)).toBeVisible();
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+}
+
+/** Drops a file on the editor, the way a browser drag-and-drop would. */
+async function dropFile(page: Page, name: string, type: string, bytes: number[]) {
+  const dataTransfer = await page.evaluateHandle(
+    ({ name, type, bytes }) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array(bytes)], name, { type }));
+      return transfer;
+    },
+    { name, type, bytes },
+  );
+  // ProseMirror ignores drops it can't map to a document position, so drop on the editor's first block.
+  const box = (await editor(page).locator("> *").first().boundingBox())!;
+  await editor(page).dispatchEvent("drop", {
+    dataTransfer,
+    clientX: box.x + box.width / 2,
+    clientY: box.y + box.height / 2,
+  });
+}
+
+test("type, run a slash command, and format text", async ({ page }) => {
+  await emptyDocument(page);
+  await page.keyboard.type("/heading");
+  await expect(page.locator("[cmdk-root]")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Release notes");
+  await expect(editor(page).locator("h1")).toHaveText("Release notes");
+
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Bold move");
+  await page.keyboard.press("Shift+Home");
+  // ProseMirror picks up a native selection change asynchronously; the
+  // toolbar appears once it has, so the shortcut applies to the selection.
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(editor(page).locator("p strong")).toHaveText("Bold move");
+});
+
+test("dropping an image uploads it to the server", async ({ page }) => {
+  await emptyDocument(page);
+  await dropFile(page, "dot.png", "image/png", PNG);
+  const image = editor(page).locator("img");
+  await expect(image).toHaveAttribute("src", /localhost:8011\/uploads\/[0-9a-f-]+\.png$/);
+});
+
+test("a failed upload is shown on the block with Retry", async ({ page }) => {
+  await page.route("**/api/upload", (route) => route.fulfill({ status: 507, json: { error: "Upload storage is full." } }));
+  await emptyDocument(page);
+  await dropFile(page, "dot.png", "image/png", PNG);
+  await expect(page.getByText("Upload storage is full.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
+});
+
+test("undo removes a placeholder and cancels its upload", async ({ page }) => {
+  let aborted = false;
+  // The upload never answers, so it is still running when we undo.
+  await page.route("**/api/upload", () => {});
+  page.on("requestfailed", (request) => {
+    if (request.url().includes("/api/upload")) aborted = true;
+  });
+  await emptyDocument(page);
+  await dropFile(page, "dot.png", "image/png", PNG);
+  await expect(page.getByRole("progressbar", { name: "Uploading dot.png" })).toBeVisible();
+  await editor(page).focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect.poll(() => aborted).toBe(true);
+});
+
+test("collaboration: seeded once, edits sync, read-only can't edit or resize columns", async ({ browser }) => {
+  const room = `e2e-${Date.now()}`;
+  const [a, b] = await Promise.all([browser.newContext(), browser.newContext()]);
+  const [pageA, pageB] = await Promise.all([a.newPage(), b.newPage()]);
+  // Both open the brand-new room at the same time.
+  await Promise.all([pageA.goto(`/?room=${room}`), pageB.goto(`/?room=${room}`)]);
+  for (const page of [pageA, pageB]) {
+    await expect(editor(page).locator("h1", { hasText: "Node gallery" })).toHaveCount(1);
+  }
+  await pageA.waitForTimeout(500);
+  for (const page of [pageA, pageB]) {
+    await expect(editor(page).locator("h1", { hasText: "Node gallery" })).toHaveCount(1);
+  }
+
+  await editor(pageA).locator("h1").first().click();
+  await pageA.keyboard.press("End");
+  await pageA.keyboard.type(" (edited by A)");
+  // Remote carets render their user's name inside the text, so match the start.
+  await expect(editor(pageB).locator("h1").first()).toHaveText(/^Node gallery \(edited by A\)/);
+
+  const token = execFileSync(
+    "pnpm",
+    ["exec", "tsx", "src/collab-token.ts", "--room", room, "--permission", "read"],
+    { cwd: path.resolve(import.meta.dirname, "../../server"), env: { ...process.env, COLLAB_SECRET }, encoding: "utf8" },
+  )
+    .trim()
+    .split("\n")
+    .pop()!;
+  const reader = await (await browser.newContext()).newPage();
+  await reader.goto(`/?room=${room}&token=${token}`);
+  await expect(reader.getByText("Read-only")).toBeVisible();
+  await expect(editor(reader)).toHaveAttribute("contenteditable", "false");
+  await expect(editor(reader).locator(".columns")).toHaveCount(1);
+  await expect(reader.locator(".columns-toolbar")).toHaveCount(0);
+  await expect(reader.locator(".column-resize")).toHaveCount(0);
+  // The token is gone from the address bar.
+  expect(reader.url()).not.toContain("token=");
+  // And the reader still receives edits.
+  await pageA.keyboard.type("!");
+  await expect(editor(reader).locator("h1").first()).toHaveText(/^Node gallery \(edited by A\)!/);
+});
+
+test("an Ask AI stream cut off mid-way is shown as cut off", async ({ page }) => {
+  await page.route("**/api/ai", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "X-Blockcn-Stream": "v1" },
+      body: 'A partial rewrite\n\u0000BLOCKCN_ERROR:{"error":"The response hit the output limit and was cut off.","reason":"max_tokens"}',
+    }),
+  );
+  await emptyDocument(page);
+  await page.keyboard.type("Some text to improve");
+  await page.keyboard.press("Shift+Home");
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  await page.getByText("Improve writing").click();
+  await expect(page.getByText("Response was cut off — accept anyway?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept anyway" })).toBeVisible();
+});
+
+test("?dir=rtl lays the editor out right to left", async ({ page }) => {
+  await page.goto("/?dir=rtl");
+  const frame = page.locator("[data-editor-frame]");
+  await expect(frame).toHaveAttribute("dir", "rtl");
+  const padding = await frame.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { left: style.paddingLeft, right: style.paddingRight };
+  });
+  expect(padding).toEqual({ left: "0px", right: "56px" });
+
+  // The block handle appears on the right of the hovered block.
+  const paragraph = editor(page).locator("p").nth(1);
+  await paragraph.hover();
+  const handle = page.locator(".drag-handle").first();
+  await expect(handle).toHaveCSS("opacity", "1");
+  const [handleBox, blockBox] = [await handle.boundingBox(), await paragraph.boundingBox()];
+  expect(handleBox!.x).toBeGreaterThan(blockBox!.x + blockBox!.width - 4);
+});
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+  test("no horizontal page scroll at 360px, and columns sit side by side", async ({ page }) => {
+    await page.goto("/");
+    await expect(editor(page)).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const columns = editor(page).locator(".node-column");
+    await expect(columns).toHaveCount(2);
+    const [left, right] = [await columns.nth(0).boundingBox(), await columns.nth(1).boundingBox()];
+    expect(Math.abs(left!.y - right!.y)).toBeLessThan(2);
+    expect(right!.x).toBeGreaterThan(left!.x);
+  });
+});

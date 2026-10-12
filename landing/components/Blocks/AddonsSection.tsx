@@ -2,6 +2,7 @@ import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
 import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
+import { FlickeringGrid } from "@/components/ui/flickering-grid";
 import { Check } from "lucide-react";
 
 const items = [
@@ -54,9 +55,18 @@ export function AddonsSection() {
   return (
     <section
       id="addons"
-      className="border-x border-b bg-purple-50/50 dark:bg-purple-800/10 px-6 scroll-mt-24"
+      className="relative overflow-hidden border-x border-b bg-purple-50/50 px-6 scroll-mt-24 dark:bg-purple-800/10"
     >
-      <div className="container mx-auto px-4 sm:px-6 py-12  lg:px-8">
+      <FlickeringGrid
+        className="absolute inset-0 z-0"
+        squareSize={4}
+        gridGap={6}
+        flickerChance={0.3}
+        maxOpacity={0.45}
+        color="rgb(126, 34, 206)"
+        darkColor="rgb(216, 180, 254)"
+      />
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-12">
           <Badge variant="outline" className="mb-4">
             Free to install

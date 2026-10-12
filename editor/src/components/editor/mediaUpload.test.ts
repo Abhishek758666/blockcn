@@ -533,3 +533,48 @@ describe("R4: copies of a placeholder never share its upload", () => {
     expect(startedAt()).toBe(now);
   });
 });
+
+describe("R13: blocks sharing one released object URL", () => {
+  it("undo brings back every block that used the URL, all with the same fresh one", async () => {
+    const created: string[] = [];
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => {
+          created.push(`blob:http://localhost/${created.length}`);
+          return created[created.length - 1];
+        }),
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { editor, manager } = setup(doc(p(text("hello"))));
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    insertMediaFiles(editor.view, manager, [image]);
+    await flush();
+    const images = () => {
+      const found: { pos: number; src: unknown }[] = [];
+      editor.state.doc.forEach((node, offset) => {
+        if (node.type.name === "image") found.push({ pos: offset, src: node.attrs.src });
+      });
+      return found;
+    };
+    // Duplicate the finished image: both blocks use blob:…/0.
+    editor.commands.setNodeSelection(images()[0].pos);
+    editor.commands.duplicateCurrentBlock();
+    expect(images().map((found) => found.src)).toEqual(["blob:http://localhost/0", "blob:http://localhost/0"]);
+
+    // Delete both in one step, then undo.
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    const [first, second] = images();
+    editor.commands.deleteRange({ from: first.pos, to: second.pos + 1 });
+    expect(images()).toHaveLength(0);
+    editor.commands.undo();
+    const back = images().map((found) => found.src);
+    expect(back).toHaveLength(2);
+    expect(back[0]).toBe("blob:http://localhost/1");
+    expect(back[1]).toBe(back[0]);
+    expect(manager.objectUrls!.isLive(back[0] as string)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});

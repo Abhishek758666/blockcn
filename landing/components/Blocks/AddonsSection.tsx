@@ -78,12 +78,12 @@ export function AddonsSection() {
           <div
           key={entry.item}
           className={cn(
-            "flex flex-col border p-8",
-            index === 0 && "border-r-0",
+            "flex flex-col gap-4 border p-8 bg-background relative",
+            index === 0 && "border-r-0 z-20 ",
             index === items.length - 1 && "border-l-0",
             entry.highlighted
-              ? "border-transparent bg-card shadow-xl ring-1 ring-primary/30"
-              : "bg-background",
+              ? "ring-1 ring-primary/30"
+              : "",
           )}
         >
               <div>

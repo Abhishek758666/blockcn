@@ -142,6 +142,14 @@ importHTML(editor, "<p>Hello</p>");
 
 Excalidraw drawings appear as placeholders unless you pass rendered PNGs as the `drawings` argument: the second argument of `serializeMarkdown`, and the third of `serializeHtmlDocument` (after the title). `collectDrawingDataUrls(doc)` from `@/lib/export/registry` returns that list once the Excalidraw addon has registered its collector.
 
+## Select several blocks
+
+Shift+Arrow at the start or end of a block, or Shift+click on a block handle, extends a block selection. The selected blocks are highlighted. Dragging in the gutter selects every block the pointer crosses.
+
+The first Ctrl/Cmd+A selects the block the caret is in. The second selects every block. Escape does that second step when a block is already selected, and returns to a caret when every block is selected.
+
+The block menu then acts on the whole set, in one undo step: delete, duplicate, move (Alt+Shift+Arrow), colour, and Turn into. Turn into only lists types that fit every selected block. Copy and paste keep the selected blocks.
+
 ## Versions, unknown blocks, and invalid content
 
 Every document stores `attrs.schemaVersion` on the `doc` node. `BLOCKCN_SCHEMA_VERSION` is the version this build writes. Pass `migrations` to `createEditorExtensions` to bring an older document forward before it is checked. The key is the version you are migrating from, and the functions run in that order. A document with no version is treated as version 1.

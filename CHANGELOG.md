@@ -4,6 +4,7 @@
 
 ### Added
 
+- Several blocks can be selected at once. Shift+Arrow at a block edge, Shift+click on a handle, or a drag in the gutter highlights them. Ctrl/Cmd+A selects the current block, then every block. Delete, duplicate, move, colour, and Turn into apply to the set in one undo step. Turn into only offers a type that fits every selected block.
 - Documents store `attrs.schemaVersion` (`BLOCKCN_SCHEMA_VERSION`). `createEditorExtensions({ migrations, onContentError })` runs migrations on load, before Tiptap's content check. A node the schema does not know is kept as an unsupported block and round-trips through `getJSON()`. Content that is still invalid calls `onContentError({ error, json, disableCollaboration })`.
 - Plain-text Markdown pastes are classified. A closed fence, a GFM table, or three different signals still convert. Weaker Markdown (one heading, a short list, `see[docs](url)`) is inserted as text with a **Paste as Markdown** notice; one undo returns to that text. Shell, Python, Dockerfile, YAML, and `.env` comments stay plain. `createEditorExtensions({ markdownPaste: "auto" | "prompt" | "off" })` controls it (`"auto"` by default).
 - `useEditor({ onChange(json, editor), onChangeDebounceMs, includeRemote })`: a debounced change callback that skips selection-only transactions and, unless `includeRemote` is set, collaborators' changes.

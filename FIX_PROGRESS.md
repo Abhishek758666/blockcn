@@ -164,7 +164,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 
 ## Phase F — Feature depth (after owner review)
 - [x] F1 Content validation and migrations. `enableContentCheck` is on. Unknown nodes are wrapped (shown as "Unsupported block") and `getJSON()` writes the original node back. `attrs.schemaVersion` plus `migrations` run in order on load, before validation. `onContentError({ error, json, disableCollaboration })`. `BLOCKCN_SCHEMA_VERSION` is exported. Tests: contentSchema.test.ts (unknown round-trip, v1→v2 rename, onContentError, version stamp).
-- [ ] F2 Multi-block selection
+- [x] F2 Multi-block selection. Shift+Arrow at a block edge, Shift+click on the handle, and a gutter drag build a `NodeRangeSelection`. Ctrl/Cmd+A selects the current block, then every block; Escape expands a partial selection to all blocks. Delete, duplicate, move (Alt+Shift+Arrow), colour, and Turn into run as one transaction. Turn into is hidden unless every block can take it. Tests: multiBlock.test.ts and e2e (select 5 → delete → undo; select 3 → turn into a list).
 - [ ] F3 Preset and DX
 - [ ] F4 Static rendering
 - [ ] F5 Tables

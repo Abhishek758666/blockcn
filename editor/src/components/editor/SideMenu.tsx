@@ -33,6 +33,7 @@ import {
   SideMenuBlockContext,
   type SideMenuItem,
 } from "./sideMenuItems";
+import { extendBlockSelectionTo } from "../../editor-core/selection/multiBlock";
 
 export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
@@ -285,8 +286,18 @@ function SideMenuControls({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-label={messages.sideMenu.openMenu}
-          onMouseDown={touch ? (event) => event.preventDefault() : undefined}
-          onClick={() => setMenuOpen(true)}
+          onMouseDown={(event) => {
+            if (!touch && !event.shiftKey) return;
+            event.preventDefault();
+          }}
+          onClick={(event) => {
+            if (event.shiftKey && block) {
+              event.preventDefault();
+              extendBlockSelectionTo(editor, block);
+              return;
+            }
+            setMenuOpen(true);
+          }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
             event.preventDefault();

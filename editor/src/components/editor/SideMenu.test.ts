@@ -18,6 +18,7 @@ it("exports the default block menu so callers can drop an item", () => {
 
   expect(visible).toEqual([
     "turn-into",
+    "color",
     "duplicate",
     "outline-section",
     "outline-subsection",

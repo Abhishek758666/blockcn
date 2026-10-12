@@ -17,6 +17,8 @@ async function emptyDocument(page: Page, url = "/") {
   await page.goto(url);
   await expect(editor(page)).toBeVisible();
   await editor(page).click();
+  // The first Select-all selects the current block; the second selects every block.
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
 }
@@ -226,6 +228,38 @@ test("ambiguous markdown paste can be converted, and undo restores the plain tex
   await expect(editor(page).locator("li")).toHaveCount(0);
   await expect(editor(page)).toContainText("remember milk");
   await expect(editor(page)).toContainText("- note: remember milk");
+});
+
+test("select five blocks, delete them, and undo", async ({ page }) => {
+  await emptyDocument(page);
+  for (const word of ["one", "two", "three", "four", "five"]) {
+    await page.keyboard.type(word);
+    await page.keyboard.press("Enter");
+  }
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await expect(editor(page)).not.toContainText("three");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor(page)).toContainText("one");
+  await expect(editor(page)).toContainText("five");
+});
+
+test("select three blocks and turn them into a list", async ({ page }) => {
+  await emptyDocument(page);
+  for (const word of ["red", "green", "blue"]) {
+    await page.keyboard.type(word);
+    if (word !== "blue") await page.keyboard.press("Enter");
+  }
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+a");
+  const block = editor(page).locator("p").first();
+  await block.hover();
+  await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+  await page.getByRole("menuitem", { name: "Turn into" }).click();
+  await page.getByRole("menuitem", { name: "Bullet list" }).click();
+  await expect(editor(page).locator("li")).toHaveCount(3);
+  await expect(editor(page).locator("ul")).toHaveCount(1);
 });
 
 test.describe("phone", () => {

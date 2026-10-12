@@ -21,6 +21,7 @@ import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
+import { MultiBlockSelection } from "../selection/multiBlock";
 import { EditorCommands } from "../commands/editorCommands";
 import {
   ContentSchema,
@@ -103,6 +104,7 @@ function coreExtensions({
     }),
     MarkdownPaste.configure({ mode: markdownPaste }),
     NodeRange,
+    MultiBlockSelection,
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({

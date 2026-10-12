@@ -112,3 +112,22 @@ Upload auth on the example server; room file names; unsafe URLs dropped; collab 
 - Upstream: @tiptap/extension-drag-handle's static y-tiptap import keeps Yjs in non-collab bundles; prosemirror-tables' column-resize handle is physical (right edge) in RTL.
 - Exported HTML/Markdown text (e.g. the TOC title "Contents") is not localized; decide whether exports should follow `messages`.
 - Fix the 4 landing lint warnings once the landing work they belong to is settled.
+
+## Round 4
+Each item: failing test first, then the fix, then all gates (typecheck/lint/test/build × 4 packages).
+
+- [ ] R1 Landing lint: remove unused imports/vars (AddonsSection FlickeringGrid, Hero ShimmerButton, hero-editor task/cell, navbar Button). CI green.
+- [ ] R2 Persist the seed: onLoadDocument stores the seeded state right away. Test: seed → all clients disconnect → reconnect with the old Y.Doc → content once.
+- [ ] R3 Storage filenames ≤ 255 bytes (incl. `.tmp`) for every valid room name: hash over-long hex names, keep legacy lookup. Tests: 128-char ASCII and CJK names.
+- [ ] R4 Duplicate (Mod-D, duplicateBlock, paste) strips uploadId/uploaderClientId/uploadStartedAt; uploadStartedAt refreshed on progress (throttled) and retry; deleting the original aborts even if a copy exists.
+- [ ] R5 Expiry sweep closes only the expired document's connection (`connection.close`), not the whole WebSocket.
+- [ ] R6 CORS `exposedHeaders: ["X-Blockcn-Stream"]`; e2e hitting the real server cross-origin with a provider stub that cuts off mid-stream.
+- [ ] R7 useAutosave: unmount flush saves the latest JSON after editor.destroy(); local UndoManager undo/redo counts as local; grammar refresh transactions use addToHistory:false + a meta onChange ignores.
+- [ ] R8 Editor.Root without `messages` doesn't overwrite messages configured on extensions.
+- [ ] R9 Restore lowlight `common` coverage via lazy-loaded extra grammars; core chunk < 400 kB gzip.
+- [ ] R10 Markdown paste: richHtmlPaste before the code check; 2+ Markdown signals; exclude code-only patterns (array-call links, YAML `- key:`, dunders); convert heading-only docs; tests for every review case.
+- [ ] R11 Columns: re-resolve positions at pointerup; deterministic repair (one client); slash "Columns" blocked inside a column.
+- [ ] R12 Turn into: containers holding atoms/tables can't be converted (or those blocks are kept).
+- [ ] R13 revive() handles several nodes sharing one released blob URL.
+- [ ] R14 accept/maxSize defaults only for the built-in server uploader; custom uploadFile gets none.
+- [ ] R15 HTML export emits `dir` + explicit alignment; useDirection re-reads after mount and observes `dir` changes; Gemini RECITATION/OTHER count as truncated.

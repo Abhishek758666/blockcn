@@ -2,31 +2,50 @@ import { Extension, type Editor } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { isEditorLocked } from "../lock/EditorLock";
 
+/** Markdown that never happens by accident: worth two signals on its own. */
+const FENCE = /^(?:```|~~~)/m;
+const TABLE = /^[ \t]*\|.+\|[ \t]*\n[ \t]*\|?[ \t]*:?-{1,}/m;
+
+/** Each kind of signal with every match it finds; a kind counts once per match, at most twice. */
+function signalCounts(sample: string, code: boolean): number[] {
+  const count = (re: RegExp) => sample.match(re)?.length ?? 0;
+  // Not `fns[key](x)` or `list[0](y)`: a link doesn't follow an identifier, `]` or `)`.
+  const links = count(/(?<![\w\])])\[[^\]\n]+\]\([^)\s]+\)/g);
+  // List items, but not YAML's `- key: value` (a lowercase key: `- name:`, `- uses:`).
+  const items = sample
+    .split("\n")
+    .filter((line) => /^[ \t]*(?:[-*+]|\d+[.)])\s+\S/.test(line) && !/^[ \t]*-\s+[a-z_][\w.-]*:(?:\s|$)/.test(line)).length;
+  // Bold, but not dunders (`__init__`, `__dict__`).
+  const bold = [...sample.matchAll(/(\*\*|__)(?=\S)([^\n]+?\S)\1/g)].filter(
+    (match) => !(match[1] === "__" && /^\w+$/.test(match[2])),
+  ).length;
+  return [
+    // In text that reads as code, `# …` lines are comments.
+    code ? 0 : count(/^#{1,6}\s+\S/gm),
+    count(/^>\s+\S/gm),
+    items,
+    links,
+    bold,
+    count(/(?:^|[^`])`[^`\n]+`(?!`)/g), // inline code
+    count(/^(?:-{3,}|\*{3,}|_{3,})\s*$/gm), // rule
+  ];
+}
+
 /**
- * True when plain text is clearly Markdown: two different kinds of Markdown
- * syntax, or one that rarely shows up by accident (a fence, a table, a link or
- * image, a list of at least two items). One `# heading` or `- item` alone is
- * not enough, since code comments and plain notes look like that.
+ * True when plain text is clearly Markdown: at least two signals, counting
+ * each kind (heading, quote, list item, link, bold, inline code, rule) once
+ * per occurrence, at most twice. So two headings (an outline), a two-item
+ * list, or a heading and a link are Markdown; one `# line`, `- item` or link
+ * alone is not. A fence or a table is enough on its own. Code-only look-alikes
+ * don't count: array calls (`fns[key](x)`), YAML `- key:` items, dunders, and
+ * `#` comments in text that reads as code.
  */
 export function looksLikeMarkdown(text: string): boolean {
   const sample = text.trim();
   if (sample.length < 2) return false;
-  const strong =
-    /^(?:```|~~~)/m.test(sample) ||
-    /^[ \t]*\|.+\|[ \t]*\n[ \t]*\|?[ \t]*:?-{1,}/m.test(sample) ||
-    /\[[^\]\n]+\]\([^)\s]+\)/.test(sample) ||
-    (sample.match(/^[ \t]*[-*+]\s+\S/gm)?.length ?? 0) >= 2 ||
-    (sample.match(/^[ \t]*\d+[.)]\s+\S/gm)?.length ?? 0) >= 2;
-  if (strong) return true;
-  const signals = [
-    /^#{1,6}\s+\S/m, // heading
-    /^>\s+\S/m, // quote
-    /^[ \t]*(?:[-*+]|\d+[.)])\s+\S/m, // a single list item
-    /(\*\*|__)(?=\S)[^\n]+?\S\1/, // bold
-    /(?:^|[^`])`[^`\n]+`(?!`)/, // inline code
-    /^(?:-{3,}|\*{3,}|_{3,})\s*$/m, // rule
-  ];
-  return signals.filter((signal) => signal.test(sample)).length >= 2;
+  if (FENCE.test(sample) || TABLE.test(sample)) return true;
+  const score = signalCounts(sample, looksLikeCode(sample)).reduce((sum, n) => sum + Math.min(n, 2), 0);
+  return score >= 2;
 }
 
 const CODE_LINE = [
@@ -120,6 +139,8 @@ export const MarkdownPaste = Extension.create({
             if (!data) return false;
             const text = data.getData("text/plain");
             if (!text) return false;
+            // Formatted HTML (a web page, a doc) carries more than the text: let ProseMirror parse it.
+            if (richHtmlPaste(data.getData("text/html"))) return false;
             const vscode = vscodeLanguage(data);
             // A word or line copied from VS Code is just text; several lines are code.
             if (vscode !== undefined && !text.trim().includes("\n")) return false;
@@ -127,7 +148,6 @@ export const MarkdownPaste = Extension.create({
               return insertCodeBlock(editor, text, vscode ?? null);
             }
             if (!looksLikeMarkdown(text)) return false;
-            if (richHtmlPaste(data.getData("text/html"))) return false;
             return insertMarkdown(editor, text);
           },
         },

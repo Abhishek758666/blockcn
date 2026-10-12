@@ -72,7 +72,7 @@ function DialogContent({
             data-slot="dialog-close"
             className={cn(
               buttonVariants({ variant: "ghost", size: "icon-sm" }),
-              "absolute top-2 right-2"
+              "absolute top-2 end-2"
             )}
           >
             <XIcon />

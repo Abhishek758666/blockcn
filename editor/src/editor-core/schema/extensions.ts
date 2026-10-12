@@ -73,7 +73,9 @@ function coreExtensions({ history = true, messages }: { history?: boolean; messa
     }),
     TextAlign.configure({
       types: ["heading", "paragraph"],
-      defaultAlignment: "left",
+      // start/end follow the reading direction; no alignment inherits it.
+      alignments: ["left", "center", "right", "justify", "start", "end"],
+      defaultAlignment: null,
     }),
     Markdown,
     MarkdownPaste,

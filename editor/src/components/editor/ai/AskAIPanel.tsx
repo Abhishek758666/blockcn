@@ -50,6 +50,7 @@ import type {
 import { collectAskAIContext, type AskAIContextOptions } from "@/components/editor/ai/documentContext";
 import { useTypewriter } from "@/components/editor/ai/useTypewriter";
 import { useMessages } from "@/editor-core/i18n/context";
+import { useDirection } from "@/editor-core/direction";
 import "@/components/editor/ai/ai.css";
 
 export interface AskAIPanelProps {
@@ -165,6 +166,7 @@ export function AskAIPanel({
   });
 
   const allMessages = useMessages(editor);
+  const dir = useDirection(editor);
   const messages = allMessages.ai;
   const { status, output, error, run, stop, reset } = useAskAI({
     transport,
@@ -408,6 +410,7 @@ export function AskAIPanel({
 
   const panel = (
     <div
+      dir={dir}
       ref={panelRef}
       className={
         previewing

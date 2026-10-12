@@ -9,6 +9,7 @@ import {
   type SlashCategory,
 } from "@/editor-core/slash/items";
 import { getMessages } from "@/editor-core/i18n/I18n";
+import { editorDirection } from "@/editor-core/direction";
 
 export interface SlashCommandOptions {
   categories: SlashCategory[];
@@ -55,6 +56,8 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
               anchor = document.createElement("div");
               anchor.style.position = "absolute";
               anchor.style.zIndex = "50";
+              // Outside the editor, so give it the editor's direction (floating-ui's "start" follows it).
+              anchor.dir = editorDirection(props.editor);
               document.body.appendChild(anchor);
 
               component = new ReactRenderer(SlashMenu, {

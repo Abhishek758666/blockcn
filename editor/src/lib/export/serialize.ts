@@ -147,7 +147,7 @@ function tag(
 
 function withAlign(style: string, node: JSONContent): string {
   const align = attrString(node, "textAlign") ?? attrString(node, "align");
-  if (!align || align === "left") return style;
+  if (!align || align === "left" || align === "start") return style;
   return `${style};text-align:${escapeHtml(align)}`;
 }
 

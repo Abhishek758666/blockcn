@@ -25,6 +25,7 @@ import { insertParagraphAndOpenSlash } from "@/editor-core/commands/editorComman
 import { isEditorLocked } from "@/editor-core/lock/EditorLock";
 import { EditorContext, useEditorContext } from "@/editor-core/context";
 import { useMessages } from "@/editor-core/i18n/context";
+import { useDirection, type TextDirection } from "@/editor-core/direction";
 import {
   defaultSideMenuItems,
   SideMenuBlockContext,
@@ -33,9 +34,14 @@ import {
 
 export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "@/components/editor/sideMenuItems";
 
+/** The handle sits on the start side of the block: left in LTR, right in RTL. */
+export function sideMenuPlacement(dir: TextDirection): "left-start" | "right-start" {
+  return dir === "rtl" ? "right-start" : "left-start";
+}
+
 const COMPUTE_POSITION = {
-  placement: "left-start" as const,
-  strategy: "absolute" as const,
+  ltr: { placement: sideMenuPlacement("ltr"), strategy: "absolute" as const },
+  rtl: { placement: sideMenuPlacement("rtl"), strategy: "absolute" as const },
 };
 
 interface SideMenuProps {
@@ -125,6 +131,7 @@ function SideMenuHandle({
   onAdd?: SideMenuProps["onAdd"];
 }) {
   const messages = useMessages(editor);
+  const dir = useDirection(editor);
   const [current, setCurrent] = useState<TopLevelBlock | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRequest = useEditorState({
@@ -169,8 +176,8 @@ function SideMenuHandle({
     <SideMenuBlockContext.Provider value={current}>
       <DragHandle
         editor={editor}
-        className="drag-handle pr-1"
-        computePositionConfig={COMPUTE_POSITION}
+        className="drag-handle pe-1"
+        computePositionConfig={COMPUTE_POSITION[dir]}
         onNodeChange={onNodeChange}
       >
         <div className="flex items-start">

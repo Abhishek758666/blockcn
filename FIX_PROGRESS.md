@@ -157,7 +157,7 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 ## Phase S — Small fixes
 - [x] S1 Grammar chunk loads retry up to 3 times with backoff and a failed load is not cached, so the next use tries again. Tests: first import rejects and the second highlights; three failures still allow a later load.
 - [x] S2 HTML export `lang` comes from the `lang` argument / `ExportHandlers.lang`, then `document.documentElement.lang`, then `en`. The existing direction test still expects `lang="en"` when neither is set.
-- [ ] S3 Collaboration sets history/undoRedo false unless explicitly enabled
+- [x] S3 `createCollaborationExtensions` drops StarterKit `undoRedo` before the editor view is built, so the Tiptap conflict warning stays quiet. `history: true` leaves it registered and the warning fires. Test: collaborationExtensions.test.ts.
 - [ ] S4 Merge forked UI primitives
 - [ ] S5 Split oversized files touched this round
 - [ ] S6 Skip full-document walks; benchmark 3k/10k blocks

@@ -6,7 +6,7 @@ import {
   serializeMarkdown,
   slugifyFilename,
 } from "./serialize";
-import { collectDrawingDataUrls } from "./registry";
+import { collectDrawingDataUrls, exportRegistryOf } from "./registry";
 import { loadMarkdownManager } from "../../editor-core/markdown/manager";
 
 export type ExportFormat = "html" | "markdown" | (string & {});
@@ -75,12 +75,14 @@ export async function buildHtmlPreview(
   handlers: ExportHandlers = {},
   schema?: Schema,
   dir: "ltr" | "rtl" = "ltr",
+  editor?: Editor | null,
 ): Promise<HtmlPreview> {
+  const registry = exportRegistryOf(editor);
   const title = documentTitle(doc);
-  const drawings = await collectDrawingDataUrls(doc);
+  const drawings = await collectDrawingDataUrls(doc, registry?.collectDrawings);
   const content = handlers.serializeHtml
     ? handlers.serializeHtml(doc, title, drawings)
-    : serializeHtmlDocument(doc, title, drawings, schema, dir, handlers.lang);
+    : serializeHtmlDocument(doc, title, drawings, schema, dir, handlers.lang, registry?.serializers);
   const preview = {
     title,
     filename: (handlers.getFilename ?? defaultFilename)(title, "html"),
@@ -96,9 +98,10 @@ export async function exportMarkdown(
   editor?: Editor | null,
 ) {
   await loadMarkdownManager();
+  const registry = exportRegistryOf(editor);
   const title = documentTitle(doc);
   const filename = (handlers.getFilename ?? defaultFilename)(title, "markdown");
-  const drawings = await collectDrawingDataUrls(doc);
+  const drawings = await collectDrawingDataUrls(doc, registry?.collectDrawings);
   const content = handlers.serializeMarkdown
     ? handlers.serializeMarkdown(doc, drawings)
     : serializeMarkdown(doc, drawings, editor);

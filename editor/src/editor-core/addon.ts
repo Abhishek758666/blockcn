@@ -6,16 +6,24 @@ import type { PartialMessages } from "./i18n/messages";
 import type { MarkdownPasteMode } from "./paste/markdownPaste";
 import type { CoreOptions } from "./schema/coreOptions";
 import type { StarterKitOptions } from "@tiptap/starter-kit";
+import {
+  mergeExportRegistries,
+  type DrawingCollector,
+  type ExportRegistryData,
+  type SerializerMap,
+} from "../lib/export/registry";
 
 /**
- * One install of an add-on: schema, slash entries, chrome, and its serializer.
- * `defineAddon` runs `serializer` immediately, so the three pieces cannot drift.
+ * One install of an add-on: schema, slash entries, chrome, and its serializers.
+ * `defineAddon` only stores them. `createBlockcnEditor` installs them on that editor.
  */
 export interface BlockcnAddon<Chrome = unknown> {
   id: string;
   extensions: Extensions;
   slash?: SlashCategory;
   chrome?: Chrome;
+  serializers?: SerializerMap;
+  collectDrawings?: DrawingCollector;
 }
 
 export interface DefineAddonConfig<Chrome = unknown> {
@@ -23,17 +31,20 @@ export interface DefineAddonConfig<Chrome = unknown> {
   extensions: Extensions;
   slash?: SlashCategory;
   chrome?: Chrome;
-  /** Registers HTML/Markdown for this add-on's nodes. Called as the add-on is defined. */
-  serializer?: () => void;
+  /** HTML for this add-on's nodes. Stored on the add-on; not registered globally. */
+  serializers?: SerializerMap;
+  /** Drawing export for this add-on. The Excalidraw add-on supplies one. */
+  collectDrawings?: DrawingCollector;
 }
 
 export function defineAddon<Chrome = unknown>(config: DefineAddonConfig<Chrome>): BlockcnAddon<Chrome> {
-  config.serializer?.();
   return {
     id: config.id,
     extensions: config.extensions,
     slash: config.slash,
     chrome: config.chrome,
+    serializers: config.serializers,
+    collectDrawings: config.collectDrawings,
   };
 }
 
@@ -63,6 +74,8 @@ export interface BlockcnEditor<Chrome = unknown> {
   extensions: Extensions;
   slashCategories: SlashCategory[];
   chrome: Chrome[];
+  /** Serializers and drawing collector installed on this editor. */
+  registry: ExportRegistryData;
 }
 
 /**
@@ -86,6 +99,7 @@ export function createBlockcnEditor<Chrome = unknown>({
   for (const addon of [...defaults, ...addons]) byId.set(addon.id, addon);
   const installed = [...byId.values()];
   const slashCategories = installed.flatMap((addon) => (addon.slash ? [addon.slash] : []));
+  const registry = mergeExportRegistries(installed);
   return {
     extensions: [
       ...createEditorExtensions({
@@ -97,10 +111,12 @@ export function createBlockcnEditor<Chrome = unknown>({
         onContentError,
         core,
         starterKit,
+        exportRegistry: registry,
       }),
       ...installed.flatMap((addon) => addon.extensions),
     ],
     slashCategories,
     chrome: installed.flatMap((addon) => (addon.chrome === undefined ? [] : [addon.chrome])),
+    registry,
   };
 }

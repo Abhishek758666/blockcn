@@ -4,7 +4,7 @@ description: Add a block once, with its node, view, slash command, and serialize
 icon: Puzzle
 ---
 
-An add-on is one object. `defineAddon` takes the extensions, the slash category, the chrome, and a serializer, and registers the serializer immediately. `createBlockcnEditor` then installs that whole object. There is no separate list to forget.
+An add-on is one object. `defineAddon` takes the extensions, the slash category, the chrome, and a `serializers` map, and stores them on the add-on. It does not register anything globally. `createBlockcnEditor` installs that whole object on one editor, including the serializers. A second editor on the same page keeps its own. There is no separate list to forget.
 
 The default preset is the core blocks: paragraphs, headings, lists, code, and toggles, plus tables. Pass `core` (the same option as `createEditorExtensions`) to leave a core block out. Media, the whiteboard, Ask AI, columns, and collaboration are opt-in. Each add-on factory takes an options object: `table({ resizable, cellBackgrounds })`, `columns({ min, max, resizable })`, `math({ katexOptions })`, `toc({ levels })`, `excalidraw({ theme })`, `ai({ endpoint, transport, actions, systemPrompt })` (`transport` wins over `endpoint`), and `mentions({ fetchMentions, renderItem, trigger })`. `fetchMentions` is required.
 
@@ -49,7 +49,6 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { defineBlockcnNode } from "@/editor-core/schema/blockcnNode";
 import { defineAddon, createBlockcnEditor } from "@/components/editor/preset";
-import { registerSerializer } from "@/lib/export/registry";
 
 function NoteView({ node }: ReactNodeViewProps) {
   return (
@@ -92,14 +91,14 @@ const noteAddon = defineAddon({
       },
     ],
   },
-  serializer() {
-    registerSerializer("note", {
+  serializers: {
+    note: {
       html: (node) => `<aside data-note="">${node.content?.map((child) => child.text ?? "").join("") ?? ""}</aside>`,
-    });
+    },
   },
 });
 
 const kit = createBlockcnEditor({ addons: [noteAddon] });
 ```
 
-`serializer` runs when the add-on is defined, so exporting the note to HTML works as soon as the editor is created. Collaboration is the same shape: build an add-on whose `extensions` are `createCollaborationExtensions(session, user)` and pass `history: false` to `createBlockcnEditor`.
+`renderDocument(json, { addons: [noteAddon] })` uses that map for one render. An editor built from `kit.extensions` reads the same map from `editor.storage.blockcnExport`. `registerSerializer` still writes a shared fallback and warns once in development; it is deprecated. Collaboration is the same shape: build an add-on whose `extensions` are `createCollaborationExtensions(session, user)` and pass `history: false` to `createBlockcnEditor`.

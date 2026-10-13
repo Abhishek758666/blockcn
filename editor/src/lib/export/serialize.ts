@@ -1,7 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { MarkdownManager } from "@tiptap/markdown";
 import { markdownManagerFor } from "../../editor-core/markdown/manager";
-import { serializerFor, type ExportHtmlCtx } from "./registry";
+import { mergeExportRegistries, serializerFor, type ExportHtmlCtx, type SerializerMap } from "./registry";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "../colorPalette";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
@@ -59,7 +59,10 @@ export function sanitizeExportUrls(node: JSONContent): JSONContent {
   return next;
 }
 
-export type SerializeCtx = ExportHtmlCtx;
+export type SerializeCtx = ExportHtmlCtx & {
+  /** This editor's serializers. A miss falls back to the deprecated global. */
+  registry?: SerializerMap;
+};
 
 /**
  * The schema's own `renderHTML`, which is what `editor.getHTML()` uses.
@@ -232,7 +235,7 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
 };
 
 function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
-  const registered = node.type ? serializerFor<SerializeCtx>(node.type)?.html : undefined;
+  const registered = node.type ? serializerFor<SerializeCtx>(node.type, ctx.registry)?.html : undefined;
   if (registered) return registered(node, ctx);
   const missing =
     Boolean(ctx.schema) && Boolean(node.type) && node.type !== "doc" && !ctx.schema!.nodes[node.type!];
@@ -285,20 +288,20 @@ function markdownManager(editor: Editor): MarkdownManager {
 
 /**
  * HTML for a stored document. No DOM and no React, so it can run in Node.
- * Pass add-ons so their serializers register before the walk.
+ * Pass add-ons so their `serializers` are used for this render only.
  */
 export function renderDocument(
   json: JSONContent,
-  options?: { addons?: readonly { serializer?: () => void }[] },
+  options?: { addons?: readonly { serializers?: SerializerMap }[] },
 ): string {
-  for (const addon of options?.addons ?? []) addon.serializer?.();
-  return serializeHtmlBody(json);
+  return serializeHtmlBody(json, [], undefined, mergeExportRegistries(options?.addons ?? []).serializers);
 }
 
 export function serializeHtmlBody(
   doc: JSONContent,
   drawings: string[] = [],
   schema?: Schema,
+  registry?: SerializerMap,
 ): string {
   const safe = sanitizeExportUrls(doc);
   const ctx: SerializeCtx = {
@@ -306,6 +309,7 @@ export function serializeHtmlBody(
     i: 0,
     schema,
     root: safe,
+    registry,
     renderBlocks: (nodes) => serializeBlocksHtml(nodes, ctx),
     takeDrawing: () => takeDrawing(ctx),
   };
@@ -409,9 +413,10 @@ export function serializeHtmlDocument(
   schema?: Schema,
   dir: "ltr" | "rtl" = "ltr",
   lang?: string,
+  registry?: SerializerMap,
 ): string {
   const language = lang || (typeof document !== "undefined" ? document.documentElement.lang : "") || "en";
-  const body = serializeHtmlBody(doc, drawings, schema);
+  const body = serializeHtmlBody(doc, drawings, schema, registry);
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(language)}" dir="${dir}">
 <head>

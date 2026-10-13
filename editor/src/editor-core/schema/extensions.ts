@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import { BlockcnExport, type ExportRegistryData } from "../../lib/export/registry";
 import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -151,6 +152,7 @@ function slashHeadingLevels(core: CoreOptions | undefined, resolved: ResolvedCor
 
 /** Core extensions with only the basic slash category — no addons composed in. */
 export const editorExtensions = [
+  BlockcnExport,
   ...coreExtensions(),
   SlashCommand.configure({ categories: CORE_SLASH_CATEGORIES }),
 ];
@@ -170,6 +172,7 @@ export function createEditorExtensions({
   onContentError,
   core,
   starterKit,
+  exportRegistry,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -201,9 +204,15 @@ export function createEditorExtensions({
    * removes undo.
    */
   starterKit?: Partial<StarterKitOptions>;
+  /** Serializers and drawing collector for this editor. Add-on bundles also merge into it. */
+  exportRegistry?: ExportRegistryData;
 } = {}) {
   const resolved = resolveCore(core);
   return [
+    BlockcnExport.configure({
+      serializers: exportRegistry?.serializers ?? {},
+      collectDrawings: exportRegistry?.collectDrawings,
+    }),
     ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError, core, starterKit }),
     SlashCommand.configure({
       categories: mergeSlashCategories([

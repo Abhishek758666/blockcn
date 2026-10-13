@@ -99,3 +99,10 @@ export {
 export { collectAskAIContext, type AskAIContextOptions } from "./components/editor/ai/documentContext";
 export type { JSONContent } from "@tiptap/core";
 export { renderDocument } from "./lib/export/serialize";
+export {
+  exportRegistryOf,
+  type DrawingCollector,
+  type ExportRegistryData,
+  type NodeSerializer,
+  type SerializerMap,
+} from "./lib/export/registry";

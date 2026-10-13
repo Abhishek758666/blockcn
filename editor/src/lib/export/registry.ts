@@ -1,42 +1,139 @@
-import type { JSONContent } from "@tiptap/core";
-import type { Schema } from "@tiptap/pm/model";
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 
-export type ExportHtmlCtx = {
+/** Context handed to a node serializer while walking a document. */
+export interface ExportHtmlCtx {
+  /** Data URLs collected for drawing blocks, in document order. */
   drawings: string[];
+  /** Index of the next drawing to consume. */
   i: number;
-  schema?: Schema;
+  /** Schema of the editor that owns this export, when there is one. */
+  schema?: import("@tiptap/pm/model").Schema;
+  /** The document being serialized, so a block can read the whole tree. */
   root?: JSONContent;
   renderBlocks: (nodes: JSONContent[] | undefined) => string;
+  /** Next drawing data URL, or null when the list is exhausted. */
   takeDrawing: () => string | null;
-};
-
-export type NodeSerializer<Ctx> = {
-  html?: (node: JSONContent, ctx: Ctx) => string;
-  markdown?: (node: JSONContent, ctx: Ctx) => string;
-};
-
-const serializers = new Map<string, NodeSerializer<unknown>>();
-
-export function registerSerializer<Ctx>(nodeName: string, serializer: NodeSerializer<Ctx>) {
-  serializers.set(nodeName, serializer as NodeSerializer<unknown>);
 }
 
-export function serializerFor<Ctx>(nodeName: string): NodeSerializer<Ctx> | undefined {
-  return serializers.get(nodeName) as NodeSerializer<Ctx> | undefined;
+export type NodeSerializer<Ctx> = {
+  html: (node: JSONContent, ctx: Ctx) => string;
+};
+
+/** HTML serializers keyed by node name. One map belongs to one editor. */
+export type SerializerMap = Record<string, NodeSerializer<ExportHtmlCtx>>;
+
+export type DrawingCollector = (doc: JSONContent) => Promise<string[]>;
+
+export interface ExportRegistryData {
+  serializers: SerializerMap;
+  /** Supplied by the Excalidraw add-on. Absent means this editor exports no drawings. */
+  collectDrawings?: DrawingCollector;
+}
+
+const fallbackSerializers = new Map<string, NodeSerializer<unknown>>();
+let fallbackCollector: DrawingCollector = async () => [];
+let warnedSerializer = false;
+let warnedCollector = false;
+
+function warnDeprecated(kind: "serializer" | "collector") {
+  if (!import.meta.env.DEV) return;
+  if (kind === "serializer") {
+    if (warnedSerializer) return;
+    warnedSerializer = true;
+    console.warn(
+      "blockcn: registerSerializer is deprecated and writes a shared fallback. Put `serializers` on the add-on; each editor keeps its own.",
+    );
+    return;
+  }
+  if (warnedCollector) return;
+  warnedCollector = true;
+  console.warn(
+    "blockcn: registerDrawingCollector is deprecated and writes a shared fallback. Put `collectDrawings` on the add-on; each editor keeps its own.",
+  );
 }
 
 /**
- * Addon export hooks. Core export does not import addon modules; an addon
- * registers itself when it is installed.
+ * @deprecated Writes a process-wide fallback used only when an export is given
+ * no registry. Prefer `serializers` on `defineAddon`. Removed in the next minor.
  */
-export type DrawingCollector = (doc: JSONContent) => Promise<string[]>;
-
-let collectDrawings: DrawingCollector = async () => [];
-
-export function registerDrawingCollector(collector: DrawingCollector) {
-  collectDrawings = collector;
+export function registerSerializer<Ctx>(nodeName: string, serializer: NodeSerializer<Ctx>) {
+  warnDeprecated("serializer");
+  fallbackSerializers.set(nodeName, serializer as NodeSerializer<unknown>);
 }
 
-export function collectDrawingDataUrls(doc: JSONContent): Promise<string[]> {
-  return collectDrawings(doc);
+export function serializerFor<Ctx>(nodeName: string, registry?: SerializerMap): NodeSerializer<Ctx> | undefined {
+  const found = registry?.[nodeName] ?? fallbackSerializers.get(nodeName);
+  return found as NodeSerializer<Ctx> | undefined;
+}
+
+/**
+ * @deprecated Writes a process-wide fallback. Prefer `collectDrawings` on the
+ * add-on. Removed in the next minor.
+ */
+export function registerDrawingCollector(collector: DrawingCollector) {
+  warnDeprecated("collector");
+  fallbackCollector = collector;
+}
+
+/** Drawings for `doc`. Pass the editor's collector so another editor's add-on is not used. */
+export function collectDrawingDataUrls(doc: JSONContent, collector?: DrawingCollector): Promise<string[]> {
+  return (collector ?? fallbackCollector)(doc);
+}
+
+export function mergeExportRegistries(
+  addons: readonly { serializers?: SerializerMap; collectDrawings?: DrawingCollector }[],
+): ExportRegistryData {
+  const serializers: SerializerMap = {};
+  let collectDrawings: DrawingCollector | undefined;
+  for (const addon of addons) {
+    if (addon.serializers) Object.assign(serializers, addon.serializers);
+    if (addon.collectDrawings) collectDrawings = addon.collectDrawings;
+  }
+  return { serializers, collectDrawings };
+}
+
+declare module "@tiptap/core" {
+  interface Storage {
+    blockcnExport?: { registry: ExportRegistryData };
+  }
+}
+
+/** Holds this editor's serializers and drawing collector. One per editor. */
+export const BlockcnExport = Extension.create<ExportRegistryData>({
+  name: "blockcnExport",
+
+  addOptions() {
+    return { serializers: {} };
+  },
+
+  addStorage() {
+    return { registry: { serializers: {} } };
+  },
+
+  onBeforeCreate() {
+    this.storage.registry = {
+      serializers: { ...this.options.serializers },
+      collectDrawings: this.options.collectDrawings,
+    };
+  },
+});
+
+/**
+ * Merges an add-on's serializers into the editor's registry at create time.
+ * The name is unique per add-on so several can be installed together.
+ */
+export function bindExportRegistry(id: string, data: ExportRegistryData) {
+  return Extension.create({
+    name: `blockcnExport/${id}`,
+    onBeforeCreate() {
+      const slot = this.editor.storage.blockcnExport;
+      if (!slot) return;
+      Object.assign(slot.registry.serializers, data.serializers);
+      if (data.collectDrawings) slot.registry.collectDrawings = data.collectDrawings;
+    },
+  });
+}
+
+export function exportRegistryOf(editor: Pick<Editor, "storage"> | null | undefined): ExportRegistryData | undefined {
+  return editor?.storage.blockcnExport?.registry;
 }

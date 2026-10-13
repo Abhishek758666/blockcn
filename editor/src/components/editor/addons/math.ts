@@ -1,4 +1,4 @@
-import "./mathSerialize";
+import { mathExport } from "./mathSerialize";
 import "katex/dist/katex.min.css";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import type { KatexOptions } from "katex";
@@ -52,6 +52,7 @@ export function createMathExtensions(options: MathOptions = {}) {
         this.editor.commands.registerTurnInto?.(MATH_TURN_INTO);
       },
     }),
+    mathExport,
   ];
 }
 

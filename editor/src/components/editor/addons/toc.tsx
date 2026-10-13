@@ -1,4 +1,4 @@
-import "./tocSerialize";
+import { tocExport } from "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { ListTree } from "lucide-react";
@@ -114,6 +114,7 @@ export function createTocExtensions(options: TocOptions = {}) {
         return { levels: options.levels };
       },
     }),
+    tocExport,
   ];
 }
 

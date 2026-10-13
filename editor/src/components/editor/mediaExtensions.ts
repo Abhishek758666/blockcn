@@ -1,4 +1,4 @@
-import "./mediaSerialize";
+import { mediaExport } from "./mediaSerialize";
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageBlockView } from "./ImageBlockView";
@@ -118,6 +118,7 @@ export function createMediaExtensions({ embedAllowlist = [], ...upload }: MediaE
     LinkBlockViewExt,
     EmbedFrame.configure({ allowlist: embedAllowlist }),
     MediaUpload.configure(upload),
+    mediaExport,
   ];
 }
 

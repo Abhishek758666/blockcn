@@ -7,7 +7,9 @@ import {
   type CreateBlockcnEditorOptions,
 } from "../../editor-core/addon";
 import { COLUMNS_SLASH_CATEGORY, createColumnsExtensions, type ColumnsOptions } from "./addons/columns";
+import { columnsSerializers } from "./addons/columnsSerialize";
 import { createMathExtensions, MATH_SLASH_CATEGORY, type MathOptions } from "./addons/math";
+import { mathSerializers } from "./addons/mathSerialize";
 import {
   createMentionExtensions,
   mentionSlashCategory,
@@ -15,13 +17,16 @@ import {
   type MentionExtensionsOptions,
 } from "./addons/mentions";
 import { createTocExtensions, TOC_SLASH_CATEGORY, type TocOptions } from "./addons/toc";
+import { tocSerializers } from "./addons/tocSerialize";
 import { AskAI } from "./ai/AskAI";
 import { aiSlashItems } from "./ai/aiSlashItems";
 import type { AskAIAction } from "./ai/actions";
 import type { AskAITransport } from "./ai/transport";
+import { collectExcalidrawDrawings, excalidrawSerializers } from "./excalidraw/exportDrawings";
 import { createExcalidrawExtensions, type ExcalidrawOptions } from "./excalidrawExtensions";
 import { EXCALIDRAW_SLASH_CATEGORY } from "./excalidrawSlashItems";
 import { createMediaExtensions, type MediaExtensionsOptions } from "./mediaExtensions";
+import { mediaSerializers } from "./mediaSerialize";
 import { MEDIA_SLASH_CATEGORY } from "./mediaSlashItems";
 import { MediaToolbars } from "./MediaToolbars";
 import { createTableExtensions, type TableOptions } from "./tableExtensions";
@@ -60,6 +65,7 @@ export function media(options?: MediaExtensionsOptions): BlockcnAddon<ReactNode>
     extensions: createMediaExtensions(options),
     slash: MEDIA_SLASH_CATEGORY,
     chrome: createElement(MediaToolbars),
+    serializers: mediaSerializers,
   });
 }
 
@@ -68,6 +74,8 @@ export function excalidraw(options?: ExcalidrawOptions): BlockcnAddon<ReactNode>
     id: "excalidraw",
     extensions: createExcalidrawExtensions(options),
     slash: EXCALIDRAW_SLASH_CATEGORY,
+    serializers: excalidrawSerializers,
+    collectDrawings: collectExcalidrawDrawings,
   });
 }
 
@@ -101,11 +109,17 @@ export function columns(options?: ColumnsOptions): BlockcnAddon<ReactNode> {
     id: "columns",
     extensions: createColumnsExtensions(options),
     slash: COLUMNS_SLASH_CATEGORY,
+    serializers: columnsSerializers,
   });
 }
 
 export function math(options?: MathOptions): BlockcnAddon<ReactNode> {
-  return addon({ id: "math", extensions: createMathExtensions(options), slash: MATH_SLASH_CATEGORY });
+  return addon({
+    id: "math",
+    extensions: createMathExtensions(options),
+    slash: MATH_SLASH_CATEGORY,
+    serializers: mathSerializers,
+  });
 }
 
 export type MentionOptions = MentionExtensionsOptions;
@@ -127,5 +141,10 @@ export function mentions(options: MentionOptions): BlockcnAddon<ReactNode> {
 }
 
 export function toc(options?: TocOptions): BlockcnAddon<ReactNode> {
-  return addon({ id: "toc", extensions: createTocExtensions(options), slash: TOC_SLASH_CATEGORY });
+  return addon({
+    id: "toc",
+    extensions: createTocExtensions(options),
+    slash: TOC_SLASH_CATEGORY,
+    serializers: tocSerializers,
+  });
 }

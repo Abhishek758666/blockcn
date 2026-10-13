@@ -8,7 +8,7 @@ import {
   type ExportHandlers,
   type HtmlPreview,
 } from "../../lib/export";
-import { collectDrawingDataUrls } from "../../lib/export/registry";
+import { collectDrawingDataUrls, exportRegistryOf } from "../../lib/export/registry";
 import { importDocumentFile } from "../../lib/export/import";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
 import { editorDirection } from "../../editor-core/direction";
@@ -40,7 +40,7 @@ export function useExport(
         const custom = options.formats?.find((item) => item.id === format);
         if (custom) {
           const title = documentTitle(json);
-          const drawings = await collectDrawingDataUrls(json);
+          const drawings = await collectDrawingDataUrls(json, exportRegistryOf(editor)?.collectDrawings);
           const content = await custom.serialize(json, { title, drawings, editor });
           const filename = options.getFilename
             ? options.getFilename(title, custom.id)
@@ -50,7 +50,7 @@ export function useExport(
           return;
         }
         if (format === "html") {
-          setHtmlPreview(await buildHtmlPreview(json, options, editor.schema, editorDirection(editor)));
+          setHtmlPreview(await buildHtmlPreview(json, options, editor.schema, editorDirection(editor), editor));
           return;
         }
         await exportMarkdown(json, options, editor);

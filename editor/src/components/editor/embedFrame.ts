@@ -1,8 +1,6 @@
 import { mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { defineBlockcnNode } from "../../editor-core/schema/blockcnNode";
-import { escapeHtml } from "../../lib/export/html";
-import { registerSerializer } from "../../lib/export/registry";
 import { EmbedFrameView } from "./EmbedFrameView";
 
 export interface EmbedFrameOptions {
@@ -37,14 +35,5 @@ export const EmbedFrame = defineBlockcnNode<EmbedFrameOptions>({
   },
   addNodeView() {
     return ReactNodeViewRenderer(EmbedFrameView, { as: "div" });
-  },
-});
-
-registerSerializer("embedFrame", {
-  html: (node) => {
-    const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
-    if (!src) return "";
-    // The live view applies the domain allowlist. Static HTML does not emit an iframe.
-    return `<div data-type="embedFrame">${escapeHtml(src)}</div>`;
   },
 });

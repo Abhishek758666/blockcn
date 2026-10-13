@@ -1,4 +1,4 @@
-import "./excalidraw/exportDrawings";
+import { excalidrawExport } from "./excalidraw/exportDrawings";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ExcalidrawBlockView } from "./ExcalidrawBlockView";
 import { createExcalidrawBlockView, useExcalidrawTheme, type ExcalidrawTheme } from "./excalidraw";
@@ -45,7 +45,7 @@ export function createExcalidrawExtensions({ theme = "system" }: ExcalidrawOptio
     return excalidrawTheme(theme, useExcalidrawTheme());
   }
   const View = theme === "system" ? ExcalidrawBlockView : createExcalidrawBlockView({ useTheme: useFixedTheme });
-  return [blockExtensions(View, theme)];
+  return [blockExtensions(View, theme), excalidrawExport];
 }
 
 /** Excalidraw whiteboard node with its React NodeView. */

@@ -9,6 +9,8 @@ import {
 } from "@/lib/export/serialize";
 import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
 import { tocExtensions } from "@/components/editor/addons/toc";
+import { mediaSerializers } from "@/components/editor/mediaSerialize";
+import { exportRegistryOf } from "@/lib/export/registry";
 
 /** Round-trips content through a headless editor so the JSON carries real schema defaults. */
 function editorJson(content: JSONContent): JSONContent {
@@ -21,7 +23,7 @@ function editorJson(content: JSONContent): JSONContent {
 const html = (content: JSONContent, drawings?: string[], extensions?: Extensions) => {
   const editor = createEditor(content, extensions);
   try {
-    return serializeHtmlBody(editor.getJSON(), drawings, editor.schema);
+    return serializeHtmlBody(editor.getJSON(), drawings, editor.schema, exportRegistryOf(editor)?.serializers);
   } finally {
     editor.destroy();
   }
@@ -362,15 +364,15 @@ describe("serialize: blocks", () => {
   });
 
   it.each(evil)("renders an unsafe link/file block %j as plain text", (src) => {
-    expect(serializeHtmlBody(doc({ type: "linkBlock", attrs: { src } }))).not.toMatch(/<a\b/);
-    const file = serializeHtmlBody(doc({ type: "fileBlock", attrs: { src, name: "Report.pdf" } }));
+    expect(serializeHtmlBody(doc({ type: "linkBlock", attrs: { src } }), [], undefined, mediaSerializers)).not.toMatch(/<a\b/);
+    const file = serializeHtmlBody(doc({ type: "fileBlock", attrs: { src, name: "Report.pdf" } }), [], undefined, mediaSerializers);
     expect(file).not.toMatch(/<a\b/);
     expect(file).toContain("Report.pdf");
   });
 
   it.each(["image", "videoBlock", "audioBlock"])("skips %s with an unsafe src", (type) => {
     for (const src of evil) {
-      expect(serializeHtmlBody(doc({ type, attrs: { src } }))).toBe("");
+      expect(serializeHtmlBody(doc({ type, attrs: { src } }), [], undefined, mediaSerializers)).toBe("");
     }
   });
 
@@ -395,8 +397,8 @@ describe("serialize: blocks", () => {
       expect(serializeHtmlBody(doc(p(text("x", [{ type: "link", attrs: { href } }]))))).toContain(`href="${href}"`);
     }
     const png = "data:image/png;base64,AAAA";
-    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: png } }))).toContain(`src="${png}"`);
-    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: "data:image/svg+xml,<svg/>" } }))).toBe("");
+    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: png } }), [], undefined, mediaSerializers)).toContain(`src="${png}"`);
+    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: "data:image/svg+xml,<svg/>" } }), [], undefined, mediaSerializers)).toBe("");
   });
 
   it("link block escapes the URL in HTML", () => {

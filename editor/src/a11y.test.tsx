@@ -13,7 +13,11 @@ import type { Editor } from "@tiptap/core";
 import axe from "axe-core";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Pin } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { EditorContent } from "@tiptap/react";
+import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
+import { editorExtensions } from "@/editor-core/schema/extensions";
 import { useEditor } from "@/components/editor/useEditor";
 import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
 
@@ -64,6 +68,34 @@ describe("P5: axe on the demo", () => {
       editor.commands.setTextSelection({ from: 1, to: 6 });
     });
     await screen.findByRole("toolbar", { name: "Formatting" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a custom formatting toolbar", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({ extensions: editorExtensions, content: "<p>Hello world</p>" });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <main>
+          <EditorContent editor={instance} />
+          <FormattingToolbar editor={instance} shouldShow={() => true}>
+            <FormattingToolbar.Bold />
+            <FormattingToolbar.Button icon={Pin} label="Pin" onClick={() => {}} />
+          </FormattingToolbar>
+        </main>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection({ from: 1, to: 6 });
+    });
+    await screen.findByRole("button", { name: "Pin" });
     expect(await seriousViolations()).toEqual([]);
   });
 

@@ -424,6 +424,11 @@
           "target": "src/components/editor/FormattingToolbar.tsx"
         },
         {
+          "path": "src/components/editor/formattingControls.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/formattingControls.tsx"
+        },
+        {
           "path": "src/components/editor/formattingSwatches.tsx",
           "type": "registry:component",
           "target": "src/components/editor/formattingSwatches.tsx"

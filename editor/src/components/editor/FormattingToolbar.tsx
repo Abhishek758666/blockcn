@@ -1,53 +1,34 @@
 /* oxlint-disable react/only-export-components -- compound component */
-import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import type { LucideIcon } from "lucide-react";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  Code,
-  Italic,
-  Link2,
-  RemoveFormatting,
-  Sparkles,
-  Strikethrough,
-  Subscript,
-  Superscript,
-  Underline,
-} from "lucide-react";
-import { Toggle, toggleVariants } from "./ui/toggle";
-import { Separator as SeparatorRoot } from "./ui/separator";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "./ui/popover";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
-import { normalizeLinkHref } from "../../lib/mediaUrl";
 import { shouldShowTextToolbar } from "../../editor-core/schema/blockcnNode";
-import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { useMessages } from "../../editor-core/i18n/context";
 import { popupSize } from "../../editor-core/popup";
-import { focusEditorOnClose, useRovingToolbar } from "./useRovingToolbar";
+import { useRovingToolbar } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
-import { useDirection, type TextDirection } from "../../editor-core/direction";
+import {
+  AlignToggle,
+  AskAIButton,
+  BoldButton,
+  CodeButton,
+  ItalicButton,
+  LinkPopover,
+  MarkToggle,
+  StrikeButton,
+  SubscriptButton,
+  SuperscriptButton,
+  ToolbarButton,
+  ToolbarItems,
+  ToolbarSeparator,
+  TurnIntoButton,
+  UnderlineButton,
+  type ToolbarItemId,
+} from "./formattingControls";
 import { cn } from "@/lib/utils";
 
-type TextAlign = "start" | "center" | "end" | "left" | "right" | "justify";
-
-/** start/end, resolving physical left/right for the direction. No alignment is "start". */
-function logicalAlign(value: unknown, dir: TextDirection): TextAlign {
-  if (value === "left") return dir === "rtl" ? "end" : "start";
-  if (value === "right") return dir === "rtl" ? "start" : "end";
-  if (value === "center" || value === "end" || value === "justify") return value;
-  return "start";
-}
+export type { ToolbarItemId };
 
 interface FormattingToolbarProps {
   /** Overrides the editor from context. */
@@ -56,13 +37,16 @@ interface FormattingToolbarProps {
   onAskAI?: () => void;
   /** Replaces the default visibility check. */
   shouldShow?: ComponentProps<typeof BubbleMenu>["shouldShow"];
-  /** Replaces the default controls. */
+  /**
+   * Replaces the default controls. The buttons stay in the roving toolbar.
+   * `items` and `filter` are ignored while `children` is set.
+   */
   children?: ReactNode;
+  /** Order and subset of the default controls. `children` wins when set. */
+  items?: readonly ToolbarItemId[];
+  /** Drops controls from `items`, or from the defaults when `items` is omitted. */
+  filter?: (id: ToolbarItemId) => boolean;
   className?: string;
-}
-
-function keepSelection(event: MouseEvent) {
-  event.preventDefault();
 }
 
 function FormattingToolbarRoot({
@@ -70,7 +54,7 @@ function FormattingToolbarRoot({
   shouldShow,
   className,
   children,
-}: Omit<FormattingToolbarProps, "onAskAI">) {
+}: Omit<FormattingToolbarProps, "onAskAI" | "items" | "filter">) {
   const editor = useEditorContext(editorProp);
   const label = useMessages(editor).toolbar.label;
   const roving = useRovingToolbar(editor);
@@ -103,256 +87,9 @@ function FormattingToolbarRoot({
   );
 }
 
-function MarkToggle({
-  mark,
-  icon: Icon,
-  label,
-  shortcut,
-}: {
-  mark: string;
-  icon: LucideIcon;
-  label: string;
-  /** Shown as the button title, for example "Mod-B". */
-  shortcut?: string;
-}) {
-  const editor = useEditorContext();
-  const available = hasMark(editor, mark);
-  const pressed = useEditorState({
-    editor,
-    selector: ({ editor: current }) => available && current.isActive(mark),
-  });
-  if (!available) return null;
-  return (
-    <Toggle
-      size="sm"
-      pressed={pressed}
-      aria-label={label}
-      title={shortcut ? `${label} (${shortcut})` : undefined}
-      onMouseDown={keepSelection}
-      onPressedChange={() => editor.chain().focus().toggleMark(mark).run()}
-    >
-      <Icon className="size-4" />
-    </Toggle>
-  );
-}
-
-/**
- * Text alignment button. `start` and `end` follow the reading direction (and
- * their default icons flip in RTL); `start` clears the alignment, since that
- * is what an unaligned block does.
- */
-function AlignToggle({
-  align,
-  icon,
-  label,
-}: {
-  align: TextAlign;
-  /** Defaults to the icon for that side in the current direction. */
-  icon?: LucideIcon;
-  label: string;
-}) {
-  const editor = useEditorContext();
-  const dir = useDirection(editor);
-  const available = hasExtension(editor, "textAlign");
-  const pressed = useEditorState({
-    editor,
-    selector: ({ editor: current }) =>
-      logicalAlign(current.state.selection.$from.parent.attrs.textAlign, dir) === logicalAlign(align, dir),
-  });
-  const Icon =
-    icon ??
-    (align === "center"
-      ? AlignCenter
-      : (logicalAlign(align, dir) === "start") === (dir === "ltr")
-        ? AlignLeft
-        : AlignRight);
-  if (!available) return null;
-  return (
-    <Toggle
-      size="sm"
-      pressed={pressed}
-      aria-label={label}
-      onMouseDown={keepSelection}
-      onPressedChange={() =>
-        align === "start"
-          ? editor.chain().focus().unsetTextAlign().run()
-          : editor.chain().focus().setTextAlign(align).run()
-      }
-    >
-      <Icon className="size-4" />
-    </Toggle>
-  );
-}
-
-function LinkPopover() {
-  const editor = useEditorContext();
-  const messages = useMessages(editor).toolbar;
-  const link = useEditorState({
-    editor,
-    selector: ({ editor: current }) => ({
-      active: current.isActive("link"),
-      href: (current.getAttributes("link").href as string | undefined) ?? "",
-    }),
-  });
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
-  const linkRequest = useEditorState({
-    editor,
-    selector: ({ editor: current }) => current.storage.editorCommands?.linkPopover ?? 0,
-  });
-  const seenLink = useRef(linkRequest);
-
-  useEffect(() => {
-    if (linkRequest === seenLink.current) return;
-    seenLink.current = linkRequest;
-    setDraft(link.href);
-    setOpen(true);
-  }, [linkRequest, link.href]);
-
-  const applyLink = () => {
-    const next = normalizeLinkHref(draft);
-    if (next) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: next }).run();
-    } else {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-    }
-    setDraft("");
-    setOpen(false);
-  };
-
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) setDraft(link.href);
-      }}
-    >
-      <PopoverTrigger
-        className={toggleVariants({ size: "sm" })}
-        aria-pressed={link.active}
-        aria-label={messages.link}
-      >
-        <Link2 className="size-4" />
-      </PopoverTrigger>
-      <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">{messages.link}</p>
-          <Input
-            autoFocus
-            placeholder={messages.linkPlaceholder}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                applyLink();
-              }
-            }}
-          />
-          <Button size="sm" onClick={applyLink}>
-            {draft.trim() ? messages.applyLink : messages.removeLink}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function ClearFormatting() {
-  const editor = useEditorContext();
-  const messages = useMessages(editor).toolbar;
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="size-8 px-0"
-      aria-label={messages.clearFormatting}
-      onMouseDown={keepSelection}
-      onClick={() => editor.chain().focus().unsetAllMarks().run()}
-    >
-      <RemoveFormatting className="size-4" />
-    </Button>
-  );
-}
-
-function AskAIButton({ onAskAI }: { onAskAI: () => void }) {
-  const label = useMessages(useEditorContext()).toolbar.askAI;
-  return (
-    <Toggle size="sm" pressed={false} aria-label={label} onPressedChange={onAskAI}>
-      <Sparkles className="size-4 text-primary" />
-      {label}
-    </Toggle>
-  );
-}
-
-function ToolbarSeparator({
-  className,
-  orientation = "vertical",
-  ...props
-}: ComponentProps<typeof SeparatorRoot>) {
-  return (
-    <SeparatorRoot
-      orientation={orientation}
-      className={cn("mx-0.5 h-5", className)}
-      {...props}
-    />
-  );
-}
-
-function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
-  const editor = useEditorContext();
-  const messages = useMessages(editor).toolbar;
-  const subscript = hasMark(editor, "subscript");
-  const superscript = hasMark(editor, "superscript");
-  const align = hasExtension(editor, "textAlign");
-  const color = hasExtension(editor, "color");
-  const highlight = hasMark(editor, "highlight");
-  return (
-    <>
-      {onAskAI && (
-        <>
-          <AskAIButton onAskAI={onAskAI} />
-          <ToolbarSeparator />
-        </>
-      )}
-      <MarkToggle mark="bold" icon={Bold} label={messages.bold} shortcut="Mod-B" />
-      <MarkToggle mark="italic" icon={Italic} label={messages.italic} shortcut="Mod-I" />
-      <MarkToggle mark="underline" icon={Underline} label={messages.underline} shortcut="Mod-U" />
-      <MarkToggle mark="strike" icon={Strikethrough} label={messages.strike} />
-      <MarkToggle mark="code" icon={Code} label={messages.code} />
-      {subscript ? <MarkToggle mark="subscript" icon={Subscript} label={messages.subscript} /> : null}
-      {superscript ? <MarkToggle mark="superscript" icon={Superscript} label={messages.superscript} /> : null}
-      <ClearFormatting />
-      {align ? (
-        <>
-          <ToolbarSeparator />
-          <AlignToggle align="start" label={messages.alignStart} />
-          <AlignToggle align="center" label={messages.alignCenter} />
-          <AlignToggle align="end" label={messages.alignEnd} />
-        </>
-      ) : null}
-      {color ? (
-        <>
-          <ToolbarSeparator />
-          <ColorPicker />
-        </>
-      ) : null}
-      {highlight ? (
-        <>
-          <ToolbarSeparator />
-          <HighlightPicker />
-        </>
-      ) : null}
-      <ToolbarSeparator />
-      <LinkPopover />
-    </>
-  );
-}
-
 /**
  * Floating toolbar shown on text selection. Pass `children` to replace the
- * default controls with `FormattingToolbar.MarkToggle` and the other parts.
+ * default controls, or `items` / `filter` to reorder and drop the built-ins.
  */
 function FormattingToolbarView({
   editor,
@@ -360,10 +97,12 @@ function FormattingToolbarView({
   shouldShow,
   className,
   children,
+  items,
+  filter,
 }: FormattingToolbarProps) {
   return (
     <FormattingToolbarRoot editor={editor} shouldShow={shouldShow} className={className}>
-      {children ?? <DefaultFormattingControls onAskAI={onAskAI} />}
+      {children ?? <ToolbarItems items={items} filter={filter} onAskAI={onAskAI} />}
     </FormattingToolbarRoot>
   );
 }
@@ -372,9 +111,23 @@ export const FormattingToolbar = Object.assign(FormattingToolbarView, {
   Root: FormattingToolbarRoot,
   MarkToggle,
   AlignToggle,
+  Align: AlignToggle,
   ColorPicker,
+  Color: ColorPicker,
   HighlightPicker,
+  Highlight: HighlightPicker,
   LinkPopover,
+  Link: LinkPopover,
   AskAIButton,
+  AskAI: AskAIButton,
   Separator: ToolbarSeparator,
+  Button: ToolbarButton,
+  Bold: BoldButton,
+  Italic: ItalicButton,
+  Underline: UnderlineButton,
+  Strike: StrikeButton,
+  Code: CodeButton,
+  Subscript: SubscriptButton,
+  Superscript: SuperscriptButton,
+  TurnInto: TurnIntoButton,
 });

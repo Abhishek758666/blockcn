@@ -150,7 +150,7 @@ import { Editor } from "@/components/editor/Editor";
 | `Editor.Content` | Tiptap `EditorContent` props (except `editor`) | The editable document. |
 | `Editor.Chrome` | `children?` | Floating UI. With no children it renders `SideMenu` and `FormattingToolbar`. Hidden when read-only. |
 | `Editor.SideMenu` | `turnInto?`, `menuItems?`, `children?`, `onAdd?`, `editor?` | Drag handle and block menu. `menuItems` replaces the dropdown (`defaultSideMenuItems()`). `children` replaces it with your own items. `onAdd` replaces the + button. `turnInto` still adds or replaces "Turn into" actions in the default menu. |
-| `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. Parts: `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`, `Separator`. |
+| `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `items?`, `filter?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. `items` reorders or subsets them. `filter` drops ids from that list (or from the defaults). Parts: `Bold`, `Italic`, `Underline`, `Strike`, `Code`, `Link`, `Color`, `Highlight`, `Align`, `TurnInto`, `AskAI`, `Separator`, `Button`, plus `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`. |
 | `Editor.Outline` | none | Heading navigation. |
 | `ExportMenu` | `editor?`, `hooks?: ExportHandlers` | From `export-menu`. File menu: import `.md` / `.html`, export HTML or Markdown. Uses the surrounding `Editor` when `editor` is omitted. |
 | `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
@@ -171,6 +171,36 @@ import { Bold, Italic } from "lucide-react";
   <Editor.FormattingToolbar.LinkPopover />
 </Editor.FormattingToolbar>
 ```
+
+### Add a toolbar button
+
+`items` sets the order and the subset. `filter` removes ids from that list, or from the defaults when `items` is omitted. `children` still replaces the row. A `FormattingToolbar.Button` uses the same toggle, label, and roving tabindex as the built-ins, so arrows, Home, End, Escape, and Alt+F10 include it. `TurnInto` is not in the default row; add `"turnInto"` to `items` to show it.
+
+```tsx
+import { Pin } from "lucide-react";
+
+<Editor.FormattingToolbar
+  items={["bold", "italic", "separator", "link"]}
+  filter={(id) => id !== "italic"}
+>
+  <Editor.FormattingToolbar.Bold />
+  <Editor.FormattingToolbar.Button
+    icon={Pin}
+    label="Pin"
+    isActive={pinned}
+    disabled={!canPin}
+    onClick={pinSelection}
+  />
+</Editor.FormattingToolbar>
+```
+
+`children` wins when it is set, so the example above shows Bold and Pin, not the `items` list. Omit `children` to use `items` and `filter`:
+
+```tsx
+<Editor.FormattingToolbar items={["italic", "bold"]} filter={(id) => id !== "bold"} />
+```
+
+That row is only Italic. The default row is unchanged when both props are omitted, and it still hides a control whose mark or extension is not installed.
 
 `shouldShow` on `Editor.FormattingToolbar` (or `.Root`) replaces the default check, which hides the toolbar on a node selection and on any node with `storage.blockcn.hideTextToolbar`.
 

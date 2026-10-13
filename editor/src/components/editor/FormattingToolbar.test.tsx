@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, expect, it } from "vitest";
-import { Italic } from "lucide-react";
+import { Italic, Pin } from "lucide-react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 
@@ -238,5 +238,90 @@ it("accepts a custom highlight palette", async () => {
   });
 
   unmount();
+  editor!.destroy();
+});
+
+it("reorders controls with items and drops them with filter", async () => {
+  let editor: Editor | undefined;
+  function Ordered() {
+    const instance = useEditor({ extensions: editorExtensions, content: "<p>Hello world</p>" });
+    useEffect(() => {
+      if (instance) editor = instance;
+    }, [instance]);
+    if (!instance) return null;
+    return (
+      <>
+        <EditorContent editor={instance} />
+        <FormattingToolbar editor={instance} shouldShow={() => true} items={["italic", "bold"]} />
+      </>
+    );
+  }
+  const ordered = render(<Ordered />);
+  await waitFor(() => expect(editor).toBeDefined());
+  editor!.commands.focus();
+  editor!.commands.setTextSelection({ from: 1, to: 6 });
+  const buttons = await screen.findAllByRole("button");
+  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Italic", "Bold"]);
+  expect(screen.queryByRole("button", { name: "Turn into" })).toBeNull();
+  ordered.unmount();
+  editor!.destroy();
+
+  editor = undefined;
+  function Filtered() {
+    const instance = useEditor({ extensions: editorExtensions, content: "<p>Hello world</p>" });
+    useEffect(() => {
+      if (instance) editor = instance;
+    }, [instance]);
+    if (!instance) return null;
+    return (
+      <>
+        <EditorContent editor={instance} />
+        <FormattingToolbar editor={instance} shouldShow={() => true} filter={(id) => id !== "bold"} />
+      </>
+    );
+  }
+  const filtered = render(<Filtered />);
+  await waitFor(() => expect(editor).toBeDefined());
+  editor!.commands.focus();
+  editor!.commands.setTextSelection({ from: 1, to: 6 });
+  await screen.findByRole("button", { name: "Italic" });
+  expect(screen.queryByRole("button", { name: "Bold" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Turn into" })).toBeNull();
+  filtered.unmount();
+  editor!.destroy();
+});
+
+it("a custom button takes part in roving focus", async () => {
+  let editor: Editor | undefined;
+  function Custom() {
+    const instance = useEditor({ extensions: editorExtensions, content: "<p>Hello world</p>" });
+    useEffect(() => {
+      if (instance) editor = instance;
+    }, [instance]);
+    if (!instance) return null;
+    return (
+      <>
+        <EditorContent editor={instance} />
+        <FormattingToolbar editor={instance} shouldShow={() => true}>
+          <FormattingToolbar.Bold />
+          <FormattingToolbar.Button icon={Pin} label="Pin" onClick={() => {}} />
+        </FormattingToolbar>
+      </>
+    );
+  }
+  const view = render(<Custom />);
+  await waitFor(() => expect(editor).toBeDefined());
+  editor!.commands.focus();
+  editor!.commands.setTextSelection({ from: 1, to: 6 });
+  const bold = await screen.findByRole("button", { name: "Bold" });
+  const pin = screen.getByRole("button", { name: "Pin" });
+  await waitFor(() => expect(bold.tabIndex).toBe(0));
+  expect(pin.tabIndex).toBe(-1);
+  expect(pin.getAttribute("data-toolbar-item")).toBe("");
+  fireEvent.keyDown(bold, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(pin);
+  expect(pin.tabIndex).toBe(0);
+  expect(bold.tabIndex).toBe(-1);
+  view.unmount();
   editor!.destroy();
 });

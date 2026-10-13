@@ -54,6 +54,27 @@ function resolve(spec: string, from: string): string | null {
   return null;
 }
 
+/** Every file in any registry item's install closure. */
+function registrySources(): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const item of items) {
+    for (const path of closure(item)) {
+      const source = sources[path];
+      if (source !== undefined) files.set(path, source);
+    }
+  }
+  return files;
+}
+
+function demoEnvViolations(files: Map<string, string>): string[] {
+  const hits: string[] = [];
+  for (const [path, source] of files) {
+    if (source.includes("import.meta.env")) hits.push(`${path} reads import.meta.env`);
+    if (source.includes("src/demo")) hits.push(`${path} references src/demo`);
+  }
+  return hits;
+}
+
 describe("registry.json", () => {
   it.each(items.map((item) => [item.name, item] as const))(
     "%s ships every @/ file its files import (directly or via registryDependencies)",
@@ -110,6 +131,19 @@ describe("registry.json", () => {
     const pulled = [...packages].filter((name) => forbiddenPackages.has(name));
     expect(installed).toEqual([]);
     expect(pulled).toEqual([]);
+  });
+
+  it("registry files do not read import.meta.env or src/demo", () => {
+    expect(demoEnvViolations(registrySources())).toEqual([]);
+  });
+
+  it("flags an import.meta.env read put back into a registry file", () => {
+    const files = registrySources();
+    const [path, source] = [...files.entries()][0]!;
+    files.set(path, `${source}\nconst leaked = import.meta.env.DEV;\n`);
+    expect(demoEnvViolations(files).some((line) => line.includes("import.meta.env"))).toBe(true);
+    files.set(path, `${source}\nimport { demo } from "src/demo/addons";\n`);
+    expect(demoEnvViolations(files).some((line) => line.includes("src/demo"))).toBe(true);
   });
 });
 

@@ -141,7 +141,7 @@ function useResolvedEditor(
   useEffect(() => {
     const previous = seenExtensions.current;
     seenExtensions.current = extensions;
-    if (!import.meta.env.DEV || !omittedDeps || previous === null) return;
+    if (process.env.NODE_ENV === "production" || !omittedDeps || previous === null) return;
     if (previous !== extensions) {
       console.warn(
         "useEditor: extensions changed between renders without deps. The editor is created once; pass deps to recreate it when extensions change.",

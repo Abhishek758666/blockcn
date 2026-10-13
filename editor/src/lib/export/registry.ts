@@ -36,7 +36,7 @@ let warnedSerializer = false;
 let warnedCollector = false;
 
 function warnDeprecated(kind: "serializer" | "collector") {
-  if (!import.meta.env.DEV) return;
+  if (process.env.NODE_ENV === "production") return;
   if (kind === "serializer") {
     if (warnedSerializer) return;
     warnedSerializer = true;

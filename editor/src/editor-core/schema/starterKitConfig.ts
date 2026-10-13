@@ -20,7 +20,7 @@ function deepMerge(base: unknown, override: unknown): unknown {
 }
 
 function warnEnforced(key: "document" | "codeBlock") {
-  if (!import.meta.env.DEV || warned.has(key)) return;
+  if (process.env.NODE_ENV === "production" || warned.has(key)) return;
   warned.add(key);
   const owned = key === "document" ? "document node" : "code block";
   console.warn(`starterKit.${key} is ignored. blockcn supplies its own ${owned}.`);

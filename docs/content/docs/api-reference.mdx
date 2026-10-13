@@ -134,6 +134,10 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       type: 'Partial<StarterKitOptions>',
       description: 'Deep-merged over the StarterKit defaults (link openOnClick false and autolink, drop cursor color var(--primary) with width 3, heading levels 1–4, and the rest of StarterKit). Pass strike: false to drop a mark, or link: { openOnClick: true } to change one link option and keep the others. document and codeBlock are forced off; a dev build warns once per key if you set them to anything else. history: false still removes undo. createBlockcnEditor accepts the same option.',
     },
+    shortcuts: {
+      type: 'Partial<Record<BlockcnCommandId, string | string[] | false>>',
+      description: 'Rebind or disable a command. Omit a key for its default. false removes that binding. A string[] binds several keys to one command. Bold, italic, and underline update the toolbar tooltip (Mod renders as ⌘ or Ctrl); StarterKit still handles those three keys. createBlockcnEditor accepts the same option. Export DEFAULT_SHORTCUTS and formatShortcut for a help dialog.',
+    },
   }}
 />
 

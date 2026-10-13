@@ -18,6 +18,13 @@ export {
   type UseAutosaveResult,
 } from "./components/editor/useAutosave";
 export { createEditorExtensions, type CoreOptions, type StarterKitOptions } from "./editor-core/schema/extensions";
+export {
+  DEFAULT_SHORTCUTS,
+  formatShortcut,
+  type BlockcnCommandId,
+  type ShortcutBinding,
+  type ShortcutsOption,
+} from "./editor-core/commands/shortcuts";
 export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
 export {
   ai,

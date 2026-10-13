@@ -28,6 +28,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
 import { MultiBlockSelection } from "../selection/multiBlock";
 import { EditorCommands } from "../commands/editorCommands";
+import { resolveShortcuts, type ResolvedShortcuts, type ShortcutsOption } from "../commands/shortcuts";
 import {
   ContentSchema,
   SchemaDocument,
@@ -86,6 +87,7 @@ function coreExtensions({
   onContentError,
   core,
   starterKit,
+  shortcuts = resolveShortcuts(),
 }: {
   history?: boolean;
   messages?: PartialMessages;
@@ -95,6 +97,7 @@ function coreExtensions({
   core?: CoreOptions;
   /** Deep-merged over the StarterKit defaults. An explicit `core` key wins. */
   starterKit?: Partial<StarterKitOptions>;
+  shortcuts?: ResolvedShortcuts;
 } = {}) {
   const resolved = resolveCore(core);
   const menuLevels = core?.heading && resolved.heading ? resolved.heading.levels : [];
@@ -111,7 +114,7 @@ function coreExtensions({
     ...when(resolved.toggle, toggleExtension),
     ...when(resolved.subscript, Subscript),
     ...when(resolved.superscript, Superscript),
-    EditorCommands,
+    EditorCommands.configure({ shortcuts }),
     ...when(menuLevels.some((level) => level >= 4), HeadingMenu.configure({ levels: menuLevels })),
     EditorLock,
     UrlSafety,
@@ -133,7 +136,7 @@ function coreExtensions({
       : []),
     MarkdownPaste.configure({ mode: markdownPaste }),
     NodeRange,
-    MultiBlockSelection,
+    MultiBlockSelection.configure({ shortcuts }),
     ...(resolved.taskList ? [TaskList, TaskItem.configure({ nested: resolved.taskList.nested })] : []),
     Placeholder.configure({
       placeholder: ({ editor, node }) => {
@@ -173,6 +176,7 @@ export function createEditorExtensions({
   core,
   starterKit,
   exportRegistry,
+  shortcuts,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -206,14 +210,29 @@ export function createEditorExtensions({
   starterKit?: Partial<StarterKitOptions>;
   /** Serializers and drawing collector for this editor. Add-on bundles also merge into it. */
   exportRegistry?: ExportRegistryData;
+  /**
+   * Rebind or disable a command. `false` removes that key. Bold, italic, and
+   * underline update toolbar tooltips; StarterKit still handles those keys.
+   */
+  shortcuts?: ShortcutsOption;
 } = {}) {
   const resolved = resolveCore(core);
+  const resolvedShortcuts = resolveShortcuts(shortcuts);
   return [
     BlockcnExport.configure({
       serializers: exportRegistry?.serializers ?? {},
       collectDrawings: exportRegistry?.collectDrawings,
     }),
-    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError, core, starterKit }),
+    ...coreExtensions({
+      history,
+      messages,
+      markdownPaste,
+      migrations,
+      onContentError,
+      core,
+      starterKit,
+      shortcuts: resolvedShortcuts,
+    }),
     SlashCommand.configure({
       categories: mergeSlashCategories([
         withHeadingLevels(CORE_SLASH_CATEGORIES, slashHeadingLevels(core, resolved)),

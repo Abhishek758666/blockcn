@@ -5,6 +5,7 @@ import type { ContentErrorInfo, DocumentMigration } from "./schema/contentSchema
 import type { PartialMessages } from "./i18n/messages";
 import type { MarkdownPasteMode } from "./paste/markdownPaste";
 import type { CoreOptions } from "./schema/coreOptions";
+import type { ShortcutsOption } from "./commands/shortcuts";
 import type { StarterKitOptions } from "@tiptap/starter-kit";
 import {
   mergeExportRegistries,
@@ -68,6 +69,8 @@ export interface CreateBlockcnEditorOptions<Chrome = unknown> {
   core?: CoreOptions;
   /** Same `starterKit` option as `createEditorExtensions`. */
   starterKit?: Partial<StarterKitOptions>;
+  /** Same `shortcuts` option as `createEditorExtensions`. */
+  shortcuts?: ShortcutsOption;
 }
 
 export interface BlockcnEditor<Chrome = unknown> {
@@ -93,6 +96,7 @@ export function createBlockcnEditor<Chrome = unknown>({
   onContentError,
   core,
   starterKit,
+  shortcuts,
 }: CreateBlockcnEditorOptions<Chrome> = {}): BlockcnEditor<Chrome> {
   const defaults = preset === "default" && table ? [table] : [];
   const byId = new Map<string, BlockcnAddon<Chrome>>();
@@ -111,6 +115,7 @@ export function createBlockcnEditor<Chrome = unknown>({
         onContentError,
         core,
         starterKit,
+        shortcuts,
         exportRegistry: registry,
       }),
       ...installed.flatMap((addon) => addon.extensions),

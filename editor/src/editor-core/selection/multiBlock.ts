@@ -11,6 +11,7 @@ import {
 } from "../commands/blockCommands";
 import { clearBlockId } from "../schema/blockId";
 import { coreBlockAvailable } from "../schema/coreAvailability";
+import { bindShortcuts, resolveShortcuts, shortcutKeys, type ResolvedShortcuts } from "../commands/shortcuts";
 
 const key = new PluginKey("blockcnMultiBlock");
 
@@ -334,24 +335,32 @@ function selectSpanAt(view: EditorView, startY: number, currentY: number) {
  * Escape does the same once a block is already selected. The gutter drag
  * selects every block the pointer crosses.
  */
-export const MultiBlockSelection = Extension.create({
+export const MultiBlockSelection = Extension.create<{ shortcuts: ResolvedShortcuts }>({
   name: "multiBlockSelection",
   priority: 1000,
+  addOptions() {
+    return { shortcuts: resolveShortcuts() };
+  },
   addKeyboardShortcuts() {
-    const shift = (direction: 1 | -1, fallback: "Shift-ArrowDown" | "Shift-ArrowUp") => {
-      return ({ editor }: { editor: Editor }) => {
-        if (!atBlockEdge(editor.state, direction)) {
-          runDefaultShift(editor.view, fallback);
-          return true;
+    const shortcuts = this.options.shortcuts;
+    const extend = (direction: 1 | -1, fallback: "Shift-ArrowDown" | "Shift-ArrowUp") => () => {
+      const editor = this.editor;
+      if (!atBlockEdge(editor.state, direction)) {
+        if (!shortcutKeys(shortcuts[direction === 1 ? "extendSelectionDown" : "extendSelectionUp"]).includes(fallback)) {
+          return false;
         }
-        return dispatch(editor.view, extendBlockSelection(editor.state, direction));
-      };
+        runDefaultShift(editor.view, fallback);
+        return true;
+      }
+      return dispatch(editor.view, extendBlockSelection(editor.state, direction));
     };
-    return {
-      "Shift-ArrowDown": shift(1, "Shift-ArrowDown"),
-      "Shift-ArrowUp": shift(-1, "Shift-ArrowUp"),
-      "Mod-a": ({ editor }) => dispatch(editor.view, widenBlockSelection(editor.state) ?? selectAllBlocks(editor.state)),
-      Escape: ({ editor }) => {
+    return bindShortcuts(shortcuts, {
+      extendSelectionDown: extend(1, "Shift-ArrowDown"),
+      extendSelectionUp: extend(-1, "Shift-ArrowUp"),
+      selectAllBlocks: () =>
+        dispatch(this.editor.view, widenBlockSelection(this.editor.state) ?? selectAllBlocks(this.editor.state)),
+      escapeSelection: () => {
+        const editor = this.editor;
         const selected = selectedTopLevelBlocks(editor.state);
         if (!selected.length) return false;
         if (selected.length < editor.state.doc.childCount) {
@@ -363,13 +372,11 @@ export const MultiBlockSelection = Extension.create({
         editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(pos))));
         return true;
       },
-      "Alt-Shift-ArrowDown": ({ editor }) => moveSelectedBlocks(editor, 1),
-      "Alt-Shift-ArrowUp": ({ editor }) => moveSelectedBlocks(editor, -1),
-      Backspace: ({ editor }) =>
-        selectedTopLevelBlocks(editor.state).length > 1 ? deleteSelectedBlocks(editor) : false,
-      Delete: ({ editor }) =>
-        selectedTopLevelBlocks(editor.state).length > 1 ? deleteSelectedBlocks(editor) : false,
-    };
+      moveSelectionDown: () => moveSelectedBlocks(this.editor, 1),
+      moveSelectionUp: () => moveSelectedBlocks(this.editor, -1),
+      deleteSelection: () =>
+        selectedTopLevelBlocks(this.editor.state).length > 1 ? deleteSelectedBlocks(this.editor) : false,
+    });
   },
   addProseMirrorPlugins() {
     return [

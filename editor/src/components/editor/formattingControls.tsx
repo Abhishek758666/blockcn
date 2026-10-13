@@ -31,6 +31,7 @@ import { focusEditorOnClose } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
 import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { getTopLevelBlockAt } from "../../editor-core/commands/blockCommands";
+import { DEFAULT_SHORTCUTS, formatShortcut, type BlockcnCommandId } from "../../editor-core/commands/shortcuts";
 import { defaultSideMenuItems } from "./sideMenuItems";
 import { cn } from "@/lib/utils";
 
@@ -347,14 +348,21 @@ function useToolbarLabel(name: "bold" | "italic" | "underline" | "strike" | "cod
   return useMessages(useEditorContext()).toolbar[name];
 }
 
+function useShortcutLabel(id: BlockcnCommandId): string | undefined {
+  const editor = useEditorContext();
+  const binding = editor.storage.editorCommands?.shortcuts?.[id] ?? DEFAULT_SHORTCUTS[id];
+  const text = formatShortcut(binding);
+  return text || undefined;
+}
+
 export function BoldButton() {
-  return <MarkToggle mark="bold" icon={Bold} label={useToolbarLabel("bold")} shortcut="Mod-B" />;
+  return <MarkToggle mark="bold" icon={Bold} label={useToolbarLabel("bold")} shortcut={useShortcutLabel("bold")} />;
 }
 export function ItalicButton() {
-  return <MarkToggle mark="italic" icon={Italic} label={useToolbarLabel("italic")} shortcut="Mod-I" />;
+  return <MarkToggle mark="italic" icon={Italic} label={useToolbarLabel("italic")} shortcut={useShortcutLabel("italic")} />;
 }
 export function UnderlineButton() {
-  return <MarkToggle mark="underline" icon={Underline} label={useToolbarLabel("underline")} shortcut="Mod-U" />;
+  return <MarkToggle mark="underline" icon={Underline} label={useToolbarLabel("underline")} shortcut={useShortcutLabel("underline")} />;
 }
 export function StrikeButton() {
   return <MarkToggle mark="strike" icon={Strikethrough} label={useToolbarLabel("strike")} />;

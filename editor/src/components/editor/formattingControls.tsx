@@ -181,6 +181,11 @@ export function AlignToggle({
     selector: ({ editor: current }) =>
       logicalAlign(current.state.selection.$from.parent.attrs.textAlign, dir) === logicalAlign(align, dir),
   });
+  const applicable = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      current.can().setTextAlign("center") || current.can().setTextAlign("end") || current.can().unsetTextAlign(),
+  });
   const Icon =
     icon ??
     (align === "center"
@@ -193,6 +198,7 @@ export function AlignToggle({
     <Toggle
       size="sm"
       pressed={pressed}
+      disabled={!applicable}
       aria-label={label}
       onMouseDown={keepSelection}
       onPressedChange={() =>

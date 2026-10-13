@@ -16,7 +16,7 @@ import { availableSlashCategories, type SlashCategory } from "@/editor-core/slas
 import { headingLevelsOf } from "@/editor-core/schema/coreAvailability";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import type { CoreOptions } from "@/editor-core/schema/coreOptions";
-import { serializeHtmlBody } from "@/lib/export/serialize";
+import { serializeHtmlBody, serializeHtmlDocument } from "@/lib/export/serialize";
 
 const paragraph = { type: "paragraph", content: [{ type: "text", text: "Hello" }] };
 
@@ -197,7 +197,7 @@ describe("core option", () => {
     const taskItem = editor.extensionManager.extensions.find((entry) => entry.name === "taskItem");
     expect(taskItem?.options.nested).toBe(false);
     const align = editor.extensionManager.extensions.find((entry) => entry.name === "textAlign");
-    expect(align?.options.types).toEqual(["paragraph"]);
+    expect(align?.options.types).toEqual(["paragraph", "blockquote", "callout", "listItem", "taskItem"]);
     editor.destroy();
   });
 
@@ -236,5 +236,57 @@ describe("core option", () => {
     expect(JSON.stringify(code.getJSON())).not.toContain("codeBlock");
     expect(JSON.stringify(code.getJSON())).not.toContain("codeBlock");
     code.destroy();
+  });
+
+  it("aligns a quote and a list item, and exports start when unaligned", () => {
+    const editor = open({});
+    const types = editor.extensionManager.extensions.find((entry) => entry.name === "textAlign")?.options.types;
+    expect(types).toEqual(["heading", "paragraph", "blockquote", "callout", "listItem", "taskItem"]);
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "quoted" }] }] },
+        {
+          type: "bulletList",
+          content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "item" }] }] }],
+        },
+      ],
+    });
+    editor.commands.setTextSelection(2);
+    expect(editor.can().setTextAlign("center")).toBe(true);
+    expect(editor.commands.setTextAlign("center")).toBe(true);
+    expect(editor.getJSON().content?.[0]?.attrs?.textAlign).toBe("center");
+    let itemPos = 1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "listItem") itemPos = pos + 2;
+    });
+    editor.commands.setTextSelection(itemPos);
+    expect(editor.can().setTextAlign("end")).toBe(true);
+    expect(editor.commands.setTextAlign("end")).toBe(true);
+    const html = serializeHtmlBody(editor.getJSON(), [], editor.schema);
+    expect(html).toMatch(/<blockquote style="[^"]*text-align:center/);
+    expect(html).toMatch(/<li style="[^"]*text-align:end/);
+    editor.commands.setContent({ type: "doc", content: [{ type: "codeBlock", content: [{ type: "text", text: "x" }] }] });
+    editor.commands.setTextSelection(1);
+    expect(editor.can().setTextAlign("center")).toBe(false);
+    editor.destroy();
+
+    const plain = open({}, {
+      type: "doc",
+      content: [{ type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "q" }] }] }],
+    });
+    const body = serializeHtmlBody(plain.getJSON(), [], plain.schema);
+    expect(body).toMatch(/<blockquote style="[^"]*text-align:start/);
+    const rtl = serializeHtmlDocument(plain.getJSON(), "T", [], plain.schema, "rtl");
+    expect(rtl).toContain('dir="rtl"');
+    expect(rtl).toMatch(/<blockquote style="[^"]*text-align:start/);
+    plain.destroy();
+
+    const trimmed = open({ bulletList: false, orderedList: false, taskList: false, callout: false, blockquote: false });
+    expect(trimmed.extensionManager.extensions.find((entry) => entry.name === "textAlign")?.options.types).toEqual([
+      "heading",
+      "paragraph",
+    ]);
+    trimmed.destroy();
   });
 });

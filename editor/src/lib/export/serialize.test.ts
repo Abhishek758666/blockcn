@@ -141,6 +141,13 @@ describe("serialize: blocks", () => {
     const centered = { type: "paragraph", attrs: { textAlign: "center" }, content: [text("x")] };
     expect(html(doc(centered))).toContain("text-align:center");
     expect(html(doc(p(text("x"))))).toContain("text-align:start");
+    expect(md(doc(centered))).toContain('style="text-align:center"');
+    expect(md(doc({ type: "blockquote", attrs: { textAlign: "end" }, content: [p(text("q"))] }))).toContain(
+      'style="text-align:end"',
+    );
+    expect(md(doc({ type: "blockquote", content: [p(text("q"))] }))).toBe("> q\n");
+    const callout = { type: "callout", attrs: { emoji: "💡" }, content: [p(text("note"))] };
+    expect(html(doc(callout))).toMatch(/<aside style="[^"]*text-align:start/);
   });
 
   it.each([1, 2, 3, 4])("heading %i", (level) => {

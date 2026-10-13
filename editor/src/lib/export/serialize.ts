@@ -173,14 +173,11 @@ function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
     .filter(Boolean)
     .join("");
   const checked = item.attrs?.checked;
+  const style = withAlign(typeof checked === "boolean" ? `${CSS.li};list-style:none` : CSS.li, item);
   if (typeof checked === "boolean") {
-    return tag(
-      "li",
-      `${CSS.li};list-style:none`,
-      `<input type="checkbox" disabled${checked ? " checked" : ""}> ${html}`,
-    );
+    return tag("li", style, `<input type="checkbox" disabled${checked ? " checked" : ""}> ${html}`);
   }
-  return tag("li", CSS.li, html);
+  return tag("li", style, html);
 }
 
 const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string> = {
@@ -194,7 +191,7 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6"];
     return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema));
   },
-  blockquote: (node, ctx) => tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx)),
+  blockquote: (node, ctx) => tag("blockquote", withAlign(CSS.blockquote, node), serializeBlocksHtml(node.content, ctx)),
   codeBlock: (node) => {
     const language = attrString(node, "language");
     const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
@@ -204,7 +201,8 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
     const color = attrString(node, "color") ?? "yellow";
     const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
-    return `<aside style="display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
+    const aside = `display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px`;
+    return `<aside style="${withAlign(aside, node)}"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
   },
   toggle: (node, ctx) => {
     const open = node.attrs?.open !== false;
@@ -360,12 +358,18 @@ export function serializeMarkdown(
   };
   const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
   manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {
+    const aligned = (rendered: string | null | undefined) => {
+      const value = rendered ?? "";
+      const align = typeof node?.attrs?.textAlign === "string" ? node.attrs.textAlign : "";
+      if (!align || align === "start") return value;
+      return `<div style="text-align:${align}">\n\n${value.trim()}\n\n</div>\n`;
+    };
     // A fence longer than any backtick run in the code, so ``` inside doesn't close it.
     if (node?.type === "codeBlock" && editor.schema.nodes.codeBlock) {
       const code = nodeText(node);
       const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
       const language = typeof node.attrs?.language === "string" ? node.attrs.language : "";
-      return `${fence}${language}\n${code}\n${fence}`;
+      return aligned(`${fence}${language}\n${code}\n${fence}`);
     }
     // Children indent to the marker's content column ("1. " is three wide), not a fixed two spaces.
     const marker = node?.type === "listItem" ? listItemMarker(parentNode, index ?? 0) : null;
@@ -381,18 +385,18 @@ export function serializeMarkdown(
           .join("\n");
         out += child.type === "paragraph" ? `\n\n${indented}` : `\n${indented}`;
       });
-      return out;
+      return aligned(out);
     }
     if (node?.type === "tocBlock") {
       const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
-      return items.map((item) => `${"  ".repeat(item.depth)}- ${item.text}`).join("\n");
+      return aligned(items.map((item) => `${"  ".repeat(item.depth)}- ${item.text}`).join("\n"));
     }
     if (node?.type && node.type !== "text" && !handlerFor(node.type)) {
       const html = nodeHtmlFromSchema(editor.schema, node);
-      if (html) return html;
-      return nodeText(node);
+      if (html) return aligned(html);
+      return aligned(nodeText(node));
     }
-    return original.call(manager, node, parentNode, index, level, meta);
+    return aligned(original.call(manager, node, parentNode, index, level, meta));
   };
   try {
     const rendered = manager.serialize(prepared).trim();

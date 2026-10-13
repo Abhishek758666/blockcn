@@ -128,7 +128,7 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
     },
     core: {
       type: 'CoreOptions',
-      description: 'Omit a key for the default, pass false to remove that block, or pass options to configure it. Keys: heading ({ levels }, default [1, 2, 3, 4], up to 6), callout, toggle, codeBlock, taskList ({ nested }), blockquote, horizontalRule, color, highlight ({ multicolor }), textAlign ({ types, alignments }), subscript, superscript, bulletList, orderedList. createBlockcnEditor accepts the same option. Removing a block also removes its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. A saved document that still uses the block loads as an unsupported block and round-trips through getJSON(). Where core and starterKit set the same key, core wins.',
+      description: 'Omit a key for the default, pass false to remove that block, or pass options to configure it. Keys: heading ({ levels }, default [1, 2, 3, 4], up to 6), callout, toggle, codeBlock, taskList ({ nested }), blockquote, horizontalRule, color, highlight ({ multicolor }), textAlign ({ types, alignments }; types default to heading, paragraph, blockquote, callout, listItem, and taskItem, dropping any node the schema does not include), subscript, superscript, bulletList, orderedList. createBlockcnEditor accepts the same option. Removing a block also removes its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. A saved document that still uses the block loads as an unsupported block and round-trips through getJSON(). Where core and starterKit set the same key, core wins.',
     },
     starterKit: {
       type: 'Partial<StarterKitOptions>',

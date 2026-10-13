@@ -15,10 +15,10 @@ exports[`serialize: snapshots > renders every node type to HTML 1`] = `
 <p style="margin:0 0 16px;text-align:start">Plain paragraph</p>
 <p style="margin:0 0 16px;text-align:center">Centered</p>
 <p style="margin:0 0 16px;text-align:start"><br></p>
-<ul style="margin:0 0 16px;padding-left:24px"><li style="margin:0">one<ul style="margin:0 0 16px;padding-left:24px"><li style="margin:0">nested</li></ul></li><li style="margin:0">two</li></ul>
-<ol style="margin:0 0 16px;padding-left:24px" start="3"><li style="margin:0">three</li><li style="margin:0">four</li></ol>
-<ul style="margin:0 0 16px;padding-left:24px;list-style:none;padding-left:4px"><li style="margin:0;list-style:none"><input type="checkbox" disabled checked> done</li><li style="margin:0;list-style:none"><input type="checkbox" disabled> todo<ul style="margin:0 0 16px;padding-left:24px;list-style:none;padding-left:4px"><li style="margin:0;list-style:none"><input type="checkbox" disabled> sub</li></ul></li></ul>
-<blockquote style="margin:0 0 16px;padding-left:12px;border-left:3px solid #cbd5e1;color:#64748b;font-style:italic"><p style="margin:0 0 16px;text-align:start">quoted</p>
+<ul style="margin:0 0 16px;padding-left:24px"><li style="margin:0;text-align:start">one<ul style="margin:0 0 16px;padding-left:24px"><li style="margin:0;text-align:start">nested</li></ul></li><li style="margin:0;text-align:start">two</li></ul>
+<ol style="margin:0 0 16px;padding-left:24px" start="3"><li style="margin:0;text-align:start">three</li><li style="margin:0;text-align:start">four</li></ol>
+<ul style="margin:0 0 16px;padding-left:24px;list-style:none;padding-left:4px"><li style="margin:0;list-style:none;text-align:start"><input type="checkbox" disabled checked> done</li><li style="margin:0;list-style:none;text-align:start"><input type="checkbox" disabled> todo<ul style="margin:0 0 16px;padding-left:24px;list-style:none;padding-left:4px"><li style="margin:0;list-style:none;text-align:start"><input type="checkbox" disabled> sub</li></ul></li></ul>
+<blockquote style="margin:0 0 16px;padding-left:12px;border-left:3px solid #cbd5e1;color:#64748b;font-style:italic;text-align:start"><p style="margin:0 0 16px;text-align:start">quoted</p>
 <p style="margin:0 0 16px;text-align:start">second line</p></blockquote>
 <pre style="margin:0 0 16px;background:#f1f5f9;border-radius:8px;padding:12px 16px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.875em;white-space:pre-wrap" data-language="ts">const a = 1 &lt; 2;
 let b = a;</pre>
@@ -45,7 +45,12 @@ exports[`serialize: snapshots > renders every node type to Markdown 1`] = `
 
 Plain paragraph
 
+<div style="text-align:center">
+
 Centered
+
+</div>
+
 
 
 

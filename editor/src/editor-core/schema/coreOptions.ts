@@ -26,6 +26,9 @@ export const DEFAULT_HEADING_LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4];
 
 const DEFAULT_ALIGNMENTS = ["left", "center", "right", "justify", "start", "end"];
 
+/** Block types that take text alignment when that node is in the schema. */
+const DEFAULT_ALIGN_TYPES = ["heading", "paragraph", "blockquote", "callout", "listItem", "taskItem"];
+
 export interface ResolvedCore {
   heading: false | { levels: HeadingLevel[] };
   callout: boolean;
@@ -75,23 +78,30 @@ export function resolveCore(core: CoreOptions = {}): ResolvedCore {
   const levels = core.heading === false ? [] : normalizeHeadingLevels(core.heading?.levels);
   const heading = levels.length ? { levels } : false;
   const blockquote = enabled(core.blockquote);
+  const callout = enabled(core.callout);
+  const taskList = core.taskList === false ? false : { nested: core.taskList?.nested ?? true };
+  const bulletList = enabled(core.bulletList);
+  const orderedList = enabled(core.orderedList);
   const textAlign =
     core.textAlign === false
       ? false
       : {
-          types: (core.textAlign?.types ?? ["heading", "paragraph"]).filter((type) => {
+          types: (core.textAlign?.types ?? DEFAULT_ALIGN_TYPES).filter((type) => {
             if (type === "heading") return heading !== false;
             if (type === "blockquote") return blockquote;
+            if (type === "callout") return callout;
+            if (type === "listItem") return bulletList || orderedList;
+            if (type === "taskItem") return taskList !== false;
             return true;
           }),
           alignments: core.textAlign?.alignments ?? [...DEFAULT_ALIGNMENTS],
         };
   return {
     heading,
-    callout: enabled(core.callout),
+    callout,
     toggle: enabled(core.toggle),
     codeBlock: enabled(core.codeBlock),
-    taskList: core.taskList === false ? false : { nested: core.taskList?.nested ?? true },
+    taskList,
     blockquote,
     horizontalRule: enabled(core.horizontalRule),
     color: enabled(core.color),
@@ -99,8 +109,8 @@ export function resolveCore(core: CoreOptions = {}): ResolvedCore {
     textAlign: textAlign && textAlign.types.length ? textAlign : false,
     subscript: enabled(core.subscript),
     superscript: enabled(core.superscript),
-    bulletList: enabled(core.bulletList),
-    orderedList: enabled(core.orderedList),
+    bulletList,
+    orderedList,
     starter: {
       blockquote: starterValue(core.blockquote),
       horizontalRule: starterValue(core.horizontalRule),

@@ -18,6 +18,7 @@ import { OutlineRoleExtension } from "../outline/OutlineRole";
 import { BlockId } from "./blockId";
 import { BlockApiExtension } from "../blocks/extension";
 import { BlockDropGuard } from "../drag/blockDrop";
+import { MarkdownInputUndo } from "../input/markdownInput";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -129,6 +130,7 @@ function coreExtensions({
     BlockId,
     BlockApiExtension,
     BlockDropGuard,
+    MarkdownInputUndo,
     ...when(resolved.color, TextStyle),
     ...when(resolved.color, Color),
     ...(resolved.highlight ? [Highlight.configure(resolved.highlight)] : []),

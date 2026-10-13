@@ -57,6 +57,14 @@ test("a callout emoji search finds an emoji outside the starter set", async ({ p
   await expect(page.locator(".callout-emoji summary")).toHaveText("🍕");
 });
 
+test("typing # and a space makes a heading, and undo restores the shortcut", async ({ page }) => {
+  await emptyDocument(page);
+  await page.keyboard.type("# ");
+  await expect(editor(page).locator("h1")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor(page).locator("p").first()).toHaveText("# ");
+});
+
 test("a paragraph can be dragged from a column into a toggle", async ({ page }) => {
   await page.goto("/");
   const left = editor(page).locator(".node-column").first().locator("p").first();

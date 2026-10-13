@@ -43,6 +43,8 @@ export function BlockEditor() {
 
 This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, callouts, toggles, syntax-highlighted code blocks and a divider. Text supports bold, italic, underline (Mod-U), strikethrough, subscript, superscript, inline code, links, color, highlight and alignment. Mod-K opens the link popover and Mod-Shift-K removes the link. Mod-Shift-ArrowUp and Mod-Shift-ArrowDown move the current block, and the block menu has Move up and Move down (they also move a multi-block selection, and a block inside a toggle or column stays in that container). Mod-D duplicates it, and Mod-/ opens the block menu. The side menu + button inserts a paragraph and opens the slash menu there.
 
+At the start of a block, `# ` through `#### ` (or up to the configured heading levels), `- ` or `* `, `1. `, `> `, `[] ` or `[x] `, `---`, and three backticks plus a language convert as you type. One undo puts those characters back. Turning a block off with `core` removes its rule. Callouts and toggles are inserted from the slash menu; they have no typing shortcut. With the math add-on, `$$ ` starts a math block and `$E=mc^2$` starts inline math.
+
 Pass `core` to leave a block out or change it. `false` removes it; an object configures it. Heading levels default to 1–4 and can be 1–6. `createBlockcnEditor({ core })` takes the same option.
 
 ```ts

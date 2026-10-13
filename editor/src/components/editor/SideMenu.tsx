@@ -25,6 +25,7 @@ import {
 import { insertParagraphAndOpenSlash } from "../../editor-core/commands/editorCommands";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { DEFAULT_SHORTCUTS, formatShortcut } from "../../editor-core/commands/shortcuts";
 import { useMessages } from "../../editor-core/i18n/context";
 import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { focusEditorOnClose } from "./useRovingToolbar";
@@ -87,6 +88,10 @@ function SideMenuEntries({
     }
     const Icon = item.icon;
     const label = item.localize?.(messages) ?? item.label;
+    const binding = item.shortcutId
+      ? (editor.storage.editorCommands?.shortcuts?.[item.shortcutId] ?? DEFAULT_SHORTCUTS[item.shortcutId])
+      : undefined;
+    const shortcut = formatShortcut(binding);
     return (
       <Fragment key={item.id}>
         {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
@@ -100,11 +105,17 @@ function SideMenuEntries({
         ) : (
           <DropdownMenuItem
             variant={item.variant}
+            disabled={item.disabled?.(editor, block) ?? false}
             aria-current={item.isActive?.(editor) ? "true" : undefined}
             onClick={() => block && item.onSelect?.(editor, block)}
           >
             {Icon ? <Icon /> : null}
             {label}
+            {shortcut ? (
+              <span className="ms-auto text-xs text-muted-foreground" data-i18n-ignore="" translate="no">
+                {shortcut}
+              </span>
+            ) : null}
           </DropdownMenuItem>
         )}
       </Fragment>

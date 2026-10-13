@@ -41,7 +41,7 @@ export function BlockEditor() {
   `useEditor` creates the editor once. Declare the extensions array outside the component, or pass it in `deps` when it should be rebuilt. In development, changing the array without `deps` logs a warning and leaves the first editor in place.
 </Callout>
 
-This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, callouts, toggles, syntax-highlighted code blocks and a divider. Text supports bold, italic, underline (Mod-U), strikethrough, subscript, superscript, inline code, links, color, highlight and alignment. Mod-K opens the link popover and Mod-Shift-K removes the link. Mod-Shift-ArrowUp and Mod-Shift-ArrowDown move the current block, Mod-D duplicates it, and Mod-/ opens the block menu. The side menu + button inserts a paragraph and opens the slash menu there.
+This uses only the core schema: paragraphs, headings (H1–H4), bulleted and numbered lists, to-dos, quotes, callouts, toggles, syntax-highlighted code blocks and a divider. Text supports bold, italic, underline (Mod-U), strikethrough, subscript, superscript, inline code, links, color, highlight and alignment. Mod-K opens the link popover and Mod-Shift-K removes the link. Mod-Shift-ArrowUp and Mod-Shift-ArrowDown move the current block, and the block menu has Move up and Move down (they also move a multi-block selection, and a block inside a toggle or column stays in that container). Mod-D duplicates it, and Mod-/ opens the block menu. The side menu + button inserts a paragraph and opens the slash menu there.
 
 Pass `core` to leave a block out or change it. `false` removes it; an object configures it. Heading levels default to 1–4 and can be 1–6. `createBlockcnEditor({ core })` takes the same option.
 

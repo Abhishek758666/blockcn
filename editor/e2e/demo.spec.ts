@@ -316,6 +316,19 @@ test("copy link to block writes a hash for that block", async ({ page, context }
 test.describe("phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
+  test("the touch handle menu moves a block up", async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type("Alpha");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Beta");
+    await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+    const moveUp = page.getByRole("menuitem", { name: /Move up/ });
+    await expect(moveUp).toContainText("ArrowUp");
+    await expect(page.getByRole("menuitem", { name: /Move down/ })).toBeDisabled();
+    await moveUp.click();
+    await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
+  });
+
   test("no horizontal page scroll at 360px, and columns sit side by side", async ({ page }) => {
     await page.goto("/");
     await expect(editor(page)).toBeVisible();

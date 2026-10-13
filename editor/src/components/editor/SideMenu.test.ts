@@ -1,7 +1,11 @@
 import type { Editor } from "@tiptap/core";
 import { afterEach, expect, it } from "vitest";
-import { getTopLevelBlockAt } from "@/editor-core/commands/blockCommands";
+import { getTopLevelBlockAt, type TopLevelBlock } from "@/editor-core/commands/blockCommands";
 import { defaultSideMenuItems, resolveSideMenuItems } from "@/components/editor/SideMenu";
+import { canMoveBlock, moveMenuBlock } from "@/components/editor/sideMenuItems";
+import { columnsExtensions } from "@/components/editor/addons/columns";
+import { blockSelection } from "@/editor-core/selection/multiBlock";
+import { editorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor, doc, p, text } from "@/test/editor";
 
 let editor: Editor;
@@ -20,6 +24,8 @@ it("exports the default block menu so callers can drop an item", () => {
     "turn-into",
     "color",
     "duplicate",
+    "move-up",
+    "move-down",
     "copy-link",
     "outline-section",
     "outline-subsection",
@@ -56,4 +62,75 @@ it("reorders and filters side-menu items", () => {
   expect(filtered).not.toContain("delete");
   expect(filtered).not.toContain("color");
   expect(filtered[0]).toBe("turn-into");
+});
+
+function blockWith(value: string): TopLevelBlock {
+  let found: TopLevelBlock | null = null;
+  editor.state.doc.descendants((node, pos) => {
+    if (found || !node.isTextblock || node.textContent !== value) return;
+    found = { node, pos, end: pos + node.nodeSize };
+    return false;
+  });
+  if (!found) throw new Error(`missing block ${value}`);
+  return found;
+}
+
+function texts() {
+  return editor.state.doc.textContent;
+}
+
+it("moves a block up and down in one undo step, and disables the edges", () => {
+  editor = createEditor(doc(p(text("one")), p(text("two")), p(text("three"))));
+  const first = blockWith("one");
+  const last = blockWith("three");
+  expect(canMoveBlock(editor, first, -1)).toBe(false);
+  expect(canMoveBlock(editor, last, 1)).toBe(false);
+  expect(moveMenuBlock(editor, blockWith("two"), -1)).toBe(true);
+  expect(texts()).toBe("twoonethree");
+  editor.commands.undo();
+  expect(texts()).toBe("onetwothree");
+  expect(moveMenuBlock(editor, blockWith("two"), 1)).toBe(true);
+  expect(texts()).toBe("onethreetwo");
+  editor.commands.undo();
+  expect(texts()).toBe("onetwothree");
+});
+
+it("moves a multi-block selection in one undo step", () => {
+  editor = createEditor(doc(p(text("one")), p(text("two")), p(text("three"))));
+  const one = blockWith("one");
+  const two = blockWith("two");
+  editor.view.dispatch(editor.state.tr.setSelection(blockSelection(editor.state.doc, one.pos, two.end)));
+  expect(moveMenuBlock(editor, two, 1)).toBe(true);
+  expect(texts()).toBe("threeonetwo");
+  editor.commands.undo();
+  expect(texts()).toBe("onetwothree");
+});
+
+it("moves a block inside a toggle or a column, not out of it", () => {
+  editor = createEditor(
+    doc({ type: "toggle", attrs: { open: true }, content: [p(text("A")), p(text("B"))] }, p(text("after"))),
+  );
+  expect(moveMenuBlock(editor, blockWith("B"), -1)).toBe(true);
+  expect(texts()).toBe("BAafter");
+  expect(canMoveBlock(editor, blockWith("B"), -1)).toBe(false);
+  expect(editor.state.doc.firstChild?.type.name).toBe("toggle");
+  editor.commands.undo();
+  expect(texts()).toBe("ABafter");
+
+  editor.destroy();
+  editor = createEditor(
+    doc({
+      type: "columns",
+      content: [
+        { type: "column", attrs: { width: 50 }, content: [p(text("A")), p(text("B"))] },
+        { type: "column", attrs: { width: 50 }, content: [p(text("C"))] },
+      ],
+    }),
+    [...editorExtensions, ...columnsExtensions],
+  );
+  expect(canMoveBlock(editor, blockWith("B"), 1)).toBe(false);
+  expect(moveMenuBlock(editor, blockWith("B"), -1)).toBe(true);
+  expect(texts()).toBe("BAC");
+  editor.commands.undo();
+  expect(texts()).toBe("ABC");
 });

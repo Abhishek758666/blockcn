@@ -94,6 +94,8 @@ export const defaultMessages = {
     insertBelow: "Insert block below",
     openMenu: "Open block menu / drag to reorder",
     duplicate: "Duplicate",
+    moveUp: "Move up",
+    moveDown: "Move down",
     color: "Color",
     copyLink: "Copy link to block",
     addSection: "Add as section",

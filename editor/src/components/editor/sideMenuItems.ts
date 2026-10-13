@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { Link2 } from "lucide-react";
+import { Link2, ArrowDown, ArrowUp } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 import type { Messages } from "../../editor-core/i18n/messages";
@@ -18,10 +18,12 @@ import {
   colorSelectedBlocks,
   deleteSelectedBlocks,
   duplicateSelectedBlocks,
+  moveSelectedBlocks,
   turnSelectedBlocksInto,
 } from "../../editor-core/selection/multiBlock";
 import { copyBlockLink } from "../../editor-core/schema/blockId";
 import { hasExtension } from "../../editor-core/schema/coreAvailability";
+import type { BlockcnCommandId } from "../../editor-core/commands/shortcuts";
 import {
   isOutlineBlock,
   readOutlineRole,
@@ -41,6 +43,10 @@ export interface SideMenuItem {
   onSelect?: (editor: Editor, block: TopLevelBlock) => void;
   /** Submenu entries. The parent item does not call `onSelect`. */
   items?: SideMenuItem[];
+  /** Greyed out, still shown. */
+  disabled?: (editor: Editor, block: TopLevelBlock | null) => boolean;
+  /** Renders the configured key for this command beside the label. */
+  shortcutId?: BlockcnCommandId;
   /** The label in the current messages; `label` is the fallback. */
   localize?: (messages: Messages) => string | undefined;
 }
@@ -100,6 +106,24 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
       },
     },
     {
+      id: "move-up",
+      label: "Move up",
+      icon: ArrowUp,
+      localize: (messages) => messages.sideMenu.moveUp,
+      shortcutId: "moveBlockUp",
+      disabled: (editor, block) => !canMoveBlock(editor, block, -1),
+      onSelect: (editor, block) => moveMenuBlock(editor, block, -1),
+    },
+    {
+      id: "move-down",
+      label: "Move down",
+      icon: ArrowDown,
+      localize: (messages) => messages.sideMenu.moveDown,
+      shortcutId: "moveBlockDown",
+      disabled: (editor, block) => !canMoveBlock(editor, block, 1),
+      onSelect: (editor, block) => moveMenuBlock(editor, block, 1),
+    },
+    {
       id: "copy-link",
       label: "Copy link to block",
       icon: Link2,
@@ -144,6 +168,43 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
       },
     },
   ];
+}
+
+/** Whether Move up/down can shift `block` (or the multi-block selection) one step. */
+export function canMoveBlock(editor: Editor, block: TopLevelBlock | null, direction: -1 | 1): boolean {
+  if (!block) return false;
+  const blocks = blocksForMenu(editor.state, block);
+  if (blocks.length > 1) {
+    const first = blocks[0];
+    const last = blocks[blocks.length - 1];
+    if (!first || !last) return false;
+    const index = editor.state.doc.resolve(first.pos).index(0);
+    return direction < 0 ? index > 0 : index + blocks.length < editor.state.doc.childCount;
+  }
+  const $pos = editor.state.doc.resolve(block.pos);
+  const index = $pos.index();
+  return direction < 0 ? index > 0 : index < $pos.parent.childCount - 1;
+}
+
+/** Moves the menu's blocks one step. A multi-block selection is one transaction. Nested blocks stay in their container. */
+export function moveMenuBlock(editor: Editor, block: TopLevelBlock, direction: -1 | 1): boolean {
+  if (!canMoveBlock(editor, block, direction)) return false;
+  if (blocksForMenu(editor.state, block).length > 1) return moveSelectedBlocks(editor, direction);
+  const { pos, node, end } = block;
+  const tr = editor.state.tr;
+  if (direction < 0) {
+    const previous = editor.state.doc.resolve(pos).nodeBefore;
+    if (!previous) return false;
+    tr.delete(pos, end).insert(pos - previous.nodeSize, node);
+  } else {
+    const following = editor.state.doc.resolve(end).nodeAfter;
+    if (!following) return false;
+    const target = end + following.nodeSize;
+    tr.delete(pos, end);
+    tr.insert(tr.mapping.map(target), node);
+  }
+  editor.view.dispatch(tr);
+  return true;
 }
 
 /**

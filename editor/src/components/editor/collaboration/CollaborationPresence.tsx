@@ -43,7 +43,7 @@ function readUsers(session: CollaborationSession): PresentUser[] {
   const awareness = session.provider.awareness;
   if (!awareness) return [];
   const users: PresentUser[] = [];
-  awareness.getStates().forEach((state, clientId) => {
+  awareness.getStates().forEach((state: { user?: CollaborationUser }, clientId: number) => {
     const user = state.user as CollaborationUser | undefined;
     if (!user?.name) return;
     users.push({ ...user, clientId, isSelf: clientId === awareness.clientID });

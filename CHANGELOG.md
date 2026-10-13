@@ -4,6 +4,7 @@
 
 ### Added
 
+- KaTeX loads with `import("katex")` from the math node, so a registry install splits it without a Vite alias. CI runs `scripts/check-registry-install.mjs`: fresh Vite (radix-nova and base-nova) and Next apps, `shadcn add` of every item, then typecheck, build, and a Chromium render. A math-only add on top of editor-shell typechecks on its own. Installed Vite main chunks are 390.12 KB gzip (the check fails above 392). See [Installation](/docs/installation) for the `node` types entry and the Tiptap pin.
 - Keyboard shortcuts are configurable. `createEditorExtensions` and `createBlockcnEditor` take `shortcuts`, a partial map of command id to a key, a list of keys, or `false`. `DEFAULT_SHORTCUTS` is the full default map, and `formatShortcut` renders `Mod` as ⌘ or Ctrl for tooltips and a help dialog. Bold, italic, and underline tooltips follow the map; StarterKit still handles those three keys.
 - Registry modules no longer read `import.meta.env`. Dev-only warnings use `process.env.NODE_ENV`, and the registry test fails if a shipped file references `import.meta.env` or `src/demo`.
 - Text alignment applies to headings, paragraphs, quotes, callouts, list items, and task items when those blocks are in the schema. `core.textAlign.types` still overrides the list. HTML export writes `text-align`, using `start` when a block is unaligned. Markdown keeps the plain syntax for an unaligned block and wraps an explicit alignment in a `text-align` style. Align buttons stay disabled when the selection is in a block that cannot be aligned.

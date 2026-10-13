@@ -1,9 +1,8 @@
 import { mathExport } from "./mathSerialize";
-import "katex/dist/katex.min.css";
-import { InputRule, type Editor } from "@tiptap/core";
-import { Mathematics } from "@tiptap/extension-mathematics";
+import { type Editor } from "@tiptap/core";
 import type { KatexOptions } from "katex";
 import { Sigma } from "lucide-react";
+import { BlockMath, InlineMath } from "./mathNodes";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {
   SLASH_CATEGORY_ADVANCED,
@@ -44,42 +43,14 @@ export interface MathOptions {
 }
 
 export function createMathExtensions(options: MathOptions = {}) {
+  const katexOptions = { throwOnError: false, ...options.katexOptions };
   return [
-    Mathematics.configure({
-      katexOptions: { throwOnError: false, ...options.katexOptions },
-    }).extend({
-      addInputRules() {
-        return [
-          new InputRule({
-            find: /^\$\$ $/,
-            handler: ({ state, range }) => {
-              const block = state.schema.nodes.blockMath;
-              if (!block) return null;
-              const $from = state.doc.resolve(range.from);
-              const node = block.create({ latex: "" });
-              if ($from.parent.isTextblock && range.from === $from.start() && range.to === $from.end()) {
-                state.tr.replaceWith($from.before(), $from.after(), node);
-              } else {
-                state.tr.replaceWith(range.from, range.to, node);
-              }
-            },
-          }),
-          new InputRule({
-            find: /(?<!\$)\$([^$\n]+?)\$(?!\$)$/,
-            handler: ({ state, range, match }) => {
-              const inline = state.schema.nodes.inlineMath;
-              if (!inline) return null;
-              const latex = match[1];
-              if (!latex) return null;
-              state.tr.replaceWith(range.from, range.to, inline.create({ latex }));
-            },
-          }),
-        ];
-      },
+    BlockMath.configure({ katexOptions }).extend({
       onCreate() {
         this.editor.commands.registerTurnInto?.(MATH_TURN_INTO);
       },
     }),
+    InlineMath.configure({ katexOptions }),
     mathExport,
   ];
 }

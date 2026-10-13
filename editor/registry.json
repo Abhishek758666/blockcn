@@ -132,11 +132,14 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "radix-ui",
-        "cmdk",
-        "class-variance-authority",
-        "lucide-react"
-      ]
+        "radix-ui@1.6.6",
+        "cmdk@1.1.1",
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "editor-core",
@@ -399,28 +402,33 @@
         "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/react",
-        "@tiptap/pm",
-        "@tiptap/starter-kit",
-        "@tiptap/extension-task-list",
-        "@tiptap/extension-task-item",
-        "@tiptap/extension-placeholder",
-        "@tiptap/extension-node-range",
-        "@tiptap/extension-text-style",
-        "@tiptap/extension-color",
-        "@tiptap/extension-highlight",
-        "@tiptap/extension-text-align",
-        "@tiptap/suggestion",
-        "@floating-ui/dom",
-        "lucide-react",
-        "@tiptap/extension-code-block-lowlight",
-        "@tiptap/extension-subscript",
-        "@tiptap/extension-superscript",
-        "@tiptap/markdown",
-        "lowlight",
-        "highlight.js"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/starter-kit@3.29.0",
+        "@tiptap/extension-task-list@3.29.0",
+        "@tiptap/extension-task-item@3.29.0",
+        "@tiptap/extension-list@3.29.0",
+        "@tiptap/extensions@3.29.0",
+        "@tiptap/extension-placeholder@3.29.0",
+        "@tiptap/extension-node-range@3.29.0",
+        "@tiptap/extension-text-style@3.29.2",
+        "@tiptap/extension-color@3.29.2",
+        "@tiptap/extension-highlight@3.29.2",
+        "@tiptap/extension-text-align@3.29.2",
+        "@tiptap/suggestion@3.29.0",
+        "@floating-ui/dom@1.8.0",
+        "lucide-react@1.26.0",
+        "@tiptap/extension-code-block-lowlight@3.29.0",
+        "@tiptap/extension-subscript@3.29.0",
+        "@tiptap/extension-superscript@3.29.0",
+        "@tiptap/markdown@3.29.0",
+        "lowlight@3.3.0",
+        "highlight.js@11.11.2"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "editor-shell",
@@ -489,14 +497,18 @@
         "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/react",
-        "@tiptap/pm",
-        "@tiptap/extension-drag-handle",
-        "@tiptap/extension-drag-handle-react",
-        "@tiptap/extension-bubble-menu",
-        "lucide-react"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-drag-handle@3.29.0",
+        "@tiptap/extension-drag-handle-react@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "lucide-react@1.26.0",
+        "radix-ui@1.6.6"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "media-blocks",
@@ -615,12 +627,15 @@
         "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
-        "@tiptap/react",
-        "@tiptap/extension-image",
-        "lucide-react",
-        "@tiptap/core",
-        "@tiptap/pm"
-      ]
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-image@3.29.0",
+        "lucide-react@1.26.0",
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "excalidraw-block",
@@ -673,11 +688,15 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/react",
-        "@excalidraw/excalidraw",
-        "next-themes",
-        "@tiptap/core"
-      ]
+        "@tiptap/react@3.29.0",
+        "@excalidraw/excalidraw@0.18.1",
+        "next-themes@0.4.6",
+        "@tiptap/core@3.29.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "table-toolbar",
@@ -706,11 +725,14 @@
         "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
-        "@tiptap/react",
-        "@tiptap/extension-table",
-        "lucide-react",
-        "@tiptap/core"
-      ]
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-table@3.29.0",
+        "lucide-react@1.26.0",
+        "@tiptap/core@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "export-menu",
@@ -749,10 +771,14 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/markdown",
-        "@tiptap/pm"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/markdown@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "ai-menu",
@@ -816,13 +842,16 @@
         "https://blockycn.vercel.app/r/editor-ui.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/react",
-        "@floating-ui/dom",
-        "lucide-react",
-        "@tiptap/markdown",
-        "@tiptap/pm"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@floating-ui/dom@1.8.0",
+        "lucide-react@1.26.0",
+        "@tiptap/markdown@3.29.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "collaboration",
@@ -855,14 +884,18 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/extension-collaboration",
-        "@tiptap/extension-collaboration-caret",
-        "@tiptap/y-tiptap",
-        "yjs",
-        "@hocuspocus/provider",
-        "lucide-react"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/extension-collaboration@3.29.0",
+        "@tiptap/extension-collaboration-caret@3.29.0",
+        "@tiptap/y-tiptap@3.0.9",
+        "yjs@13.6.33",
+        "y-protocols@1.0.7",
+        "@hocuspocus/provider@4.7.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "math",
@@ -881,6 +914,11 @@
           "target": "src/components/editor/addons/math.ts"
         },
         {
+          "path": "src/components/editor/addons/mathNodes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/mathNodes.ts"
+        },
+        {
           "path": "src/lib/lazyKatex.ts",
           "type": "registry:lib",
           "target": "src/lib/lazyKatex.ts"
@@ -890,11 +928,13 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/extension-mathematics",
-        "katex",
-        "lucide-react"
-      ]
+        "@tiptap/core@3.29.0",
+        "katex@0.19.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "columns",
@@ -922,10 +962,14 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/react",
-        "lucide-react"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@1.26.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "mentions",
@@ -948,14 +992,17 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/pm",
-        "@tiptap/react",
-        "@tiptap/extension-mention",
-        "@tiptap/suggestion",
-        "@floating-ui/dom",
-        "lucide-react"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-mention@3.29.0",
+        "@tiptap/suggestion@3.29.0",
+        "@floating-ui/dom@1.8.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     },
     {
       "name": "toc",
@@ -978,10 +1025,13 @@
         "https://blockycn.vercel.app/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core",
-        "@tiptap/react",
-        "lucide-react"
-      ]
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     }
   ]
 }

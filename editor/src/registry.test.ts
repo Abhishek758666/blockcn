@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import registry from "../registry.json";
+import editorPackage from "../package.json";
 
 // Every source file, keyed by repo-relative path ("src/…").
 const sources = Object.fromEntries(
@@ -19,6 +21,7 @@ type Item = {
   name: string;
   registryDependencies?: string[];
   dependencies?: string[];
+  meta?: { version?: string };
   files: { path: string }[];
 };
 const items = registry.items as Item[];
@@ -145,12 +148,112 @@ describe("registry.json", () => {
     files.set(path, `${source}\nimport { demo } from "src/demo/addons";\n`);
     expect(demoEnvViolations(files).some((line) => line.includes("src/demo"))).toBe(true);
   });
+
+  it("pins each dependency to the version the editor is tested with", () => {
+    const declared = editorPackage.dependencies as Record<string, string>;
+    const problems: string[] = [];
+    for (const item of items) {
+      expect(item.meta?.version, item.name).toMatch(/^\d+\.\d+\.\d+$/);
+      for (const dep of item.dependencies ?? []) {
+        const name = packageName(dep);
+        const range = declared[name];
+        const pinned = dep.slice(name.length + 1);
+        const installed = installedVersions(name);
+        if (!installed.includes(pinned)) problems.push(`${item.name} has ${dep}, installed ${installed.join(", ") || "nowhere"}`);
+        else if (range && !rangeAllows(range, pinned)) problems.push(`${dep} is outside package.json ${range}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it.each(items.map((item) => [item.name, item] as const))(
+    "%s does not pull another item's packages",
+    (_name, item) => {
+      const seen = new Set<string>();
+      const walk = (name: string) => {
+        if (seen.has(name)) return;
+        seen.add(name);
+        const next = byName.get(name);
+        if (!next) return;
+        for (const dep of next.registryDependencies ?? []) {
+          const child = /\/r\/([^/]+)\.json$/.exec(dep)?.[1];
+          if (child) walk(child);
+        }
+      };
+      walk(item.name);
+      const pulled = new Set<string>();
+      for (const name of seen) {
+        for (const dep of byName.get(name)?.dependencies ?? []) pulled.add(packageName(dep));
+      }
+      const foreign = [...pulled].filter((pkg) => {
+        const owner = OWNED_BY[pkg];
+        return owner !== undefined && !seen.has(owner);
+      });
+      expect(foreign).toEqual([]);
+    },
+  );
 });
 
+/** Packages that belong to one registry item. Other items must not install them. */
+const OWNED_BY: Record<string, string> = {
+  "@excalidraw/excalidraw": "excalidraw-block",
+  mermaid: "excalidraw-block",
+  cytoscape: "excalidraw-block",
+  yjs: "collaboration",
+  "@hocuspocus/provider": "collaboration",
+  "@tiptap/y-tiptap": "collaboration",
+  katex: "math",
+};
+
+function installedVersions(name: string): string[] {
+  const found = new Set<string>();
+  for (const file of [`node_modules/${name}/package.json`, `../node_modules/${name}/package.json`]) {
+    try {
+      found.add(JSON.parse(readFileSync(file, "utf8")).version as string);
+    } catch {
+      // Not hoisted here.
+    }
+  }
+  const slug = name.replace("/", "+");
+  for (const store of ["node_modules/.pnpm", "../node_modules/.pnpm"]) {
+    let dirs: string[] = [];
+    try {
+      dirs = readdirSync(store);
+    } catch {
+      continue;
+    }
+    for (const dir of dirs) {
+      if (!dir.startsWith(`${slug}@`)) continue;
+      const version = dir.slice(slug.length + 1).split("_")[0];
+      if (version) found.add(version);
+    }
+  }
+  return [...found];
+}
+
+/** package.json ranges are exact or caret. The installed version has to fit. */
+function rangeAllows(range: string, version: string): boolean {
+  if (range === version || range === `^${version}`) return true;
+  const caret = /^[\^~]?(\d+)\.(\d+)\.(\d+)/.exec(range);
+  const got = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!caret || !got) return false;
+  const min = caret.slice(1).map(Number);
+  const cur = got.slice(1).map(Number);
+  if (range.startsWith("^") && min[0] !== cur[0]) return false;
+  if (range.startsWith("^") && min[0] === 0 && min[1] !== cur[1]) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (cur[i]! > min[i]!) return true;
+    if (cur[i]! < min[i]!) return false;
+  }
+  return true;
+}
+
 function packageName(spec: string): string {
-  if (spec.startsWith("@")) {
-    const [scope, name] = spec.split("/");
+  const atVersion = spec.startsWith("@") ? spec.slice(1).lastIndexOf("@") : spec.lastIndexOf("@");
+  const bare = atVersion === -1 ? spec : spec.startsWith("@") ? `@${spec.slice(1, atVersion + 1)}` : spec.slice(0, atVersion);
+  if (bare.startsWith("@")) {
+    const [scope, name] = bare.split("/");
     return `${scope}/${name}`;
   }
-  return spec.split("/")[0];
+  return bare.split("/")[0] ?? bare;
 }

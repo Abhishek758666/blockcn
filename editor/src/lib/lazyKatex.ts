@@ -6,9 +6,9 @@ type RenderOptions = Parameters<Katex["render"]>[2];
 let katex: Katex | null = null;
 let loading: Promise<Katex> | null = null;
 
-/** Loads KaTeX once; later calls share the same promise. (Its stylesheet is imported by addons/math.ts.) */
+/** Loads KaTeX and its stylesheet once; later calls share the same promise. */
 export function loadKatex(): Promise<Katex> {
-  loading ??= import("katex").then((module) => {
+  loading ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")]).then(([module]) => {
     katex = module.default;
     return katex;
   });
@@ -16,9 +16,8 @@ export function loadKatex(): Promise<Katex> {
 }
 
 /**
- * Stand-in for `katex` in the math node views (see vite.config.ts): until
- * KaTeX has loaded, an expression shows as its plain LaTeX, then it is
- * rendered. Only `render` is used by @tiptap/extension-mathematics.
+ * Stand-in used by the math node views. Until KaTeX has loaded, an expression
+ * shows as its plain LaTeX, then it is rendered.
  */
 const lazyKatex = {
   render(latex: string, element: HTMLElement, options?: RenderOptions) {

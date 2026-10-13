@@ -19,6 +19,8 @@ blockcn is published as a shadcn registry at `https://blockycn.vercel.app/r`. `s
 | A `src/` directory | Every registry file targets `src/…`. |
 | The `@/*` → `src/*` alias | The source imports `@/components/…`, `@/editor-core/…` and `@/lib/…`. |
 | shadcn initialized | Provides the theme CSS variables and `src/lib/utils.ts` (`cn`). |
+| `"node"` in `compilerOptions.types` | Vite's `tsconfig.app.json` lists only `vite/client`, so `process.env.NODE_ENV` does not typecheck until you add `"node"`. `shadcn init` already installs `@types/node`. |
+| `legacy-peer-deps=true` in `.npmrc` | Tiptap `3.29.0` and `3.29.2` declare exact peers, which npm rejects and pnpm installs. After `shadcn add`, set each `@tiptap/*` dependency to the exact version from the registry item (not a caret). npm otherwise floats starter-kit packages to a newer 3.x that does not match `@tiptap/core`. Also install the peers npm skips: `@tiptap/extension-list`, `@tiptap/extensions`, and `y-protocols@1.0.7`. |
 
 ## Install
 

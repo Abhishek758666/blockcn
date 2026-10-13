@@ -225,21 +225,7 @@ Callouts (emoji and colour), toggles (open state is stored on the block) and syn
 
 ### Loading KaTeX lazily
 
-KaTeX is about 90 kB gzipped. The math addon ships `lib/lazyKatex.ts`, a stand-in that shows an expression's plain LaTeX and loads KaTeX when the first math node renders. To use it, point the math extension's `katex` import at it in your bundler. With Vite:
-
-```ts title="vite.config.ts"
-{
-  name: "lazy-katex",
-  enforce: "pre",
-  resolveId(source, importer) {
-    if (source === "katex" && importer?.includes("@tiptap/extension-mathematics")) {
-      return path.resolve(__dirname, "src/lib/lazyKatex.ts");
-    }
-  },
-}
-```
-
-Without it, KaTeX is bundled up front, which works too. Code blocks register plaintext up front. The rest of lowlight's `common` set (JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python, Markdown, C, C++, Go, Rust, and more, with aliases like `yml` and `c++`) loads the first time a block uses one, each as its own small chunk.
+KaTeX is about 90 kB gzipped. The math node views call `loadKatex()` from `lib/lazyKatex.ts`, which shows the plain LaTeX and loads KaTeX (and its stylesheet) the first time a math node renders. No bundler alias is required, so a registry install splits it the same way. Code blocks register plaintext up front. The rest of lowlight's `common` set (JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python, Markdown, C, C++, Go, Rust, and more, with aliases like `yml` and `c++`) loads the first time a block uses one, each as its own small chunk.
 
 ## Export
 

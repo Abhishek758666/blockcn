@@ -1,9 +1,12 @@
+import { normalizeSearchText } from "../editor-core/slash/items";
+
 export interface EmojiItem {
   id: string;
   label: string;
   emoji: string;
 }
 
+/** Shown immediately, before the Unicode set has loaded. */
 export const EMOJI_ITEMS: readonly EmojiItem[] = [
   { id: "smile", label: "smile", emoji: "😀" },
   { id: "grin", label: "grin", emoji: "😁" },
@@ -23,11 +26,42 @@ export const EMOJI_ITEMS: readonly EmojiItem[] = [
   { id: "memo", label: "memo", emoji: "📝" },
 ];
 
-/** Emoji whose id, name or translated name (`names[id]`) contains `query`. */
-export function filterEmoji(query: string, names: Readonly<Record<string, string>> = {}): EmojiItem[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...EMOJI_ITEMS];
-  return EMOJI_ITEMS.filter(
-    (item) => item.label.includes(q) || item.id.includes(q) || (names[item.id]?.toLowerCase().includes(q) ?? false),
+const aliasByEmoji = new Map(EMOJI_ITEMS.map((item) => [item.emoji, item]));
+
+let loaded: readonly EmojiItem[] | null = null;
+let pending: Promise<readonly EmojiItem[]> | null = null;
+
+/** The short list until {@link loadEmojiDataset} resolves, then the Unicode set. */
+export function emojiItems(): readonly EmojiItem[] {
+  return loaded ?? EMOJI_ITEMS;
+}
+
+/** Loads the Unicode set once. The first `:` or an opened callout grid calls this. */
+export function loadEmojiDataset(): Promise<readonly EmojiItem[]> {
+  if (loaded) return Promise.resolve(loaded);
+  pending ??= import("./emojiData").then((mod) => {
+    loaded = mod.EMOJI_DATA;
+    return loaded;
+  });
+  return pending;
+}
+
+function searchable(item: EmojiItem, names: Readonly<Record<string, string>>): string {
+  const alias = aliasByEmoji.get(item.emoji);
+  return normalizeSearchText(
+    [item.label, item.id, names[item.id], alias?.label, alias?.id, alias ? names[alias.id] : undefined]
+      .filter((part): part is string => Boolean(part))
+      .join(" "),
   );
+}
+
+/** Emoji whose name, shortcode, or translated name contains `query`. */
+export function filterEmoji(
+  query: string,
+  names: Readonly<Record<string, string>> = {},
+  source: readonly EmojiItem[] = emojiItems(),
+): EmojiItem[] {
+  const q = normalizeSearchText(query.trim());
+  if (!q) return [...source];
+  return source.filter((item) => searchable(item, names).includes(q));
 }

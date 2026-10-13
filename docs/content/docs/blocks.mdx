@@ -214,7 +214,7 @@ const extensions = [
 
 `fetchMentions` is required. It returns `{ id, label }[]` (or a promise of that). There is no built-in directory. `renderItem` changes the label in the list, and `trigger` changes the character that opens it (`@` by default). Typing `:` still opens the emoji list. `math({ katexOptions })` is merged over `{ throwOnError: false }`. Columns accept 2–4 columns and drag to resize; pass `columns({ min, max, resizable })` to change that. The table of contents block reads the same heading list as the outline (`collectOutline`), unless you pass `toc({ levels })`. Each of these also registers a Turn into action.
 
-Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so they are already in `createEditorExtensions`.
+Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so they are already in `createEditorExtensions`. Typing `:` searches the Unicode emoji set, which loads the first time the list or a callout's emoji grid opens. A short list shows until that load finishes. The callout grid has a search field and scrolls.
 
 
 ### Columns, toggles and Turn into

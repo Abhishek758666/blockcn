@@ -365,6 +365,11 @@
           "target": "src/lib/emoji.ts"
         },
         {
+          "path": "src/lib/emojiData.ts",
+          "type": "registry:lib",
+          "target": "src/lib/emojiData.ts"
+        },
+        {
           "path": "src/lib/export/html.ts",
           "type": "registry:lib",
           "target": "src/lib/export/html.ts"

@@ -427,22 +427,52 @@
   align-items: center;
 }
 
+.callout-emoji {
+  position: relative;
+}
+
 .callout-emoji summary {
   list-style: none;
   cursor: pointer;
   font-size: 1.1rem;
 }
 
-.callout-emoji-grid {
+.callout-emoji-panel {
   position: absolute;
   z-index: 20;
-  display: grid;
-  grid-template-columns: repeat(4, 1.75rem);
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 16.5rem;
   padding: 6px;
   background: var(--blockcn-popover);
   border: 1px solid var(--blockcn-border);
   border-radius: 6px;
+}
+
+.callout-emoji-search {
+  width: 100%;
+  border: 1px solid var(--blockcn-border);
+  border-radius: 4px;
+  background: var(--blockcn-surface);
+  color: var(--blockcn-foreground);
+  padding-inline: 6px;
+  padding-block: 2px;
+  font-size: 0.75rem;
+}
+
+.callout-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1.75rem);
+  gap: 2px;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.callout-emoji-empty {
+  margin: 0;
+  color: var(--blockcn-muted);
+  font-size: 0.75rem;
 }
 
 .callout-colors {

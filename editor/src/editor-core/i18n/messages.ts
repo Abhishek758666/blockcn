@@ -284,6 +284,7 @@ export const defaultMessages = {
 
   emoji: {
     noResults: "No matches",
+    search: "Search emoji",
     /** Display names (and extra search words) by emoji id. */
     names: {
       smile: "smile",

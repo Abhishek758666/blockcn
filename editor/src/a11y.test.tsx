@@ -272,4 +272,28 @@ describe("P5: keyboard and ARIA behaviour", () => {
     expect(document.getElementById(active)?.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("the callout emoji grid can be searched from the keyboard", async () => {
+    const editor = await mount();
+    act(() => {
+      editor.commands.setContent({
+        type: "doc",
+        content: [{ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [{ type: "paragraph" }] }],
+      });
+    });
+    const summary = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>(".callout-emoji summary");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const details = summary!.parentElement as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    const search = await screen.findByRole("searchbox", { name: "Search emoji" });
+    fireEvent.change(search, { target: { value: "pizza" } });
+    const pizza = await screen.findByRole("option", { name: "pizza" });
+    pizza.focus();
+    fireEvent.keyDown(pizza.closest("[role=listbox]")!, { key: "ArrowRight" });
+    expect(pizza.closest("[role=listbox]")?.contains(document.activeElement)).toBe(true);
+    expect(await seriousViolations()).toEqual([]);
+  });
 });

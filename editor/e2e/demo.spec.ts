@@ -15,12 +15,18 @@ const editor = (page: Page) => page.locator(".ProseMirror").first();
 /** Starts from an empty document in the local demo. */
 async function emptyDocument(page: Page, url = "/") {
   await page.goto(url);
-  await expect(editor(page)).toBeVisible();
-  await editor(page).click();
+  const surface = editor(page);
+  await expect(surface).toBeVisible();
+  // Wait until the starter document is actually in the editor. Clearing before
+  // it lands lets a later setContent restore it, and a click in the middle of
+  // that text inserts "/" as a character instead of opening the slash menu.
+  await expect(surface).toContainText("Node gallery");
+  await surface.locator("h1").first().click();
   // The first Select-all selects the current block; the second selects every block.
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
+  await expect(surface).not.toContainText("Node gallery");
 }
 
 /** Drops a file on the editor, the way a browser drag-and-drop would. */
@@ -41,6 +47,15 @@ async function dropFile(page: Page, name: string, type: string, bytes: number[])
     clientY: box.y + box.height / 2,
   });
 }
+
+test("a callout emoji search finds an emoji outside the starter set", async ({ page }) => {
+  await page.goto("/");
+  await expect(editor(page)).toBeVisible();
+  await page.locator(".callout-emoji summary").click();
+  await page.getByRole("searchbox", { name: "Search emoji" }).fill("pizza");
+  await page.getByRole("option", { name: "pizza", exact: true }).click();
+  await expect(page.locator(".callout-emoji summary")).toHaveText("🍕");
+});
 
 test("type, run a slash command, and format text", async ({ page }) => {
   await emptyDocument(page);
@@ -265,7 +280,9 @@ test("select three blocks and turn them into a list", async ({ page }) => {
 
 test("the table toolbar is keyboard reachable", async ({ page }) => {
   await emptyDocument(page);
-  await editor(page).click();
+  // Click the empty paragraph. The editor is at least 70vh, so a click on
+  // .ProseMirror itself lands in the padding, not in the text.
+  await editor(page).locator("p").click();
   await page.keyboard.type("/");
   await expect(page.locator("[cmdk-root]")).toBeVisible();
   await page.keyboard.type("table");

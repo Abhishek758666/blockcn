@@ -10,7 +10,7 @@ import {
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
 } from "../../../editor-core/slash/items";
-import { filterEmoji, type EmojiItem } from "../../../lib/emoji";
+import { EMOJI_ITEMS, filterEmoji, loadEmojiDataset, type EmojiItem } from "../../../lib/emoji";
 import { suggestionRenderer } from "../suggestionList";
 import { getMessages } from "../../../editor-core/i18n/I18n";
 
@@ -109,13 +109,17 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
           editor: this.editor,
           char: ":",
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
-          items: ({ query, editor }) => filterEmoji(query, getMessages(editor).emoji.names).slice(0, 8),
+          initialItems: EMOJI_ITEMS.slice(0, 8),
+          items: ({ query, editor }) =>
+            loadEmojiDataset().then((items) => filterEmoji(query, getMessages(editor).emoji.names, items).slice(0, 8)),
           command: ({ editor, range, props }) => {
             editor.chain().focus().insertContentAt(range, `${props.emoji} `).run();
           },
           render: suggestionRenderer<EmojiItem>(
             (item, messages) => `${item.emoji} ${messages.emoji.names[item.id] ?? item.label}`,
             (messages) => messages.emoji.noResults,
+            // Unicode names are a catalog, not message strings.
+            { userData: true },
           ),
         }),
       ];

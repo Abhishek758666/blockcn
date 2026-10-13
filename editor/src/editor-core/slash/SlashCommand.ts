@@ -1,16 +1,61 @@
-import { Extension } from "@tiptap/core";
+import { Extension, type Editor } from "@tiptap/core";
+import type { ReactNode } from "react";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
 import { positionPopup as position, setPopupAria } from "../popup";
-import { SlashMenu, type SlashMenuHandle } from "../../components/editor/SlashMenu";
+import {
+  SlashMenu,
+  type SlashMenuFilter,
+  type SlashMenuHandle,
+  type SlashMenuRenderItem,
+} from "../../components/editor/SlashMenu";
 import {
   availableSlashCategories,
   filterSlashItems,
   localizeSlashCategories,
+  mergeSlashCategories,
   type SlashCategory,
+  type SlashItem,
 } from "./items";
 import { getMessages } from "../i18n/I18n";
 import { editorDirection } from "../direction";
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    slashCommand: {
+      /** Adds or replaces a slash category without rebuilding the editor. */
+      addSlashCategory: (category: SlashCategory) => ReturnType;
+      /** Sets the runtime filter, row renderer, and empty state. `null` clears one. */
+      setSlashMenu: (options: {
+        filterItems?: SlashMenuFilter | null;
+        renderItem?: SlashMenuRenderItem | null;
+        emptyState?: ReactNode;
+      }) => ReturnType;
+    };
+  }
+
+  interface Storage {
+    slashCommand: {
+      extraCategories: SlashCategory[];
+      filterItems?: SlashMenuFilter;
+      renderItem?: SlashMenuRenderItem;
+      emptyState?: ReactNode;
+    };
+  }
+}
+
+/** Items the slash menu would show for `query`, including categories added at runtime. */
+export function slashItems(editor: Editor, query: string): SlashItem[] {
+  const storage = editor.storage.slashCommand;
+  const extension = editor.extensionManager.extensions.find((item) => item.name === "slashCommand");
+  const configured = (extension?.options.categories ?? []) as SlashCategory[];
+  const categories = availableSlashCategories(
+    localizeSlashCategories(mergeSlashCategories([configured, storage?.extraCategories ?? []]), getMessages(editor)),
+    editor,
+  );
+  const found = filterSlashItems(categories, query);
+  return storage?.filterItems?.(found, query, editor) ?? found;
+}
 
 export interface SlashCommandOptions {
   categories: SlashCategory[];
@@ -37,18 +82,44 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
     };
   },
 
+  addStorage() {
+    return { extraCategories: [] };
+  },
+
+  addCommands() {
+    return {
+      addSlashCategory: (category) => () => {
+        const list: SlashCategory[] = this.storage.extraCategories;
+        const index = list.findIndex((item) => item.id === category.id);
+        if (index >= 0) list[index] = category;
+        else list.push(category);
+        return true;
+      },
+      setSlashMenu: (options) => () => {
+        if ("filterItems" in options) this.storage.filterItems = options.filterItems ?? undefined;
+        if ("renderItem" in options) this.storage.renderItem = options.renderItem ?? undefined;
+        if ("emptyState" in options) this.storage.emptyState = options.emptyState;
+        return true;
+      },
+    };
+  },
+
   addProseMirrorPlugins() {
     const editor = this.editor;
-    // Localized on each use, so messages set by Editor.Root apply; filtered by what applies at the caret.
     const categories = () =>
-      availableSlashCategories(localizeSlashCategories(this.options.categories, getMessages(editor)), editor);
+      availableSlashCategories(
+        localizeSlashCategories(
+          mergeSlashCategories([this.options.categories, this.storage.extraCategories]),
+          getMessages(editor),
+        ),
+        editor,
+      );
 
     return [
       Suggestion({
         editor: this.editor,
         ...this.options.suggestion,
-        items: ({ query }: { query: string }) =>
-          filterSlashItems(categories(), query),
+        items: ({ query }: { query: string }) => slashItems(editor, query),
         render: () => {
           let component: ReactRenderer<SlashMenuHandle>;
           let anchor: HTMLElement | null = null;
@@ -67,6 +138,8 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
                 props: {
                   categories: categories(),
                   noResults: getMessages(editor).slash.noResults,
+                  emptyState: editor.storage.slashCommand?.emptyState,
+                  renderItem: editor.storage.slashCommand?.renderItem,
                   listLabel: getMessages(editor).slash.listLabel,
                   editor,
                   items: props.items,
@@ -83,6 +156,8 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
               component.updateProps({
                 categories: categories(),
                 noResults: getMessages(editor).slash.noResults,
+                emptyState: editor.storage.slashCommand?.emptyState,
+                renderItem: editor.storage.slashCommand?.renderItem,
                 listLabel: getMessages(editor).slash.listLabel,
                 items: props.items,
                 command: (item: (typeof props.items)[number]) =>

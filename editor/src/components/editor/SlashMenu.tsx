@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { setPopupAria } from "../../editor-core/popup";
 import {
@@ -15,12 +15,22 @@ export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
 }
 
+/** Narrows the items the suggestion plugin already matched. */
+export type SlashMenuFilter = (items: SlashItem[], query: string, editor: Editor) => SlashItem[];
+
+/** Replaces the icon, label, and description inside one slash row. */
+export type SlashMenuRenderItem = (item: SlashItem) => ReactNode;
+
 interface SlashMenuProps {
   categories: SlashCategory[];
   items: SlashItem[];
   command: (item: SlashItem) => void;
   /** Shown when nothing matches. */
   noResults?: string;
+  /** Replaces the empty message. A string or your own element. */
+  emptyState?: ReactNode;
+  /** Replaces the contents of one row. Keyboard selection stays on the row. */
+  renderItem?: SlashMenuRenderItem;
   /** Accessible name of the list. */
   listLabel?: string;
   /** The editor typing into this menu: it gets combobox ARIA pointing at the list while open. */
@@ -33,7 +43,7 @@ interface SlashMenuProps {
  * Notion-style block picker built on shadcn Command.
  */
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
-  ({ categories: allCategories, items, command, noResults = "No matching blocks", listLabel = "Blocks", editor }, ref) => {
+  ({ categories: allCategories, items, command, noResults = "No matching blocks", emptyState, renderItem, listLabel = "Blocks", editor }, ref) => {
     const categories = useMemo(() => {
       const allowed = new Set(items.map((item) => item.id));
       return allCategories
@@ -144,7 +154,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
         <ScrollArea className="h-[min(20rem,50vh)]">
           <CommandList className="max-h-none overflow-visible p-1" label={listLabel}>
             <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
-              {noResults}
+              {emptyState ?? noResults}
             </CommandEmpty>
 
             {categories.map((category, categoryIndex) => (
@@ -163,17 +173,23 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
                         onSelect={() => select(index)}
                         className="cursor-pointer gap-3 rounded-lg px-2 py-2 aria-selected:bg-accent data-[selected=true]:bg-accent data-[disabled=true]:opacity-45"
                       >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-xs">
-                          <Icon className="size-4" />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="truncate text-sm font-medium leading-none">
-                            {item.label}
-                          </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {item.description}
-                          </span>
-                        </span>
+                        {renderItem ? (
+                          renderItem(item)
+                        ) : (
+                          <>
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-xs">
+                              <Icon className="size-4" />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="truncate text-sm font-medium leading-none">
+                                {item.label}
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground">
+                                {item.description}
+                              </span>
+                            </span>
+                          </>
+                        )}
                       </CommandItem>
                     );
                   })}

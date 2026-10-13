@@ -30,12 +30,13 @@ import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import {
   defaultSideMenuItems,
+  resolveSideMenuItems,
   SideMenuBlockContext,
   type SideMenuItem,
 } from "./sideMenuItems";
 import { extendBlockSelectionTo } from "../../editor-core/selection/multiBlock";
 
-export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
+export { defaultSideMenuItems, resolveSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
 /** The handle sits on the start side of the block: left in LTR, right in RTL. */
 export function sideMenuPlacement(dir: TextDirection): "left-start" | "right-start" {
@@ -54,6 +55,12 @@ interface SideMenuProps {
   turnInto?: TurnIntoItem[];
   /** Replaces the default block dropdown items. */
   menuItems?: SideMenuItem[] | ((editor: Editor, block: TopLevelBlock | null) => SideMenuItem[]);
+  /** Order and subset of the menu item ids. Ignored when `children` is set. */
+  items?: readonly string[];
+  /** Drops items from `items`, or from the defaults when `items` is omitted. */
+  filterItems?: (item: SideMenuItem, editor: Editor, block: TopLevelBlock | null) => boolean;
+  /** Replaces one row. Return `undefined` to keep the default row. */
+  renderItem?: (item: SideMenuItem, editor: Editor, block: TopLevelBlock | null) => ReactNode | undefined;
   /** Replaces the dropdown contents. Use `useSideMenuBlock` to read the hovered block. */
   children?: ReactNode;
   /** Replaces the + button. Defaults to a new paragraph with the slash menu open. */
@@ -64,14 +71,20 @@ function SideMenuEntries({
   items,
   editor,
   block,
+  renderItem,
 }: {
   items: SideMenuItem[];
   editor: Editor;
   block: TopLevelBlock | null;
+  renderItem?: SideMenuProps["renderItem"];
 }) {
   const messages = useMessages(editor);
   const visible = items.filter((item) => item.when?.(editor, block) ?? true);
   return visible.map((item, index) => {
+    const custom = renderItem?.(item, editor, block);
+    if (custom !== undefined) {
+      return <Fragment key={item.id}>{custom}</Fragment>;
+    }
     const Icon = item.icon;
     const label = item.localize?.(messages) ?? item.label;
     return (
@@ -81,7 +94,7 @@ function SideMenuEntries({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              <SideMenuEntries items={item.items} editor={editor} block={block} />
+              <SideMenuEntries items={item.items} editor={editor} block={block} renderItem={renderItem} />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ) : (
@@ -104,7 +117,7 @@ function SideMenuEntries({
  * positioning + HTML5 drag-reorder; we only render + / grip / block menu.
  * Hidden entirely while the editor is locked (e.g. pending AI content).
  */
-function SideMenuView({ editor: editorProp, turnInto, menuItems, children, onAdd }: SideMenuProps) {
+function SideMenuView({ editor: editorProp, turnInto, menuItems, items, filterItems, renderItem, children, onAdd }: SideMenuProps) {
   const editor = useEditorContext(editorProp);
   const locked = useEditorState({
     editor,
@@ -114,7 +127,7 @@ function SideMenuView({ editor: editorProp, turnInto, menuItems, children, onAdd
   if (locked) return null;
   return (
     <EditorContext.Provider value={{ editor }}>
-      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} onAdd={onAdd} touch={touch}>
+      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} items={items} filterItems={filterItems} renderItem={renderItem} onAdd={onAdd} touch={touch}>
         {children}
       </SideMenuHandle>
     </EditorContext.Provider>
@@ -142,6 +155,9 @@ function SideMenuHandle({
   editor,
   turnInto,
   menuItems,
+  items: itemIds,
+  filterItems,
+  renderItem,
   children,
   onAdd,
   touch,
@@ -149,6 +165,9 @@ function SideMenuHandle({
   editor: Editor;
   turnInto?: TurnIntoItem[];
   menuItems?: SideMenuProps["menuItems"];
+  items?: readonly string[];
+  filterItems?: SideMenuProps["filterItems"];
+  renderItem?: SideMenuProps["renderItem"];
   children?: ReactNode;
   onAdd?: SideMenuProps["onAdd"];
   touch: boolean;
@@ -197,10 +216,11 @@ function SideMenuHandle({
   }, [editor, menuRequest, setMenuOpenLocked, touch, dir]);
 
   const registered = editor.storage.editorCommands?.turnInto ?? [];
-  const items =
+  const source =
     typeof menuItems === "function"
       ? menuItems(editor, current)
       : (menuItems ?? defaultSideMenuItems({ turnInto: mergeTurnIntoItems(registered, turnInto ?? []) }));
+  const items = resolveSideMenuItems(source, { items: itemIds, filterItems, editor, block: current });
 
   const controls = (
     <SideMenuControls
@@ -212,6 +232,7 @@ function SideMenuHandle({
       setMenuOpen={setMenuOpenLocked}
       touch={touch}
       dir={dir}
+      renderItem={renderItem}
     >
       {children}
     </SideMenuControls>
@@ -249,6 +270,7 @@ function SideMenuControls({
   setMenuOpen,
   touch,
   dir,
+  renderItem,
   children,
 }: {
   editor: Editor;
@@ -259,6 +281,7 @@ function SideMenuControls({
   setMenuOpen: (open: boolean) => void;
   touch: boolean;
   dir: TextDirection;
+  renderItem?: SideMenuProps["renderItem"];
   children?: ReactNode;
 }) {
   const messages = useMessages(editor);
@@ -318,7 +341,7 @@ function SideMenuControls({
             side={dir === "rtl" ? "left" : "right"}
             onCloseAutoFocus={focusEditorOnClose(editor)}
           >
-            {children ?? <SideMenuEntries items={items} editor={editor} block={block} />}
+            {children ?? <SideMenuEntries items={items} editor={editor} block={block} renderItem={renderItem} />}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

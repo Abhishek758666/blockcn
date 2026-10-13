@@ -17,6 +17,8 @@ import { Pin } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { EditorContent } from "@tiptap/react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
+import { TableToolbar } from "@/components/editor/TableToolbar";
+import { tableExtensions } from "@/components/editor/tableExtensions";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 import { useEditor } from "@/components/editor/useEditor";
 import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
@@ -96,6 +98,35 @@ describe("P5: axe on the demo", () => {
       editor.commands.setTextSelection({ from: 1, to: 6 });
     });
     await screen.findByRole("button", { name: "Pin" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a custom table toolbar", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: [...editorExtensions, ...tableExtensions],
+        content: "<p>Hello</p>",
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <TooltipProvider>
+          <main>
+            <EditorContent editor={instance} />
+            <TableToolbar editor={instance} items={["addRow", "deleteRow"]} />
+          </main>
+        </TooltipProvider>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run();
+    });
+    await screen.findByRole("toolbar", { name: "Table" });
     expect(await seriousViolations()).toEqual([]);
   });
 

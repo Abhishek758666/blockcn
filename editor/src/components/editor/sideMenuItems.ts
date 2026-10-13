@@ -146,6 +146,38 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
   ];
 }
 
+/**
+ * `items` reorders or subsets the default ids. `filterItems` drops entries,
+ * including nested ones, from that list.
+ */
+export function resolveSideMenuItems(
+  source: readonly SideMenuItem[],
+  options: {
+    items?: readonly string[];
+    filterItems?: (item: SideMenuItem, editor: Editor, block: TopLevelBlock | null) => boolean;
+    editor: Editor;
+    block: TopLevelBlock | null;
+  },
+): SideMenuItem[] {
+  let list = [...source];
+  if (options.items) {
+    const byId = new Map(source.map((item) => [item.id, item]));
+    list = options.items.flatMap((id) => {
+      const item = byId.get(id);
+      return item ? [item] : [];
+    });
+  }
+  const filter = options.filterItems;
+  if (!filter) return list;
+  const walk = (items: SideMenuItem[]): SideMenuItem[] =>
+    items.flatMap((item) => {
+      if (!filter(item, options.editor, options.block)) return [];
+      if (!item.items) return [item];
+      return [{ ...item, items: walk(item.items) }];
+    });
+  return walk(list);
+}
+
 export const SideMenuBlockContext = createContext<TopLevelBlock | null | undefined>(undefined);
 
 /** The block the side menu is hovering, or null when it is hidden. */

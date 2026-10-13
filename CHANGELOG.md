@@ -5,6 +5,24 @@
 ### Added
 
 - KaTeX loads with `import("katex")` from the math node, so a registry install splits it without a Vite alias. CI runs `scripts/check-registry-install.mjs`: fresh Vite (radix-nova and base-nova) and Next apps, `shadcn add` of every item, then typecheck, build, and a Chromium render. A math-only add on top of editor-shell typechecks on its own. Installed Vite main chunks are 390.12 KB gzip (the check fails above 392). See [Installation](/docs/installation) for the `node` types entry and the Tiptap pin.
+
+### Registry items
+
+`shadcn build` stamps the version below into each copied file (`// blockcn editor-core@0.1.0`). See [Updating](/docs/updating).
+
+- editor-ui 0.1.0: Radix shadcn primitives the editor imports (button, popover, dropdown, tooltip, command).
+- editor-core 0.1.0: schema, commands, slash menu, i18n, and the block API for the core blocks.
+- editor-shell 0.1.0: `Editor`, the side menu, the formatting toolbar, and the outline.
+- media-blocks 0.1.0: image, video, audio, file, and link blocks, plus upload, paste, and drop.
+- excalidraw-block 0.1.0: whiteboard block with scene persistence and theme sync.
+- table-toolbar 0.1.0: table extension and the floating row/column toolbar.
+- export-menu 0.1.0: HTML and Markdown export UI and the serializer.
+- ai-menu 0.1.0: Ask AI panel, streaming client, and slash entry.
+- collaboration 0.1.0: Yjs sync, remote carets, and the presence bar.
+- math 0.1.0: KaTeX block and inline math, loaded when the node renders.
+- columns 0.1.0: 2–4 column layout with drag-to-resize.
+- mentions 0.1.0: `@` mentions and the `:` emoji list.
+- toc 0.1.0: table-of-contents block fed by the same headings as the outline.
 - Keyboard shortcuts are configurable. `createEditorExtensions` and `createBlockcnEditor` take `shortcuts`, a partial map of command id to a key, a list of keys, or `false`. `DEFAULT_SHORTCUTS` is the full default map, and `formatShortcut` renders `Mod` as ⌘ or Ctrl for tooltips and a help dialog. Bold, italic, and underline tooltips follow the map; StarterKit still handles those three keys.
 - Registry modules no longer read `import.meta.env`. Dev-only warnings use `process.env.NODE_ENV`, and the registry test fails if a shipped file references `import.meta.env` or `src/demo`.
 - Text alignment applies to headings, paragraphs, quotes, callouts, list items, and task items when those blocks are in the schema. `core.textAlign.types` still overrides the list. HTML export writes `text-align`, using `start` when a block is unaligned. Markdown keeps the plain syntax for an unaligned block and wraps an explicit alignment in a `text-align` style. Align buttons stay disabled when the selection is in a block that cannot be aligned.

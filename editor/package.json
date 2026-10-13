@@ -13,7 +13,7 @@
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
     "preview": "vite preview",
-    "registry:build": "shadcn build",
+    "registry:build": "shadcn build && node ../scripts/stamp-registry.mjs",
     "analyze": "ANALYZE=1 vite build",
     "e2e": "playwright test"
   },

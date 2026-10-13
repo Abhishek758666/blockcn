@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -21,6 +23,12 @@ jobs:
       # Landing must not map editor-internal files by hand; editor sources import each other relatively.
       - name: Editor import layout
         run: node scripts/check-editor-imports.mjs
+
+      - name: Registry item versions
+        env:
+          REGISTRY_VERSION_BASE: origin/${{ github.base_ref }}
+          SKIP_REGISTRY_VERSION: ${{ contains(github.event.pull_request.labels.*.name, 'skip-registry-version') && '1' || '0' }}
+        run: node scripts/check-registry-versions.mjs
 
   build:
     name: Build ${{ matrix.project }}

@@ -57,6 +57,18 @@ test("a callout emoji search finds an emoji outside the starter set", async ({ p
   await expect(page.locator(".callout-emoji summary")).toHaveText("🍕");
 });
 
+test("a paragraph can be dragged from a column into a toggle", async ({ page }) => {
+  await page.goto("/");
+  const left = editor(page).locator(".node-column").first().locator("p").first();
+  await left.scrollIntoViewIfNeeded();
+  const before = (await left.innerText()).trim();
+  await left.hover();
+  const handle = page.locator(".drag-handle");
+  await expect(handle).toHaveCSS("opacity", "1");
+  await handle.dragTo(page.locator("[data-toggle] .toggle-body"), { force: true });
+  await expect(page.locator("[data-toggle]")).toContainText(before);
+});
+
 test("type, run a slash command, and format text", async ({ page }) => {
   await emptyDocument(page);
   await page.keyboard.type("/heading");

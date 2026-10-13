@@ -17,6 +17,7 @@ import type { PartialMessages } from "../i18n/messages";
 import { OutlineRoleExtension } from "../outline/OutlineRole";
 import { BlockId } from "./blockId";
 import { BlockApiExtension } from "../blocks/extension";
+import { BlockDropGuard } from "../drag/blockDrop";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -127,6 +128,7 @@ function coreExtensions({
     OutlineRoleExtension,
     BlockId,
     BlockApiExtension,
+    BlockDropGuard,
     ...when(resolved.color, TextStyle),
     ...when(resolved.color, Color),
     ...(resolved.highlight ? [Highlight.configure(resolved.highlight)] : []),

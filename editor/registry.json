@@ -305,6 +305,11 @@
           "target": "src/editor-core/blocks/extension.ts"
         },
         {
+          "path": "src/editor-core/drag/blockDrop.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/drag/blockDrop.ts"
+        },
+        {
           "path": "src/editor-core/paste/markdownPaste.ts",
           "type": "registry:lib",
           "target": "src/editor-core/paste/markdownPaste.ts"

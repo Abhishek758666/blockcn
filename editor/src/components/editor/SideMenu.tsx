@@ -259,6 +259,7 @@ function SideMenuHandle({
         <Suspense fallback={null}>
           <DragHandle
             editor={editor}
+            nested
             className="drag-handle pe-1"
             computePositionConfig={COMPUTE_POSITION[dir]}
             onNodeChange={onNodeChange}

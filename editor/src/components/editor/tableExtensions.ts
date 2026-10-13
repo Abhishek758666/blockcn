@@ -1,4 +1,4 @@
-import { Extension } from "@tiptap/core";
+import { Extension, type Editor } from "@tiptap/core";
 import { TableKit } from "@tiptap/extension-table";
 
 /** `backgroundColor` on cells and headers, set from the table toolbar. */
@@ -24,15 +24,31 @@ const TableCellBackground = Extension.create({
   },
 });
 
-/** Table node kit (table/row/cell/header) with resizable columns. */
-export const tableExtensions = [
-  TableKit.configure({
-    table: {
-      resizable: true,
-      HTMLAttributes: {
-        class: "notion-table",
+/** Table node kit (table/row/cell/header) with resizable columns and cell backgrounds. */
+export interface TableOptions {
+  /** Column drag handles. Defaults to true. */
+  resizable?: boolean;
+  /** `backgroundColor` on cells and headers, set from the table toolbar. Defaults to true. */
+  cellBackgrounds?: boolean;
+}
+
+export function tableCellBackgrounds(editor: Editor) {
+  const attrs = editor.schema.nodes.tableCell?.spec.attrs;
+  return attrs != null && "backgroundColor" in attrs;
+}
+
+export function createTableExtensions({ resizable = true, cellBackgrounds = true }: TableOptions = {}) {
+  return [
+    TableKit.configure({
+      table: {
+        resizable,
+        HTMLAttributes: {
+          class: "notion-table",
+        },
       },
-    },
-  }),
-  TableCellBackground,
-];
+    }),
+    ...(cellBackgrounds ? [TableCellBackground] : []),
+  ];
+}
+
+export const tableExtensions = createTableExtensions();

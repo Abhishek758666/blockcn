@@ -6,6 +6,7 @@
 
 - `createEditorExtensions` and `createBlockcnEditor` take `core`. Set a key to `false` to leave that block out, pass options to configure it, or omit it for the default. This covers heading levels (1–6; the default is still 1–4), callout, toggle, code block, task list, quote, divider, color, highlight, text alignment, subscript, superscript, and both lists. A removed block drops its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. Content that uses it loads as an unsupported block and round-trips through `getJSON()`. HTML export writes heading levels 1–6 (a level above 6 is an `h6`).
 - `createEditorExtensions` and `createBlockcnEditor` take `starterKit`, deep-merged over the StarterKit defaults. An explicit `core` key wins when both set the same thing. `document` and `codeBlock` stay off (a dev build warns once per key if you try to set them). `history: false` still removes undo.
+- Add-on factories take options: `columns({ min, max, resizable })`, `math({ katexOptions })`, `toc({ levels })`, `ai({ endpoint, transport, actions, systemPrompt })` (`transport` wins over `endpoint`), `excalidraw({ theme })`, and `table({ resizable, cellBackgrounds })`. Defaults are unchanged.
 - A one-column or five-column layout is repaired before the content check, so loading it still unwraps or folds the columns instead of rejecting the document.
 - Code highlighting no longer throws while undoing a change whose later step sits past the document from before that change, so a multi-block delete can be undone.
 - Image blocks take alt text from the image toolbar. `media({ embedAllowlist })` adds an Embed block that iframes a URL only when its host is on the list. A PDF file block previews the file inline. Unsafe URLs are still rejected.
@@ -44,6 +45,21 @@
 - Fixed: the example server's CORS now exposes `X-Blockcn-Stream`. Before, an app on another origin couldn't read it, so a cut-off Ask AI answer looked finished (with the error trailer as text). The e2e suite covers this against the real server with a stub provider.
 
 ### Breaking
+
+#### `mentions()` requires `fetchMentions`
+
+The sample directory (Ada Lovelace, Grace Hopper, Katherine Johnson, Alan Turing) is no longer built in, and `mentionExtensions` no longer suggests those names. `mentions({ fetchMentions })` and `createMentionExtensions({ fetchMentions })` require a function that returns `{ id, label }[]`. Calling `mentions()` without it is a type error, and a dev build logs `mentions() requires fetchMentions.` `renderItem` changes the suggestion label, and `trigger` changes the character that opens the list (`@` by default). `defaultFetchMentions` is not exported. The demo keeps that list in its own app code.
+
+Migration: pass your directory in.
+
+```ts
+mentions({
+  fetchMentions: async (query) => {
+    const people = await searchPeople(query);
+    return people.map((person) => ({ id: person.id, label: person.name }));
+  },
+})
+```
 
 #### `editor-shell` no longer installs export, media, or the whiteboard
 

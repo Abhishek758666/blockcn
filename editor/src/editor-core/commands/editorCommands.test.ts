@@ -3,7 +3,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
-import { createMentionExtensions, defaultFetchMentions } from "@/components/editor/addons/mentions";
+import { mentionExtensions } from "@/components/editor/addons/mentions";
 import { tocExtensions } from "@/components/editor/addons/toc";
 import { getTopLevelBlockAt, turnBlockInto } from "@/editor-core/commands/blockCommands";
 import { insertParagraphAndOpenSlash } from "@/editor-core/commands/editorCommands";
@@ -20,7 +20,7 @@ const addonExtensions = [
   ...fullSchemaExtensions,
   ...columnsExtensions,
   ...mathExtensions,
-  ...createMentionExtensions(),
+  ...mentionExtensions,
   ...tocExtensions,
 ];
 
@@ -171,7 +171,6 @@ describe("addon commands", () => {
   });
 
   it("inserts a mention from fetchMentions and an emoji character", () => {
-    expect(defaultFetchMentions("ada").map((item) => item.id)).toEqual(["ada"]);
     setup(doc(p(text("one"))), addonExtensions);
     expect(editor.commands.insertMention({ id: "ada", label: "Ada Lovelace" })).toBe(true);
     expect(editor.commands.insertEmoji("💡")).toBe(true);

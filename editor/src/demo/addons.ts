@@ -1,0 +1,48 @@
+import type { ReactNode } from "react";
+import {
+  ai,
+  columns,
+  excalidraw,
+  math,
+  media,
+  mentions,
+  toc,
+  type BlockcnAddon,
+} from "@/components/editor/preset";
+import {
+  createUploadFile,
+  DEFAULT_UPLOAD_ACCEPT,
+  DEFAULT_UPLOAD_MAX_SIZE,
+} from "@/lib/mediaUpload";
+import { demoFetchMentions } from "@/demo/mentions";
+
+function viteEnv(key: string): string | undefined {
+  const value = (import.meta.env as unknown as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : undefined;
+}
+
+const UPLOAD_URL = viteEnv("VITE_UPLOAD_URL");
+const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
+
+/** The demo's opt-in add-ons. Table comes from the default preset. Collaboration stays out. */
+export function demoAddons(): BlockcnAddon<ReactNode>[] {
+  return [
+    media({
+      accept: DEFAULT_UPLOAD_ACCEPT,
+      maxSize: DEFAULT_UPLOAD_MAX_SIZE,
+      uploadFile: UPLOAD_URL
+        ? createUploadFile({
+            endpoint: UPLOAD_URL,
+            getHeaders: (): Record<string, string> =>
+              UPLOAD_TOKEN ? { Authorization: `Bearer ${UPLOAD_TOKEN}` } : {},
+          })
+        : undefined,
+    }),
+    excalidraw(),
+    ai({ endpoint: viteEnv("VITE_AI_URL") }),
+    columns(),
+    math(),
+    mentions({ fetchMentions: demoFetchMentions }),
+    toc(),
+  ];
+}

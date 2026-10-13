@@ -4,7 +4,7 @@ Range.prototype.getClientRects = () => [rect()] as unknown as DOMRectList;
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { tocExtensions } from "@/components/editor/addons/toc";
+import { createTocExtensions, tocExtensions } from "@/components/editor/addons/toc";
 import { writeOutlineLevels } from "@/editor-core/outline/collectOutline";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 
@@ -44,4 +44,19 @@ it("B2: changing the outline levels (as OutlineNav does) updates the TOC immedia
   act(() => writeOutlineLevels([1, 2, 3]));
   await waitFor(() => expect(view.container.querySelectorAll(".toc-block li")).toHaveLength(3));
   expect(view.container.querySelector(".toc-block")?.textContent).toContain("Deep");
+});
+
+it("toc levels stay on the configured list when the outline levels change", async () => {
+  function Fixed() {
+    const editor = useEditor({
+      extensions: [...editorExtensions, ...createTocExtensions({ levels: [1] })],
+      content,
+    });
+    return editor ? <EditorContent editor={editor} /> : null;
+  }
+  const view = render(<Fixed />);
+  await waitFor(() => expect(view.container.querySelector(".toc-block")?.textContent).toContain("Intro"));
+  act(() => writeOutlineLevels([1, 2, 3]));
+  expect(view.container.querySelectorAll(".toc-block li")).toHaveLength(1);
+  expect(view.container.querySelector(".toc-block")?.textContent).not.toContain("Detail");
 });

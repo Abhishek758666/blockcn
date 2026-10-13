@@ -97,7 +97,7 @@ Read the endpoint from configuration rather than hardcoding it. In Vite that's `
 
 ## Transports
 
-`endpoint` covers the common case. For anything else, pass a `transport`: a function that takes the request and an abort signal and yields text chunks. Three ship with the add-on:
+`endpoint` covers the common case. For anything else, pass a `transport`: a function that takes the request and an abort signal and yields text chunks. When both are set, `transport` is used and `endpoint` is ignored. `ai({ actions })` replaces the built-in action list, including the slash items for generate actions. `ai({ systemPrompt })` sends that string on every request. Three transports ship with the add-on:
 
 | Transport | Response it reads |
 | --- | --- |
@@ -152,7 +152,8 @@ Context goes to the same backend as the selected text. If your documents are sen
   "action": "improve",
   "text": "the selected text, when there is some",
   "instruction": "optional free-text prompt",
-  "param": "Professional"
+  "param": "Professional",
+  "systemPrompt": "optional text from ai({ systemPrompt })"
 }
 ```
 
@@ -178,6 +179,10 @@ Context goes to the same backend as the selected text. If your documents are sen
     context: {
       type: '{ title?, before?, current?, after? }',
       description: 'Document text around the cursor. Use it to match tone and continuity. Left out when context is off or the document is empty.',
+    },
+    systemPrompt: {
+      type: 'string',
+      description: 'Present when the editor was created with ai({ systemPrompt }). Your backend decides how to apply it. Leave document text out of it.',
     },
   }}
 />

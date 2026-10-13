@@ -70,6 +70,8 @@ export interface AskAIPanelProps {
   context?: AskAIContextOptions | false;
   /** Menu actions. Defaults to the built-in list. The server must know each id. */
   actions?: readonly AskAIAction[];
+  /** Sent on every request as `systemPrompt`. */
+  systemPrompt?: string;
 }
 
 const FLOATING_MIDDLEWARE = [offset(8), flip(), shift({ padding: 8 })];
@@ -153,6 +155,7 @@ export function AskAIPanel({
   headers,
   context,
   actions = ASK_AI_ACTIONS,
+  systemPrompt,
 }: AskAIPanelProps) {
   const aiState = useEditorState({
     editor,
@@ -339,10 +342,11 @@ export function AskAIPanel({
   };
 
   const runRequest = (base: AskAIRequest) => {
-    const request: AskAIRequest =
-      context === false
-        ? base
-        : { ...base, context: collectAskAIContext(editor.state.doc, from, to, context) };
+    const request: AskAIRequest = {
+      ...base,
+      ...(systemPrompt ? { systemPrompt } : {}),
+      ...(context === false ? {} : { context: collectAskAIContext(editor.state.doc, from, to, context) }),
+    };
     lastRequestRef.current = request;
     editor
       .chain()

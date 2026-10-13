@@ -21,18 +21,16 @@ export interface MentionItem {
 
 export type FetchMentions = (query: string) => MentionItem[] | Promise<MentionItem[]>;
 
-const DEMO_MENTIONS: MentionItem[] = [
-  { id: "ada", label: "Ada Lovelace" },
-  { id: "grace", label: "Grace Hopper" },
-  { id: "katherine", label: "Katherine Johnson" },
-  { id: "alan", label: "Alan Turing" },
-];
+export interface MentionExtensionsOptions {
+  fetchMentions: FetchMentions;
+  /** Label in the suggestion list. Defaults to the item's label. */
+  renderItem?: (item: MentionItem) => string;
+  /** Character that opens the list. Defaults to `@`. */
+  trigger?: string;
+}
 
-export function defaultFetchMentions(query: string): MentionItem[] {
-  const q = query.trim().toLowerCase();
-  return DEMO_MENTIONS.filter(
-    (item) => !q || item.label.toLowerCase().includes(q) || item.id.includes(q),
-  );
+export function mentionLabel(item: MentionItem, renderItem?: (item: MentionItem) => string) {
+  return renderItem ? renderItem(item) : item.label;
 }
 
 declare module "@tiptap/core" {
@@ -46,10 +44,6 @@ declare module "@tiptap/core" {
   }
 }
 
-export interface MentionExtensionsOptions {
-  fetchMentions?: FetchMentions;
-}
-
 const MentionNode = Mention.extend({
   renderMarkdown(node) {
     const label = node.attrs?.label || node.attrs?.id || "";
@@ -61,12 +55,12 @@ function allowOutsideCode({ state, range }: { state: Editor["state"]; range: { f
   return !state.doc.resolve(range.from).parent.type.spec.code;
 }
 
-export function createMentionExtensions({ fetchMentions = defaultFetchMentions }: MentionExtensionsOptions = {}) {
+export function createMentionExtensions({ fetchMentions, renderItem, trigger = "@" }: MentionExtensionsOptions) {
   const mention = MentionNode.configure({
     HTMLAttributes: { class: "mention" },
     suggestion: {
       pluginKey: new PluginKey("mentionSuggestion"),
-      char: "@",
+      char: trigger,
       allow: allowOutsideCode,
       items: async ({ query }) => (await fetchMentions(query)).slice(0, 8),
       command: ({ editor, range, props }) => {
@@ -79,7 +73,7 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
           ])
           .run();
       },
-      render: suggestionRenderer<MentionItem>((item) => item.label, undefined, { userData: true }),
+      render: suggestionRenderer<MentionItem>((item) => mentionLabel(item, renderItem), undefined, { userData: true }),
     },
   }).extend({
     addCommands() {
@@ -131,7 +125,7 @@ export function createMentionExtensions({ fetchMentions = defaultFetchMentions }
   return [mention, emoji];
 }
 
-export const mentionExtensions = createMentionExtensions();
+export const mentionExtensions = createMentionExtensions({ fetchMentions: () => [] });
 
 const MENTION_TURN_INTO: TurnIntoItem[] = [
   {
@@ -144,7 +138,7 @@ const MENTION_TURN_INTO: TurnIntoItem[] = [
       block.node.type.name === "paragraph" && block.node.content.content.every((child) => child.isText),
     apply(editor: Editor, block: TopLevelBlock) {
       if (block.node.type.name !== "paragraph" || !block.node.content.content.every((child) => child.isText)) return;
-      const label = block.node.textContent.trim() || "Ada Lovelace";
+      const label = block.node.textContent.trim() || "Someone";
       editor
         .chain()
         .focus()
@@ -160,34 +154,38 @@ const MENTION_TURN_INTO: TurnIntoItem[] = [
   },
 ];
 
-export const MENTION_SLASH_CATEGORY: SlashCategory = {
-  id: SLASH_CATEGORY_ADVANCED,
-  title: "Advanced",
-  order: SLASH_CATEGORY_ORDER[SLASH_CATEGORY_ADVANCED],
-  items: [
-    {
-      id: "mention",
-      type: "mention",
-      label: "Mention",
-      description: "Mention someone with @",
-      keywords: ["mention", "person", "at", "advanced"],
-      icon: AtSign,
-      category: SLASH_CATEGORY_ADVANCED,
-      command: (editor, range) => {
-        editor.chain().focus().insertContentAt(range, "@").run();
+export function mentionSlashCategory(trigger = "@"): SlashCategory {
+  return {
+    id: SLASH_CATEGORY_ADVANCED,
+    title: "Advanced",
+    order: SLASH_CATEGORY_ORDER[SLASH_CATEGORY_ADVANCED],
+    items: [
+      {
+        id: "mention",
+        type: "mention",
+        label: "Mention",
+        description: `Mention someone with ${trigger}`,
+        keywords: ["mention", "person", "at", "advanced"],
+        icon: AtSign,
+        category: SLASH_CATEGORY_ADVANCED,
+        command: (editor, range) => {
+          editor.chain().focus().insertContentAt(range, trigger).run();
+        },
       },
-    },
-    {
-      id: "emoji",
-      type: null,
-      label: "Emoji",
-      description: "Insert an emoji with :",
-      keywords: ["emoji", "emoticon", "advanced"],
-      icon: Smile,
-      category: SLASH_CATEGORY_ADVANCED,
-      command: (editor, range) => {
-        editor.chain().focus().insertContentAt(range, ":").run();
+      {
+        id: "emoji",
+        type: null,
+        label: "Emoji",
+        description: "Insert an emoji with :",
+        keywords: ["emoji", "emoticon", "advanced"],
+        icon: Smile,
+        category: SLASH_CATEGORY_ADVANCED,
+        command: (editor, range) => {
+          editor.chain().focus().insertContentAt(range, ":").run();
+        },
       },
-    },
-  ],
-};
+    ],
+  };
+}
+
+export const MENTION_SLASH_CATEGORY: SlashCategory = mentionSlashCategory();

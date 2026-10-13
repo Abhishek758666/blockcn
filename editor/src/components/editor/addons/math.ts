@@ -1,6 +1,7 @@
 import "./mathSerialize";
 import "katex/dist/katex.min.css";
 import { Mathematics } from "@tiptap/extension-mathematics";
+import type { KatexOptions } from "katex";
 import { Sigma } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
@@ -37,15 +38,24 @@ const MATH_TURN_INTO: TurnIntoItem[] = [
   },
 ];
 
-export const mathExtensions = [
-  Mathematics.configure({
-    katexOptions: { throwOnError: false },
-  }).extend({
-    onCreate() {
-      this.editor.commands.registerTurnInto?.(MATH_TURN_INTO);
-    },
-  }),
-];
+export interface MathOptions {
+  /** Merged over `{ throwOnError: false }`. */
+  katexOptions?: KatexOptions;
+}
+
+export function createMathExtensions(options: MathOptions = {}) {
+  return [
+    Mathematics.configure({
+      katexOptions: { throwOnError: false, ...options.katexOptions },
+    }).extend({
+      onCreate() {
+        this.editor.commands.registerTurnInto?.(MATH_TURN_INTO);
+      },
+    }),
+  ];
+}
+
+export const mathExtensions = createMathExtensions();
 
 export const MATH_SLASH_CATEGORY: SlashCategory = {
   id: SLASH_CATEGORY_ADVANCED,

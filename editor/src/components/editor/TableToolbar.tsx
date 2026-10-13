@@ -20,6 +20,7 @@ import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { Separator } from "./ui/separator";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
+import { tableCellBackgrounds } from "./tableExtensions";
 import {
   Tooltip,
   TooltipContent,
@@ -38,6 +39,7 @@ interface TableToolbarProps {
 export function TableToolbar({ editor }: TableToolbarProps = {}) {
   const current = useEditorContext(editor);
   const messages = useMessages(current).table;
+  const backgrounds = tableCellBackgrounds(current);
   const toolbar = useRovingToolbar(current);
   const run = (command: () => boolean) => {
     command();
@@ -109,6 +111,8 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       <ToolbarButton label={messages.headerColumn} onClick={() => run(() => current.chain().focus().toggleHeaderColumn().run())}>
         <PanelLeft className="size-4" />
       </ToolbarButton>
+      {backgrounds ? (
+        <>
       <ToolbarButton
         label={messages.cellBackground}
         onClick={() => run(() => current.chain().focus().setCellAttribute("backgroundColor", "var(--blockcn-highlight-yellow)").run())}
@@ -121,6 +125,8 @@ export function TableToolbar({ editor }: TableToolbarProps = {}) {
       >
         <Paintbrush className="size-4 opacity-40" />
       </ToolbarButton>
+        </>
+      ) : null}
       </div>
     </BubbleMenu>
   );

@@ -7,6 +7,21 @@ import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 export const MIN_COLUMNS = 2;
 export const MAX_COLUMNS = 4;
 
+export interface ColumnsOptions {
+  /** Fewest columns. Defaults to 2. A single column is still unwrapped. */
+  min?: number;
+  /** Most columns. Defaults to 4. Extras fold into the last one. */
+  max?: number;
+  /** Divider between columns. Defaults to true. */
+  resizable?: boolean;
+}
+
+export function columnLimits(options?: ColumnsOptions) {
+  const min = Math.max(1, Math.floor(options?.min ?? MIN_COLUMNS));
+  const max = Math.max(min, Math.floor(options?.max ?? MAX_COLUMNS));
+  return { min, max, resizable: options?.resizable !== false };
+}
+
 /** `count` integer widths that sum to 100, larger ones first: 3 → [34, 33, 33]. */
 export function evenWidths(count: number): number[] {
   const base = Math.floor(100 / count);
@@ -106,16 +121,19 @@ export function isLayoutRepairLeader(editor: Editor): boolean {
  * are rescaled to sum to 100. Returns whether it changed anything.
  */
 /** Same rules as `normalizeColumns`, on JSON, so the content check sees a valid layout. */
-function repairColumnsJson(json: JSONContent): JSONContent[] {
-  const content = json.content?.flatMap((child) => repairColumnsJson(child));
+function repairColumnsJson(json: JSONContent, limits: { min: number; max: number }): JSONContent[] {
+  const content = json.content?.flatMap((child) => repairColumnsJson(child, limits));
   const node = content ? { ...json, content } : json;
   if (node.type !== "columns" || !node.content) return [node];
   if (node.content.length === 0) return [];
-  if (node.content.length === 1) return node.content[0]?.content ?? [];
+  if (node.content.length === 1 && limits.min > 1) return node.content[0]?.content ?? [];
   let columns = node.content;
-  if (columns.length > MAX_COLUMNS) {
-    const kept = columns.slice(0, MAX_COLUMNS - 1);
-    const rest = columns.slice(MAX_COLUMNS - 1);
+  while (columns.length > 1 && columns.length < limits.min) {
+    columns = [...columns, { type: "column", content: [{ type: "paragraph" }] }];
+  }
+  if (columns.length > limits.max) {
+    const kept = columns.slice(0, limits.max - 1);
+    const rest = columns.slice(limits.max - 1);
     const merged = rest.flatMap((column) => column.content ?? []);
     const host = rest[0] ?? { type: "column" };
     columns = [...kept, { ...host, content: merged }];
@@ -132,9 +150,18 @@ function repairColumnsJson(json: JSONContent): JSONContent[] {
   ];
 }
 
-registerContentPreparer((json) => repairColumnsJson(json)[0] ?? { type: "doc", content: [] });
+registerContentPreparer((json, editor) => {
+  const options = editor?.extensionManager.extensions.find((entry) => entry.name === "columns")?.options;
+  const repaired = repairColumnsJson(json, columnLimits(options))[0];
+  return repaired ?? { type: "doc", content: [] };
+});
 
-export function normalizeColumns(tr: Transaction, from: number, to: number): boolean {
+export function normalizeColumns(
+  tr: Transaction,
+  from: number,
+  to: number,
+  limits: { min: number; max: number } = { min: MIN_COLUMNS, max: MAX_COLUMNS },
+): boolean {
   const fixes: { pos: number; node: PMNode }[] = [];
   tr.doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.name !== "columns") return true;
@@ -150,16 +177,19 @@ export function normalizeColumns(tr: Transaction, from: number, to: number): boo
       changed = true;
       continue;
     }
-    if (node.childCount === 1) {
+    if (node.childCount === 1 && limits.min > 1) {
       tr.replaceWith(pos, pos + node.nodeSize, node.child(0).content);
       changed = true;
       continue;
     }
     let children: PMNode[] = [];
     node.forEach((child) => children.push(child));
-    if (children.length > MAX_COLUMNS) {
-      const kept = children.slice(0, MAX_COLUMNS - 1);
-      const rest = children.slice(MAX_COLUMNS - 1);
+    while (children.length > 1 && children.length < limits.min) {
+      children.push(schema.nodes.column.create({ width: 1 }, schema.nodes.paragraph.create()));
+    }
+    if (children.length > limits.max) {
+      const kept = children.slice(0, limits.max - 1);
+      const rest = children.slice(limits.max - 1);
       const merged = rest.reduce<PMNode[]>((acc, child) => {
         child.forEach((block) => acc.push(block));
         return acc;

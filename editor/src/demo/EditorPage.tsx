@@ -3,7 +3,8 @@ import type { Editor as EditorInstance } from "@tiptap/core";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Editor } from "@/components/editor/Editor";
 import { ExportMenu } from "@/components/editor/ExportMenu";
-import { createBlockcnEditor, demoAddons } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { demoAddons } from "@/demo/addons";
 import type { PartialMessages } from "@/editor-core/i18n/messages";
 import type { TextDirection } from "@/editor-core/direction";
 

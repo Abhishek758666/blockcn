@@ -3,6 +3,7 @@ import {
   Extension,
   Node,
   type Content,
+  type Editor,
   type JSONContent,
 } from "@tiptap/core";
 import type { NodeType, Schema } from "@tiptap/pm/model";
@@ -29,13 +30,15 @@ export interface ContentSchemaOptions {
 const UNKNOWN_BLOCK = "unknownBlock";
 const UNKNOWN_INLINE = "unknownInline";
 
-const contentPreparers: ((json: JSONContent) => JSONContent)[] = [];
+const contentPreparers: ((json: JSONContent, editor?: Editor) => JSONContent)[] = [];
 
 /**
  * Rewrite a document before the content check. Add-ons use this for layouts
  * the schema rejects but the editor can repair (a one-column layout, for example).
+ * `editor` is set when the check runs inside an editor, so a preparer can read
+ * that editor's extension options.
  */
-export function registerContentPreparer(preparer: (json: JSONContent) => JSONContent) {
+export function registerContentPreparer(preparer: (json: JSONContent, editor?: Editor) => JSONContent) {
   contentPreparers.push(preparer);
 }
 
@@ -131,10 +134,11 @@ export function prepareDocument(
   content: Content,
   schema: Schema,
   migrations: Record<number, DocumentMigration> = {},
+  editor?: Editor,
 ): Content {
   if (!isDocJson(content)) return content;
   const migrated = wrapUnknownNodes(migrateDocument(content, migrations), schema);
-  return contentPreparers.reduce((json, preparer) => preparer(json), migrated);
+  return contentPreparers.reduce((json, preparer) => preparer(json, editor), migrated);
 }
 
 function unwrapNode(json: JSONContent): JSONContent {
@@ -253,7 +257,7 @@ export const ContentSchema = Extension.create<ContentSchemaOptions>({
     const report = this.options.onContentError;
     editor.options.enableContentCheck = true;
     if (isDocJson(editor.options.content)) {
-      editor.options.content = prepareDocument(editor.options.content, editor.schema, migrations);
+      editor.options.content = prepareDocument(editor.options.content, editor.schema, migrations, editor);
     }
     const checked = editor.options.content;
     editor.options.onContentError = ({ error, disableCollaboration }) => {
@@ -269,7 +273,7 @@ export const ContentSchema = Extension.create<ContentSchemaOptions>({
         (content, options) =>
         ({ editor, tr, dispatch, commands }) => {
           const prepared = isDocJson(content)
-            ? prepareDocument(content, editor.schema, this.options.migrations)
+            ? prepareDocument(content, editor.schema, this.options.migrations, editor)
             : content;
           const { errorOnInvalidContent, emitUpdate = true, parseOptions = {} } = options ?? {};
           const check = errorOnInvalidContent ?? editor.options.enableContentCheck;

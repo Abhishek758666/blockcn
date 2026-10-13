@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
-import { createBlockcnEditor, demoAddons } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { demoAddons } from "@/demo/addons";
 import { EditorPage } from "@/demo/EditorPage";
 import {
   useCollaboration,

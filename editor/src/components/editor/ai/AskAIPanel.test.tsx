@@ -19,7 +19,15 @@ import { editorExtensions } from "@/editor-core/schema/extensions";
 
 afterEach(() => cleanup());
 
-function Harness({ transport, onEditor }: { transport: AskAITransport; onEditor: (editor: Editor) => void }) {
+function Harness({
+  transport,
+  systemPrompt,
+  onEditor,
+}: {
+  transport: AskAITransport;
+  systemPrompt?: string;
+  onEditor: (editor: Editor) => void;
+}) {
   const editor = useEditor({ extensions: [...editorExtensions, AskAIExtension], content: "<p>Hello world</p>" });
   useEffect(() => {
     if (editor) onEditor(editor);
@@ -28,7 +36,7 @@ function Harness({ transport, onEditor }: { transport: AskAITransport; onEditor:
   return (
     <>
       <EditorContent editor={editor} />
-      <AskAIPanel editor={editor} transport={transport} />
+      <AskAIPanel editor={editor} transport={transport} systemPrompt={systemPrompt} />
     </>
   );
 }
@@ -62,4 +70,21 @@ it("a finished response shows a plain Accept", async () => {
   await runImprove(transport);
   expect(await screen.findByRole("button", { name: "Accept" }, { timeout: 4000 })).toBeTruthy();
   expect(screen.queryByText("Response was cut off — accept anyway?")).toBeNull();
+});
+
+it("sends systemPrompt with the request", async () => {
+  let seen: { systemPrompt?: string } | undefined;
+  const transport: AskAITransport = async function* (request) {
+    seen = request;
+    yield "Hi there";
+  };
+  let editor!: Editor;
+  render(<Harness transport={transport} systemPrompt="Be brief" onEditor={(instance) => (editor = instance)} />);
+  await waitFor(() => expect(editor).toBeDefined());
+  act(() => {
+    editor.commands.openAskAI({ mode: "selection", from: 1, to: 6 });
+  });
+  fireEvent.click(await screen.findByText("Improve writing"));
+  await screen.findByRole("button", { name: "Accept" });
+  expect(seen?.systemPrompt).toBe("Be brief");
 });

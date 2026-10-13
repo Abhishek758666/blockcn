@@ -30,7 +30,14 @@ export {
   mentions,
   table,
   toc,
+  type AiOptions,
   type BlockcnAddon,
+  type ColumnsOptions,
+  type ExcalidrawOptions,
+  type MathOptions,
+  type MentionOptions,
+  type TableOptions,
+  type TocOptions,
 } from "./components/editor/preset";
 export {
   BLOCKCN_SCHEMA_VERSION,
@@ -60,22 +67,24 @@ export {
 } from "./lib/mediaUpload";
 export { MEDIA_SLASH_CATEGORY } from "./components/editor/mediaSlashItems";
 export { MediaToolbars } from "./components/editor/MediaToolbars";
-export { tableExtensions } from "./components/editor/tableExtensions";
+export { tableExtensions, createTableExtensions, tableCellBackgrounds } from "./components/editor/tableExtensions";
 export { TABLE_SLASH_CATEGORY } from "./components/editor/tableSlashItems";
 export { TableToolbar } from "./components/editor/TableToolbar";
-export { excalidrawExtensions } from "./components/editor/excalidrawExtensions";
+export { excalidrawExtensions, createExcalidrawExtensions, excalidrawTheme } from "./components/editor/excalidrawExtensions";
 export { EXCALIDRAW_SLASH_CATEGORY } from "./components/editor/excalidrawSlashItems";
-export { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "./components/editor/addons/columns";
-export { mathExtensions, MATH_SLASH_CATEGORY } from "./components/editor/addons/math";
+export { columnsExtensions, createColumnsExtensions, COLUMNS_SLASH_CATEGORY } from "./components/editor/addons/columns";
+export { mathExtensions, createMathExtensions, MATH_SLASH_CATEGORY } from "./components/editor/addons/math";
 export {
   createMentionExtensions,
   mentionExtensions,
+  mentionSlashCategory,
   MENTION_SLASH_CATEGORY,
-  defaultFetchMentions,
+  mentionLabel,
   type FetchMentions,
+  type MentionExtensionsOptions,
   type MentionItem,
 } from "./components/editor/addons/mentions";
-export { tocExtensions, TOC_SLASH_CATEGORY } from "./components/editor/addons/toc";
+export { tocExtensions, createTocExtensions, TOC_SLASH_CATEGORY } from "./components/editor/addons/toc";
 export {
   plainTextTransport,
   sseTransport,

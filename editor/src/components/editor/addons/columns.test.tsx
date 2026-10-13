@@ -25,6 +25,7 @@ import * as Y from "yjs";
 import {
   addColumn,
   columnsExtensions,
+  createColumnsExtensions,
   COLUMNS_SLASH_CATEGORY,
   COLUMNS_TURN_INTO,
   evenWidths,
@@ -149,16 +150,17 @@ describe("C7: add/remove column is one transaction", () => {
   });
 });
 
-function Harness({ content, editable = true, collab, onEditor }: {
+function Harness({ content, editable = true, collab, kit, onEditor }: {
   content: JSONContent;
   editable?: boolean;
   collab?: Y.Doc;
+  kit?: typeof extensions;
   onEditor: (editor: Editor) => void;
 }) {
   const editor = useEditor({
     extensions: collab
       ? [...createEditorExtensions({ history: false }), ...columnsExtensions, Collaboration.configure({ document: collab })]
-      : extensions,
+      : (kit ?? extensions),
     content: collab ? undefined : content,
     editable,
   });
@@ -491,5 +493,27 @@ describe("R2: only editable clients repair column layout", () => {
     await tick();
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+});
+
+describe("columns options", () => {
+  it("min and max change the schema, and a short layout is padded on load", () => {
+    const editor = createEditor(doc(para("x")), [...editorExtensions, ...createColumnsExtensions({ min: 3, max: 3 })]);
+    editors.push(editor);
+    const col = () => editor.schema.nodes.column.create({ width: 50 }, editor.schema.nodes.paragraph.create());
+    expect(() => editor.schema.nodes.columns.createChecked({}, [col(), col()])).toThrow();
+    expect(() => editor.schema.nodes.columns.createChecked({}, [col(), col(), col()])).not.toThrow();
+    editor.commands.setContent(doc(columns(column("a"), column("b"))));
+    expect(json(editor).content?.[0].content).toHaveLength(3);
+    expect(addColumn(editor, 0)).toBe(false);
+  });
+
+  it("resizable: false hides the divider", async () => {
+    const { container } = await mount({
+      content: doc(columns(column("a"), column("b"))),
+      kit: [...editorExtensions, ...createColumnsExtensions({ resizable: false })],
+    });
+    expect(container.querySelector(".column-resize")).toBeNull();
+    expect(container.querySelector(".columns-toolbar")).not.toBeNull();
   });
 });

@@ -6,27 +6,30 @@ import {
   type BlockcnAddon,
   type CreateBlockcnEditorOptions,
 } from "../../editor-core/addon";
-import { columnsExtensions, COLUMNS_SLASH_CATEGORY } from "./addons/columns";
-import { mathExtensions, MATH_SLASH_CATEGORY } from "./addons/math";
-import { mentionExtensions, MENTION_SLASH_CATEGORY } from "./addons/mentions";
-import { tocExtensions, TOC_SLASH_CATEGORY } from "./addons/toc";
+import { COLUMNS_SLASH_CATEGORY, createColumnsExtensions, type ColumnsOptions } from "./addons/columns";
+import { createMathExtensions, MATH_SLASH_CATEGORY, type MathOptions } from "./addons/math";
+import {
+  createMentionExtensions,
+  mentionSlashCategory,
+  type FetchMentions,
+  type MentionExtensionsOptions,
+} from "./addons/mentions";
+import { createTocExtensions, TOC_SLASH_CATEGORY, type TocOptions } from "./addons/toc";
 import { AskAI } from "./ai/AskAI";
-import { AI_SLASH_CATEGORY } from "./ai/aiSlashItems";
-import { excalidrawExtensions } from "./excalidrawExtensions";
+import { aiSlashItems } from "./ai/aiSlashItems";
+import type { AskAIAction } from "./ai/actions";
+import type { AskAITransport } from "./ai/transport";
+import { createExcalidrawExtensions, type ExcalidrawOptions } from "./excalidrawExtensions";
 import { EXCALIDRAW_SLASH_CATEGORY } from "./excalidrawSlashItems";
 import { createMediaExtensions, type MediaExtensionsOptions } from "./mediaExtensions";
 import { MEDIA_SLASH_CATEGORY } from "./mediaSlashItems";
 import { MediaToolbars } from "./MediaToolbars";
-import { tableExtensions } from "./tableExtensions";
+import { createTableExtensions, type TableOptions } from "./tableExtensions";
 import { TABLE_SLASH_CATEGORY } from "./tableSlashItems";
 import { TableToolbar } from "./TableToolbar";
-import {
-  createUploadFile,
-  DEFAULT_UPLOAD_ACCEPT,
-  DEFAULT_UPLOAD_MAX_SIZE,
-} from "../../lib/mediaUpload";
 
 export { defineAddon, type BlockcnAddon };
+export type { ColumnsOptions, ExcalidrawOptions, MathOptions, TableOptions, TocOptions };
 
 /** Core blocks, lists, code, and toggle, plus table, plus any add-ons you pass. */
 export function createBlockcnEditor(
@@ -42,10 +45,10 @@ function addon(config: Parameters<typeof defineAddon<ReactNode>>[0]) {
   return defineAddon<ReactNode>(config);
 }
 
-export function table(): BlockcnAddon<ReactNode> {
+export function table(options?: TableOptions): BlockcnAddon<ReactNode> {
   return addon({
     id: "table",
-    extensions: tableExtensions,
+    extensions: createTableExtensions(options),
     slash: TABLE_SLASH_CATEGORY,
     chrome: createElement(TableToolbar),
   });
@@ -60,71 +63,69 @@ export function media(options?: MediaExtensionsOptions): BlockcnAddon<ReactNode>
   });
 }
 
-export function excalidraw(): BlockcnAddon<ReactNode> {
+export function excalidraw(options?: ExcalidrawOptions): BlockcnAddon<ReactNode> {
   return addon({
     id: "excalidraw",
-    extensions: excalidrawExtensions,
+    extensions: createExcalidrawExtensions(options),
     slash: EXCALIDRAW_SLASH_CATEGORY,
   });
 }
 
-export function ai(options?: { endpoint?: string }): BlockcnAddon<ReactNode> {
+export interface AiOptions {
+  /** POST endpoint for the default transport. Ignored when `transport` is set. */
+  endpoint?: string;
+  /** Wins over `endpoint`. */
+  transport?: AskAITransport;
+  /** Replaces the built-in action list, including its slash items. */
+  actions?: readonly AskAIAction[];
+  /** Sent on every request as `systemPrompt`. */
+  systemPrompt?: string;
+}
+
+export function ai(options?: AiOptions): BlockcnAddon<ReactNode> {
   return addon({
     id: "ai",
     extensions: [AskAIExtension],
-    slash: AI_SLASH_CATEGORY,
-    chrome: createElement(AskAI, { endpoint: options?.endpoint }),
+    slash: aiSlashItems(options?.actions),
+    chrome: createElement(AskAI, {
+      transport: options?.transport,
+      endpoint: options?.transport ? undefined : options?.endpoint,
+      actions: options?.actions,
+      systemPrompt: options?.systemPrompt,
+    }),
   });
 }
 
-export function columns(): BlockcnAddon<ReactNode> {
-  return addon({ id: "columns", extensions: columnsExtensions, slash: COLUMNS_SLASH_CATEGORY });
+export function columns(options?: ColumnsOptions): BlockcnAddon<ReactNode> {
+  return addon({
+    id: "columns",
+    extensions: createColumnsExtensions(options),
+    slash: COLUMNS_SLASH_CATEGORY,
+  });
 }
 
-export function math(): BlockcnAddon<ReactNode> {
-  return addon({ id: "math", extensions: mathExtensions, slash: MATH_SLASH_CATEGORY });
+export function math(options?: MathOptions): BlockcnAddon<ReactNode> {
+  return addon({ id: "math", extensions: createMathExtensions(options), slash: MATH_SLASH_CATEGORY });
 }
 
-export function mentions(): BlockcnAddon<ReactNode> {
-  return addon({ id: "mentions", extensions: mentionExtensions, slash: MENTION_SLASH_CATEGORY });
-}
+export type MentionOptions = MentionExtensionsOptions;
 
-export function toc(): BlockcnAddon<ReactNode> {
-  return addon({ id: "toc", extensions: tocExtensions, slash: TOC_SLASH_CATEGORY });
-}
-
-// Vite injects these on the demo. Next's ImportMetaEnv has no index signature,
-// so the shared entry reads them without naming Vite-only keys.
-function viteEnv(key: string): string | undefined {
-  const value = (import.meta.env as unknown as Record<string, unknown>)[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-const UPLOAD_URL = viteEnv("VITE_UPLOAD_URL");
-const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
-
-/** The demo's opt-in add-ons. Table comes from the default preset. Collaboration stays out. */
-export function demoAddons(): BlockcnAddon<ReactNode>[] {
-  return [
-    media({
-      // The example server's limits, even when files stay as object URLs.
-      // Otherwise the demo (and its tests) only refuse files when VITE_UPLOAD_URL is set.
-      accept: DEFAULT_UPLOAD_ACCEPT,
-      maxSize: DEFAULT_UPLOAD_MAX_SIZE,
-      uploadFile: UPLOAD_URL
-        ? createUploadFile({
-            endpoint: UPLOAD_URL,
-            getHeaders: (): Record<string, string> =>
-              UPLOAD_TOKEN ? { Authorization: `Bearer ${UPLOAD_TOKEN}` } : {},
-          })
-        : undefined,
+export function mentions(options: MentionOptions): BlockcnAddon<ReactNode> {
+  if (import.meta.env.DEV && !options?.fetchMentions) {
+    console.error("mentions() requires fetchMentions.");
+  }
+  const fetchMentions: FetchMentions = options?.fetchMentions ?? (() => []);
+  return addon({
+    id: "mentions",
+    extensions: createMentionExtensions({
+      fetchMentions,
+      renderItem: options?.renderItem,
+      trigger: options?.trigger,
     }),
-    excalidraw(),
-    ai({ endpoint: viteEnv("VITE_AI_URL") }),
-    columns(),
-    math(),
-    mentions(),
-    toc(),
-  ];
+    slash: mentionSlashCategory(options?.trigger),
+  });
 }
 
+export function toc(options?: TocOptions): BlockcnAddon<ReactNode> {
+  return addon({ id: "toc", extensions: createTocExtensions(options), slash: TOC_SLASH_CATEGORY });
+}

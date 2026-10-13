@@ -23,6 +23,7 @@ import {
   type SlashCategory,
 } from "../../../editor-core/slash/items";
 import {
+  columnLimits,
   evenWidths,
   isLayoutRepairLeader,
   MAX_COLUMNS,
@@ -30,9 +31,10 @@ import {
   normalizeColumns,
   repairAwareness,
   repairEligible,
+  type ColumnsOptions,
 } from "./columnsRepair";
 
-export { evenWidths, isLayoutRepairLeader, MAX_COLUMNS, MIN_COLUMNS };
+export { columnLimits, evenWidths, isLayoutRepairLeader, MAX_COLUMNS, MIN_COLUMNS, type ColumnsOptions };
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -67,13 +69,17 @@ function columnsNodeAt(editor: Editor, pos: number): PMNode | null {
   return node?.type.name === "columns" ? node : null;
 }
 
+function bounds(editor: Editor) {
+  return columnLimits(editor.extensionManager.extensions.find((entry) => entry.name === "columns")?.options);
+}
+
 /**
  * Appends an empty column and spreads the widths evenly, in one transaction
  * (one undo step). Returns false at MAX_COLUMNS.
  */
 export function addColumn(editor: Editor, pos: number): boolean {
   const columns = columnsNodeAt(editor, pos);
-  if (!columns || columns.childCount >= MAX_COLUMNS) return false;
+  if (!columns || columns.childCount >= bounds(editor).max) return false;
   const widths = evenWidths(columns.childCount + 1);
   const tr = editor.state.tr;
   let childPos = pos + 1;
@@ -91,7 +97,7 @@ export function addColumn(editor: Editor, pos: number): boolean {
 export function removeLastColumn(editor: Editor, pos: number): boolean {
   const columns = columnsNodeAt(editor, pos);
   const last = columns?.lastChild;
-  if (!columns || !last || columns.childCount <= MIN_COLUMNS) return false;
+  if (!columns || !last || columns.childCount <= bounds(editor).min) return false;
   const widths = evenWidths(columns.childCount - 1);
   const from = pos + columns.nodeSize - 1 - last.nodeSize;
   const tr = editor.state.tr.delete(from, from + last.nodeSize);
@@ -129,7 +135,7 @@ interface DragState {
 
 function ColumnView({ node, editor, getPos }: NodeViewProps) {
   const width = typeof node.attrs.width === "number" ? node.attrs.width : 50;
-  const canEdit = useCanEdit(editor);
+  const canEdit = useCanEdit(editor) && bounds(editor).resizable;
   const messages = useMessages(editor).columns;
   // In RTL the first column is on the right, so moving the divider left widens it.
   const sign = useDirection(editor) === "rtl" ? -1 : 1;
@@ -237,6 +243,7 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
 
 function ColumnsView({ editor, getPos, node }: NodeViewProps) {
   const count = node.childCount;
+  const { min, max } = bounds(editor);
   const canEdit = useCanEdit(editor);
   const messages = useMessages(editor).columns;
   const at = () => getPos() ?? -1;
@@ -245,10 +252,10 @@ function ColumnsView({ editor, getPos, node }: NodeViewProps) {
     <NodeViewWrapper className="columns" data-columns={count}>
       {canEdit ? (
         <div className="columns-toolbar" contentEditable={false}>
-          <button type="button" onClick={() => addColumn(editor, at())} disabled={count >= MAX_COLUMNS}>
+          <button type="button" onClick={() => addColumn(editor, at())} disabled={count >= max}>
             {messages.add}
           </button>
-          <button type="button" onClick={() => removeLastColumn(editor, at())} disabled={count <= MIN_COLUMNS}>
+          <button type="button" onClick={() => removeLastColumn(editor, at())} disabled={count <= min}>
             {messages.remove}
           </button>
         </div>
@@ -291,9 +298,12 @@ const columnsLayoutKey = new PluginKey("blockcnColumnsLayout");
 const Columns = Node.create({
   name: "columns",
   group: "block",
-  // 2-4 columns. Loaded content outside that range is repaired by normalizeColumns.
   content: "column{2,4}",
   defining: true,
+
+  addOptions() {
+    return columnLimits();
+  },
 
   parseHTML() {
     return [{ tag: "div[data-columns]" }];
@@ -316,7 +326,8 @@ const Columns = Node.create({
         (count = 2) =>
         ({ editor, commands, state }) => {
           if (insideColumn(state.selection.$from)) return false;
-          const next = Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, count));
+          const { min, max } = bounds(editor);
+          const next = Math.min(max, Math.max(min, count));
           return commands.insertContent(editor.schema.nodes.columns.create({}, columnNodes(editor, next)).toJSON());
         },
     };
@@ -328,6 +339,7 @@ const Columns = Node.create({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
+    const limits = columnLimits(this.options);
     let repairScheduled = false;
     /** Repairs the whole document in its own transaction, so y-sync writes it to the shared doc. */
     const scheduleRepair = () => {
@@ -337,7 +349,7 @@ const Columns = Node.create({
         repairScheduled = false;
         if (editor.isDestroyed || !repairEligible(editor)) return;
         const tr = editor.state.tr;
-        if (normalizeColumns(tr, 0, tr.doc.content.size)) {
+        if (normalizeColumns(tr, 0, tr.doc.content.size, limits)) {
           editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));
         }
       });
@@ -396,12 +408,12 @@ const Columns = Node.create({
             return node?.type.name === "column" || node?.type.name === "columns";
           });
           if (columnAttr) {
-            return normalizeColumns(tr, 0, tr.doc.content.size) ? allowWhileLocked(tr) : null;
+            return normalizeColumns(tr, 0, tr.doc.content.size, limits) ? allowWhileLocked(tr) : null;
           }
           for (const { newRange } of getChangedRanges(transform)) {
             const from = Math.max(0, newRange.from - 1);
             const to = Math.min(tr.doc.content.size, newRange.to + 1);
-            if (normalizeColumns(tr, from, Math.min(to, tr.doc.content.size))) changed = true;
+            if (normalizeColumns(tr, from, Math.min(to, tr.doc.content.size), limits)) changed = true;
           }
           return changed ? allowWhileLocked(tr) : null;
         },
@@ -413,13 +425,25 @@ const Columns = Node.create({
     this.editor.commands.registerTurnInto?.(COLUMNS_TURN_INTO);
     if (!repairEligible(this.editor)) return;
     const tr = this.editor.state.tr;
-    if (normalizeColumns(tr, 0, tr.doc.content.size)) {
+    if (normalizeColumns(tr, 0, tr.doc.content.size, columnLimits(this.options))) {
       this.editor.view.dispatch(allowWhileLocked(tr).setMeta("addToHistory", false));
     }
   },
 });
 
-export const columnsExtensions = [Columns, Column];
+export function createColumnsExtensions(options: ColumnsOptions = {}) {
+  const limits = columnLimits(options);
+  return [
+    Columns.extend({
+      content: `column{${limits.min},${limits.max}}`,
+      addOptions() {
+        return limits;
+      },
+    }),
+    Column,
+  ];
+}
+export const columnsExtensions = createColumnsExtensions();
 
 /** Columns never nest: a columns block can't be wrapped in columns again. */
 const canWrapInColumns = (_editor: Editor, block: TopLevelBlock) => block.node.type.name !== "columns";

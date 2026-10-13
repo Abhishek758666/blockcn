@@ -10,6 +10,7 @@ import {
   collectOutline,
   getOutlineLevels,
   subscribeOutlineLevels,
+  type HeadingLevel,
 } from "../../../editor-core/outline/collectOutline";
 import {
   SLASH_CATEGORY_ADVANCED,
@@ -26,8 +27,12 @@ declare module "@tiptap/core" {
 }
 
 function TocView({ editor }: NodeViewProps) {
+  const configured = editor.extensionManager.extensions.find((entry) => entry.name === "tocBlock")?.options.levels as
+    | HeadingLevel[]
+    | undefined;
   // Shared with OutlineNav, so changing the levels there updates this block at once.
-  const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const shared = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const levels = configured ?? shared;
   const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
   const items = useMemo(() => collectOutline(doc, levels), [doc, levels]);
   const messages = useMessages(editor).toc;
@@ -97,7 +102,22 @@ const TocBlock = Node.create({
   },
 });
 
-export const tocExtensions = [TocBlock];
+export interface TocOptions {
+  /** Heading levels this block lists. Omit it to follow the outline's levels. */
+  levels?: HeadingLevel[];
+}
+
+export function createTocExtensions(options: TocOptions = {}) {
+  return [
+    TocBlock.extend({
+      addOptions() {
+        return { levels: options.levels };
+      },
+    }),
+  ];
+}
+
+export const tocExtensions = createTocExtensions();
 
 /** The block is replaced outright, so only an empty block (or another contents block) qualifies. */
 const canTurnIntoToc = (_editor: Editor, block: TopLevelBlock) =>

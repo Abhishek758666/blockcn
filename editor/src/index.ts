@@ -25,6 +25,14 @@ export {
   type ShortcutBinding,
   type ShortcutsOption,
 } from "./editor-core/commands/shortcuts";
+export {
+  acceptSlashItem,
+  type BlockChange,
+  type BlockcnHookOptions,
+  type BlockMove,
+  type DropInfo,
+  type PasteInfo,
+} from "./editor-core/hooks/blockHooks";
 export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
 export {
   ai,

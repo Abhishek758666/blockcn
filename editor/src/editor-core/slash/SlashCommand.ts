@@ -19,6 +19,7 @@ import {
 } from "./items";
 import { getMessages } from "../i18n/I18n";
 import { editorDirection } from "../direction";
+import { acceptSlashItem } from "../hooks/blockHooks";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -144,7 +145,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
                   editor,
                   items: props.items,
                   command: (item: (typeof props.items)[number]) =>
-                    props.command(item),
+                    acceptSlashItem(editor, item, () => props.command(item)),
                 },
               });
               anchor.appendChild(component.element);
@@ -161,7 +162,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
                 listLabel: getMessages(editor).slash.listLabel,
                 items: props.items,
                 command: (item: (typeof props.items)[number]) =>
-                  props.command(item),
+                  acceptSlashItem(editor, item, () => props.command(item)),
               });
               const rect = props.clientRect?.();
               if (rect && anchor) position(anchor, rect);

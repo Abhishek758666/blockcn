@@ -6,6 +6,7 @@ import type { PartialMessages } from "./i18n/messages";
 import type { MarkdownPasteMode } from "./paste/markdownPaste";
 import type { CoreOptions } from "./schema/coreOptions";
 import type { ShortcutsOption } from "./commands/shortcuts";
+import type { BlockcnHookOptions } from "./hooks/blockHooks";
 import type { StarterKitOptions } from "@tiptap/starter-kit";
 import {
   mergeExportRegistries,
@@ -71,6 +72,14 @@ export interface CreateBlockcnEditorOptions<Chrome = unknown> {
   starterKit?: Partial<StarterKitOptions>;
   /** Same `shortcuts` option as `createEditorExtensions`. */
   shortcuts?: ShortcutsOption;
+  onBlockInsert?: BlockcnHookOptions["onBlockInsert"];
+  onBlockDelete?: BlockcnHookOptions["onBlockDelete"];
+  onBlockMove?: BlockcnHookOptions["onBlockMove"];
+  onPaste?: BlockcnHookOptions["onPaste"];
+  transformPastedContent?: BlockcnHookOptions["transformPastedContent"];
+  onDrop?: BlockcnHookOptions["onDrop"];
+  onSlashSelect?: BlockcnHookOptions["onSlashSelect"];
+  includeRemote?: boolean;
 }
 
 export interface BlockcnEditor<Chrome = unknown> {
@@ -97,6 +106,14 @@ export function createBlockcnEditor<Chrome = unknown>({
   core,
   starterKit,
   shortcuts,
+  onBlockInsert,
+  onBlockDelete,
+  onBlockMove,
+  onPaste,
+  transformPastedContent,
+  onDrop,
+  onSlashSelect,
+  includeRemote,
 }: CreateBlockcnEditorOptions<Chrome> = {}): BlockcnEditor<Chrome> {
   const defaults = preset === "default" && table ? [table] : [];
   const byId = new Map<string, BlockcnAddon<Chrome>>();
@@ -116,6 +133,14 @@ export function createBlockcnEditor<Chrome = unknown>({
         core,
         starterKit,
         shortcuts,
+        onBlockInsert,
+        onBlockDelete,
+        onBlockMove,
+        onPaste,
+        transformPastedContent,
+        onDrop,
+        onSlashSelect,
+        includeRemote,
         exportRegistry: registry,
       }),
       ...installed.flatMap((addon) => addon.extensions),

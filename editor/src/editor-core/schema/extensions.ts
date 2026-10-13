@@ -29,6 +29,7 @@ import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
 import { MultiBlockSelection } from "../selection/multiBlock";
 import { EditorCommands } from "../commands/editorCommands";
 import { resolveShortcuts, type ResolvedShortcuts, type ShortcutsOption } from "../commands/shortcuts";
+import { BlockcnHooks, type BlockcnHookOptions } from "../hooks/blockHooks";
 import {
   ContentSchema,
   SchemaDocument,
@@ -88,6 +89,7 @@ function coreExtensions({
   core,
   starterKit,
   shortcuts = resolveShortcuts(),
+  hooks,
 }: {
   history?: boolean;
   messages?: PartialMessages;
@@ -98,6 +100,7 @@ function coreExtensions({
   /** Deep-merged over the StarterKit defaults. An explicit `core` key wins. */
   starterKit?: Partial<StarterKitOptions>;
   shortcuts?: ResolvedShortcuts;
+  hooks?: BlockcnHookOptions;
 } = {}) {
   const resolved = resolveCore(core);
   const menuLevels = core?.heading && resolved.heading ? resolved.heading.levels : [];
@@ -115,6 +118,7 @@ function coreExtensions({
     ...when(resolved.subscript, Subscript),
     ...when(resolved.superscript, Superscript),
     EditorCommands.configure({ shortcuts }),
+    BlockcnHooks.configure(hooks ?? {}),
     ...when(menuLevels.some((level) => level >= 4), HeadingMenu.configure({ levels: menuLevels })),
     EditorLock,
     UrlSafety,
@@ -177,6 +181,14 @@ export function createEditorExtensions({
   starterKit,
   exportRegistry,
   shortcuts,
+  onBlockInsert,
+  onBlockDelete,
+  onBlockMove,
+  onPaste,
+  transformPastedContent,
+  onDrop,
+  onSlashSelect,
+  includeRemote,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -215,6 +227,15 @@ export function createEditorExtensions({
    * underline update toolbar tooltips; StarterKit still handles those keys.
    */
   shortcuts?: ShortcutsOption;
+  onBlockInsert?: BlockcnHookOptions["onBlockInsert"];
+  onBlockDelete?: BlockcnHookOptions["onBlockDelete"];
+  onBlockMove?: BlockcnHookOptions["onBlockMove"];
+  onPaste?: BlockcnHookOptions["onPaste"];
+  transformPastedContent?: BlockcnHookOptions["transformPastedContent"];
+  onDrop?: BlockcnHookOptions["onDrop"];
+  onSlashSelect?: BlockcnHookOptions["onSlashSelect"];
+  /** Emit block insert, delete, and move events for y-sync transactions too. */
+  includeRemote?: boolean;
 } = {}) {
   const resolved = resolveCore(core);
   const resolvedShortcuts = resolveShortcuts(shortcuts);
@@ -232,6 +253,16 @@ export function createEditorExtensions({
       core,
       starterKit,
       shortcuts: resolvedShortcuts,
+      hooks: {
+        onBlockInsert,
+        onBlockDelete,
+        onBlockMove,
+        onPaste,
+        transformPastedContent,
+        onDrop,
+        onSlashSelect,
+        includeRemote,
+      },
     }),
     SlashCommand.configure({
       categories: mergeSlashCategories([

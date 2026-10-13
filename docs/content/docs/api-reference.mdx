@@ -138,6 +138,39 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       type: 'Partial<Record<BlockcnCommandId, string | string[] | false>>',
       description: 'Rebind or disable a command. Omit a key for its default. false removes that binding. A string[] binds several keys to one command. Bold, italic, and underline update the toolbar tooltip (Mod renders as ⌘ or Ctrl); StarterKit still handles those three keys. createBlockcnEditor accepts the same option. Export DEFAULT_SHORTCUTS and formatShortcut for a help dialog.',
     },
+    onBlockInsert: {
+      type: '(block: { id, type, pos, json }) => void',
+      description: 'Top-level block added. id is the blockId when the block already has one. A text edit is not an insert. Undo of an insert does not fire this again. createBlockcnEditor accepts the same hook.',
+    },
+    onBlockDelete: {
+      type: '(block: { id, type, pos, json }) => void',
+      description: 'Top-level block removed.',
+    },
+    onBlockMove: {
+      type: '(block: { id, type, pos, json, from, to }) => void',
+      description: 'Top-level block moved. from and to are document positions.',
+    },
+    onPaste: {
+      type: '({ slice, text, html }) => false | void',
+      description: 'Return false to cancel the paste.',
+    },
+    transformPastedContent: {
+      type: '(slice) => Slice',
+      description: 'Replace the slice that will be pasted.',
+    },
+    onDrop: {
+      type: '({ slice, event, moved }) => false | void',
+      description: 'Return false to cancel the drop.',
+    },
+    onSlashSelect: {
+      type: '(item) => false | void',
+      description: 'Return false to keep the slash item from running.',
+    },
+    includeRemote: {
+      type: 'boolean',
+      default: 'false',
+      description: 'Also emit block insert, delete, and move events for y-sync transactions. Steps marked as not-an-edit are always skipped.',
+    },
   }}
 />
 

@@ -290,6 +290,11 @@
           "target": "src/editor-core/commands/shortcuts.ts"
         },
         {
+          "path": "src/editor-core/hooks/blockHooks.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/hooks/blockHooks.ts"
+        },
+        {
           "path": "src/editor-core/paste/markdownPaste.ts",
           "type": "registry:lib",
           "target": "src/editor-core/paste/markdownPaste.ts"

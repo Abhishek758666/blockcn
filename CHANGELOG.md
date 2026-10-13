@@ -5,6 +5,7 @@
 ### Added
 
 - `createEditorExtensions` and `createBlockcnEditor` take `core`. Set a key to `false` to leave that block out, pass options to configure it, or omit it for the default. This covers heading levels (1–6; the default is still 1–4), callout, toggle, code block, task list, quote, divider, color, highlight, text alignment, subscript, superscript, and both lists. A removed block drops its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. Content that uses it loads as an unsupported block and round-trips through `getJSON()`. HTML export writes heading levels 1–6 (a level above 6 is an `h6`).
+- `createEditorExtensions` and `createBlockcnEditor` take `starterKit`, deep-merged over the StarterKit defaults. An explicit `core` key wins when both set the same thing. `document` and `codeBlock` stay off (a dev build warns once per key if you try to set them). `history: false` still removes undo.
 - A one-column or five-column layout is repaired before the content check, so loading it still unwraps or folds the columns instead of rejecting the document.
 - Code highlighting no longer throws while undoing a change whose later step sits past the document from before that change, so a multi-block delete can be undone.
 - Image blocks take alt text from the image toolbar. `media({ embedAllowlist })` adds an Embed block that iframes a URL only when its host is on the list. A PDF file block previews the file inline. Unsafe URLs are still rejected.

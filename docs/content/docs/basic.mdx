@@ -56,6 +56,17 @@ const extensions = createEditorExtensions({
 
 A document that still contains a removed block loads as an unsupported block. `getJSON()` writes the original block back, so turning the block on again restores it. Slash items, Turn into, the side menu, toolbar buttons, Markdown paste, and HTML export for that block are left out too.
 
+`starterKit` is deep-merged over the StarterKit defaults, so you can change link behavior, the drop cursor, or turn a mark off. Where `core` and `starterKit` set the same key, `core` wins. `document` and `codeBlock` stay off, because the editor supplies those nodes. `history: false` still removes undo.
+
+```ts
+const extensions = createEditorExtensions({
+  starterKit: {
+    link: { openOnClick: true },
+    strike: false,
+  },
+});
+```
+
 ## Anatomy
 
 | Part | What it does |

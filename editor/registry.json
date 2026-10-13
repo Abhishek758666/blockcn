@@ -165,6 +165,11 @@
           "target": "src/editor-core/schema/coreAvailability.ts"
         },
         {
+          "path": "src/editor-core/schema/starterKitConfig.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/starterKitConfig.ts"
+        },
+        {
           "path": "src/editor-core/schema/blockId.ts",
           "type": "registry:lib",
           "target": "src/editor-core/schema/blockId.ts"

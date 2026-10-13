@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import StarterKit from "@tiptap/starter-kit";
+import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import TaskList from "@tiptap/extension-task-list";
@@ -41,8 +41,10 @@ import {
   toggleExtension,
 } from "../../components/editor/blocks/coreBlocks";
 import { resolveCore, type CoreOptions, type ResolvedCore } from "./coreOptions";
+import { starterKitOptions } from "./starterKitConfig";
 
 export type { CoreOptions } from "./coreOptions";
+export type { StarterKitOptions } from "@tiptap/starter-kit";
 
 /**
  * The core block-based document schema, expressed as a flat list of Tiptap
@@ -82,6 +84,7 @@ function coreExtensions({
   migrations = {},
   onContentError,
   core,
+  starterKit,
 }: {
   history?: boolean;
   messages?: PartialMessages;
@@ -89,30 +92,15 @@ function coreExtensions({
   migrations?: Record<number, DocumentMigration>;
   onContentError?: (info: ContentErrorInfo) => void;
   core?: CoreOptions;
+  /** Deep-merged over the StarterKit defaults. An explicit `core` key wins. */
+  starterKit?: Partial<StarterKitOptions>;
 } = {}) {
   const resolved = resolveCore(core);
-  const listsOff = !resolved.bulletList && !resolved.orderedList;
   const menuLevels = core?.heading && resolved.heading ? resolved.heading.levels : [];
   return [
-    StarterKit.configure({
-      document: false,
-      codeBlock: false,
-      heading: resolved.heading === false ? false : { levels: resolved.heading.levels },
-      link: { openOnClick: false, autolink: true },
-      dropcursor: {
-        color: "var(--primary)",
-        width: 3,
-        class: "notion-dropcursor",
-      },
-      ...(history ? {} : { undoRedo: false as const }),
-      ...(resolved.starter.blockquote !== undefined ? { blockquote: resolved.starter.blockquote } : {}),
-      ...(resolved.starter.horizontalRule !== undefined
-        ? { horizontalRule: resolved.starter.horizontalRule }
-        : {}),
-      ...(resolved.starter.bulletList !== undefined ? { bulletList: resolved.starter.bulletList } : {}),
-      ...(resolved.starter.orderedList !== undefined ? { orderedList: resolved.starter.orderedList } : {}),
-      ...(listsOff ? { listItem: false as const, listKeymap: false as const } : {}),
-    }),
+    StarterKit.configure(
+      starterKitOptions({ history, core, resolved, starterKit }),
+    ),
     SchemaDocument,
     UnknownBlock,
     UnknownInline,
@@ -181,6 +169,7 @@ export function createEditorExtensions({
   migrations = {},
   onContentError,
   core,
+  starterKit,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -203,12 +192,19 @@ export function createEditorExtensions({
   /**
    * Leave a core block out (`false`), configure it, or omit it for the default.
    * A document that still uses a removed block loads as an unsupported block.
+   * Where `core` and `starterKit` set the same key, `core` wins.
    */
   core?: CoreOptions;
+  /**
+   * Deep-merged over the StarterKit defaults (link, drop cursor, strike, and
+   * the rest). `document` and `codeBlock` stay off. `history: false` still
+   * removes undo.
+   */
+  starterKit?: Partial<StarterKitOptions>;
 } = {}) {
   const resolved = resolveCore(core);
   return [
-    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError, core }),
+    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError, core, starterKit }),
     SlashCommand.configure({
       categories: mergeSlashCategories([
         withHeadingLevels(CORE_SLASH_CATEGORIES, slashHeadingLevels(core, resolved)),

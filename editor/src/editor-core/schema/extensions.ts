@@ -1,3 +1,4 @@
+import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -5,7 +6,9 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
+import { extraHeadingTurnInto } from "../commands/blockCommands";
 import { SlashCommand } from "../slash/SlashCommand";
+import { withHeadingLevels } from "../slash/items";
 import { EditorLock } from "../lock/EditorLock";
 import { UrlSafety } from "./urlSafety";
 import { I18n, getMessages } from "../i18n/I18n";
@@ -37,6 +40,9 @@ import {
   codeBlockExtension,
   toggleExtension,
 } from "../../components/editor/blocks/coreBlocks";
+import { resolveCore, type CoreOptions, type ResolvedCore } from "./coreOptions";
+
+export type { CoreOptions } from "./coreOptions";
 
 /**
  * The core block-based document schema, expressed as a flat list of Tiptap
@@ -45,12 +51,29 @@ import {
  * editor-core/README.md.
  *
  * Paragraphs, headings, lists, to-dos, quotes, callouts, toggles, the
- * syntax-highlighted code block and a divider live here. Math, columns,
+ * syntax-highlighted code block and a divider live here. Pass `core` to
+ * leave any of them out or to set heading levels (1–6). Math, columns,
  * mentions and the table of contents are optional addons.
  *
  * DragHandle (React) registers its own plugin at runtime; NodeRange is
  * required so dragged block ranges can be selected/moved.
  */
+
+function when<T>(enabled: boolean, extension: T): T[] {
+  return enabled ? [extension] : [];
+}
+
+/** Registers Turn into entries for heading levels the static list does not include (4–6). */
+const HeadingMenu = Extension.create<{ levels: number[] }>({
+  name: "headingMenu",
+  addOptions() {
+    return { levels: [] };
+  },
+  onCreate() {
+    const items = extraHeadingTurnInto(this.options.levels);
+    if (items.length) this.editor.commands.registerTurnInto?.(items);
+  },
+});
 
 function coreExtensions({
   history = true,
@@ -58,18 +81,23 @@ function coreExtensions({
   markdownPaste = "auto",
   migrations = {},
   onContentError,
+  core,
 }: {
   history?: boolean;
   messages?: PartialMessages;
   markdownPaste?: MarkdownPasteMode;
   migrations?: Record<number, DocumentMigration>;
   onContentError?: (info: ContentErrorInfo) => void;
+  core?: CoreOptions;
 } = {}) {
+  const resolved = resolveCore(core);
+  const listsOff = !resolved.bulletList && !resolved.orderedList;
+  const menuLevels = core?.heading && resolved.heading ? resolved.heading.levels : [];
   return [
     StarterKit.configure({
       document: false,
       codeBlock: false,
-      heading: { levels: [1, 2, 3, 4] },
+      heading: resolved.heading === false ? false : { levels: resolved.heading.levels },
       link: { openOnClick: false, autolink: true },
       dropcursor: {
         color: "var(--primary)",
@@ -77,38 +105,47 @@ function coreExtensions({
         class: "notion-dropcursor",
       },
       ...(history ? {} : { undoRedo: false as const }),
+      ...(resolved.starter.blockquote !== undefined ? { blockquote: resolved.starter.blockquote } : {}),
+      ...(resolved.starter.horizontalRule !== undefined
+        ? { horizontalRule: resolved.starter.horizontalRule }
+        : {}),
+      ...(resolved.starter.bulletList !== undefined ? { bulletList: resolved.starter.bulletList } : {}),
+      ...(resolved.starter.orderedList !== undefined ? { orderedList: resolved.starter.orderedList } : {}),
+      ...(listsOff ? { listItem: false as const, listKeymap: false as const } : {}),
     }),
     SchemaDocument,
     UnknownBlock,
     UnknownInline,
     ContentSchema.configure({ migrations, onContentError }),
-    codeBlockExtension,
-    calloutExtension,
-    toggleExtension,
-    Subscript,
-    Superscript,
+    ...when(resolved.codeBlock, codeBlockExtension),
+    ...when(resolved.callout, calloutExtension),
+    ...when(resolved.toggle, toggleExtension),
+    ...when(resolved.subscript, Subscript),
+    ...when(resolved.superscript, Superscript),
     EditorCommands,
+    ...when(menuLevels.some((level) => level >= 4), HeadingMenu.configure({ levels: menuLevels })),
     EditorLock,
     UrlSafety,
     I18n.configure({ messages }),
     OutlineRoleExtension,
     BlockId,
-    TextStyle,
-    Color,
-    Highlight.configure({
-      multicolor: true,
-    }),
-    TextAlign.configure({
-      types: ["heading", "paragraph"],
-      // start/end follow the reading direction; no alignment inherits it.
-      alignments: ["left", "center", "right", "justify", "start", "end"],
-      defaultAlignment: null,
-    }),
+    ...when(resolved.color, TextStyle),
+    ...when(resolved.color, Color),
+    ...(resolved.highlight ? [Highlight.configure(resolved.highlight)] : []),
+    ...(resolved.textAlign
+      ? [
+          TextAlign.configure({
+            types: resolved.textAlign.types,
+            alignments: resolved.textAlign.alignments,
+            // start/end follow the reading direction; no alignment inherits it.
+            defaultAlignment: null,
+          }),
+        ]
+      : []),
     MarkdownPaste.configure({ mode: markdownPaste }),
     NodeRange,
     MultiBlockSelection,
-    TaskList,
-    TaskItem.configure({ nested: true }),
+    ...(resolved.taskList ? [TaskList, TaskItem.configure({ nested: resolved.taskList.nested })] : []),
     Placeholder.configure({
       placeholder: ({ editor, node }) => {
         const messages = getMessages(editor).placeholder;
@@ -116,6 +153,12 @@ function coreExtensions({
       },
     }),
   ];
+}
+
+/** Heading levels to add to the slash menu. Only when `core.heading` was set, so the default menu stays H1–H3. */
+function slashHeadingLevels(core: CoreOptions | undefined, resolved: ResolvedCore): number[] {
+  if (!core?.heading || resolved.heading === false) return [];
+  return resolved.heading.levels.filter((level) => level >= 4);
 }
 
 /** Core extensions with only the basic slash category — no addons composed in. */
@@ -137,6 +180,7 @@ export function createEditorExtensions({
   markdownPaste = "auto",
   migrations = {},
   onContentError,
+  core,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -156,11 +200,20 @@ export function createEditorExtensions({
   migrations?: Record<number, DocumentMigration>;
   /** Called when the document is still invalid after migrations and wrapping. */
   onContentError?: (info: ContentErrorInfo) => void;
+  /**
+   * Leave a core block out (`false`), configure it, or omit it for the default.
+   * A document that still uses a removed block loads as an unsupported block.
+   */
+  core?: CoreOptions;
 } = {}) {
+  const resolved = resolveCore(core);
   return [
-    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError }),
+    ...coreExtensions({ history, messages, markdownPaste, migrations, onContentError, core }),
     SlashCommand.configure({
-      categories: mergeSlashCategories([CORE_SLASH_CATEGORIES, slashCategories]),
+      categories: mergeSlashCategories([
+        withHeadingLevels(CORE_SLASH_CATEGORIES, slashHeadingLevels(core, resolved)),
+        slashCategories,
+      ]),
     }),
   ];
 }

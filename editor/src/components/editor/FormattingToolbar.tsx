@@ -18,8 +18,6 @@ import {
   Subscript,
   Superscript,
   Underline,
-  Highlighter,
-  Palette,
 } from "lucide-react";
 import { Toggle, toggleVariants } from "./ui/toggle";
 import { Separator as SeparatorRoot } from "./ui/separator";
@@ -31,16 +29,13 @@ import {
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { normalizeLinkHref } from "../../lib/mediaUrl";
-import {
-  HIGHLIGHT_PALETTE,
-  TEXT_PALETTE,
-  type ColorSwatch,
-} from "../../lib/colorPalette";
 import { shouldShowTextToolbar } from "../../editor-core/schema/blockcnNode";
+import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { useMessages } from "../../editor-core/i18n/context";
 import { popupSize } from "../../editor-core/popup";
 import { focusEditorOnClose, useRovingToolbar } from "./useRovingToolbar";
+import { ColorPicker, HighlightPicker } from "./formattingSwatches";
 import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { cn } from "@/lib/utils";
 
@@ -52,55 +47,6 @@ function logicalAlign(value: unknown, dir: TextDirection): TextAlign {
   if (value === "right") return dir === "rtl" ? "start" : "end";
   if (value === "center" || value === "end" || value === "justify") return value;
   return "start";
-}
-
-function storedColor(value: string | null | undefined): string | null {
-  return value ? value : null;
-}
-
-function hexForInput(value: string | null, colors: readonly ColorSwatch[], fallback: string): string {
-  if (value && /^#[0-9a-fA-F]{6}$/.test(value)) return value;
-  const match = colors.find((swatch) => swatch.value != null && swatch.value === value);
-  return match?.export ?? fallback;
-}
-
-function SwatchGrid({
-  colors,
-  active,
-  onSelect,
-}: {
-  colors: readonly ColorSwatch[];
-  active: string | null;
-  onSelect: (swatch: ColorSwatch) => void;
-}) {
-  const messages = useMessages(useEditorContext());
-  return (
-    <div className="grid grid-cols-5 gap-2">
-      {colors.map((swatch) => {
-        const selected = swatch.value === active;
-        const preview = swatch.preview ?? swatch.value;
-        const name = (swatch.id && messages.colors[swatch.id]) || swatch.name;
-        return (
-          <button
-            key={swatch.name}
-            type="button"
-            aria-label={name}
-            aria-pressed={selected}
-            title={name}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onSelect(swatch)}
-            className={cn(
-              "h-6 w-6 rounded-full border border-border transition hover:scale-110",
-              selected && "ring-2 ring-ring ring-offset-2 ring-offset-popover",
-              preview == null &&
-                "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]",
-            )}
-            style={preview != null ? { backgroundColor: preview } : undefined}
-          />
-        );
-      })}
-    </div>
-  );
 }
 
 interface FormattingToolbarProps {
@@ -170,10 +116,12 @@ function MarkToggle({
   shortcut?: string;
 }) {
   const editor = useEditorContext();
+  const available = hasMark(editor, mark);
   const pressed = useEditorState({
     editor,
-    selector: ({ editor: current }) => current.isActive(mark),
+    selector: ({ editor: current }) => available && current.isActive(mark),
   });
+  if (!available) return null;
   return (
     <Toggle
       size="sm"
@@ -205,6 +153,7 @@ function AlignToggle({
 }) {
   const editor = useEditorContext();
   const dir = useDirection(editor);
+  const available = hasExtension(editor, "textAlign");
   const pressed = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -217,6 +166,7 @@ function AlignToggle({
       : (logicalAlign(align, dir) === "start") === (dir === "ltr")
         ? AlignLeft
         : AlignRight);
+  if (!available) return null;
   return (
     <Toggle
       size="sm"
@@ -231,120 +181,6 @@ function AlignToggle({
     >
       <Icon className="size-4" />
     </Toggle>
-  );
-}
-
-function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly ColorSwatch[] }) {
-  const editor = useEditorContext();
-  const messages = useMessages(editor).toolbar;
-  const color = useEditorState({
-    editor,
-    selector: ({ editor: current }) => {
-      const value = current.getAttributes("textStyle").color;
-      return storedColor(typeof value === "string" ? value : null);
-    },
-  });
-  const apply = (swatch: ColorSwatch) => {
-    if (swatch.value == null) {
-      editor.chain().focus().unsetColor().run();
-      return;
-    }
-    editor.chain().focus().setColor(swatch.value).run();
-  };
-  return (
-    <Popover>
-      <PopoverTrigger
-        className={toggleVariants({ size: "sm" })}
-        aria-label={messages.textColor}
-        aria-pressed={!!color}
-      >
-        <Palette className="size-4" />
-      </PopoverTrigger>
-      <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
-        <div className="space-y-3">
-          <SwatchGrid colors={colors} active={color} onSelect={apply} />
-          <SeparatorRoot />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">{messages.custom}</span>
-            <input
-              type="color"
-              aria-label={messages.customTextColor}
-              value={hexForInput(color, colors, "#000000")}
-              className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
-              onChange={(event) => editor.chain().focus().setColor(event.target.value).run()}
-              onMouseDown={(event) => event.preventDefault()}
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={() => editor.chain().focus().unsetColor().run()}
-          >
-            {messages.clearColor}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: readonly ColorSwatch[] }) {
-  const editor = useEditorContext();
-  const messages = useMessages(editor).toolbar;
-  const highlight = useEditorState({
-    editor,
-    selector: ({ editor: current }) => {
-      if (!current.isActive("highlight")) return null;
-      const value = current.getAttributes("highlight").color;
-      return storedColor(typeof value === "string" ? value : null);
-    },
-  });
-  const apply = (swatch: ColorSwatch) => {
-    if (swatch.value == null) {
-      editor.chain().focus().unsetHighlight().run();
-      return;
-    }
-    editor.chain().focus().setHighlight({ color: swatch.value }).run();
-  };
-  return (
-    <Popover>
-      <PopoverTrigger
-        className={toggleVariants({ size: "sm" })}
-        aria-label={messages.highlight}
-        aria-pressed={highlight !== null}
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <Highlighter className="size-4" />
-      </PopoverTrigger>
-      <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
-        <div className="space-y-3">
-          <SwatchGrid colors={colors} active={highlight} onSelect={apply} />
-          <SeparatorRoot />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">{messages.custom}</span>
-            <input
-              type="color"
-              aria-label={messages.customHighlightColor}
-              value={hexForInput(highlight, colors, "#ffff00")}
-              className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
-              onMouseDown={(event) => event.preventDefault()}
-              onChange={(event) =>
-                editor.chain().focus().setHighlight({ color: event.target.value }).run()
-              }
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={() => editor.chain().focus().unsetHighlight().run()}
-          >
-            {messages.clearHighlight}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -465,7 +301,13 @@ function ToolbarSeparator({
 }
 
 function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
-  const messages = useMessages(useEditorContext()).toolbar;
+  const editor = useEditorContext();
+  const messages = useMessages(editor).toolbar;
+  const subscript = hasMark(editor, "subscript");
+  const superscript = hasMark(editor, "superscript");
+  const align = hasExtension(editor, "textAlign");
+  const color = hasExtension(editor, "color");
+  const highlight = hasMark(editor, "highlight");
   return (
     <>
       {onAskAI && (
@@ -479,17 +321,29 @@ function DefaultFormattingControls({ onAskAI }: { onAskAI?: () => void }) {
       <MarkToggle mark="underline" icon={Underline} label={messages.underline} shortcut="Mod-U" />
       <MarkToggle mark="strike" icon={Strikethrough} label={messages.strike} />
       <MarkToggle mark="code" icon={Code} label={messages.code} />
-      <MarkToggle mark="subscript" icon={Subscript} label={messages.subscript} />
-      <MarkToggle mark="superscript" icon={Superscript} label={messages.superscript} />
+      {subscript ? <MarkToggle mark="subscript" icon={Subscript} label={messages.subscript} /> : null}
+      {superscript ? <MarkToggle mark="superscript" icon={Superscript} label={messages.superscript} /> : null}
       <ClearFormatting />
-      <ToolbarSeparator />
-      <AlignToggle align="start" label={messages.alignStart} />
-      <AlignToggle align="center" label={messages.alignCenter} />
-      <AlignToggle align="end" label={messages.alignEnd} />
-      <ToolbarSeparator />
-      <ColorPicker />
-      <ToolbarSeparator />
-      <HighlightPicker />
+      {align ? (
+        <>
+          <ToolbarSeparator />
+          <AlignToggle align="start" label={messages.alignStart} />
+          <AlignToggle align="center" label={messages.alignCenter} />
+          <AlignToggle align="end" label={messages.alignEnd} />
+        </>
+      ) : null}
+      {color ? (
+        <>
+          <ToolbarSeparator />
+          <ColorPicker />
+        </>
+      ) : null}
+      {highlight ? (
+        <>
+          <ToolbarSeparator />
+          <HighlightPicker />
+        </>
+      ) : null}
       <ToolbarSeparator />
       <LinkPopover />
     </>

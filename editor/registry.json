@@ -155,6 +155,16 @@
           "target": "src/editor-core/schema/extensions.ts"
         },
         {
+          "path": "src/editor-core/schema/coreOptions.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/coreOptions.ts"
+        },
+        {
+          "path": "src/editor-core/schema/coreAvailability.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/coreAvailability.ts"
+        },
+        {
           "path": "src/editor-core/schema/blockId.ts",
           "type": "registry:lib",
           "target": "src/editor-core/schema/blockId.ts"
@@ -407,6 +417,11 @@
           "path": "src/components/editor/FormattingToolbar.tsx",
           "type": "registry:component",
           "target": "src/components/editor/FormattingToolbar.tsx"
+        },
+        {
+          "path": "src/components/editor/formattingSwatches.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/formattingSwatches.tsx"
         },
         {
           "path": "src/components/editor/OutlineNav.tsx",

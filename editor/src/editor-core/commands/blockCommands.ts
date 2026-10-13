@@ -6,9 +6,12 @@ import {
   ChevronRight,
   Code2,
   Heading1,
-  Lightbulb,
   Heading2,
   Heading3,
+  Heading4,
+  Heading5,
+  Heading6,
+  Lightbulb,
   List,
   ListOrdered,
   ListTodo,
@@ -16,6 +19,7 @@ import {
   Quote,
 } from "lucide-react";
 import { clearBlockId } from "../schema/blockId";
+import { coreBlockAvailable } from "../schema/coreAvailability";
 import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 export interface TopLevelBlock {
@@ -128,7 +132,14 @@ function inlineOf(node: PMNode): JSONContent[] | undefined {
   return node.content.size ? (node.content.toJSON() as JSONContent[]) : undefined;
 }
 
-const HEADING_TARGETS: Partial<Record<string, number>> = { heading1: 1, heading2: 2, heading3: 3 };
+const HEADING_TARGETS: Partial<Record<string, number>> = {
+  heading1: 1,
+  heading2: 2,
+  heading3: 3,
+  heading4: 4,
+  heading5: 5,
+  heading6: 6,
+};
 
 /**
  * Converting a list or a quote/callout/toggle to a text type lifts its text
@@ -165,7 +176,10 @@ function textTurnInto(
     label: BLOCK_TYPE_META[id].label,
     icon,
     isActive,
-    canApply: canConvertText,
+    canApply(editor, block) {
+      if (!coreBlockAvailable(editor, id)) return false;
+      return canConvertText(editor, block);
+    },
     apply(editor, block) {
       if (!canConvertText(editor, block)) return;
       if (!block.node.isTextblock) {
@@ -224,6 +238,7 @@ function containerTurnInto(
     label: BLOCK_TYPE_META[id].label,
     icon,
     isActive: (editor) => activeTopLevel(editor, id),
+    canApply: (editor) => coreBlockAvailable(editor, id),
     apply(editor, block) {
       if (block.node.type.name === id) {
         const inner = block.node.content.size > 0 ? block.node.content.toJSON() : [{ type: "paragraph" }];
@@ -244,6 +259,31 @@ function containerTurnInto(
 
 /** Ids of `CORE_TURN_INTO_ITEMS`, in menu order. */
 export const TURN_INTO_TYPES: string[] = CORE_TURN_INTO_ITEMS.map((item) => item.id);
+
+const EXTRA_HEADING_ICONS: Partial<Record<number, LucideIcon>> = {
+  4: Heading4,
+  5: Heading5,
+  6: Heading6,
+};
+
+/** Turn into entries for heading levels the built-in list does not include. */
+export function extraHeadingTurnInto(levels: readonly number[]): TurnIntoItem[] {
+  return levels.flatMap((level) => {
+    const icon = EXTRA_HEADING_ICONS[level];
+    const id = `heading${level}` as CoreBlockType;
+    if (!icon || !BLOCK_TYPE_META[id]) return [];
+    return [
+      textTurnInto(
+        id,
+        icon,
+        (editor) => activeTopLevel(editor, "heading", { level }),
+        (editor) => {
+          editor.chain().setNode("heading", { level }).run();
+        },
+      ),
+    ];
+  });
+}
 
 /**
  * Later items with the same id replace earlier ones and keep their position.

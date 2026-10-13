@@ -203,9 +203,10 @@ describe("serialize: blocks", () => {
     expect(md(doc(code))).toBe("````\n```\ninner\n```\n````\n");
   });
 
-  it("clamps heading levels outside 1-4 in HTML", () => {
+  it("clamps heading levels outside 1-6 in HTML", () => {
     const raw = (level: number) => doc({ type: "heading", attrs: { level }, content: [text("x")] });
-    expect(serializeHtmlBody(raw(6))).toMatch(/^<h4 /);
+    expect(serializeHtmlBody(raw(6))).toMatch(/^<h6 /);
+    expect(serializeHtmlBody(raw(7))).toMatch(/^<h6 /);
     expect(serializeHtmlBody(raw(0))).toMatch(/^<h1 /);
   });
 

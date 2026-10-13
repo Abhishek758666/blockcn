@@ -8,6 +8,9 @@ import {
   Lightbulb,
   Heading2,
   Heading3,
+  Heading4,
+  Heading5,
+  Heading6,
   List,
   ListOrdered,
   ListTodo,
@@ -16,6 +19,7 @@ import {
   Quote,
 } from "lucide-react";
 import { getTopLevelBlockAt } from "../commands/blockCommands";
+import { coreBlockAvailable } from "../schema/coreAvailability";
 import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
 
 /** Any category id. Built-in ids are the `SLASH_CATEGORY_*` constants. */
@@ -118,6 +122,20 @@ const blockCommands: Record<CoreBlockType, SlashItem["command"]> = {
       .deleteRange(range)
       .setNode("heading", { level: 4 })
       .run(),
+  heading5: (editor, range) =>
+    editor
+      .chain()
+      .focus()
+      .deleteRange(range)
+      .setNode("heading", { level: 5 })
+      .run(),
+  heading6: (editor, range) =>
+    editor
+      .chain()
+      .focus()
+      .deleteRange(range)
+      .setNode("heading", { level: 6 })
+      .run(),
   bulletList: (editor, range) =>
     editor.chain().focus().deleteRange(range).toggleBulletList().run(),
   orderedList: (editor, range) =>
@@ -168,7 +186,39 @@ export function blockItem(
     icon,
     category,
     command: blockCommands[type],
+    isAvailable: (editor) => coreBlockAvailable(editor, type),
   };
+}
+
+const EXTRA_HEADING_ICONS: Partial<Record<number, LucideIcon>> = {
+  4: Heading4,
+  5: Heading5,
+  6: Heading6,
+};
+
+/**
+ * Adds slash items for heading levels 4–6. The built-in catalog stays at
+ * H1–H3 so the default menu does not change; pass the extra levels from
+ * `core.heading`.
+ */
+export function withHeadingLevels(
+  categories: readonly SlashCategory[],
+  levels: readonly number[],
+): SlashCategory[] {
+  const extras = levels.flatMap((level) => {
+    const icon = EXTRA_HEADING_ICONS[level];
+    const id = `heading${level}` as CoreBlockType;
+    if (!icon || !BLOCK_TYPE_META[id]) return [];
+    return [blockItem(id, icon, SLASH_CATEGORY_BASIC)];
+  });
+  if (!extras.length) return categories.map((category) => ({ ...category }));
+  return categories.map((category) => {
+    if (category.id !== SLASH_CATEGORY_BASIC) return category;
+    const items = [...category.items];
+    const insertAt = items.findIndex((item) => item.id === "bulletList");
+    items.splice(insertAt < 0 ? items.length : insertAt, 0, ...extras);
+    return { ...category, items };
+  });
 }
 
 /** Core slash menu catalog — just the always-available basic blocks. Addons contribute their own categories. */

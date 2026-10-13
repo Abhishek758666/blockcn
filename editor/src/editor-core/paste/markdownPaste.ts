@@ -1,4 +1,4 @@
-import { Extension, type Editor } from "@tiptap/core";
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
 import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../markdown/manager";
@@ -221,10 +221,38 @@ export function dismissMarkdownPaste(editor: Editor) {
   clearPrompt(editor);
 }
 
+function nodeText(node: JSONContent): string {
+  if (node.text) return node.text;
+  return (node.content ?? []).map(nodeText).join("\n");
+}
+
+/**
+ * A Markdown rule for a block this schema does not install is gone: keep the
+ * text as a paragraph instead of inserting a node the schema will reject.
+ */
+function keepKnownNodes(node: JSONContent, schema: Schema): JSONContent[] {
+  if (!node.type || node.type === "text") {
+    if (!node.marks?.length) return [node];
+    const marks = node.marks.filter((mark) => schema.marks[mark.type]);
+    const next = { ...node };
+    if (marks.length) next.marks = marks;
+    else delete next.marks;
+    return [next];
+  }
+  if (!schema.nodes[node.type]) {
+    const text = nodeText(node);
+    return [text ? { type: "paragraph", content: [{ type: "text", text }] } : { type: "paragraph" }];
+  }
+  if (!node.content) return [node];
+  return [{ ...node, content: node.content.flatMap((child) => keepKnownNodes(child, schema)) }];
+}
+
 function applyMarkdown(editor: Editor, text: string, range?: { from: number; to: number }): boolean {
   const json = parseMarkdown(editor.extensionManager.extensions, normalizeNewlines(text));
   if (!json || editor.isDestroyed) return false;
-  const content = json.type === "doc" ? (json.content ?? []) : json;
+  const prepared = json.type === "doc" ? (json.content ?? []).flatMap((node) => keepKnownNodes(node, editor.schema)) : json;
+  const content = prepared;
+  if (Array.isArray(content) && content.length === 0) return false;
   const chain = editor.chain().command(({ tr }) => {
     closeHistory(tr);
     return true;

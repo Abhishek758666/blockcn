@@ -21,6 +21,7 @@ import {
   turnSelectedBlocksInto,
 } from "../../editor-core/selection/multiBlock";
 import { copyBlockLink } from "../../editor-core/schema/blockId";
+import { hasExtension } from "../../editor-core/schema/coreAvailability";
 import {
   isOutlineBlock,
   readOutlineRole,
@@ -47,36 +48,39 @@ export interface SideMenuItem {
 /** Block dropdown contents. Filter or extend the array, then pass it as `menuItems`. */
 export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): SideMenuItem[] {
   const turnInto = mergeTurnIntoItems(CORE_TURN_INTO_ITEMS, options?.turnInto);
+  const turnIntoItems: SideMenuItem[] = turnInto.map((item) => ({
+    id: item.id,
+    label: item.label,
+    localize: (messages) => messages.turnInto.items[item.id] ?? messages.slash.items[item.id]?.label,
+    icon: item.icon,
+    isActive: item.isActive,
+    when: (editor, block) => {
+      const blocks = blocksForMenu(editor.state, block);
+      if (blocks.length > 1) return canApplyTurnInto(editor, item.id, blocks);
+      return block != null && (item.canApply?.(editor, block) ?? true);
+    },
+    onSelect: (editor, block) => {
+      const blocks = blocksForMenu(editor.state, block);
+      if (blocks.length > 1) {
+        turnSelectedBlocksInto(editor, item.id, block);
+        return;
+      }
+      if (block && (item.canApply?.(editor, block) ?? true)) item.apply(editor, block);
+    },
+  }));
   return [
     {
       id: "turn-into",
       label: "Turn into",
       localize: (messages) => messages.turnInto.title,
-      items: turnInto.map((item) => ({
-        id: item.id,
-        label: item.label,
-        localize: (messages) => messages.turnInto.items[item.id] ?? messages.slash.items[item.id]?.label,
-        icon: item.icon,
-        isActive: item.isActive,
-        when: (editor, block) => {
-          const blocks = blocksForMenu(editor.state, block);
-          if (blocks.length > 1) return canApplyTurnInto(editor, item.id, blocks);
-          return block != null && (item.canApply?.(editor, block) ?? true);
-        },
-        onSelect: (editor, block) => {
-          const blocks = blocksForMenu(editor.state, block);
-          if (blocks.length > 1) {
-            turnSelectedBlocksInto(editor, item.id, block);
-            return;
-          }
-          if (block && (item.canApply?.(editor, block) ?? true)) item.apply(editor, block);
-        },
-      })),
+      when: (editor, block) => turnIntoItems.some((item) => item.when?.(editor, block) ?? true),
+      items: turnIntoItems,
     },
     {
       id: "color",
       label: "Color",
       localize: (messages) => messages.sideMenu.color,
+      when: (editor) => hasExtension(editor, "color"),
       items: TEXT_PALETTE.map((swatch) => ({
         id: `color-${swatch.id ?? swatch.name}`,
         label: swatch.name,

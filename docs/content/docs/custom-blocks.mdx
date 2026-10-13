@@ -6,7 +6,7 @@ icon: Puzzle
 
 An add-on is one object. `defineAddon` takes the extensions, the slash category, the chrome, and a serializer, and registers the serializer immediately. `createBlockcnEditor` then installs that whole object. There is no separate list to forget.
 
-The default preset is the core blocks: paragraphs, headings, lists, code, and toggles, plus tables. Media, the whiteboard, Ask AI, columns, and collaboration are opt-in.
+The default preset is the core blocks: paragraphs, headings, lists, code, and toggles, plus tables. Pass `core` (the same option as `createEditorExtensions`) to leave a core block out. Media, the whiteboard, Ask AI, columns, and collaboration are opt-in.
 
 ```tsx
 import { useEditor } from "@/components/editor/useEditor";

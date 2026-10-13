@@ -24,6 +24,8 @@ export const CSS = {
   h2: "font-size:1.5em;line-height:1.25;margin:20px 0 12px;font-weight:700",
   h3: "font-size:1.25em;line-height:1.25;margin:16px 0 8px;font-weight:600",
   h4: "font-size:1.1em;line-height:1.25;margin:16px 0 8px;font-weight:600",
+  h5: "font-size:1em;line-height:1.25;margin:16px 0 8px;font-weight:600",
+  h6: "font-size:0.875em;line-height:1.25;margin:16px 0 8px;font-weight:600",
   p: "margin:0 0 16px",
   ul: "margin:0 0 16px;padding-left:24px",
   ol: "margin:0 0 16px;padding-left:24px",

@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Copy link to block** stores a `blockId` on that block and copies `#block-<id>`. Loading that hash scrolls to the block and highlights it. A duplicate gets a new id. Blocks that were never linked leave the id out of `getJSON()`.
+- `createEditorExtensions` and `createBlockcnEditor` take `core`. Set a key to `false` to leave that block out, pass options to configure it, or omit it for the default. This covers heading levels (1–6; the default is still 1–4), callout, toggle, code block, task list, quote, divider, color, highlight, text alignment, subscript, superscript, and both lists. A removed block drops its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. Content that uses it loads as an unsupported block and round-trips through `getJSON()`. HTML export writes heading levels 1–6 (a level above 6 is an `h6`).
 - A one-column or five-column layout is repaired before the content check, so loading it still unwraps or folds the columns instead of rejecting the document.
 - Code highlighting no longer throws while undoing a change whose later step sits past the document from before that change, so a multi-block delete can be undone.
 - Image blocks take alt text from the image toolbar. `media({ embedAllowlist })` adds an Embed block that iframes a URL only when its host is on the list. A PDF file block previews the file inline. Unsafe URLs are still rejected.

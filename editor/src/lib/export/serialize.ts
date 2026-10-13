@@ -85,7 +85,8 @@ export function takeDrawing(ctx: SerializeCtx): string | null {
 
 type Mark = NonNullable<JSONContent["marks"]>[number];
 
-function wrapHtmlMark(html: string, mark: Mark): string {
+function wrapHtmlMark(html: string, mark: Mark, schema?: Schema): string {
+  if (schema && !schema.marks[mark.type]) return html;
   switch (mark.type) {
     case "bold":
       return tag("strong", CSS.strong, html);
@@ -141,7 +142,7 @@ export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: S
         return serializeInlineHtml(node.content, schema);
       }
       let html = escapeHtml(node.text ?? "");
-      for (const mark of node.marks ?? []) html = wrapHtmlMark(html, mark);
+      for (const mark of node.marks ?? []) html = wrapHtmlMark(html, mark, schema);
       return html;
     })
     .join("");
@@ -186,8 +187,8 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     return tag("p", withAlign(CSS.p, node), inner || "<br>");
   },
   heading: (node, ctx) => {
-    const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 4);
-    const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4"];
+    const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 6);
+    const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6"];
     return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema));
   },
   blockquote: (node, ctx) => tag("blockquote", CSS.blockquote, serializeBlocksHtml(node.content, ctx)),
@@ -233,7 +234,9 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
 function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
   const registered = node.type ? serializerFor<SerializeCtx>(node.type)?.html : undefined;
   if (registered) return registered(node, ctx);
-  const core = node.type ? CORE_HTML[node.type] : undefined;
+  const missing =
+    Boolean(ctx.schema) && Boolean(node.type) && node.type !== "doc" && !ctx.schema!.nodes[node.type!];
+  const core = !missing && node.type ? CORE_HTML[node.type] : undefined;
   if (core) return core(node, ctx);
   // Nodes without a serializer use the schema's renderHTML. Media and drawings
   // register their own so a download can become a video, an embed, or a PNG.
@@ -354,7 +357,7 @@ export function serializeMarkdown(
   const handlerFor = (manager as unknown as { getHandlerForToken(type: string): unknown }).getHandlerForToken.bind(manager);
   manager.renderNodeToMarkdown = function renderWithHtmlFallback(node, parentNode, index, level, meta) {
     // A fence longer than any backtick run in the code, so ``` inside doesn't close it.
-    if (node?.type === "codeBlock") {
+    if (node?.type === "codeBlock" && editor.schema.nodes.codeBlock) {
       const code = nodeText(node);
       const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
       const language = typeof node.attrs?.language === "string" ? node.attrs.language : "";

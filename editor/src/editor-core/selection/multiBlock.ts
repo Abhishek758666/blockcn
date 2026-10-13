@@ -10,6 +10,7 @@ import {
   type TopLevelBlock,
 } from "../commands/blockCommands";
 import { clearBlockId } from "../schema/blockId";
+import { coreBlockAvailable } from "../schema/coreAvailability";
 
 const key = new PluginKey("blockcnMultiBlock");
 
@@ -257,7 +258,7 @@ export function moveSelectedBlocks(editor: Editor, direction: 1 | -1): boolean {
 
 /** True when `id` is valid for every block in the set. */
 export function canApplyTurnInto(editor: Editor, id: string, blocks: readonly TopLevelBlock[]): boolean {
-  if (!blocks.length) return false;
+  if (!blocks.length || !coreBlockAvailable(editor, id)) return false;
   if (id === "blockquote" || id === "callout" || id === "toggle") return true;
   return blocks.every((block) => canConvertText(editor, block));
 }

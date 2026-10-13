@@ -4,6 +4,7 @@ import { createEditorExtensions } from "./schema/extensions";
 import type { ContentErrorInfo, DocumentMigration } from "./schema/contentSchema";
 import type { PartialMessages } from "./i18n/messages";
 import type { MarkdownPasteMode } from "./paste/markdownPaste";
+import type { CoreOptions } from "./schema/coreOptions";
 
 /**
  * One install of an add-on: schema, slash entries, chrome, and its serializer.
@@ -51,6 +52,8 @@ export interface CreateBlockcnEditorOptions<Chrome = unknown> {
   markdownPaste?: MarkdownPasteMode;
   migrations?: Record<number, DocumentMigration>;
   onContentError?: (info: ContentErrorInfo) => void;
+  /** Same `core` option as `createEditorExtensions`. */
+  core?: CoreOptions;
 }
 
 export interface BlockcnEditor<Chrome = unknown> {
@@ -72,6 +75,7 @@ export function createBlockcnEditor<Chrome = unknown>({
   markdownPaste,
   migrations,
   onContentError,
+  core,
 }: CreateBlockcnEditorOptions<Chrome> = {}): BlockcnEditor<Chrome> {
   const defaults = preset === "default" && table ? [table] : [];
   const byId = new Map<string, BlockcnAddon<Chrome>>();
@@ -80,7 +84,15 @@ export function createBlockcnEditor<Chrome = unknown>({
   const slashCategories = installed.flatMap((addon) => (addon.slash ? [addon.slash] : []));
   return {
     extensions: [
-      ...createEditorExtensions({ slashCategories, history, messages, markdownPaste, migrations, onContentError }),
+      ...createEditorExtensions({
+        slashCategories,
+        history,
+        messages,
+        markdownPaste,
+        migrations,
+        onContentError,
+        core,
+      }),
       ...installed.flatMap((addon) => addon.extensions),
     ],
     slashCategories,

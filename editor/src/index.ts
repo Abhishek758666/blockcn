@@ -17,7 +17,7 @@ export {
   type UseAutosaveOptions,
   type UseAutosaveResult,
 } from "./components/editor/useAutosave";
-export { createEditorExtensions } from "./editor-core/schema/extensions";
+export { createEditorExtensions, type CoreOptions } from "./editor-core/schema/extensions";
 export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
 export {
   ai,

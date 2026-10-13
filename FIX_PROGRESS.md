@@ -179,3 +179,79 @@ Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (err
 - `pnpm typecheck && pnpm lint && pnpm test`: 578 tests passed. `pnpm build`: main chunk `index-BYqlj1iS.js` **351.35 KB gzip** (limit 390; 344.91 KB after phase S). `pnpm e2e`: 14/14.
 - Keystrokes (`keystrokeBench.test.ts`): 3k **0.86×** (0.38 ms vs 0.44 ms), 10k **1.30×** (1.52 ms vs 1.17 ms). Both under 1.5×.
 - A highlight scan clamps a step that sits past `tr.before`, so undo of a multi-block delete restores the blocks. The markdown e2e pastes with the real clipboard. The table e2e opens the slash menu, arrows across the table toolbar, toggles the header row, and sets a cell background.
+
+# Round 6
+
+Branch: `fix/round-6` (from `fix/round-5`). Goal: take the editor from ~6.5 to 9+ (flexibility, missing features, product readiness, quality). Order: A → U → P → Q → D. Prompts for each item are in `ROUND6_PROMPTS.md`; the "Round 6 rules" block there defines the gate.
+Legend: `[x]` done (test-backed) · `[~]` skipped (reason) · `[!]` blocked (error output) · `[ ]` todo.
+Review checkpoints: after A (API shape before features build on it), after U1–U3 (collab data models), D4 design doc before implementation.
+
+## Phase A — API flexibility
+- [x] A1 Optional core blocks. `createEditorExtensions` and `createBlockcnEditor` take `core`: `false` removes a block, an object configures it, and omitting it keeps the default. Keys: heading (`levels`, default `[1,2,3,4]`, up to 6), callout, toggle, codeBlock, taskList (`nested`), blockquote, horizontalRule, color, highlight (`multicolor`), textAlign (`types`, `alignments`), subscript, superscript, bulletList, orderedList. A removed block is absent from the schema, slash menu, Turn into, the side-menu color entry, and the toolbar. Markdown paste no longer builds it (a fence with code blocks off is left to the normal paste). HTML export skips its serializer, and heading levels 5–6 export as `h5`/`h6` (a level above 6 is `h6`). A saved callout with callout disabled loads as an unsupported block and `getJSON()` writes the callout back. The default slash menu and Turn into still list H1–H3; H4–H6 are added only when `core.heading` sets those levels, so the demo is unchanged. Color and highlight controls moved to `formattingSwatches.tsx` (FormattingToolbar was already over 500 lines). Tests: `coreOptions.test.tsx`. Gate: typecheck, lint, 598 tests, build main chunk `index-DZtHXHEP.js` **353.71 KB gzip** (limit 390; 351.35 KB at the end of round 5), e2e 14/14. No new e2e: the demo still installs every core block.
+- [ ] A2 `starterKit` passthrough merged over defaults; `document`/`codeBlock` stay enforced.
+- [ ] A3 Add-on options: `mentions({ fetchMentions })` required (demo list moves to src/demo), `columns`, `math`, `toc`, `ai`, `excalidraw`, `table` options.
+- [ ] A4 Per-editor serializer registry; `defineAddon` has no side effects; `registerSerializer` deprecated shim.
+- [ ] A5 Per-editor drawing collector (depends on A4).
+- [ ] A6 Composable FormattingToolbar: compound controls, `items`/`filter`, `FormattingToolbar.Button`; roving focus kept.
+- [ ] A7 Same pattern for SideMenu, SlashMenu and TableToolbar.
+- [ ] A8 Configurable keyboard shortcuts (`shortcuts` map, exported defaults, tooltips follow bindings).
+- [ ] A9 Demo code and `import.meta.env` out of registry files; CI check.
+- [ ] A10 Text alignment types configurable (quote, callout, list items by default).
+- [ ] A11 Theming: `--blockcn-*` variables, `classNames` props, Theming docs page, CSS checks.
+- [ ] A12 Lifecycle hooks: onBlockInsert/Delete/Move, onPaste, transformPastedContent, onDrop, onSlashSelect.
+- [ ] A13 Typed block API (`editor.blocks.*`, generated `Block` type).
+
+## Phase U — User features
+- [ ] U1 Comments and threads (mark, Yjs + callback storage, composer, sidebar, resolve, mentions).
+- [ ] U2 Version history (snapshots, server storage, history panel, diff, restore).
+- [ ] U3 Suggestion mode / tracked changes (after U1).
+- [ ] U4 Find and replace (case, word, regex, collapsed toggles, replace-all one undo).
+- [ ] U5 Word and character count (`useDocumentStats`, limits, CJK).
+- [ ] U6 DOCX + PDF export, DOCX import (lazy; after A4).
+- [ ] U7 Import UI with report (Markdown, HTML, DOCX).
+- [ ] U8 Full emoji picker (lazy dataset, search, skin tones, recents).
+- [ ] U9 Link previews (Link/Mention/Bookmark/Embed) + SSRF-safe `/api/unfurl`.
+- [ ] U10 Footnotes.
+- [ ] U11 Page links / sub-documents (`pages({ fetchPages, onNavigate })`).
+- [ ] U12 Touch drag reorder (long-press pointer drag).
+- [ ] U13 Drag and drop across columns, toggles, callouts, lists, tables.
+- [ ] U14 Tables: column resize, row/column drag, sort, sticky header, add affordances.
+- [ ] U15 Code blocks: line numbers, filename, wrap, highlighted lines, Tab indent.
+- [ ] U16 Callouts: types, icon picker, admonition export/paste.
+- [ ] U17 Media: captions, crop/rotate, gallery, `pasteImagesAs`.
+- [ ] U18 Slash menu: fuzzy ranking, recents, aliases, shortcut hints.
+- [ ] U19 Markdown input rules audit (toggle, tasks, divider, math, emoji).
+- [ ] U20 Presence UI (avatars, follow mode, editing indicator).
+- [ ] U21 Offline support (y-indexeddb) + sync status.
+
+## Phase P — Product readiness
+- [ ] P1 npm package build with per-add-on subpaths (prepared, not published).
+- [ ] P2 Changesets, version 0.1.0, changeset CI check (no publish/tag).
+- [ ] P3 Deprecation policy + `deprecate()` helper.
+- [ ] P4 Repo hygiene: .gitignore, untrack build output, CONTRIBUTING.md, issue drafts.
+- [ ] P5 Supported stack matrix in CI (React 18/19, Next, Vite, React Router).
+- [ ] P6 SSR guide + node-environment render test for every add-on.
+- [ ] P7 Public demo with toggles and shareable rooms (deploy instructions only).
+- [ ] P8 Docs recipes with typechecked samples.
+- [ ] P9 Generated API reference; CI requires TSDoc on public exports.
+- [ ] P10 Comparison page (dated, sourced).
+
+## Phase Q — Quality
+- [ ] Q1 e2e split and expanded (drag, paste, uploads, collab, mobile, RTL, keyboard).
+- [ ] Q2 Visual regression screenshots (light/dark, LTR/RTL, mobile).
+- [ ] Q3 Real-world paste fixtures (Docs, Word, Notion, Confluence, GitHub, Slack, Notes).
+- [ ] Q4 Property-based edit/undo/collab tests (fast-check).
+- [ ] Q5 Perf suite with committed baseline and CI regression check.
+- [ ] Q6 Lazy-mount heavy node views off-screen.
+- [ ] Q7 Deduplicate KaTeX chunk (or document why not).
+- [ ] Q8 Screen-reader pass: announcements fixed and tested; device runs scripted.
+- [ ] Q9 Security pass (embeds, links, paste, uploads, unfurl, comments) + CSP docs.
+- [ ] Q10 Error boundary per node view + `onBlockError`.
+
+## Phase D — Differentiators
+- [ ] D1 AI: autocomplete, continue writing, summarize, grammar fix with diff, AI in comments.
+- [ ] D2 Framework-agnostic core + vanilla mount entry; Vue spike in examples/.
+- [ ] D3 Community add-on template + registry index page.
+- [ ] D4 Database block (design doc → owner review → table view first cut).
+
+## Round 6 notes / log

@@ -16,6 +16,7 @@ import { I18n, getMessages } from "../i18n/I18n";
 import type { PartialMessages } from "../i18n/messages";
 import { OutlineRoleExtension } from "../outline/OutlineRole";
 import { BlockId } from "./blockId";
+import { BlockApiExtension } from "../blocks/extension";
 import {
   CORE_SLASH_CATEGORIES,
   mergeSlashCategories,
@@ -125,6 +126,7 @@ function coreExtensions({
     I18n.configure({ messages }),
     OutlineRoleExtension,
     BlockId,
+    BlockApiExtension,
     ...when(resolved.color, TextStyle),
     ...when(resolved.color, Color),
     ...(resolved.highlight ? [Highlight.configure(resolved.highlight)] : []),

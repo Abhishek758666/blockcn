@@ -33,6 +33,13 @@ export {
   type DropInfo,
   type PasteInfo,
 } from "./editor-core/hooks/blockHooks";
+export {
+  type Block,
+  type BlockApi,
+  type BlockInput,
+  type BlockPlacement,
+  type BlockPropsMap,
+} from "./editor-core/blocks/api";
 export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
 export {
   ai,

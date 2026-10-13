@@ -295,6 +295,16 @@
           "target": "src/editor-core/hooks/blockHooks.ts"
         },
         {
+          "path": "src/editor-core/blocks/api.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/blocks/api.ts"
+        },
+        {
+          "path": "src/editor-core/blocks/extension.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/blocks/extension.ts"
+        },
+        {
           "path": "src/editor-core/paste/markdownPaste.ts",
           "type": "registry:lib",
           "target": "src/editor-core/paste/markdownPaste.ts"

@@ -232,6 +232,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
       ref={rootRef}
       aria-label={messages.label}
       data-outline=""
+      data-blockcn-outline=""
       onMouseEnter={openPanel}
       onMouseLeave={scheduleClose}
       className="fixed top-1/2 end-3 z-20 hidden -translate-y-1/2 md:block"

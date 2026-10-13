@@ -132,7 +132,7 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
     },
     starterKit: {
       type: 'Partial<StarterKitOptions>',
-      description: 'Deep-merged over the StarterKit defaults (link openOnClick false and autolink, drop cursor color var(--primary) with width 3, heading levels 1–4, and the rest of StarterKit). Pass strike: false to drop a mark, or link: { openOnClick: true } to change one link option and keep the others. document and codeBlock are forced off; a dev build warns once per key if you set them to anything else. history: false still removes undo. createBlockcnEditor accepts the same option.',
+      description: 'Deep-merged over the StarterKit defaults (link openOnClick false and autolink, drop cursor color var(--blockcn-drop-cursor) with width 3, heading levels 1–4, and the rest of StarterKit). Pass strike: false to drop a mark, or link: { openOnClick: true } to change one link option and keep the others. document and codeBlock are forced off; a dev build warns once per key if you set them to anything else. history: false still removes undo. createBlockcnEditor accepts the same option.',
     },
     shortcuts: {
       type: 'Partial<Record<BlockcnCommandId, string | string[] | false>>',
@@ -149,9 +149,9 @@ import { Editor } from "@/components/editor/Editor";
 
 | Component | Props | Notes |
 | --- | --- | --- |
-| `Editor` | `editor: Editor \| null`, `children` | Context provider. Renders nothing while `editor` is `null`. |
-| `Editor.Frame` | `className?`, `children` | Positioned wrapper with room for the drag handle. |
-| `Editor.Content` | Tiptap `EditorContent` props (except `editor`) | The editable document. |
+| `Editor` | `editor`, `messages?`, `dir?`, `className?`, `classNames?`, `children` | Context provider. Renders nothing while `editor` is `null`. `className` and `classNames` land on `[data-blockcn-root]` (`display: contents`). `classNames` may be a string or `{ root, frame, content }`. |
+| `Editor.Frame` | `className?`, `classNames?`, `children` | Positioned wrapper with room for the drag handle. `[data-blockcn-frame]`. A string `classNames` adds classes; an object uses `frame`. Classes from `Editor` `classNames.frame` apply too. |
+| `Editor.Content` | Tiptap `EditorContent` props (except `editor`), plus `classNames?` | The editable document. `[data-blockcn-content]`. |
 | `Editor.Chrome` | `children?` | Floating UI. With no children it renders `SideMenu` and `FormattingToolbar`. Hidden when read-only. |
 | `Editor.SideMenu` | `turnInto?`, `menuItems?`, `items?`, `filterItems?`, `renderItem?`, `children?`, `onAdd?`, `editor?` | Drag handle and block menu. `items` reorders default ids. `filterItems` drops entries. `renderItem` replaces one row (`undefined` keeps the default). `menuItems` or `children` still replaces the dropdown. |
 | `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `items?`, `filter?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. `items` reorders or subsets them. `filter` drops ids from that list (or from the defaults). Parts: `Bold`, `Italic`, `Underline`, `Strike`, `Code`, `Link`, `Color`, `Highlight`, `Align`, `TurnInto`, `AskAI`, `Separator`, `Button`, plus `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`. |

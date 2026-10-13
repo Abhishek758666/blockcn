@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useMemo, type ComponentProps, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useMemo, createContext, type ComponentProps, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { SideMenu } from "./SideMenu";
@@ -16,6 +16,19 @@ import "./editor.css";
 
 export { useEditorContext };
 
+export type EditorClassNames = {
+  root?: string;
+  frame?: string;
+  content?: string;
+};
+
+const EditorClassNamesContext = createContext<EditorClassNames>({});
+
+function slotClass(value: string | EditorClassNames | undefined, slot: keyof EditorClassNames): string | undefined {
+  if (!value) return undefined;
+  return typeof value === "string" ? value : value[slot];
+}
+
 type RootProps = {
   editor: EditorInstance | null;
   /**
@@ -30,10 +43,14 @@ type RootProps = {
    * passed to menus and popovers. Omit it to inherit the page's `dir`.
    */
   dir?: TextDirection;
+  /** Extra classes on the root wrapper (`display: contents`, so it does not add a box). */
+  className?: string;
+  /** Slot classes. A string is extra classes on the root; an object targets root, frame, and content. */
+  classNames?: string | EditorClassNames;
   children?: ReactNode;
 };
 
-function EditorRoot({ editor, messages, dir, children }: RootProps) {
+function EditorRoot({ editor, messages, dir, className, classNames, children }: RootProps) {
   // Without the prop, the editor's own messages (set on its extensions) win; only an explicit prop replaces them.
   const merged = useMemo(() => (messages ? mergeMessages(messages) : getMessages(editor)), [messages, editor]);
   // The editor's own copy is for code outside React: placeholders, popups.
@@ -55,29 +72,41 @@ function EditorRoot({ editor, messages, dir, children }: RootProps) {
     else dom.removeAttribute("dir");
   }, [editor, dir]);
   if (!editor) return null;
+  const slots = typeof classNames === "string" ? {} : (classNames ?? {});
   const content = (
-    <EditorContext.Provider value={{ editor }}>
-      <MessagesContext.Provider value={merged}>
-        <DirectionContext.Provider value={dir ?? null}>{children}</DirectionContext.Provider>
-      </MessagesContext.Provider>
-    </EditorContext.Provider>
+    <EditorClassNamesContext.Provider value={slots}>
+      <EditorContext.Provider value={{ editor }}>
+        <MessagesContext.Provider value={merged}>
+          <DirectionContext.Provider value={dir ?? null}>{children}</DirectionContext.Provider>
+        </MessagesContext.Provider>
+      </EditorContext.Provider>
+    </EditorClassNamesContext.Provider>
   );
-  return dir ? <Direction.Provider dir={dir}>{content}</Direction.Provider> : content;
+  const root = (
+    <div data-blockcn-root="" className={cn("contents", className, slotClass(classNames, "root"))}>
+      {dir ? <Direction.Provider dir={dir}>{content}</Direction.Provider> : content}
+    </div>
+  );
+  return root;
 }
 
 type FrameProps = {
   className?: string;
+  /** Extra classes, or slot classes (only `frame` is applied here). */
+  classNames?: string | EditorClassNames;
   children?: ReactNode;
 };
 
-function EditorFrame({ className, children }: FrameProps) {
+function EditorFrame({ className, classNames, children }: FrameProps) {
   const dir = useContext(DirectionContext);
+  const slots = useContext(EditorClassNamesContext);
   return (
     // The block-handle gutter is on the start side: left in LTR, right in RTL.
     <div
       data-editor-frame=""
+      data-blockcn-frame=""
       dir={dir ?? undefined}
-      className={cn("relative ps-14", className)}
+      className={cn("relative ps-14", slots.frame, className, slotClass(classNames, "frame"))}
       style={{ scrollBehavior: "smooth" }}
     >
       {children}
@@ -85,11 +114,21 @@ function EditorFrame({ className, children }: FrameProps) {
   );
 }
 
-function EditorContentPart(
-  props: Omit<ComponentProps<typeof EditorContent>, "editor">,
-) {
+function EditorContentPart({
+  className,
+  classNames,
+  ...props
+}: Omit<ComponentProps<typeof EditorContent>, "editor"> & { classNames?: string | EditorClassNames }) {
   const editor = useEditorContext();
-  return <EditorContent editor={editor} {...props} />;
+  const slots = useContext(EditorClassNamesContext);
+  return (
+    <EditorContent
+      {...props}
+      editor={editor}
+      data-blockcn-content=""
+      className={cn(slots.content, className, slotClass(classNames, "content"))}
+    />
+  );
 }
 
 function EditorOutline(
@@ -108,7 +147,7 @@ function EditorChrome({ children }: { children?: ReactNode }) {
   });
   if (!editable) return null;
   return (
-    <>
+    <div data-blockcn-chrome="" className="contents">
       {children ?? (
         <>
           <SideMenu />
@@ -116,7 +155,7 @@ function EditorChrome({ children }: { children?: ReactNode }) {
         </>
       )}
       <MarkdownPasteNotice />
-    </>
+    </div>
   );
 }
 

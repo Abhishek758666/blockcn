@@ -54,7 +54,7 @@ export function starterKitOptions({
     heading: { levels: [1, 2, 3, 4] },
     link: { openOnClick: false, autolink: true },
     dropcursor: {
-      color: "var(--primary)",
+      color: "var(--blockcn-drop-cursor)",
       width: 3,
       class: "notion-dropcursor",
     },

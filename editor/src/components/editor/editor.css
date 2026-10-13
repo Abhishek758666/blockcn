@@ -1,7 +1,7 @@
 .blockcn-editor {
   outline: none;
   min-height: 70vh;
-  color: var(--foreground);
+  color: var(--blockcn-foreground);
   font-size: 16px;
   line-height: 1.65;
 }
@@ -23,6 +23,7 @@
   z-index: 10;
   display: flex;
   align-items: center;
+  color: var(--blockcn-handle);
   opacity: 0;
   transition:
     top 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -39,8 +40,8 @@
    controls, the block handle, popups and the outline. */
 :where([data-editor-frame], .blockcn-popup, .suggestion-anchor, nav[data-outline])
   :is(button, select, input, summary, a, [tabindex]):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  /* outline: 2px solid var(--ring);
+  outline-offset: 2px; */
 }
 
 /* Body-level popups (slash menu, suggestions) never overflow a phone screen. */
@@ -61,7 +62,7 @@
 }
 
 .ProseMirror .block-link-target {
-  box-shadow: inset 0 0 0 2px Highlight;
+  box-shadow: inset 0 0 0 2px var(--blockcn-selection);
 }
 
 .ProseMirror-selectednode,
@@ -75,7 +76,7 @@
   position: absolute;
   inset: -0.15rem -0.35rem;
   border-radius: 0.35rem;
-  background: Highlight;
+  background: var(--blockcn-selection);
   opacity: 0.35;
   pointer-events: none;
   z-index: -1;
@@ -159,19 +160,19 @@
   flex: 1;
 }
 .blockcn-editor ul[data-type="taskList"] li[data-checked="true"] > div {
-  color: var(--muted-foreground);
+  color: var(--blockcn-muted);
   text-decoration: line-through;
 }
 
 .blockcn-editor blockquote {
-  border-inline-start: 3px solid var(--border);
+  border-inline-start: 3px solid var(--blockcn-border);
   padding-inline-start: 0.75rem;
-  color: var(--muted-foreground);
+  color: var(--blockcn-muted);
   font-style: italic;
 }
 
 .blockcn-editor pre {
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
   overflow-x: auto;
@@ -183,7 +184,7 @@
   padding: 0;
 }
 .blockcn-editor code {
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
   border-radius: 0.25rem;
   padding: 0.15em 0.35em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -209,12 +210,12 @@
   top: 50%;
   inset-inline: 0;
   height: 1px;
-  background: var(--border);
+  background: var(--blockcn-border);
   transform: translateY(-50%);
 }
 
 .blockcn-editor a {
-  color: var(--primary);
+  color: var(--blockcn-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -223,7 +224,7 @@
   content: attr(data-placeholder);
   float: inline-start;
   height: 0;
-  color: var(--muted-foreground);
+  color: var(--blockcn-muted);
   pointer-events: none;
 }
 
@@ -240,7 +241,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  border: 1px solid var(--border) !important;
+  border: 1px solid var(--blockcn-border) !important;
 }
 
 .ProseMirror table td,
@@ -250,7 +251,7 @@
   position: relative;
   min-width: 6rem;
   height: 2.25rem;
-  border: 1px solid var(--border) !important;
+  border: 1px solid var(--blockcn-border) !important;
   padding: 0.5rem 0.65rem !important;
   vertical-align: top;
   box-sizing: border-box;
@@ -258,7 +259,7 @@
 
 .ProseMirror table th,
 .blockcn-editor table th {
-  background: var(--muted) !important;
+  background: var(--blockcn-surface-muted) !important;
   font-weight: 600;
   text-align: start;
 }
@@ -275,7 +276,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(59 130 246 / 12%);
+  background: var(--blockcn-cell-selection);
   pointer-events: none;
   z-index: 2;
 }
@@ -288,7 +289,7 @@
   right: -2px;
   bottom: -2px;
   width: 4px;
-  background-color: #3b82f6;
+  background-color: var(--blockcn-column-resize);
   pointer-events: none;
 }
 
@@ -297,10 +298,32 @@
   cursor: col-resize;
 }
 
-/* Named text and highlight colours. Marks store var(--blockcn-text-red), so
-   switching theme repaints the document. Light values match colorPalette.ts
-   export colours (HTML export is a white page). */
+/* Named text and highlight colours, plus the chrome tokens. Marks store
+   var(--blockcn-text-red), so switching theme repaints the document. Light
+   values match colorPalette.ts export colours (HTML export is a white page).
+   Chrome tokens fall back to the shadcn variables. */
 :root {
+  --blockcn-surface: var(--background);
+  --blockcn-surface-muted: var(--muted);
+  --blockcn-foreground: var(--foreground);
+  --blockcn-muted: var(--muted-foreground);
+  --blockcn-border: var(--border);
+  --blockcn-ring: var(--ring);
+  --blockcn-primary: var(--primary);
+  --blockcn-popover: var(--popover);
+  --blockcn-popover-foreground: var(--popover-foreground);
+  --blockcn-selection: Highlight;
+  --blockcn-cell-selection: rgb(59 130 246 / 12%);
+  --blockcn-column-resize: #3b82f6;
+  --blockcn-drop-cursor: var(--primary);
+  --blockcn-handle: var(--foreground);
+  --blockcn-caret-label: #fff;
+  --blockcn-shadow: rgb(0 0 0 / 12%);
+  --blockcn-code-keyword: #d73a49;
+  --blockcn-code-string: #032f62;
+  --blockcn-code-comment: #6a737d;
+  --blockcn-code-literal: #005cc5;
+  --blockcn-code-function: #6f42c1;
   --blockcn-text-gray: #787774;
   --blockcn-text-brown: #9f6b53;
   --blockcn-text-orange: #d9730d;
@@ -322,6 +345,11 @@
 }
 
 .dark {
+  --blockcn-code-keyword: #ff7b72;
+  --blockcn-code-string: #a5d6ff;
+  --blockcn-code-comment: #8b949e;
+  --blockcn-code-literal: #79c0ff;
+  --blockcn-code-function: #d2a8ff;
   --blockcn-text-gray: #9b9a97;
   --blockcn-text-brown: #ba856f;
   --blockcn-text-orange: #ffa344;
@@ -351,7 +379,7 @@
   margin: 0;
   padding: 2.25rem 0.9rem 0.75rem;
   border-radius: 6px;
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
   overflow-x: auto;
 }
 
@@ -367,8 +395,8 @@
 .code-block-toolbar select,
 .code-block-toolbar button {
   font-size: 12px;
-  border: 1px solid var(--border);
-  background: var(--background);
+  border: 1px solid var(--blockcn-border);
+  background: var(--blockcn-surface);
   border-radius: 4px;
   padding: 2px 6px;
 }
@@ -412,8 +440,8 @@
   grid-template-columns: repeat(4, 1.75rem);
   gap: 2px;
   padding: 6px;
-  background: var(--popover);
-  border: 1px solid var(--border);
+  background: var(--blockcn-popover);
+  border: 1px solid var(--blockcn-border);
   border-radius: 6px;
 }
 
@@ -428,7 +456,7 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--blockcn-border);
 }
 
 .callout-colors button[data-color="gray"] { background: var(--blockcn-highlight-gray); }
@@ -442,7 +470,7 @@
 .callout-colors button[data-color="red"] { background: var(--blockcn-highlight-red); }
 
 .callout-colors button[aria-pressed="true"] {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--blockcn-foreground);
 }
 
 .toggle {
@@ -485,7 +513,7 @@
 
 .columns-toolbar button {
   font-size: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--blockcn-border);
   border-radius: 4px;
   padding: 2px 6px;
 }
@@ -525,13 +553,13 @@
 .mention {
   border-radius: 4px;
   padding: 0 4px;
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
 }
 
 .toc-block {
   margin: 0.4em 0;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--blockcn-border);
   border-radius: 6px;
 }
 
@@ -562,11 +590,11 @@
 .suggestion-list {
   min-width: 12rem;
   padding: 4px;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  border: 1px solid var(--border);
+  background: var(--blockcn-popover);
+  color: var(--blockcn-popover-foreground);
+  border: 1px solid var(--blockcn-border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  box-shadow: 0 8px 24px var(--blockcn-shadow);
 }
 
 .suggestion-list button {
@@ -581,25 +609,15 @@
 
 .suggestion-list button.is-selected,
 .suggestion-list button:hover {
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
 }
 
 .hljs-keyword,
-.hljs-selector-tag { color: #d73a49; }
+.hljs-selector-tag { color: var(--blockcn-code-keyword); }
 .hljs-string,
-.hljs-attr { color: #032f62; }
-.hljs-comment { color: #6a737d; }
+.hljs-attr { color: var(--blockcn-code-string); }
+.hljs-comment { color: var(--blockcn-code-comment); }
 .hljs-number,
-.hljs-literal { color: #005cc5; }
+.hljs-literal { color: var(--blockcn-code-literal); }
 .hljs-title,
-.hljs-function { color: #6f42c1; }
-
-.dark .hljs-keyword,
-.dark .hljs-selector-tag { color: #ff7b72; }
-.dark .hljs-string,
-.dark .hljs-attr { color: #a5d6ff; }
-.dark .hljs-comment { color: #8b949e; }
-.dark .hljs-number,
-.dark .hljs-literal { color: #79c0ff; }
-.dark .hljs-title,
-.dark .hljs-function { color: #d2a8ff; }
+.hljs-function { color: var(--blockcn-code-function); }

@@ -4,6 +4,7 @@ import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FlutedBackground } from "@/components/ui/fluted-background";
 
 const items = [
   {
@@ -55,70 +56,73 @@ export function AddonsSection() {
   return (
     <section
       id="addons"
-      className="relative overflow-hidden border-x border-b bg-primary/10 px-6 scroll-mt-24 dark:bg-primary/30"
+      className="relative isolate overflow-hidden  border-b px-6 scroll-mt-24"
     >
+      <FlutedBackground variant="hanging" animated wave="left" />
       <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-12">
-          <Badge variant="outline" className="mb-4">
+          <Badge
+            variant="outline"
+            className="mb-4 border-white/40 bg-white/10 text-white backdrop-blur"
+          >
             Free to install
           </Badge>
-          <Text variant="heading2" className="mx-auto">
+          <Text variant="heading2" className="mx-auto text-white">
             Install only what you need
           </Text>
-          <Text variant="base">
+          <Text variant="base" className="text-white/80 dark:text-white/75">
             Start with the editor, then add tables, AI, and collaboration as
             your product needs them. Every add-on is one command — and once
             it&apos;s installed, it&apos;s your code.
           </Text>
         </div>
 
-        <div className="mx-auto grid max-w-5xl md:grid-cols-2">
-          {items.map((entry,index) => (
-          <div
-          key={entry.item}
-          className={cn(
-            "flex flex-col gap-4 border p-8 bg-background relative",
-            index === 0 && "border-r-0 z-20 ",
-            index === items.length - 1 && "border-l-0",
-            entry.highlighted
-              ? "ring-1 ring-primary/30"
-              : "",
-          )}
-        >
-              <div>
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="text-lg font-medium tracking-tight">
-                    {entry.name}
-                  </span>
-                  {entry.highlighted && (
-                    <Badge className="bg-primary text-primary-foreground">
-                      Start here
-                    </Badge>
-                  )}
+        {/* Same glass bezel as the hero editor */}
+        <div className="mx-auto max-w-5xl rounded-[22px] bg-white/20 p-2 ring-1 ring-white/40 backdrop-blur-md dark:bg-white/5 dark:ring-white/10">
+          <div className="grid gap-px overflow-hidden rounded-2xl bg-border shadow-2xl shadow-black/20 ring-1 ring-black/5 md:grid-cols-2 dark:ring-white/10">
+            {items.map((entry) => (
+              <div
+                key={entry.item}
+                className={cn(
+                  "relative flex flex-col gap-4 bg-card p-8",
+                  entry.highlighted && "ring-1 ring-inset ring-primary/30",
+                )}
+              >
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="text-lg font-medium tracking-tight">
+                      {entry.name}
+                    </span>
+                    {entry.highlighted && (
+                      <Badge className="bg-primary text-primary-foreground">
+                        Start here
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="text-muted-foreground text-balance text-sm">
+                    {entry.description}
+                  </div>
                 </div>
-                <div className="text-muted-foreground text-balance text-sm">
-                  {entry.description}
-                </div>
+
+                <ul role="list" className="space-y-3 text-sm">
+                  {entry.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-3">
+                      <Check
+                        className="text-primary size-4 shrink-0"
+                        strokeWidth={2.5}
+                      />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <CopyCommand
+                  command={installCommand(entry.item)}
+                  className="mt-auto"
+                />
               </div>
-
-              <ul role="list" className="space-y-3 text-sm">
-                {entry.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-3">
-                    <Check
-                      className="text-primary size-4 shrink-0"
-                      strokeWidth={2.5}
-                    />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <CopyCommand
-                command={installCommand(entry.item)}
-                className="mt-auto"
-              />
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>

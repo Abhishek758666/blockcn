@@ -40,8 +40,8 @@
    controls, the block handle, popups and the outline. */
 :where([data-editor-frame], .blockcn-popup, .suggestion-anchor, nav[data-outline])
   :is(button, select, input, summary, a, [tabindex]):focus-visible {
-  outline: 2px solid var(--blockcn-ring);
-  outline-offset: 2px;
+  /* outline: 2px solid var(--ring);
+  outline-offset: 2px; */
 }
 
 /* Body-level popups (slash menu, suggestions) never overflow a phone screen. */

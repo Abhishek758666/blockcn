@@ -41,8 +41,7 @@ const items = [
 
 export function FaqSection() {
   return (
-    <section id="faq" className="scroll-mt-24 border-x border-b px-6 relative">
-      <div className="border-x">
+    <section id="faq" className="scroll-mt-24 relative border-b">
 
       <div className="px-6 pb-10 pt-16 border-b text-center sm:pt-20">
         <Text variant="heading2" className="mx-auto">
@@ -75,7 +74,6 @@ export function FaqSection() {
             </AccordionItem>
           ))}
         </Accordion>
-      </div>
       </div>
     </section>
   );

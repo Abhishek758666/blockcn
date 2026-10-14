@@ -1,130 +1,299 @@
 /**
  * Package entry for workspace consumers (the landing app).
  * The Vite app still boots from `main.tsx`; this file is not that entry.
+ * Each export has a summary and a `@category` registry item. `scripts/check-public-docs.mjs` fails without them.
  */
-export { Editor } from "./components/editor/Editor";
-export { ExportMenu } from "./components/editor/ExportMenu";
 export {
+  /** React root: frame, content, chrome, and outline. @category editor-shell */
+  Editor,
+} from "./components/editor/Editor";
+export {
+  /** Menu that downloads the document as HTML or Markdown. @category export-menu */
+  ExportMenu,
+} from "./components/editor/ExportMenu";
+export {
+  /** Creates the editor and reports local document changes. @category editor-shell */
   useEditor,
+  /** Starter document with one example of each core block. @category editor-shell */
   DEFAULT_EDITOR_CONTENT,
+  /** Whether a transaction changed the document locally. @category editor-shell */
   isLocalDocChange,
+  /** Options for the debounced document callback on `useEditor`. @category editor-shell */
   type ChangeOptions,
+  /** `useEditor` options: Tiptap's options plus `onChange`. @category editor-shell */
   type UseEditorOptions,
 } from "./components/editor/useEditor";
 export {
+  /** Saves after edits settle, and again on hide or unmount. @category editor-shell */
   useAutosave,
+  /** `idle`, `dirty`, `saving`, `saved`, or `error`. @category editor-shell */
   type AutosaveStatus,
+  /** Debounce and flush options for `useAutosave`. @category editor-shell */
   type UseAutosaveOptions,
+  /** Status, last save time, error, and `flush` from `useAutosave`. @category editor-shell */
   type UseAutosaveResult,
 } from "./components/editor/useAutosave";
-export { createEditorExtensions, type CoreOptions, type StarterKitOptions } from "./editor-core/schema/extensions";
 export {
+  /** Core extensions, with `core` and `starterKit` overrides. @category editor-core */
+  createEditorExtensions,
+  /** Which core blocks to include, omit, or configure. @category editor-core */
+  type CoreOptions,
+  /** StarterKit options deep-merged over the defaults. @category editor-core */
+  type StarterKitOptions,
+} from "./editor-core/schema/extensions";
+export {
+  /** Default key for every configurable command. @category editor-core */
   DEFAULT_SHORTCUTS,
+  /** Renders a shortcut, with Mod as ⌘ or Ctrl. @category editor-core */
   formatShortcut,
+  /** Id of a command in `DEFAULT_SHORTCUTS`. @category editor-core */
   type BlockcnCommandId,
+  /** A key, a list of keys, or false to disable a command. @category editor-core */
   type ShortcutBinding,
+  /** Partial shortcut map accepted by `createEditorExtensions`. @category editor-core */
   type ShortcutsOption,
 } from "./editor-core/commands/shortcuts";
 export {
+  /** Runs a slash item, unless `onSlashSelect` cancels it. @category editor-core */
   acceptSlashItem,
+  /** A block that was inserted or deleted. @category editor-core */
   type BlockChange,
+  /** Lifecycle hooks passed to `createEditorExtensions`. @category editor-core */
   type BlockcnHookOptions,
+  /** A block that moved, with its old and new position. @category editor-core */
   type BlockMove,
+  /** A drop the editor is about to handle. @category editor-core */
   type DropInfo,
+  /** A paste the editor is about to handle. @category editor-core */
   type PasteInfo,
 } from "./editor-core/hooks/blockHooks";
 export {
+  /** A block read back by `editor.blocks`, keyed by type. @category editor-core */
   type Block,
+  /** `editor.blocks`: read and edit blocks by id. @category editor-core */
   type BlockApi,
+  /** A block to insert. `text` is its plain text. @category editor-core */
   type BlockInput,
+  /** `before`, `after`, or `nested` inside a toggle or column. @category editor-core */
   type BlockPlacement,
+  /** Props the core schema stores on each block type. @category editor-core */
   type BlockPropsMap,
 } from "./editor-core/blocks/api";
-export { defineBlockcnNode } from "./editor-core/schema/blockcnNode";
 export {
+  /** `Node.create` that stores `storage.blockcn` flags. @category editor-core */
+  defineBlockcnNode,
+} from "./editor-core/schema/blockcnNode";
+export {
+  /** Ask AI add-on. `transport` wins over `endpoint`. @category ai-menu */
   ai,
+  /** Resizable column layout add-on. @category columns */
   columns,
+  /** Core blocks, table, and the add-ons you pass. @category editor-shell */
   createBlockcnEditor,
+  /** Stores extensions, slash entries, chrome, and serializers on one add-on. @category editor-core */
   defineAddon,
+  /** Whiteboard add-on. @category excalidraw-block */
   excalidraw,
+  /** KaTeX block and inline math add-on. @category math */
   math,
+  /** Image, video, audio, file, and link add-on. @category media-blocks */
   media,
+  /** `@` mentions and the `:` emoji list. @category mentions */
   mentions,
+  /** Table add-on, including the row and column toolbar. @category table-toolbar */
   table,
+  /** Table-of-contents block add-on. @category toc */
   toc,
+  /** Options for the Ask AI add-on. @category ai-menu */
   type AiOptions,
+  /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */
   type BlockcnAddon,
+  /** Options for the columns add-on. @category columns */
   type ColumnsOptions,
+  /** Options for the whiteboard add-on. @category excalidraw-block */
   type ExcalidrawOptions,
+  /** Options for the math add-on. @category math */
   type MathOptions,
+  /** Options for the mentions add-on. `fetchMentions` is required. @category mentions */
   type MentionOptions,
+  /** Options for the table add-on. @category table-toolbar */
   type TableOptions,
+  /** Options for the table-of-contents add-on. @category toc */
   type TocOptions,
 } from "./components/editor/preset";
 export {
+  /** Schema version stored on a document and used by migrations. @category editor-core */
   BLOCKCN_SCHEMA_VERSION,
+  /** What `onContentError` receives when loaded JSON is still invalid. @category editor-core */
   type ContentErrorInfo,
+  /** Rewrites a stored document before the schema check. @category editor-core */
   type DocumentMigration,
 } from "./editor-core/schema/contentSchema";
 export {
+  /** English copy for every editor string. @category editor-core */
   defaultMessages,
+  /** Deep-merges a partial locale over the English defaults. @category editor-core */
   mergeMessages,
+  /** Fills `{name}` placeholders in a message. @category editor-core */
   format as formatMessage,
+  /** The full message catalog. @category editor-core */
   type Messages,
+  /** A deep partial of `Messages`, for a locale override. @category editor-core */
   type PartialMessages,
 } from "./editor-core/i18n/messages";
-export { useMessages } from "./editor-core/i18n/context";
-export { getMessages, I18n } from "./editor-core/i18n/I18n";
 export {
+  /** The merged messages for the surrounding `Editor`. @category editor-core */
+  useMessages,
+} from "./editor-core/i18n/context";
+export {
+  /** Messages for an editor instance, including outside React. @category editor-core */
+  getMessages,
+  /** Holds the message catalog on the editor. @category editor-core */
+  I18n,
+} from "./editor-core/i18n/I18n";
+export {
+  /** Media extensions with no upload function. @category media-blocks */
   mediaExtensions,
+  /** Media extensions with your upload options. @category media-blocks */
   createMediaExtensions,
+  /** Upload limits, accept list, and `uploadFile` for media. @category media-blocks */
   type MediaExtensionsOptions,
 } from "./components/editor/mediaExtensions";
-export { MediaUpload } from "./components/editor/mediaUpload";
 export {
+  /** Drop target and upload progress for media files. @category media-blocks */
+  MediaUpload,
+} from "./components/editor/mediaUpload";
+export {
+  /** Browser upload to `endpoint`, with optional bearer headers. @category media-blocks */
   createUploadFile,
+  /** Function the media blocks call to store a file. @category media-blocks */
   type UploadFileFn,
+  /** Progress and abort signal passed into an upload. @category media-blocks */
   type UploadFileOptions,
+  /** URL and optional metadata returned by an upload. @category media-blocks */
   type UploadFileResult,
 } from "./lib/mediaUpload";
-export { MEDIA_SLASH_CATEGORY } from "./components/editor/mediaSlashItems";
-export { MediaToolbars } from "./components/editor/MediaToolbars";
-export { tableExtensions, createTableExtensions, tableCellBackgrounds } from "./components/editor/tableExtensions";
-export { TABLE_SLASH_CATEGORY } from "./components/editor/tableSlashItems";
-export { TableToolbar } from "./components/editor/TableToolbar";
-export { excalidrawExtensions, createExcalidrawExtensions, excalidrawTheme } from "./components/editor/excalidrawExtensions";
-export { EXCALIDRAW_SLASH_CATEGORY } from "./components/editor/excalidrawSlashItems";
-export { columnsExtensions, createColumnsExtensions, COLUMNS_SLASH_CATEGORY } from "./components/editor/addons/columns";
-export { mathExtensions, createMathExtensions, MATH_SLASH_CATEGORY } from "./components/editor/addons/math";
 export {
+  /** Slash category id for the media blocks. @category media-blocks */
+  MEDIA_SLASH_CATEGORY,
+} from "./components/editor/mediaSlashItems";
+export {
+  /** Floating toolbars for image, video, audio, file, and link. @category media-blocks */
+  MediaToolbars,
+} from "./components/editor/MediaToolbars";
+export {
+  /** Table extensions used when you are not going through the preset. @category table-toolbar */
+  tableExtensions,
+  /** Table extensions with your options. @category table-toolbar */
+  createTableExtensions,
+  /** Named background colours a cell can use. @category table-toolbar */
+  tableCellBackgrounds,
+} from "./components/editor/tableExtensions";
+export {
+  /** Slash category id for the table block. @category table-toolbar */
+  TABLE_SLASH_CATEGORY,
+} from "./components/editor/tableSlashItems";
+export {
+  /** Floating row and column toolbar. @category table-toolbar */
+  TableToolbar,
+} from "./components/editor/TableToolbar";
+export {
+  /** Whiteboard extensions used when you are not going through the preset. @category excalidraw-block */
+  excalidrawExtensions,
+  /** Whiteboard extensions with your options. @category excalidraw-block */
+  createExcalidrawExtensions,
+  /** Resolves the whiteboard theme from the editor theme. @category excalidraw-block */
+  excalidrawTheme,
+} from "./components/editor/excalidrawExtensions";
+export {
+  /** Slash category id for the whiteboard block. @category excalidraw-block */
+  EXCALIDRAW_SLASH_CATEGORY,
+} from "./components/editor/excalidrawSlashItems";
+export {
+  /** Column extensions used when you are not going through the preset. @category columns */
+  columnsExtensions,
+  /** Column extensions with your options. @category columns */
+  createColumnsExtensions,
+  /** Slash category id for the columns block. @category columns */
+  COLUMNS_SLASH_CATEGORY,
+} from "./components/editor/addons/columns";
+export {
+  /** Math extensions used when you are not going through the preset. @category math */
+  mathExtensions,
+  /** Math extensions with your KaTeX options. @category math */
+  createMathExtensions,
+  /** Slash category id for the math block. @category math */
+  MATH_SLASH_CATEGORY,
+} from "./components/editor/addons/math";
+export {
+  /** Mention extensions. `fetchMentions` is required. @category mentions */
   createMentionExtensions,
+  /** Mention extensions with an empty suggestion list. @category mentions */
   mentionExtensions,
+  /** Slash category for inserting a mention. @category mentions */
   mentionSlashCategory,
+  /** Default slash category id for mentions. @category mentions */
   MENTION_SLASH_CATEGORY,
+  /** Label shown for a mention suggestion. @category mentions */
   mentionLabel,
+  /** Loads mention suggestions for the text after `@`. @category mentions */
   type FetchMentions,
+  /** Options for `createMentionExtensions`. @category mentions */
   type MentionExtensionsOptions,
+  /** One suggestion: `id` and `label`. @category mentions */
   type MentionItem,
 } from "./components/editor/addons/mentions";
-export { tocExtensions, createTocExtensions, TOC_SLASH_CATEGORY } from "./components/editor/addons/toc";
 export {
+  /** Contents extensions used when you are not going through the preset. @category toc */
+  tocExtensions,
+  /** Contents extensions with your heading levels. @category toc */
+  createTocExtensions,
+  /** Slash category id for the contents block. @category toc */
+  TOC_SLASH_CATEGORY,
+} from "./components/editor/addons/toc";
+export {
+  /** Reads a text response as one chunk. @category ai-menu */
   plainTextTransport,
+  /** Reads `text/event-stream` chunks. @category ai-menu */
   sseTransport,
+  /** Adapts a Vercel AI SDK stream. @category ai-menu */
   aiSdkTransport,
+  /** Error thrown by a transport and shown in the panel. @category ai-menu */
   AskAIError,
+  /** Document text around the selection, sent with a request. @category ai-menu */
   type AskAIContext,
+  /** One Ask AI request: action, selection, and instruction. @category ai-menu */
   type AskAIRequest,
+  /** Yields completion chunks and stops when `signal` aborts. @category ai-menu */
   type AskAITransport,
+  /** Headers and URL options for the plain-text transport. @category ai-menu */
   type HttpTransportOptions,
+  /** Headers and URL options for the SSE transport. @category ai-menu */
   type SseTransportOptions,
 } from "./components/editor/ai/transport";
-export { collectAskAIContext, type AskAIContextOptions } from "./components/editor/ai/documentContext";
-export type { JSONContent } from "@tiptap/core";
-export { renderDocument } from "./lib/export/serialize";
 export {
+  /** Collects title and nearby block text for an Ask AI request. @category ai-menu */
+  collectAskAIContext,
+  /** How much surrounding text `collectAskAIContext` includes. @category ai-menu */
+  type AskAIContextOptions,
+} from "./components/editor/ai/documentContext";
+export type {
+  /** Tiptap's JSON document. What `getJSON` and `renderDocument` take. @category editor-core */
+  JSONContent,
+} from "@tiptap/core";
+export {
+  /** HTML for a stored document. No DOM and no React. @category export-menu */
+  renderDocument,
+} from "./lib/export/serialize";
+export {
+  /** The serializer map stored on one editor. @category export-menu */
   exportRegistryOf,
+  /** Turns a drawing scene into a PNG data URL while exporting. @category export-menu */
   type DrawingCollector,
+  /** Serializers and drawing collector stored for one editor. @category export-menu */
   type ExportRegistryData,
+  /** HTML function for one node type. @category export-menu */
   type NodeSerializer,
+  /** Node type to HTML serializer. @category export-menu */
   type SerializerMap,
 } from "./lib/export/registry";

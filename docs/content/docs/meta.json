@@ -33,6 +33,7 @@
     "recipes/block-api",
     "---Reference---",
     "api-reference",
+    "public-api",
     "troubleshooting"
   ]
 }

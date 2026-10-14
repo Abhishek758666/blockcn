@@ -10,6 +10,13 @@ declare module "../../scripts/stamp-registry.mjs" {
   export function stampRegistry(dir: string): string[];
 }
 
+declare module "../../scripts/check-public-docs.mjs" {
+  export const CATEGORIES: string[];
+  export function publicExports(file?: string): { name: string; summary: string; category: string }[];
+  export function docProblems(exports?: { name: string; summary: string; category: string }[]): string[];
+  export function renderPublicApi(exports?: { name: string; summary: string; category: string }[]): string;
+}
+
 declare module "../../scripts/check-registry-versions.mjs" {
   export function versionProblems(input: {
     items: { name: string; meta?: { version?: string }; files: { path: string }[] }[];

@@ -4,6 +4,7 @@
 
 ### Added
 
+- [Public API](/docs/public-api) lists all 114 exports of `editor/src/index.ts`, grouped by registry item. Each export has a TSDoc summary and a `@category`. `pnpm --dir editor typecheck` runs `scripts/check-public-docs.mjs`, which fails if a summary or category is missing or the page is stale.
 - Recipe pages under [Recipes](/docs/recipes/custom-block) cover a custom block, a toolbar button, removing core blocks, autosave, auth tokens, a custom AI transport, mentions, an export serializer, theming, and the block API. Each sample in `examples/recipes` is typechecked by `pnpm --dir docs typecheck`, which also fails if the page's code block drifts from the file.
 - The demo has a top bar for add-ons, right-to-left, a German sample, read-only, and theme. **Collaborate** opens `?room=` on the example server and seeds that room from the document you were editing. The local demo is kept in `localStorage` per document. Deploy steps for a static host plus the WebSocket server are in [Demo](/docs/demo). Nothing was deployed.
 - Saved documents can be rendered on the server. [Server rendering](/docs/ssr) covers a client-only Next.js editor (`next/dynamic`, `ssr: false`), `renderDocument` with add-on serializers, swapping that HTML for a read-only editor, streaming, and caching. `examples/ssr` is typechecked with the editor. Inline math exports as `<code>`.

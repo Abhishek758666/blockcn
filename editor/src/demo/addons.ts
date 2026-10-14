@@ -25,8 +25,8 @@ const UPLOAD_URL = viteEnv("VITE_UPLOAD_URL");
 const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
 
 /** The demo's opt-in add-ons. Table comes from the default preset. Collaboration stays out. */
-export function demoAddons(): BlockcnAddon<ReactNode>[] {
-  return [
+export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNode>[] {
+  const all: BlockcnAddon<ReactNode>[] = [
     media({
       accept: DEFAULT_UPLOAD_ACCEPT,
       maxSize: DEFAULT_UPLOAD_MAX_SIZE,
@@ -45,4 +45,5 @@ export function demoAddons(): BlockcnAddon<ReactNode>[] {
     mentions({ fetchMentions: demoFetchMentions }),
     toc(),
   ];
+  return enabled ? all.filter((addon) => enabled.has(addon.id)) : all;
 }

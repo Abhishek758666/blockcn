@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
-import { createBlockcnEditor } from "@/components/editor/preset";
-import { demoAddons } from "@/demo/addons";
+import { buildDemoKit } from "@/demo/kit";
+import { readDemoParams } from "@/demo/params";
+import { sampleLocale } from "@/demo/sampleLocale";
+import { loadDemo } from "@/demo/storage";
 import { EditorPage } from "@/demo/EditorPage";
 import {
   useCollaboration,
@@ -24,12 +26,10 @@ export default function CollaborativeEditorPage({
   room,
   url,
   token,
-  dir,
 }: {
   room: string;
   url: string;
   token?: string;
-  dir?: TextDirection;
 }) {
   const collaboration = useCollaboration({
     url,
@@ -40,11 +40,16 @@ export default function CollaborativeEditorPage({
   });
   const [user] = useState(createRandomCollaborationUser);
 
+  const params = useMemo(() => readDemoParams(window.location.search), []);
   if (!collaboration.session) return null;
   return (
     <CollaborativeEditor
       room={room}
-      dir={dir}
+      dir={params.dir}
+      lang={params.lang}
+      readOnly={params.readOnly}
+      seed={params.seed}
+      addons={params.addons}
       user={user}
       session={collaboration.session}
       collaboration={collaboration}
@@ -55,32 +60,52 @@ export default function CollaborativeEditorPage({
 function CollaborativeEditor({
   room,
   dir,
+  lang,
+  readOnly,
+  seed,
+  addons,
   user,
   session,
   collaboration,
 }: {
   room: string;
   dir?: TextDirection;
+  lang?: "de";
+  readOnly: boolean;
+  seed: boolean;
+  addons: ReturnType<typeof readDemoParams>["addons"];
   user: CollaborationUser;
   session: CollaborationSession;
   collaboration: UseCollaborationResult;
 }) {
+  const kit = useMemo(() => buildDemoKit(addons, { history: false }), [addons]);
   const extensions = useMemo(
-    () => [
-      ...createBlockcnEditor({ history: false, addons: demoAddons() }).extensions,
-      ...createCollaborationExtensions(session, user),
-    ],
-    [session, user],
+    () => [...kit.extensions, ...createCollaborationExtensions(session, user)],
+    [kit, session, user],
   );
   // Read-only tokens can't edit; the server drops their changes anyway.
-  const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
+  const editable = !readOnly && !collaboration.readOnly && collaboration.connection !== "unauthorized";
   // New rooms get their starter content from the server (COLLAB_SEED=demo), once.
+  // seed=1 replaces that with the snapshot saved when Collaborate was pressed.
   const editor = useEditor({ extensions, content: "", editable }, [extensions]);
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current || !seed || !editor || !collaboration.synced) return;
+    applied.current = true;
+    const json = loadDemo(room);
+    if (json && editor.isEditable) editor.commands.setContent(json);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("seed");
+    window.history.replaceState(null, "", url);
+  }, [seed, editor, collaboration.synced, room]);
 
   return (
     <EditorPage
       editor={editor}
       dir={dir}
+      messages={lang === "de" ? sampleLocale : undefined}
+      chrome={kit.chrome}
+      storageId={room}
       headerStart={
         <div className="flex items-center gap-3">
           <CollaborationPresence

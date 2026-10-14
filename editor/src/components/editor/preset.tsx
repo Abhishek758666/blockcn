@@ -13,6 +13,7 @@ import { mathSerializers } from "./addons/mathSerialize";
 import {
   createMentionExtensions,
   mentionSlashCategory,
+  warnMissingFetchMentions,
   type FetchMentions,
   type MentionExtensionsOptions,
 } from "./addons/mentions";
@@ -125,9 +126,7 @@ export function math(options?: MathOptions): BlockcnAddon<ReactNode> {
 export type MentionOptions = MentionExtensionsOptions;
 
 export function mentions(options: MentionOptions): BlockcnAddon<ReactNode> {
-  if (import.meta.env.DEV && !options?.fetchMentions) {
-    console.error("mentions() requires fetchMentions.");
-  }
+  warnMissingFetchMentions(options?.fetchMentions);
   const fetchMentions: FetchMentions = options?.fetchMentions ?? (() => []);
   return addon({
     id: "mentions",

@@ -33,6 +33,20 @@ export function mentionLabel(item: MentionItem, renderItem?: (item: MentionItem)
   return renderItem ? renderItem(item) : item.label;
 }
 
+let warnedMissingFetchMentions = false;
+
+/** Once per process, outside production. A JS caller can omit the function and otherwise get no suggestions. */
+export function warnMissingFetchMentions(fetchMentions: FetchMentions | undefined) {
+  if (fetchMentions || process.env.NODE_ENV === "production" || warnedMissingFetchMentions) return;
+  warnedMissingFetchMentions = true;
+  console.warn("mentions() requires fetchMentions.");
+}
+
+function emptyFetchMentions(): MentionItem[] {
+  warnMissingFetchMentions(undefined);
+  return [];
+}
+
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     mentionInsert: {
@@ -56,13 +70,15 @@ function allowOutsideCode({ state, range }: { state: Editor["state"]; range: { f
 }
 
 export function createMentionExtensions({ fetchMentions, renderItem, trigger = "@" }: MentionExtensionsOptions) {
+  warnMissingFetchMentions(fetchMentions);
+  const resolveMentions = fetchMentions ?? emptyFetchMentions;
   const mention = MentionNode.configure({
     HTMLAttributes: { class: "mention" },
     suggestion: {
       pluginKey: new PluginKey("mentionSuggestion"),
       char: trigger,
       allow: allowOutsideCode,
-      items: async ({ query }) => (await fetchMentions(query)).slice(0, 8),
+      items: async ({ query }) => (await resolveMentions(query)).slice(0, 8),
       command: ({ editor, range, props }) => {
         editor
           .chain()
@@ -129,7 +145,7 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
   return [mention, emoji];
 }
 
-export const mentionExtensions = createMentionExtensions({ fetchMentions: () => [] });
+export const mentionExtensions = createMentionExtensions({ fetchMentions: emptyFetchMentions });
 
 const MENTION_TURN_INTO: TurnIntoItem[] = [
   {

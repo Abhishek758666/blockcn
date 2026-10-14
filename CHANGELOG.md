@@ -80,6 +80,8 @@
 
 #### Add-on serializers are per editor
 
+[How to upgrade](/docs/upgrading#serializers).
+
 `defineAddon` no longer takes `serializer()` and no longer registers HTML on import. Pass `serializers: { nodeName: { html } }` (and `collectDrawings` for a drawing add-on). `createBlockcnEditor` installs them on that editor only. `renderDocument(json, { addons })` reads `addon.serializers` instead of calling `addon.serializer()`.
 
 `registerSerializer` and `registerDrawingCollector` still write a shared fallback and warn once in a dev build. They will be removed in the next minor. Columns, media, math, the table of contents, and Excalidraw no longer use them.
@@ -100,7 +102,9 @@ renderDocument(json, { addons: [note] });
 
 #### `mentions()` requires `fetchMentions`
 
-The sample directory (Ada Lovelace, Grace Hopper, Katherine Johnson, Alan Turing) is no longer built in, and `mentionExtensions` no longer suggests those names. `mentions({ fetchMentions })` and `createMentionExtensions({ fetchMentions })` require a function that returns `{ id, label }[]`. Calling `mentions()` without it is a type error, and a dev build logs `mentions() requires fetchMentions.` `renderItem` changes the suggestion label, and `trigger` changes the character that opens the list (`@` by default). `defaultFetchMentions` is not exported. The demo keeps that list in its own app code.
+[How to upgrade](/docs/upgrading#mentions).
+
+The sample directory (Ada Lovelace, Grace Hopper, Katherine Johnson, Alan Turing) is no longer built in, and `mentionExtensions` no longer suggests those names. `mentions({ fetchMentions })` and `createMentionExtensions({ fetchMentions })` require a function that returns `{ id, label }[]`. Calling `mentions()` without it is a type error. A dev build warns once, `mentions() requires fetchMentions.`, and suggestions stay empty. `renderItem` changes the suggestion label, and `trigger` changes the character that opens the list (`@` by default). `defaultFetchMentions` is not exported. The demo keeps that list in its own app code. The built-in `mentionExtensions` value is that empty list; pass `createMentionExtensions({ fetchMentions })` instead.
 
 Migration: pass your directory in.
 
@@ -115,13 +119,19 @@ mentions({
 
 #### `editor-shell` no longer installs export, media, or the whiteboard
 
+[How to upgrade](/docs/upgrading#editor-shell).
+
 `Editor.Export` is gone. Install `export-menu` and render `<ExportMenu />` inside `Editor` (it reads the editor from context). Install `media-blocks` and `excalidraw-block` on their own. Drawing export registers itself when the Excalidraw addon is loaded.
 
 #### Text alignment is logical by default
 
+[How to upgrade](/docs/upgrading#text-align).
+
 `TextAlign` now has no default alignment (it used to be `left`), so blocks without an alignment follow the reading direction and no longer render `style="text-align: left"`. `start` and `end` are accepted alignments, and the toolbar's buttons are **Align start / center / end** (`messages.toolbar.alignStart/alignEnd`). Existing `left` and `right` values are unchanged. If you matched `text-align: left` in `getHTML()` output, match its absence instead.
 
 #### Example server: `POST /api/upload` requires a token
+
+[How to upgrade](/docs/upgrading#upload-token).
 
 Uploads used to accept any request. A multipart POST is a "simple" request that CORS doesn't block, so any website could upload through a visitor's browser. Every upload now needs `Authorization: Bearer <token>`, either a token with `"permission": "upload"` or a room token with `"permission": "write"`, signed with `COLLAB_SECRET`. Missing or invalid tokens get `401`, and `read` tokens get `403`.
 
@@ -137,13 +147,19 @@ Migration:
 
 #### Example server: room files are named `room-<hex>.bin`
 
+[How to upgrade](/docs/upgrading#room-files).
+
 `FileStorage` stored rooms as `<encodeURIComponent(room)>.bin`. On case-insensitive filesystems (macOS, Windows), `Team` and `team` then shared one file, so a token for one room could read the other. Files are now named after the hex-encoded UTF-8 room name (`room-<hex>.bin`), or, when that name and its temp file would exceed the 255-byte file name limit (room names longer than about 100 characters), `room-h-<sha256>.bin`. An existing `<room>.bin` is still loaded when no new file exists, but only when the case of its name matches exactly, and the next save writes the new name. You can delete the old files once every room has been saved again. SQLite storage is unchanged.
 
 #### Exports and the live editor drop unsafe URLs
 
+[How to upgrade](/docs/upgrading#unsafe-urls).
+
 HTML and Markdown export, and the editor itself (through the new `UrlSafety` core extension), now only keep `http:`, `https:`, `mailto:`, `tel:`, relative URLs, `#anchors` and `data:image/(png|jpeg|gif|webp)` in link hrefs and media/link `src`s. `javascript:`, `vbscript:` and other `data:` URLs are removed, including mixed-case, whitespace-padded and entity-encoded ones. A link with an unsafe href becomes plain text, and a media block with an unsafe src becomes empty. The editor keeps `blob:` srcs unless the document is collaborative. The helper is exported as `safeUrl` from `lib/mediaUrl.ts`.
 
 #### Shared documents: no object-URL uploads, server-side seeding, placeholder ownership
+
+[How to upgrade](/docs/upgrading#shared-documents).
 
 - **Uploads in collaborative documents need `uploadFile`.** Without one, the media extension used to write tab-local `blob:` URLs into the shared document, which broke for every other user. When the Collaboration extension is registered (or `createMediaExtensions({ collaborative: true })`) and there is no `uploadFile`, uploads are refused. Pasting or dropping a file shows the inline notice "Uploads need an upload endpoint in shared documents.", the Upload tab shows the same message, and Embed link still works. As a safety net, `UrlSafety` strips `blob:` srcs whenever Collaboration is active. Migration: pass `uploadFile` (for example `createUploadFile({ endpoint })`) in collaborative editors.
 - **Seed new rooms on the server.** `createCollaboration({ seed })` fills a brand-new room once in `onLoadDocument`, from Tiptap JSON, and stores it immediately, so a room nobody edits is not seeded again (with new Yjs ids, doubling the content for clients that kept their document) after it unloads. The example server enables it with `COLLAB_SEED=demo`. The demo no longer calls `useSeedCollaborativeContent`. The hook still exists for setups without a server hook. It now skips read-only and non-editable clients, and records a `seeded` flag in the document's `blockcn` Y.Map, in the same transaction as the content, so an emptied room is not seeded again. Migration: move seeding to the server, and pass `collaboration` (which includes `readOnly`) to the hook if you keep it.
@@ -152,6 +168,8 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 
 #### Toggles open and close locally; columns are 2-4 and edit as single steps
 
+[How to upgrade](/docs/upgrading#toggles-columns).
+
 - **Toggle open state is per-viewer.** Clicking a toggle's chevron used to write the `open` attribute, which created undo steps, was broadcast to collaborators, and was blocked while the editor was locked. The open state now lives in the toggle's view. Clicking creates no transaction, so it adds no undo step, isn't synced, and works while locked. The `open` attribute is now only the default for newly rendered toggles and for exports. `setToggleOpen(open)` still edits it (an undoable change), and the view follows. If you relied on collaborators seeing each other's open/closed state, that no longer happens.
 - **Columns schema is `column{2,4}`** (was `column+`). Loaded content outside that range is repaired: a lone column is unwrapped into its blocks, columns past the fourth are merged into the fourth, and widths are rescaled to sum to 100. Note that y-tiptap drops schema-invalid elements from a shared document, so a 1-column or 5+-column layout loaded through collaboration loses that block instead of being repaired.
 - **Column editing.** Add and remove column are each one transaction (one undo step) and always produce widths summing to 100. `addColumn` and `removeLastColumn` are exported. Resizing changes only the DOM during the drag and writes once on release: one undo step, and one Yjs update with collaboration. The resize handle is a keyboard-operable `role="separator"` (arrow keys, 5% steps). The toolbar and resize handle are hidden while the editor is read-only or locked. "Turn into → Columns" no longer nests columns.
@@ -159,6 +177,8 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 - `TurnIntoItem` gains an optional `canApply(editor, block)`. The side menu hides items that return false.
 
 #### Upload failures stay visible; files are checked before upload
+
+[How to upgrade](/docs/upgrading#upload-failures).
 
 - A failed paste or drop upload used to delete its placeholder and only log to the console. The block now stays, with the error, **Retry** and **Remove**. Upload-tab blocks show **Retry** and **Dismiss** as before.
 - New `createMediaExtensions` options: `accept` (MIME types, `type/*` or `.ext`), `maxSize` (bytes) and `onUploadError(error, file)`. When `uploadFile` comes from `createUploadFile` (the example server's client), `accept` and `maxSize` default to that server's limits (`DEFAULT_UPLOAD_ACCEPT`, 10 MB); a custom `uploadFile` or the object-URL fallback has no limits unless you pass them (`isServerUploader` tells them apart). Files outside the limits never upload, and each paste or drop reports its refused files in one notice. **Migration:** with `createUploadFile`, if your server accepts other types or larger files (SVG, Office documents, more than 10 MB), pass `accept` / `maxSize`, or `null` to turn a check off. With your own `uploadFile`, pass the limits your backend enforces to get the same early refusals.
@@ -169,6 +189,8 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 
 #### Ask AI: cut-off responses are no longer shown as finished
 
+[How to upgrade](/docs/upgrading#ask-ai).
+
 - `useAskAI` has a new status, `"truncated"`. When text has arrived and the stream then fails (the model hit its output limit, declined, or the connection dropped), the partial output is kept and `truncation` says why (`"max_tokens"`, `"refusal"` or `"error"`). Before, a failure after the first chunk either looked like a clean finish or became `"error"` with Accept hidden. Code that switches on `status` should handle `"truncated"`.
 - The panel labels such responses "Response was cut off — accept anyway?" and shows **Accept anyway** instead of **Accept**.
 - Example server: plain-text responses send `X-Blockcn-Stream: v1`, and a failure after streaming starts ends with the trailer `\n\u0000BLOCKCN_ERROR:{"error","reason"}`. SSE ends with `event: error` (with `reason`) and no `[DONE]`. Anthropic `stop_reason` `max_tokens` and `refusal`, Gemini `MAX_TOKENS`/`SAFETY` and OpenAI `length`/`content_filter` are reported as distinct reasons. `plainTextTransport` and `sseTransport` parse these into `AskAITruncatedError`. A custom backend that wants the same behaviour can send the header and trailer (see ai.mdx).
@@ -176,6 +198,8 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 - Example server: `TRUST_PROXY` accepts `true`/`false`, a hop count, or a comma-separated list of IPs/subnets (`loopback`, `linklocal` and `uniquelocal` too). An invalid value stops startup with a clear message. Before, `TRUST_PROXY=true` crashed the server.
 
 #### Editing behaviour changes
+
+[How to upgrade](/docs/upgrading#editing).
 
 - **Markdown paste is stricter.** Plain text converts to Markdown only with at least two Markdown signals (each heading, quote, list item, link, bold, inline code or rule counts, up to two per kind), or a fence or table on its own. So an outline of headings, a two-item list, or a heading plus a link converts; a lone `# line`, `- item` or link stays plain text. Code look-alikes never count: array calls such as `fns[key](x)`, YAML `- key:` items, dunders such as `__init__` (so `__word__` is never read as bold), and `#` comment lines in text that reads as code. Formatted HTML on the clipboard (links, headings, lists, tables, code) is now checked first and pasted as HTML, even when its plain text looks like code. Code (multi-line text from VS Code, or text where most lines read as code) is pasted as a code block, with VS Code's language. **Mod-Shift-V** always pastes plain text. `looksLikeCode` is exported next to `looksLikeMarkdown`.
 - **The outline includes nested headings.** `collectOutline` and `documentHasOutlineSource` now include headings inside columns, toggles, callouts and quotes. Table-of-contents blocks and `OutlineNav` share the level preference through `getOutlineLevels` / `subscribeOutlineLevels` (`writeOutlineLevels` notifies both, and other tabs). Top-level TOC entries are no longer outdented by 12px, and the export no longer outdents them by 16px.
@@ -188,11 +212,15 @@ HTML and Markdown export, and the editor itself (through the new `UrlSafety` cor
 
 #### Collaboration tokens are enforced on open connections
 
+[How to upgrade](/docs/upgrading#collab-tokens).
+
 The server used to check `exp` only when a connection opened. It now closes a document's connection once its token has expired: the client gets a `token-expired` auth failure for that document, while the WebSocket (and other documents sharing it) stays open. `onDisconnect` hooks see close code `4401` (`TOKEN_EXPIRED_CLOSE_CODE`). About a minute before expiry, it asks the client for a fresh token, which calls `useCollaboration`'s `token` function again. Pass `token` as a function if your sessions outlive a token. After a `token-expired` rejection, the client re-authenticates on the same socket with a fresh token, twice at most, before calling `onAuthenticationFailed`. `CollabContext.user` gains `expiresAt`.
 
 The demo strips `?token=` from the address bar with `history.replaceState` and sets `<meta name="referrer" content="no-referrer">`.
 
 #### `useEditor` starts empty, and it is created once
+
+[How to upgrade](/docs/upgrading#use-editor).
 
 `useEditor()` used to load `DEFAULT_EDITOR_CONTENT` and recreate the editor whenever the extensions array changed. It now starts from an empty document, and the editor is created once.
 
@@ -220,17 +248,23 @@ In development, changing `extensions` without `deps` logs a warning and leaves t
 
 #### Editor root class is `blockcn-editor`
 
+[How to upgrade](/docs/upgrading#editor-class).
+
 The editor element class was `notion-editor`. It is now `blockcn-editor` (`EDITOR_CLASS_NAME` in `useEditor.ts`). `editor.css` targets the new class.
 
 If you replaced the class with `editorProps.attributes.class`, or if your CSS selected `.notion-editor`, use `.blockcn-editor` (or port those selectors onto your own class). The drop cursor class `notion-dropcursor` and the table class `notion-table` are unchanged.
 
 #### `BlockType` is any string
 
+[How to upgrade](/docs/upgrading#block-type).
+
 `BlockType` was a closed union of the core block ids (`"paragraph" | "heading1" | … | "horizontalRule"`). It is now `string`, so an addon can use its own id.
 
 Use `CoreBlockType` (`keyof typeof BLOCK_TYPE_META`) where you still want the core set. The side menu's Turn into list is a `TurnIntoItem` registry, not this type. An addon registers extra actions with `editor.commands.registerTurnInto`, or by passing `turnInto` to `Editor.SideMenu`.
 
 #### Named colours are CSS variables
+
+[How to upgrade](/docs/upgrading#named-colours).
 
 Text and highlight swatches used to store hex colours (`#ef4444`, `#fef08a`, and the other Tailwind-style values). A named swatch now stores a token:
 

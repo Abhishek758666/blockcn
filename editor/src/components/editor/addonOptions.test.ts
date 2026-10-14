@@ -24,10 +24,12 @@ afterEach(() => {
 
 describe("add-on options", () => {
   it("mentions requires fetchMentions, and trigger and renderItem are used", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mentions(undefined as never);
-    expect(error).toHaveBeenCalledWith("mentions() requires fetchMentions.");
-    error.mockRestore();
+    mentions(undefined as never);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("mentions() requires fetchMentions.");
+    warn.mockRestore();
 
     const fetchMentions = vi.fn(async () => [{ id: "ada", label: "Ada Lovelace" }]);
     const renderItem = (item: { id: string; label: string }) => item.id;

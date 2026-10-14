@@ -5,6 +5,9 @@ export const mathSerializers: SerializerMap = {
   blockMath: {
     html: (node) => tag("pre", CSS.pre, escapeHtml(attrString(node, "latex") ?? "")),
   },
+  inlineMath: {
+    html: (node) => `<code>${escapeHtml(attrString(node, "latex") ?? "")}</code>`,
+  },
 };
 
 export const mathExport = bindExportRegistry("math", { serializers: mathSerializers });

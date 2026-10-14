@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc -b && pnpm run registry:build && vite build",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p ../examples/ssr/tsconfig.json --pretty false",
     "test": "vitest run",
     "preview": "vite preview",
     "registry:build": "shadcn build && node ../scripts/stamp-registry.mjs",

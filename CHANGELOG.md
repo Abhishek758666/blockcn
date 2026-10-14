@@ -4,6 +4,7 @@
 
 ### Added
 
+- Saved documents can be rendered on the server. [Server rendering](/docs/ssr) covers a client-only Next.js editor (`next/dynamic`, `ssr: false`), `renderDocument` with add-on serializers, swapping that HTML for a read-only editor, streaming, and caching. `examples/ssr` is typechecked with the editor. Inline math exports as `<code>`.
 - Supported stacks are documented in [Supported stack](/docs/support): React 18.3 and 19, Next.js App Router and Pages Router, Vite, the React Router app `shadcn init -t react-router` creates (8.4, not 7), Tiptap 3.29.0 (3.29.2 for color, highlight, text-align, and text-style), and Node 22. CI installs the editor into each app.
 - KaTeX loads with `import("katex")` from the math node, so a registry install splits it without a Vite alias. CI runs `scripts/check-registry-install.mjs`: fresh Vite (radix-nova and base-nova) and Next apps, `shadcn add` of every item, then typecheck, build, and a Chromium render. A math-only add on top of editor-shell typechecks on its own. Installed Vite main chunks are 390.12 KB gzip (the check fails above 392). See [Installation](/docs/installation) for the `node` types entry and the Tiptap pin.
 

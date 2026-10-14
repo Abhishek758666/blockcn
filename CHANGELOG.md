@@ -4,6 +4,7 @@
 
 ### Added
 
+- Recipe pages under [Recipes](/docs/recipes/custom-block) cover a custom block, a toolbar button, removing core blocks, autosave, auth tokens, a custom AI transport, mentions, an export serializer, theming, and the block API. Each sample in `examples/recipes` is typechecked by `pnpm --dir docs typecheck`, which also fails if the page's code block drifts from the file.
 - The demo has a top bar for add-ons, right-to-left, a German sample, read-only, and theme. **Collaborate** opens `?room=` on the example server and seeds that room from the document you were editing. The local demo is kept in `localStorage` per document. Deploy steps for a static host plus the WebSocket server are in [Demo](/docs/demo). Nothing was deployed.
 - Saved documents can be rendered on the server. [Server rendering](/docs/ssr) covers a client-only Next.js editor (`next/dynamic`, `ssr: false`), `renderDocument` with add-on serializers, swapping that HTML for a read-only editor, streaming, and caching. `examples/ssr` is typechecked with the editor. Inline math exports as `<code>`.
 - Supported stacks are documented in [Supported stack](/docs/support): React 18.3 and 19, Next.js App Router and Pages Router, Vite, the React Router app `shadcn init -t react-router` creates (8.4, not 7), Tiptap 3.29.0 (3.29.2 for color, highlight, text-align, and text-style), and Node 22. CI installs the editor into each app.

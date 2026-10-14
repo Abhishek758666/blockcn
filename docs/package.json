@@ -7,7 +7,7 @@
     "dev": "next dev",
     "start": "next start",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "next typegen && tsc --noEmit --pretty false",
+    "typecheck": "next typegen && tsc --noEmit --pretty false && tsc -p ../examples/recipes/tsconfig.json --pretty false && node ../examples/recipes/check-sync.mjs",
     "types:check": "pnpm typecheck",
     "test": "echo \"No automated tests in this package\""
   },

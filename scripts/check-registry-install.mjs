@@ -22,10 +22,11 @@ import http from "node:http";
 import net from "node:net";
 import { gzipSync } from "node:zlib";
 import { pinTiptap } from "./pin-tiptap.mjs";
+import { FULL_APP, MATH_APP } from "./install-apps.mjs";
 
 export const GZIP_LIMIT_KB = 392;
 const PRODUCTION_REGISTRY = "https://blockycn.vercel.app/r/";
-const ITEMS = [
+export const ITEMS = [
   "editor-shell",
   "media-blocks",
   "table-toolbar",
@@ -114,7 +115,7 @@ function freePort() {
   });
 }
 
-function serveRegistry(dir) {
+export function serveRegistry(dir) {
   const rootDir = path.resolve(dir);
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -143,7 +144,7 @@ function serveRegistry(dir) {
   });
 }
 
-async function prepareRegistry(dest) {
+export async function prepareRegistry(dest) {
   await run(shadcn, ["build"], editor);
   const built = path.join(editor, "public/r");
   rmSync(dest, { recursive: true, force: true });
@@ -153,7 +154,7 @@ async function prepareRegistry(dest) {
   return jsonFiles;
 }
 
-function rewriteRegistry(dest, origin) {
+export function rewriteRegistry(dest, origin) {
   for (const name of readdirSync(dest)) {
     if (!name.endsWith(".json")) continue;
     const file = path.join(dest, name);
@@ -161,7 +162,7 @@ function rewriteRegistry(dest, origin) {
   }
 }
 
-async function initProject(parent, name, template, base) {
+export async function initProject(parent, name, template, base) {
   await run(shadcn, ["init", "-t", template, "-b", base, "-p", "nova", "-y", "-n", name, "-c", parent], editor);
   const project = path.join(parent, name);
   if (!existsSync(project)) throw new Error(`shadcn init did not create ${project}`);
@@ -169,117 +170,13 @@ async function initProject(parent, name, template, base) {
   return project;
 }
 
-async function addItems(project, origin, names) {
+export async function addItems(project, origin, names) {
   for (const name of names) {
     await run(shadcn, ["add", `${origin}/${name}.json`, "-y", "-o", "-c", project], editor);
   }
 }
 
-const MATH_APP = `"use client";
-
-import { Editor } from "@/components/editor/Editor";
-import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";
-
-const extensions = [
-  ...createEditorExtensions({ slashCategories: [MATH_SLASH_CATEGORY] }),
-  ...mathExtensions,
-];
-
-export function BlockEditor() {
-  const editor = useEditor({ extensions, content: DEFAULT_EDITOR_CONTENT });
-  return (
-    <Editor editor={editor}>
-      <Editor.Frame>
-        <Editor.Content />
-        <Editor.Chrome />
-      </Editor.Frame>
-    </Editor>
-  );
-}
-`;
-
-const FULL_APP = `"use client";
-
-import { useEffect } from "react";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Editor } from "@/components/editor/Editor";
-import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
-import { useAutosave } from "@/components/editor/useAutosave";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { mediaExtensions } from "@/components/editor/mediaExtensions";
-import { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
-import { MediaToolbars } from "@/components/editor/MediaToolbars";
-import { tableExtensions } from "@/components/editor/tableExtensions";
-import { TABLE_SLASH_CATEGORY } from "@/components/editor/tableSlashItems";
-import { TableToolbar } from "@/components/editor/TableToolbar";
-import { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
-import { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
-import { mathExtensions, MATH_SLASH_CATEGORY } from "@/components/editor/addons/math";
-import { createColumnsExtensions, COLUMNS_SLASH_CATEGORY } from "@/components/editor/addons/columns";
-import { createMentionExtensions, mentionSlashCategory } from "@/components/editor/addons/mentions";
-import { createTocExtensions, TOC_SLASH_CATEGORY } from "@/components/editor/addons/toc";
-import { ExportMenu } from "@/components/editor/ExportMenu";
-import { AskAI as AskAIExtension } from "@/editor-core/ai/AskAIExtension";
-import { AskAI } from "@/components/editor/ai/AskAI";
-import { aiSlashItems } from "@/components/editor/ai/aiSlashItems";
-
-const extensions = [
-  ...createEditorExtensions({
-    slashCategories: [
-      MEDIA_SLASH_CATEGORY,
-      TABLE_SLASH_CATEGORY,
-      EXCALIDRAW_SLASH_CATEGORY,
-      MATH_SLASH_CATEGORY,
-      COLUMNS_SLASH_CATEGORY,
-      mentionSlashCategory(),
-      TOC_SLASH_CATEGORY,
-      aiSlashItems(),
-    ],
-  }),
-  ...mediaExtensions,
-  ...tableExtensions,
-  ...excalidrawExtensions,
-  ...mathExtensions,
-  ...createColumnsExtensions(),
-  ...createMentionExtensions({ fetchMentions: async () => [{ id: "ada", label: "Ada" }] }),
-  ...createTocExtensions(),
-  AskAIExtension,
-];
-
-export function BlockEditor() {
-  const editor = useEditor({ extensions, content: DEFAULT_EDITOR_CONTENT });
-  const autosave = useAutosave(editor, async () => {});
-  useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has("collab")) return;
-    void import("@/components/editor/collaboration/useCollaboration").then((mod) => {
-      void mod.useCollaboration;
-    });
-  }, []);
-  return (
-    <TooltipProvider>
-      <p>{autosave.status}</p>
-      <Editor editor={editor} dir="ltr" messages={{ toolbar: { bold: "Fett" } }}>
-        <Editor.Frame>
-          <Editor.Content />
-          <Editor.Chrome>
-            <Editor.SideMenu />
-            <Editor.FormattingToolbar />
-            <MediaToolbars />
-            <TableToolbar />
-            <ExportMenu />
-            <AskAI />
-          </Editor.Chrome>
-        </Editor.Frame>
-        <Editor.Outline />
-      </Editor>
-    </TooltipProvider>
-  );
-}
-`;
-
-function writeViteApp(project, source) {
+export function writeViteApp(project, source) {
   writeFileSync(path.join(project, "src/App.tsx"), `${source}\nexport default function App() {\n  return <BlockEditor />;\n}\n`);
 }
 
@@ -327,13 +224,13 @@ function ensureNodeTypes(project) {
   }
 }
 
-async function typecheck(project) {
+export async function typecheck(project) {
   ensureNodeTypes(project);
   const [cmd, args] = pm(project, ["tsc", "-b"]);
   await run(cmd, args, project);
 }
 
-async function render(url) {
+export async function render(url) {
   const require = createRequire(path.join(editor, "package.json"));
   const { chromium } = require("@playwright/test");
   const browser = await chromium.launch();
@@ -380,7 +277,7 @@ async function preview(project, command, args) {
   throw new Error(`timed out waiting for ${url}`);
 }
 
-async function checkVite(project, label, sizes) {
+export async function checkVite(project, label, sizes) {
   await pinTiptap(project);
   await typecheck(project);
   const [buildCmd, buildArgs] = pm(project, ["vite", "build"]);
@@ -400,7 +297,7 @@ async function checkVite(project, label, sizes) {
   }
 }
 
-async function checkNext(project, sizes) {
+export async function checkNext(project, sizes, label = "next-radix") {
   await pinTiptap(project);
   await typecheck(project);
   const [buildCmd, buildArgs] = pm(project, ["next", "build"]);
@@ -409,8 +306,8 @@ async function checkNext(project, sizes) {
     .split("\n")
     .map((row) => row.trim())
     .filter((row) => row.includes("First Load JS") || /[○ƒ]\s+\//.test(row));
-  sizes["next-radix"] = rows;
-  console.log(`next-radix\n${rows.join("\n")}`);
+  sizes[label] = rows;
+  console.log(`${label}\n${rows.join("\n")}`);
   const port = await freePort();
   const [cmd, args] = pm(project, ["next", "start", "-H", "127.0.0.1", "-p", String(port)]);
   const child = spawn(cmd, args, { cwd: project, stdio: "inherit", env: process.env });
@@ -487,7 +384,10 @@ async function main() {
 const invokedDirectly =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
-  main().catch((error) => {
+  const stack = process.env.BLOCKCN_INSTALL_STACK;
+  const run = () =>
+    stack ? import("./registry-stacks.mjs").then((mod) => mod.runInstallStack(stack)) : main();
+  run().catch((error) => {
     console.error("INSTALL FAILED");
     console.error(error);
     process.exit(1);

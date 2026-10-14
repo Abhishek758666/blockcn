@@ -141,3 +141,39 @@ jobs:
 
       - name: Install every registry item
         run: node scripts/check-registry-install.mjs
+
+  registry-stacks:
+    name: Registry stack (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [react18, next-pages, react-router]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: editor
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install the stack
+        env:
+          BLOCKCN_INSTALL_STACK: ${{ matrix.stack }}
+        run: node scripts/check-registry-install.mjs

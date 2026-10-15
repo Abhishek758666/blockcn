@@ -323,6 +323,11 @@
           "target": "src/editor-core/paste/markdownPaste.ts"
         },
         {
+          "path": "src/editor-core/paste/htmlPaste.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/paste/htmlPaste.ts"
+        },
+        {
           "path": "src/editor-core/markdown/manager.ts",
           "type": "registry:lib",
           "target": "src/editor-core/markdown/manager.ts"

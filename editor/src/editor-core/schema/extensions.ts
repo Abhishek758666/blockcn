@@ -28,6 +28,7 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
+import { ClipboardHtml } from "../paste/htmlPaste";
 import { MarkdownPaste, type MarkdownPasteMode } from "../paste/markdownPaste";
 import { MultiBlockSelection } from "../selection/multiBlock";
 import { EditorCommands } from "../commands/editorCommands";
@@ -145,6 +146,7 @@ function coreExtensions({
         ]
       : []),
     MarkdownPaste.configure({ mode: markdownPaste }),
+    ClipboardHtml,
     NodeRange,
     MultiBlockSelection.configure({ shortcuts }),
     ...(resolved.taskList ? [TaskList, TaskItem.configure({ nested: resolved.taskList.nested })] : []),

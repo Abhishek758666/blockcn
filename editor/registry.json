@@ -401,6 +401,16 @@
           "path": "src/lib/colorPalette.ts",
           "type": "registry:lib",
           "target": "src/lib/colorPalette.ts"
+        },
+        {
+          "path": "src/editor-core/view/lazyMount.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/view/lazyMount.ts"
+        },
+        {
+          "path": "src/editor-core/view/LazyMount.tsx",
+          "type": "registry:component",
+          "target": "src/editor-core/view/LazyMount.tsx"
         }
       ],
       "registryDependencies": [

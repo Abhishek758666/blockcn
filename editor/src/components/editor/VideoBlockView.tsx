@@ -4,6 +4,7 @@ import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tipta
 import { Video } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { parseVideoUrl } from "../../lib/mediaUrl";
+import { LazyMount } from "../../editor-core/view/LazyMount";
 
 const MIN_WIDTH = 160;
 
@@ -131,29 +132,34 @@ export function VideoBlockView({
               aspectRatio: embed && embed.kind !== "file" ? "16 / 9" : undefined,
             }}
           >
-            {embed?.kind === "file" ? (
-              <video
-                src={embed.src}
-                controls
-                playsInline
-                preload="metadata"
-                className="block h-auto w-full rounded-md"
-                onError={() => setLoadError(true)}
-                onLoadedData={() => setLoadError(false)}
-              />
-            ) : embed ? (
-              <iframe
-                src={embed.embedSrc}
-                title={embed.kind === "youtube" ? messages.media.youtubeVideo : messages.media.vimeoVideo}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                className="absolute inset-0 size-full rounded-md border-0"
-              />
-            ) : (
-              <p className="px-3 py-6 text-sm text-destructive" role="alert">
-                {messages.media.invalidVideo}
-              </p>
-            )}
+            <LazyMount
+              className="size-full"
+              placeholder={<div className="size-full min-h-40 bg-muted" />}
+            >
+              {embed?.kind === "file" ? (
+                <video
+                  src={embed.src}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="block h-auto w-full rounded-md"
+                  onError={() => setLoadError(true)}
+                  onLoadedData={() => setLoadError(false)}
+                />
+              ) : embed ? (
+                <iframe
+                  src={embed.embedSrc}
+                  title={embed.kind === "youtube" ? messages.media.youtubeVideo : messages.media.vimeoVideo}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  className="absolute inset-0 size-full rounded-md border-0"
+                />
+              ) : (
+                <p className="px-3 py-6 text-sm text-destructive" role="alert">
+                  {messages.media.invalidVideo}
+                </p>
+              )}
+            </LazyMount>
           </div>
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">

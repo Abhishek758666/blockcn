@@ -4,6 +4,7 @@
 
 ### Added
 
+- Images, video, PDF previews, embeds, Excalidraw, and math stay a sized placeholder until they scroll into view. After the first view they stay mounted. Chromium drops a view that has scrolled away once `performance.memory` reaches 90% of the heap limit. Firefox and Safari keep it mounted, because they do not report the heap. JSON export still includes blocks that have not mounted.
 - Performance tests compare keystroke, paste, load, and select-all delete ratios against `editor/src/editor-core/perf-baseline.json` and fail when a ratio is more than 75% above that baseline. Keystrokes at 3k and 10k blocks also fail above 2× StarterKit. Refresh the file with `UPDATE_PERF_BASELINE=1` (see CONTRIBUTING).
 - Property tests generate random edit sequences (typing, split, join, multi-block delete, move, duplicate, Turn into, columns, undo, and redo). Each document passes the schema check, undo returns the original, redo returns the final document, `getJSON` then `setContent` stays stable, and two Y.Docs converge.
 - Pasted HTML is normalized before the schema parses it. Fixtures in `editor/src/test/fixtures/paste/` cover Google Docs, Word desktop, Word for the web, Notion, Confluence, GitHub rendered markdown, a GitHub code blob, Slack, Apple Notes, and a web page with a table. Headings, nested lists, tables, links, code, and images are kept. A Word `cid:` image becomes an image placeholder with no src. Text colour, fonts, Notion toggles, and Confluence macros are still dropped.

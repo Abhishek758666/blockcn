@@ -4,6 +4,7 @@ import { ExternalLink, File } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { fileNameFromUrl, isPdfFile, safeUrl } from "../../lib/mediaUrl";
 import { formatFileSize } from "../../lib/mediaUpload";
+import { LazyMount } from "../../editor-core/view/LazyMount";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -100,11 +101,16 @@ export function FileBlockView({
         </div>
       </div>
       {pdfSrc ? (
-        <iframe
-          src={pdfSrc}
-          title={messages.media.pdfPreview}
-          className="mt-2 h-96 w-full rounded-md border border-border"
-        />
+        <LazyMount
+          className="mt-2 h-96 w-full"
+          placeholder={<div className="size-full rounded-md border border-border bg-muted" />}
+        >
+          <iframe
+            src={pdfSrc}
+            title={messages.media.pdfPreview}
+            className="size-full rounded-md border border-border"
+          />
+        </LazyMount>
       ) : null}
     </NodeViewWrapper>
   );

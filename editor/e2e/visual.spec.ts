@@ -24,6 +24,8 @@ async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
   await freeze(page, theme);
   await page.goto(url);
   await expect(editor(page)).toContainText("Node gallery");
+  const math = page.locator(".tiptap-mathematics-render").first();
+  await math.scrollIntoViewIfNeeded();
   await expect(page.locator(".katex").first()).toBeVisible();
   await expect(page.locator(".toc-block li").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

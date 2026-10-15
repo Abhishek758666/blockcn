@@ -3,6 +3,7 @@ import { useMessages } from "../../editor-core/i18n/context";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
+import { LazyMount } from "../../editor-core/view/LazyMount";
 
 const MIN_WIDTH = 80;
 
@@ -124,18 +125,28 @@ export function ImageBlockView({
             backgroundColor: background ?? undefined,
           }}
         >
-          <img
-            ref={imgRef}
-            src={src}
-            alt={alt}
-            draggable={false}
-            className="block h-auto max-w-full rounded-md"
-            style={{
-              width: displayWidth ?? "auto",
-            }}
-            onError={() => setLoadError(true)}
-            onLoad={() => setLoadError(false)}
-          />
+          <LazyMount
+            className="block max-w-full"
+            placeholder={
+              <div
+                className="block max-w-full rounded-md bg-muted"
+                style={{ width: displayWidth ?? 320, height: 180 }}
+              />
+            }
+          >
+            <img
+              ref={imgRef}
+              src={src}
+              alt={alt}
+              draggable={false}
+              className="block h-auto max-w-full rounded-md"
+              style={{
+                width: displayWidth ?? "auto",
+              }}
+              onError={() => setLoadError(true)}
+              onLoad={() => setLoadError(false)}
+            />
+          </LazyMount>
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">
               {messages.media.loadFailed.image}

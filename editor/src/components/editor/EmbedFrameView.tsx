@@ -1,6 +1,7 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { useMessages } from "../../editor-core/i18n/context";
 import { allowedEmbedSrc } from "../../lib/mediaUrl";
+import { LazyMount } from "../../editor-core/view/LazyMount";
 
 /** Iframe for a URL on the add-on's domain allowlist. Anything else stays text. */
 export function EmbedFrameView({ node, editor }: ReactNodeViewProps) {
@@ -12,13 +13,18 @@ export function EmbedFrameView({ node, editor }: ReactNodeViewProps) {
   return (
     <NodeViewWrapper as="div" contentEditable={false} className="embed-frame my-2" data-embed-frame="">
       {allowed ? (
-        <iframe
-          src={allowed}
-          title={messages.media.embedFrame.title}
-          className="aspect-video w-full rounded-md border border-border"
-          sandbox="allow-scripts allow-same-origin allow-presentation"
-          referrerPolicy="no-referrer"
-        />
+        <LazyMount
+          className="aspect-video w-full"
+          placeholder={<div className="size-full rounded-md border border-border bg-muted" />}
+        >
+          <iframe
+            src={allowed}
+            title={messages.media.embedFrame.title}
+            className="size-full rounded-md border border-border"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            referrerPolicy="no-referrer"
+          />
+        </LazyMount>
       ) : (
         <p className="rounded-md border border-border px-3 py-2 text-sm text-muted-foreground">
           {src ? messages.media.embedFrame.blocked : messages.media.embedFrame.empty}

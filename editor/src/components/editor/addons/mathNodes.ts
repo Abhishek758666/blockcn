@@ -1,5 +1,6 @@
 import { InputRule, mergeAttributes, Node } from "@tiptap/core";
 import type { KatexOptions } from "katex";
+import { observeLazyMount } from "../../../editor-core/view/lazyMount";
 import lazyKatex from "../../../lib/lazyKatex";
 
 declare module "@tiptap/core" {
@@ -25,6 +26,24 @@ function renderInto(element: HTMLElement, latex: string, options: KatexOptions |
     element.textContent = latex;
     element.classList.add(errorClass);
   }
+}
+
+/** Paints KaTeX once the node is on screen. The formula stays in `data-latex` either way. */
+function mountMath(element: HTMLElement, paint: () => void, clear: () => void, reserve: () => void) {
+  const show = (mounted: boolean) => {
+    element.dataset.lazyMount = mounted ? "ready" : "placeholder";
+    if (mounted) {
+      element.style.minHeight = "";
+      element.style.minWidth = "";
+      element.style.display = "";
+      paint();
+      return;
+    }
+    clear();
+    reserve();
+  };
+  show(false);
+  return observeLazyMount(element, show);
 }
 
 /** Block math. KaTeX loads on the first render, from this file, with no bundler alias. */
@@ -103,19 +122,29 @@ export const BlockMath = Node.create<MathNodeOptions>({
       const inner = document.createElement("div");
       wrapper.className = "tiptap-mathematics-render block-math-inner";
       wrapper.dataset.type = "block-math";
+      wrapper.style.minHeight = "2.5rem";
       wrapper.append(inner);
       const paint = () => {
         wrapper.setAttribute("data-latex", node.attrs.latex);
         renderInto(inner, node.attrs.latex, katexOptions, "block-math-error");
       };
-      paint();
+      wrapper.setAttribute("data-latex", node.attrs.latex);
+      const stop = mountMath(wrapper, paint, () => {
+        inner.replaceChildren();
+      }, () => {
+        wrapper.style.minHeight = "2.5rem";
+      });
       return {
         dom: wrapper,
         update(updated) {
           if (updated.type.name !== node.type.name) return false;
           node = updated;
-          paint();
+          wrapper.setAttribute("data-latex", node.attrs.latex);
+          if (wrapper.dataset.lazyMount === "ready") paint();
           return true;
+        },
+        destroy() {
+          stop();
         },
       };
     };
@@ -189,18 +218,32 @@ export const InlineMath = Node.create<MathNodeOptions>({
       const wrapper = document.createElement("span");
       wrapper.className = "tiptap-mathematics-render";
       wrapper.dataset.type = "inline-math";
+      wrapper.style.display = "inline-block";
+      wrapper.style.minWidth = "1.5rem";
+      wrapper.style.minHeight = "1.25rem";
       const paint = () => {
         wrapper.setAttribute("data-latex", node.attrs.latex);
         renderInto(wrapper, node.attrs.latex, katexOptions, "inline-math-error");
       };
-      paint();
+      wrapper.setAttribute("data-latex", node.attrs.latex);
+      const stop = mountMath(wrapper, paint, () => {
+        wrapper.textContent = "";
+      }, () => {
+        wrapper.style.display = "inline-block";
+        wrapper.style.minWidth = "1.5rem";
+        wrapper.style.minHeight = "1.25rem";
+      });
       return {
         dom: wrapper,
         update(updated) {
           if (updated.type.name !== node.type.name) return false;
           node = updated;
-          paint();
+          wrapper.setAttribute("data-latex", node.attrs.latex);
+          if (wrapper.dataset.lazyMount === "ready") paint();
           return true;
+        },
+        destroy() {
+          stop();
         },
       };
     };

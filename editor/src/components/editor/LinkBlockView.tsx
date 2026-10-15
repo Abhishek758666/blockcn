@@ -132,7 +132,7 @@ export function LinkBlockView({
           <a
             href={src}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={messages.media.openLink}
             onMouseDown={(event) => event.stopPropagation()}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm hover:bg-muted"

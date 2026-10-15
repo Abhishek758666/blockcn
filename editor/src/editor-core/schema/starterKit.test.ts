@@ -26,6 +26,10 @@ describe("starterKit passthrough", () => {
     editor = open({ starterKit: { link: { openOnClick: true } } });
     expect(extension(editor, "link")?.options.openOnClick).toBe(true);
     expect(extension(editor, "link")?.options.autolink).toBe(true);
+    expect(extension(editor, "link")?.options.HTMLAttributes).toMatchObject({
+      rel: "noopener noreferrer",
+      target: "_blank",
+    });
   });
 
   it("overrides the drop cursor color and keeps width and class", () => {

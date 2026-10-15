@@ -61,6 +61,7 @@ const sample: JSONContent = {
       attrs: { src: "https://example.com/report.pdf", name: "report.pdf", mimeType: "application/pdf" },
     },
     { type: "embedFrame", attrs: { src: "https://example.com/widget" } },
+    { type: "linkBlock", attrs: { src: "https://example.com/page" } },
     { type: "blockMath", attrs: { latex: "E=mc^2" } },
   ],
 };
@@ -107,6 +108,17 @@ describe("Q6 lazy node views", () => {
     intersect(true);
     await waitFor(() => expect(view.container.querySelector("img")?.getAttribute("src")).toBe("https://example.com/a.png"));
     expect(view.container.querySelectorAll("iframe").length).toBeGreaterThanOrEqual(2);
+    const pdf = view.container.querySelector("iframe[title='PDF preview']");
+    expect(pdf?.getAttribute("sandbox")).toBe("allow-popups allow-downloads");
+    expect(pdf?.getAttribute("referrerpolicy")).toBe("no-referrer");
+    const embed = view.container.querySelector("iframe[title='Embedded page']");
+    expect(embed?.getAttribute("sandbox")).toBe("allow-scripts allow-presentation allow-popups");
+    expect(embed?.getAttribute("sandbox")).not.toContain("allow-same-origin");
+    expect(embed?.getAttribute("referrerpolicy")).toBe("no-referrer");
+    const video = view.container.querySelector("iframe[title='YouTube video']");
+    expect(video?.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
+    expect(view.container.querySelector("a[aria-label='Open file']")?.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(view.container.querySelector("a[aria-label='Open link']")?.getAttribute("rel")).toBe("noopener noreferrer");
     await waitFor(() => expect(view.container.querySelector("[data-katex-pending], .katex")).not.toBeNull());
 
     intersect(false);

@@ -151,6 +151,7 @@ export function VideoBlockView({
                   src={embed.embedSrc}
                   title={embed.kind === "youtube" ? messages.media.youtubeVideo : messages.media.vimeoVideo}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen
                   className="absolute inset-0 size-full rounded-md border-0"
                 />

@@ -91,7 +91,7 @@ export function FileBlockView({
           <a
             href={src}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={messages.media.openFile}
             onMouseDown={(event) => event.stopPropagation()}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm hover:bg-muted"
@@ -108,6 +108,8 @@ export function FileBlockView({
           <iframe
             src={pdfSrc}
             title={messages.media.pdfPreview}
+            sandbox="allow-popups allow-downloads"
+            referrerPolicy="no-referrer"
             className="size-full rounded-md border border-border"
           />
         </LazyMount>

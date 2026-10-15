@@ -21,7 +21,7 @@ export function EmbedFrameView({ node, editor }: ReactNodeViewProps) {
             src={allowed}
             title={messages.media.embedFrame.title}
             className="size-full rounded-md border border-border"
-            sandbox="allow-scripts allow-same-origin allow-presentation"
+            sandbox="allow-scripts allow-presentation allow-popups"
             referrerPolicy="no-referrer"
           />
         </LazyMount>

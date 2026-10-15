@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, statSync } from "node:fs";
-import { unlink } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import express, {
   type ErrorRequestHandler,
@@ -102,6 +102,14 @@ class UploadError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+/** SVG, HTML, and XML in the first bytes, whatever Content-Type the client sent. */
+const MARKUP_HEAD = /^\s*(?:<\?xml|<!doctype|<(?:svg|html|script|iframe)\b)/i;
+
+export async function isMarkupUpload(filePath: string): Promise<boolean> {
+  const head = (await readFile(filePath)).subarray(0, 512).toString("utf8");
+  return MARKUP_HEAD.test(head);
 }
 
 function formatMb(bytes: number): string {
@@ -247,6 +255,11 @@ export function attachUploads(app: Express, config: UploadsConfig = uploadsConfi
       const file = req.file;
       if (!file) {
         res.status(400).json({ error: "Send the file in a multipart field named \"file\"." });
+        return;
+      }
+      if (await isMarkupUpload(file.path)) {
+        await unlink(file.path).catch(() => {});
+        res.status(415).json({ error: "This file looks like a web page, not the type it claims." });
         return;
       }
       if (config.maxTotalBytes !== null && usedBytes + file.size > config.maxTotalBytes) {

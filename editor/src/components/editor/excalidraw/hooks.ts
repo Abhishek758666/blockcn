@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import { useEditorState, type ReactNodeViewProps } from "@tiptap/react";
+import { safeUrl } from "../../../lib/mediaUrl";
 import type {
   AppState,
   BinaryFileData,
@@ -31,17 +32,47 @@ export const ALIGN_CLASS: Record<MediaAlign, string> = {
   right: "justify-end",
 };
 
+const SCENE_APP_STATE = [
+  "viewBackgroundColor",
+  "gridSize",
+  "gridModeEnabled",
+  "zoom",
+  "scrollX",
+  "scrollY",
+] as const;
+
+function sceneAppState(value: unknown): Partial<AppState> {
+  if (!value || typeof value !== "object") return {};
+  const source = value as Record<string, unknown>;
+  const kept: Partial<AppState> = {};
+  for (const key of SCENE_APP_STATE) {
+    if (key in source) (kept as Record<string, unknown>)[key] = source[key];
+  }
+  return kept;
+}
+
+/** Drops file entries whose data URL is not an image the editor already allows. */
+function sceneFiles(value: unknown): BinaryFiles {
+  if (!value || typeof value !== "object") return {};
+  const files: BinaryFiles = {};
+  for (const [id, file] of Object.entries(value as Record<string, unknown>)) {
+    if (!file || typeof file !== "object") continue;
+    const dataURL = (file as { dataURL?: unknown }).dataURL;
+    if (typeof dataURL !== "string" || safeUrl(dataURL) === null) continue;
+    files[id] = file as BinaryFileData;
+  }
+  return files;
+}
+
 export function parseScene(value: string): PersistedScene {
   try {
     const parsed = JSON.parse(value) as Partial<PersistedScene>;
     return {
-      elements: Array.isArray(parsed.elements) ? parsed.elements : [],
-      appState:
-        parsed.appState && typeof parsed.appState === "object"
-          ? parsed.appState
-          : {},
-      files:
-        parsed.files && typeof parsed.files === "object" ? parsed.files : {},
+      elements: Array.isArray(parsed.elements)
+        ? parsed.elements.filter((element) => element !== null && typeof element === "object")
+        : [],
+      appState: sceneAppState(parsed.appState),
+      files: sceneFiles(parsed.files),
     };
   } catch {
     return { elements: [], appState: {}, files: {} };

@@ -52,7 +52,11 @@ export function starterKitOptions({
     document: false,
     codeBlock: false,
     heading: { levels: [1, 2, 3, 4] },
-    link: { openOnClick: false, autolink: true },
+    link: {
+      openOnClick: false,
+      autolink: true,
+      HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
+    },
     dropcursor: {
       color: "var(--blockcn-drop-cursor)",
       width: 3,

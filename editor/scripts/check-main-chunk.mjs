@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { katexJsGzipSizes } from "./katexChunks.mjs";
 
 const limitKb = 390;
 const editor = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,6 +27,12 @@ try {
   console.log(`main chunk ${kb} KB gzipped (limit ${limitKb})`);
   if (kb > limitKb) {
     console.error(`main chunk is ${kb} KB gzipped, above ${limitKb} KB`);
+    process.exit(1);
+  }
+  const katex = katexJsGzipSizes(output);
+  console.log(`katex chunks ${katex.length}: ${katex.map((size) => `${size} KB gzip`).join(", ") || "none"}`);
+  if (katex.length !== 1) {
+    console.error(`expected one katex JS chunk, found ${katex.length}`);
     process.exit(1);
   }
 } finally {

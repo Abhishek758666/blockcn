@@ -123,6 +123,8 @@ npx shadcn@latest add https://blockycn.vercel.app/r/toc.json
 
 Installing a feature only copies its files. It appears in the editor once you register it, which each guide explains.
 
+Mermaid, which the whiteboard uses, imports KaTeX 0.16. The math add-on imports KaTeX 0.19. In Vite, add `katex` to `resolve.dedupe` so both resolve to the copy your app installed. The demo does this. Without it, a pnpm install keeps both, about 77 KB gzip each. Mermaid calls `renderToString` with `output: "mathml"` or `"htmlAndMathml"`, which 0.19 still supports.
+
 </Step>
 </Steps>
 

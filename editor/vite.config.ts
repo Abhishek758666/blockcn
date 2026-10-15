@@ -21,7 +21,10 @@ export default defineConfig({
     },
     // Several React versions live in the pnpm store; force one copy so
     // pre-bundled deps (e.g. Excalidraw) don't inline their own.
-    dedupe: ['react', 'react-dom'],
+    // Mermaid (pulled in by Excalidraw) dynamically imports katex 0.16.47
+    // while the math add-on imports katex 0.19.0. Dedupe both onto the
+    // app's copy so the production build emits one KaTeX chunk.
+    dedupe: ['react', 'react-dom', 'katex'],
   },
   define: {
     "process.env.IS_PREACT": JSON.stringify("false"),

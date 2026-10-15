@@ -98,7 +98,8 @@ jobs:
         working-directory: editor
         run: pnpm exec playwright install --with-deps chromium
 
-      # Starts the example server (uploads, collaboration, seeding) and the demo app itself.
+      # Screenshot baselines are Linux Chromium only. Update them on Linux
+      # (see CONTRIBUTING.md); do not commit macOS snapshots.
       - name: Run e2e tests
         working-directory: editor
         run: pnpm e2e

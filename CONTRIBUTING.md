@@ -35,6 +35,15 @@ node ../scripts/check-editor-imports.mjs
 
 `pnpm e2e` is Playwright. Point it at the installed browsers if the sandbox cache is empty: `PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"`.
 
+Screenshot baselines live next to `editor/e2e/visual.spec.ts` and are Linux Chromium only. CI runs that job on `ubuntu-latest`. Update them on Linux, then commit the PNGs:
+
+```bash
+cd editor
+PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" pnpm exec playwright test e2e/visual.spec.ts --update-snapshots
+```
+
+The spec waits for fonts, turns animations off, hides the caret, and fixes `Date.now` to 15 January 2026. The callout emoji is masked because the system emoji font is not part of the repo.
+
 From `server/`, when that package changed: `pnpm test`.
 
 These are CI jobs, not part of `pnpm test`:

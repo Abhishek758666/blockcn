@@ -1,0 +1,133 @@
+import { expect, test, type Page } from "@playwright/test";
+import { editor, emptyDocument } from "./helpers";
+
+const FIXED = "2026-01-15T12:00:00.000Z";
+
+/** Fonts loaded, motion off, caret hidden, and Date.now pinned. */
+async function freeze(page: Page, theme: "light" | "dark") {
+  await page.addInitScript(
+    ({ theme, fixed }) => {
+      localStorage.setItem("theme", theme);
+      const at = Date.parse(fixed);
+      Date.now = () => at;
+      const style = document.createElement("style");
+      style.textContent =
+        "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
+      document.documentElement.append(style);
+    },
+    { theme, fixed: FIXED },
+  );
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+}
+
+async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
+  await freeze(page, theme);
+  await page.goto(url);
+  await expect(editor(page)).toContainText("Node gallery");
+  await expect(page.locator(".katex").first()).toBeVisible();
+  await expect(page.locator(".toc-block li").first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const root = page.locator("html");
+  if (theme === "dark") await expect(root).toHaveClass(/\bdark\b/);
+  else await expect(root).not.toHaveClass(/\bdark\b/);
+}
+
+const emoji = (page: Page) => page.locator(".callout-emoji");
+
+test("the demo document, light", async ({ page }) => {
+  await openGallery(page, "light");
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { mask: [emoji(page)] });
+});
+
+test("the demo document, dark", async ({ page }) => {
+  await openGallery(page, "dark");
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { mask: [emoji(page)] });
+});
+
+test("the demo document, right to left", async ({ page }) => {
+  await openGallery(page, "light", "/?dir=rtl");
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { mask: [emoji(page)] });
+});
+
+test.describe("mobile width", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+  test("the demo document at 360px", async ({ page }) => {
+    await openGallery(page, "light");
+    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { mask: [emoji(page)] });
+  });
+});
+
+test("each block type in the starter document", async ({ page }) => {
+  await openGallery(page, "light");
+  const surface = editor(page);
+  const blocks: Array<[string, string]> = [
+    ["heading-1", "h1"],
+    ["paragraph", "p"],
+    ["heading-2", "h2"],
+    ["heading-3", "h3"],
+    ["heading-4", "h4"],
+    ["aligned", "p"],
+    ["bullet-list", "ul:not([data-type='taskList'])"],
+    ["ordered-list", "ol"],
+    ["task-list", "ul[data-type='taskList']"],
+    ["callout", ".callout"],
+    ["toggle", "[data-toggle]"],
+    ["quote", "blockquote"],
+    ["code", ".code-block"],
+    ["divider", "hr"],
+    ["inline-math", "p:has(.tiptap-mathematics-render)"],
+    ["block-math", ".block-math-inner"],
+    ["columns", ".columns"],
+    ["contents", ".toc-block"],
+  ];
+  for (const [name, selector] of blocks) {
+    const block =
+      name === "aligned" ? surface.locator("p", { hasText: "Centered paragraph" }) : surface.locator(selector).first();
+    await block.scrollIntoViewIfNeeded();
+    await expect(block).toBeVisible();
+    await expect(block).toHaveScreenshot(`block-${name}.png`, {
+      mask: name === "callout" ? [emoji(page)] : [],
+    });
+  }
+});
+
+test("the formatting toolbar open", async ({ page }) => {
+  await freeze(page, "light");
+  await emptyDocument(page);
+  await page.keyboard.type("Hello");
+  await page.keyboard.press("Shift+Home");
+  const toolbar = page.getByRole("toolbar", { name: "Formatting" });
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar).toHaveScreenshot("toolbar-formatting.png");
+});
+
+test("the slash menu open", async ({ page }) => {
+  await freeze(page, "light");
+  await emptyDocument(page);
+  await page.keyboard.type("/");
+  const menu = page.locator("[cmdk-root]");
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveScreenshot("menu-slash.png");
+});
+
+test("the side menu open", async ({ page }) => {
+  await freeze(page, "light");
+  await emptyDocument(page);
+  await page.keyboard.type("Alpha");
+  await page.keyboard.press("ControlOrMeta+/");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveScreenshot("menu-side.png");
+});
+
+test("the table toolbar open", async ({ page }) => {
+  await freeze(page, "light");
+  await emptyDocument(page);
+  await editor(page).locator("p").click();
+  await page.keyboard.type("/table");
+  await page.keyboard.press("Enter");
+  const toolbar = page.getByRole("toolbar", { name: "Table" });
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar).toHaveScreenshot("toolbar-table.png");
+});

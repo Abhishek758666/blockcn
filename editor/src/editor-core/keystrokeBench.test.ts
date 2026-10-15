@@ -1,66 +1,137 @@
-import { Editor } from "@tiptap/core";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { Editor, type Extensions, type JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, describe, expect, it } from "vitest";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { loadCodeLanguage } from "@/components/editor/blocks/codeLanguages";
 import { mediaExtensions } from "@/components/editor/mediaExtensions";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { blockSelection, deleteSelectedBlocks } from "@/editor-core/selection/multiBlock";
+import baselineFile from "./perf-baseline.json";
 
 const editors: Editor[] = [];
 afterEach(() => {
   for (const editor of editors.splice(0)) editor.destroy();
 });
 
-function documentWith(blocks: number) {
-  return {
-    type: "doc",
-    content: Array.from({ length: blocks }, (_, index) => ({
-      type: "paragraph",
-      content: [{ type: "text", text: `block ${index}` }],
-    })),
-  };
+const blockcn: Extensions = [...createEditorExtensions(), ...mediaExtensions, ...columnsExtensions];
+const kit: Extensions = [StarterKit];
+
+type Metric =
+  | "keystroke1k"
+  | "keystroke3k"
+  | "keystroke10k"
+  | "paste2k"
+  | "load3k"
+  | "selectAllDelete3k";
+
+type Ratios = Record<Metric, number>;
+
+const baseline = baselineFile as { tolerance: number; ratios: Ratios };
+
+function paragraphs(blocks: number): JSONContent[] {
+  return Array.from({ length: blocks }, (_, index) => ({
+    type: "paragraph",
+    content: [{ type: "text", text: `block ${index}` }],
+  }));
 }
 
-function medianKeystroke(extensions: Editor["options"]["extensions"], blocks: number): number {
-  const editor = new Editor({ extensions, content: documentWith(blocks) });
+function documentWith(blocks: number): JSONContent {
+  return { type: "doc", content: paragraphs(blocks) };
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+}
+
+function open(extensions: Extensions, content: JSONContent) {
+  const editor = new Editor({ extensions, content });
   editors.push(editor);
+  return editor;
+}
+
+/** Per-keystroke milliseconds. One warmup batch is discarded. */
+function keystrokeMs(extensions: Extensions, blocks: number): number {
+  const editor = open(extensions, documentWith(blocks));
   const batch = 40;
-  const times: number[] = [];
-  for (let sample = 0; sample < 5; sample += 1) {
+  const sample = () => {
     const started = performance.now();
     for (let stroke = 0; stroke < batch; stroke += 1) {
       editor.view.dispatch(editor.state.tr.insertText("x", 1));
     }
-    times.push((performance.now() - started) / batch);
-  }
-  times.sort((a, b) => a - b);
-  return times[2];
+    return (performance.now() - started) / batch;
+  };
+  sample();
+  return median([sample(), sample(), sample()]);
 }
 
-/** Median of several trials after a warmup, so one GC pause does not decide the ratio. */
-function stableRatio(
-  blockcn: Editor["options"]["extensions"],
-  kit: Editor["options"]["extensions"],
-  blocks: number,
-): number {
-  medianKeystroke(kit, blocks);
-  medianKeystroke(blockcn, blocks);
-  const ratios = [0, 1, 2].map(() => medianKeystroke(blockcn, blocks) / medianKeystroke(kit, blocks));
-  ratios.sort((a, b) => a - b);
-  return ratios[1];
+function loadMs(extensions: Extensions, blocks: number): number {
+  const content = documentWith(blocks);
+  const sample = () => {
+    const started = performance.now();
+    const editor = open(extensions, content);
+    const elapsed = performance.now() - started;
+    editor.destroy();
+    return elapsed;
+  };
+  sample();
+  return median([sample(), sample(), sample()]);
+}
+
+function pasteMs(extensions: Extensions): number {
+  const content = paragraphs(2_000);
+  const sample = () => {
+    const editor = open(extensions, documentWith(1));
+    const started = performance.now();
+    const ok = editor.commands.insertContent(content);
+    const elapsed = performance.now() - started;
+    if (!ok || editor.state.doc.childCount < 2_000) throw new Error("paste did not insert 2k blocks");
+    editor.destroy();
+    return elapsed;
+  };
+  sample();
+  return median([sample(), sample(), sample()]);
+}
+
+function deleteMs(extensions: Extensions, multiBlock: boolean): number {
+  const sample = () => {
+    const editor = open(extensions, documentWith(3_000));
+    const started = performance.now();
+    if (multiBlock) {
+      editor.view.dispatch(
+        editor.state.tr.setSelection(blockSelection(editor.state.doc, 0, editor.state.doc.content.size)),
+      );
+      deleteSelectedBlocks(editor);
+    } else {
+      editor.commands.selectAll();
+      editor.commands.deleteSelection();
+    }
+    const elapsed = performance.now() - started;
+    if (editor.state.doc.childCount > 1) throw new Error("select-all delete left more than one block");
+    editor.destroy();
+    return elapsed;
+  };
+  sample();
+  return median([sample(), sample(), sample()]);
+}
+
+function withinTolerance(measured: number, limit: number, tolerance: number): boolean {
+  return measured <= limit * (1 + tolerance) + 1e-9;
+}
+
+function roundUp(value: number): number {
+  return Math.ceil(value * 100) / 100;
 }
 
 describe("S6: keystroke cost", () => {
   it("replaces the full-document lowlight scan and still highlights code", async () => {
     await loadCodeLanguage("javascript");
-    const editor = new Editor({
-      extensions: createEditorExtensions(),
-      content: {
-        type: "doc",
-        content: [{ type: "codeBlock", attrs: { language: "javascript" }, content: [{ type: "text", text: "const a = 1" }] }],
-      },
+    const editor = open(createEditorExtensions(), {
+      type: "doc",
+      content: [{ type: "codeBlock", attrs: { language: "javascript" }, content: [{ type: "text", text: "const a = 1" }] }],
     });
-    editors.push(editor);
     expect(editor.state.plugins.some((plugin) => String((plugin as { key?: unknown }).key).startsWith("lowlight"))).toBe(false);
     const marks = editor.state.plugins.flatMap((plugin) => {
       const decorations = plugin.props.decorations?.call(plugin, editor.state);
@@ -69,19 +140,72 @@ describe("S6: keystroke cost", () => {
     });
     expect(marks.length).toBeGreaterThan(0);
   });
+});
 
-  it("stays within 2× StarterKit at 3k and 10k blocks", () => {
-    const blockcn = [...createEditorExtensions(), ...mediaExtensions, ...columnsExtensions];
-    const kit = [StarterKit];
-    // Local machines land near 1.3× at 10k blocks. A GitHub runner measured 1.77×
-    // for the same code. 2× still rejects the old ~3× full-document scan.
-    const rows = [3_000, 10_000].map((blocks) => {
-      const ratio = stableRatio(blockcn, kit, blocks);
-      console.log(`S6 keystroke ${blocks} blocks: ${ratio.toFixed(2)}×`);
-      return { blocks, ratio };
-    });
-    for (const row of rows) {
-      expect(row.ratio, `${row.blocks} blocks`).toBeLessThanOrEqual(2);
+describe("Q5: performance baseline", () => {
+  it("rejects a metric above the committed tolerance", () => {
+    expect(withinTolerance(1.4, 1, 0.5)).toBe(true);
+    expect(withinTolerance(1.6, 1, 0.5)).toBe(false);
+  });
+
+  it("stays within the baseline for keystrokes, paste, load, and select-all delete", () => {
+    const blockcnMs = {
+      keystroke1k: keystrokeMs(blockcn, 1_000),
+      keystroke3k: keystrokeMs(blockcn, 3_000),
+      keystroke10k: keystrokeMs(blockcn, 10_000),
+      paste2k: pasteMs(blockcn),
+      load3k: loadMs(blockcn, 3_000),
+      selectAllDelete3k: deleteMs(blockcn, true),
+    };
+    const starterMs = {
+      keystroke1k: keystrokeMs(kit, 1_000),
+      keystroke3k: keystrokeMs(kit, 3_000),
+      keystroke10k: keystrokeMs(kit, 10_000),
+      paste2k: pasteMs(kit),
+      load3k: loadMs(kit, 3_000),
+      selectAllDelete3k: deleteMs(kit, false),
+    };
+    const ratios = Object.fromEntries(
+      (Object.keys(blockcnMs) as Metric[]).map((metric) => [
+        metric,
+        blockcnMs[metric] / Math.max(starterMs[metric], 1e-6),
+      ]),
+    ) as Ratios;
+
+    const latest = {
+      tolerance: baseline.tolerance,
+      ratios: Object.fromEntries((Object.keys(ratios) as Metric[]).map((metric) => [metric, roundUp(ratios[metric])])),
+      blockcnMs,
+      starterKitMs: starterMs,
+    };
+    const dir = import.meta.dirname;
+    writeFileSync(path.join(dir, "perf-latest.json"), `${JSON.stringify(latest, null, 2)}\n`);
+    for (const metric of ["keystroke1k", "keystroke3k", "keystroke10k"] as const) {
+      console.log(`Q5 ${metric}: ${ratios[metric].toFixed(2)}× (${blockcnMs[metric].toFixed(2)} ms vs ${starterMs[metric].toFixed(2)} ms)`);
     }
-  }, 60_000);
+    console.log(
+      `Q5 paste2k ${ratios.paste2k.toFixed(2)}×, load3k ${ratios.load3k.toFixed(2)}×, selectAllDelete3k ${ratios.selectAllDelete3k.toFixed(2)}×`,
+    );
+
+    if (process.env.UPDATE_PERF_BASELINE === "1") {
+      writeFileSync(
+        path.join(dir, "perf-baseline.json"),
+        `${JSON.stringify({ tolerance: baseline.tolerance, ratios: latest.ratios }, null, 2)}\n`,
+      );
+      return;
+    }
+
+    for (const metric of Object.keys(ratios) as Metric[]) {
+      const measured = ratios[metric];
+      const limit = baseline.ratios[metric];
+      expect(limit, `${metric} is missing from perf-baseline.json`).toBeTypeOf("number");
+      expect(
+        withinTolerance(measured, limit, baseline.tolerance),
+        `${metric} ${measured.toFixed(2)}× exceeds baseline ${limit}× by more than ${baseline.tolerance * 100}%`,
+      ).toBe(true);
+      if (metric === "keystroke3k" || metric === "keystroke10k") {
+        expect(measured, `${metric} hard cap`).toBeLessThanOrEqual(2);
+      }
+    }
+  }, 120_000);
 });

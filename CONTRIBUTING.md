@@ -44,6 +44,15 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" pnpm exec playwright test 
 
 The spec waits for fonts, turns animations off, hides the caret, and fixes `Date.now` to 15 January 2026. The callout emoji is masked because the system emoji font is not part of the repo.
 
+Performance ratios live in `editor/src/editor-core/perf-baseline.json`. `pnpm test` compares a fresh run with that file and fails when a ratio is more than 75% above the baseline. Keystrokes at 3k and 10k blocks also fail above 2× StarterKit. Refresh the baseline on Linux, then commit the JSON:
+
+```bash
+cd editor
+UPDATE_PERF_BASELINE=1 pnpm exec vitest run src/editor-core/keystrokeBench.test.ts
+```
+
+The same run writes `editor/src/editor-core/perf-latest.json` (gitignored) with the milliseconds behind each ratio.
+
 From `server/`, when that package changed: `pnpm test`.
 
 These are CI jobs, not part of `pnpm test`:

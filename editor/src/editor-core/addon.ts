@@ -7,6 +7,7 @@ import type { MarkdownPasteMode } from "./paste/markdownPaste";
 import type { CoreOptions } from "./schema/coreOptions";
 import type { ShortcutsOption } from "./commands/shortcuts";
 import type { BlockcnHookOptions } from "./hooks/blockHooks";
+import type { BlockErrorHandler } from "./view/blockError";
 import type { StarterKitOptions } from "@tiptap/starter-kit";
 import {
   mergeExportRegistries,
@@ -66,6 +67,7 @@ export interface CreateBlockcnEditorOptions<Chrome = unknown> {
   markdownPaste?: MarkdownPasteMode;
   migrations?: Record<number, DocumentMigration>;
   onContentError?: (info: ContentErrorInfo) => void;
+  onBlockError?: BlockErrorHandler;
   /** Same `core` option as `createEditorExtensions`. Wins over `starterKit` on shared keys. */
   core?: CoreOptions;
   /** Same `starterKit` option as `createEditorExtensions`. */
@@ -103,6 +105,7 @@ export function createBlockcnEditor<Chrome = unknown>({
   markdownPaste,
   migrations,
   onContentError,
+  onBlockError,
   core,
   starterKit,
   shortcuts,
@@ -130,6 +133,7 @@ export function createBlockcnEditor<Chrome = unknown>({
         markdownPaste,
         migrations,
         onContentError,
+        onBlockError,
         core,
         starterKit,
         shortcuts,

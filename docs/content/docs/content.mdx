@@ -162,6 +162,8 @@ A node this schema does not know is kept. It is shown as "Unsupported block" and
 
 `enableContentCheck` is on. If the document is still invalid after migrations and wrapping, `onContentError({ error, json, disableCollaboration })` runs. `disableCollaboration()` stops a collab session from syncing that document.
 
+A React node view that throws while rendering is replaced by “This block failed to render”, with Retry and Copy JSON. `onBlockError(error, node)` runs, and `getJSON()` still contains that node. Typing in other blocks keeps working. Math catches a KaTeX failure inside its own view. Mentions are marks, so they have no node view to wrap.
+
 ```ts
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 

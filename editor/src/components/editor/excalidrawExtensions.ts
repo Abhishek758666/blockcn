@@ -1,5 +1,6 @@
 import { excalidrawExport } from "./excalidraw/exportDrawings";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import { withBlockBoundary } from "../../editor-core/view/blockError";
 import { ExcalidrawBlockView } from "./ExcalidrawBlockView";
 import { createExcalidrawBlockView, useExcalidrawTheme, type ExcalidrawTheme } from "./excalidraw";
 import { ExcalidrawBlockNode } from "./excalidraw/node";
@@ -23,7 +24,7 @@ function blockExtensions(View: ExcalidrawView, theme: ExcalidrawThemePreference)
       return { ...this.parent?.(), theme };
     },
     addNodeView() {
-      return ReactNodeViewRenderer(View, {
+      return ReactNodeViewRenderer(withBlockBoundary(View), {
         as: "div",
         attrs: { draggable: "false" },
         stopEvent: ({ event }) => {

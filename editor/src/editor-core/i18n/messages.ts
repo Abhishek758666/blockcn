@@ -280,6 +280,12 @@ export const defaultMessages = {
     checkbox: "{state}, {text}",
   },
 
+  blockError: {
+    failed: "This block failed to render",
+    retry: "Retry",
+    copy: "Copy JSON",
+  },
+
   announcements: {
     movedUp: "Block moved up",
     movedDown: "Block moved down",

@@ -1,6 +1,7 @@
 import { mediaExport } from "./mediaSerialize";
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import { withBlockBoundary } from "../../editor-core/view/blockError";
 import { ImageBlockView } from "./ImageBlockView";
 import { VideoBlockView } from "./VideoBlockView";
 import { AudioBlockView } from "./AudioBlockView";
@@ -67,7 +68,7 @@ const ImageBlock = Image.extend({
     return `![${alt}](${src})`;
   },
   addNodeView() {
-    return ReactNodeViewRenderer(ImageBlockView);
+    return ReactNodeViewRenderer(withBlockBoundary(ImageBlockView));
   },
 }).configure({
   inline: false,
@@ -75,25 +76,25 @@ const ImageBlock = Image.extend({
 
 const VideoBlockViewExt = VideoBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(VideoBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(VideoBlockView), { as: "div" });
   },
 });
 
 const AudioBlockViewExt = AudioBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(AudioBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(AudioBlockView), { as: "div" });
   },
 });
 
 const FileBlockViewExt = FileBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(FileBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(FileBlockView), { as: "div" });
   },
 });
 
 const LinkBlockViewExt = LinkBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(LinkBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(LinkBlockView), { as: "div" });
   },
 });
 

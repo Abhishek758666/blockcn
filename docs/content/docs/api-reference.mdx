@@ -126,6 +126,10 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       type: '(info: { error, json, disableCollaboration }) => void',
       description: 'Called when the document is still invalid after migrations and unknown-node wrapping. enableContentCheck is on. Unknown nodes are kept, so this fires for content that does not match the schema.',
     },
+    onBlockError: {
+      type: '(error: Error, node: Node) => void',
+      description: 'Called when a React node view throws. The block shows “This block failed to render”, with Retry and Copy JSON. The node stays in the document, and other blocks still accept typing. createBlockcnEditor accepts the same option. The type is BlockErrorHandler.',
+    },
     core: {
       type: 'CoreOptions',
       description: 'Omit a key for the default, pass false to remove that block, or pass options to configure it. Keys: heading ({ levels }, default [1, 2, 3, 4], up to 6), callout, toggle, codeBlock, taskList ({ nested }), blockquote, horizontalRule, color, highlight ({ multicolor }), textAlign ({ types, alignments }; types default to heading, paragraph, blockquote, callout, listItem, and taskItem, dropping any node the schema does not include), subscript, superscript, bulletList, orderedList. createBlockcnEditor accepts the same option. Removing a block also removes its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. A saved document that still uses the block loads as an unsupported block and round-trips through getJSON(). Where core and starterKit set the same key, core wins.',

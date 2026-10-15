@@ -68,6 +68,10 @@ export {
   type PasteInfo,
 } from "./editor-core/hooks/blockHooks";
 export {
+  /** Called when a React node view throws. The node stays in the document. @category editor-core */
+  type BlockErrorHandler,
+} from "./editor-core/view/blockError";
+export {
   /** A block read back by `editor.blocks`, keyed by type. @category editor-core */
   type Block,
   /** `editor.blocks`: read and edit blocks by id. @category editor-core */

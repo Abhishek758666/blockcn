@@ -4,6 +4,7 @@
 
 ### Added
 
+- A React node view that throws renders “This block failed to render”, with Retry and Copy JSON, and calls `onBlockError(error, node)`. The rest of the editor keeps working and `getJSON()` still contains the node. `BlockErrorHandler` is exported. See [Content](/docs/content).
 - Embed iframes no longer combine `allow-scripts` with `allow-same-origin`. PDF previews cannot run script. File, link, and text links use `rel="noopener noreferrer"`. A saved whiteboard drops SVG and `javascript:` image data. The example server deletes an upload whose first bytes are SVG, HTML, or XML. [Security](/docs/security) has a Content-Security-Policy for an app that embeds the editor.
 - Moving, deleting, and turning a block into another type is announced in a polite live region. The block menu is named Block menu, mention and emoji lists are named, a toggle's button controls its body, and a to-do checkbox is named with Done or Not done plus the item text. Upload progress is announced at each quarter. A manual screen-reader script is in `docs/internal/screen-reader.md`.
 - The demo build loads one KaTeX chunk. Mermaid (via the whiteboard) was importing KaTeX 0.16.47 beside the math add-on's 0.19.0, about 77 KB gzip each. `resolve.dedupe` points both at 0.19.0. See [Installation](/docs/installation).

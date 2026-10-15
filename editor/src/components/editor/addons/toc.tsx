@@ -1,6 +1,7 @@
 import { tocExport } from "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
+import { withBlockBoundary } from "../../../editor-core/view/blockError";
 import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
@@ -94,7 +95,7 @@ const TocBlock = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(TocView);
+    return ReactNodeViewRenderer(withBlockBoundary(TocView));
   },
 
   onCreate() {

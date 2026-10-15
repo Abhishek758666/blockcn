@@ -49,6 +49,7 @@ import {
 } from "../../components/editor/blocks/coreBlocks";
 import { resolveCore, type CoreOptions, type ResolvedCore } from "./coreOptions";
 import { starterKitOptions } from "./starterKitConfig";
+import { BlockError, type BlockErrorHandler } from "../view/blockError";
 
 export type { CoreOptions } from "./coreOptions";
 export type { StarterKitOptions } from "@tiptap/starter-kit";
@@ -90,6 +91,7 @@ function coreExtensions({
   markdownPaste = "auto",
   migrations = {},
   onContentError,
+  onBlockError,
   core,
   starterKit,
   shortcuts = resolveShortcuts(),
@@ -100,6 +102,7 @@ function coreExtensions({
   markdownPaste?: MarkdownPasteMode;
   migrations?: Record<number, DocumentMigration>;
   onContentError?: (info: ContentErrorInfo) => void;
+  onBlockError?: BlockErrorHandler;
   core?: CoreOptions;
   /** Deep-merged over the StarterKit defaults. An explicit `core` key wins. */
   starterKit?: Partial<StarterKitOptions>;
@@ -116,6 +119,7 @@ function coreExtensions({
     UnknownBlock,
     UnknownInline,
     ContentSchema.configure({ migrations, onContentError }),
+    BlockError.configure({ onBlockError }),
     ...when(resolved.codeBlock, codeBlockExtension),
     ...when(resolved.callout, calloutExtension),
     ...when(resolved.toggle, toggleExtension),
@@ -187,6 +191,7 @@ export function createEditorExtensions({
   markdownPaste = "auto",
   migrations = {},
   onContentError,
+  onBlockError,
   core,
   starterKit,
   exportRegistry,
@@ -218,6 +223,8 @@ export function createEditorExtensions({
   migrations?: Record<number, DocumentMigration>;
   /** Called when the document is still invalid after migrations and wrapping. */
   onContentError?: (info: ContentErrorInfo) => void;
+  /** Called when a React node view throws. The node stays in the document. */
+  onBlockError?: BlockErrorHandler;
   /**
    * Leave a core block out (`false`), configure it, or omit it for the default.
    * A document that still uses a removed block loads as an unsupported block.
@@ -260,6 +267,7 @@ export function createEditorExtensions({
       markdownPaste,
       migrations,
       onContentError,
+      onBlockError,
       core,
       starterKit,
       shortcuts: resolvedShortcuts,

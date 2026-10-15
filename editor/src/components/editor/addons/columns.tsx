@@ -13,6 +13,7 @@ import {
   useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
+import { withBlockBoundary } from "../../../editor-core/view/blockError";
 import { Columns2 } from "lucide-react";
 import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
 import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
@@ -33,7 +34,6 @@ import {
   repairEligible,
   type ColumnsOptions,
 } from "./columnsRepair";
-
 export { columnLimits, evenWidths, isLayoutRepairLeader, MAX_COLUMNS, MIN_COLUMNS, type ColumnsOptions };
 
 declare module "@tiptap/core" {
@@ -287,7 +287,7 @@ const Column = Node.create({
 
   addNodeView() {
     // The outer element is the flex item, so the width goes there.
-    return ReactNodeViewRenderer(ColumnView, {
+    return ReactNodeViewRenderer(withBlockBoundary(ColumnView), {
       attrs: ({ node }) => ({ style: `flex: ${columnFlex(typeof node.attrs.width === "number" ? node.attrs.width : 50)}` }),
     });
   },
@@ -334,7 +334,7 @@ const Columns = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(ColumnsView);
+    return ReactNodeViewRenderer(withBlockBoundary(ColumnsView));
   },
 
   addProseMirrorPlugins() {

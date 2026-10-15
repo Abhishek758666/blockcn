@@ -4,6 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import { withBlockBoundary } from "../../../editor-core/view/blockError";
 import { CalloutView } from "./CalloutView";
 import { CodeBlockView } from "./CodeBlockView";
 import { ToggleView } from "./ToggleView";
@@ -149,18 +150,18 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(CodeBlockView);
+    return ReactNodeViewRenderer(withBlockBoundary(CodeBlockView));
   },
 }).configure({ lowlight });
 
 export const calloutExtension = Callout.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(CalloutView);
+    return ReactNodeViewRenderer(withBlockBoundary(CalloutView));
   },
 });
 
 export const toggleExtension = ToggleBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(ToggleView);
+    return ReactNodeViewRenderer(withBlockBoundary(ToggleView));
   },
 });

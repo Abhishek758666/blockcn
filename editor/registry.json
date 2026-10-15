@@ -418,6 +418,11 @@
           "target": "src/editor-core/view/lazyMount.ts"
         },
         {
+          "path": "src/editor-core/view/blockError.tsx",
+          "type": "registry:component",
+          "target": "src/editor-core/view/blockError.tsx"
+        },
+        {
           "path": "src/editor-core/view/LazyMount.tsx",
           "type": "registry:component",
           "target": "src/editor-core/view/LazyMount.tsx"

@@ -4,6 +4,7 @@
 
 ### Added
 
+- [Comparison](/docs/comparison) (15 October 2026) sets blockcn next to BlockNote, Novel, Plate, Lexical, and Tiptap's Notion-like template: install model, license, styling, collaboration, AI, accessibility, RTL, i18n, and bundle size. Our sizes are measured in this repo. Other sizes and prices cite the page they came from. Anything a page did not say is marked not confirmed. This repo does not state a license.
 - [Public API](/docs/public-api) lists all 114 exports of `editor/src/index.ts`, grouped by registry item. Each export has a TSDoc summary and a `@category`. `pnpm --dir editor typecheck` runs `scripts/check-public-docs.mjs`, which fails if a summary or category is missing or the page is stale.
 - Recipe pages under [Recipes](/docs/recipes/custom-block) cover a custom block, a toolbar button, removing core blocks, autosave, auth tokens, a custom AI transport, mentions, an export serializer, theming, and the block API. Each sample in `examples/recipes` is typechecked by `pnpm --dir docs typecheck`, which also fails if the page's code block drifts from the file.
 - The demo has a top bar for add-ons, right-to-left, a German sample, read-only, and theme. **Collaborate** opens `?room=` on the example server and seeds that room from the document you were editing. The local demo is kept in `localStorage` per document. Deploy steps for a static host plus the WebSocket server are in [Demo](/docs/demo). Nothing was deployed.

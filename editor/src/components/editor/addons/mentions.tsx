@@ -89,7 +89,10 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
           ])
           .run();
       },
-      render: suggestionRenderer<MentionItem>((item) => mentionLabel(item, renderItem), undefined, { userData: true }),
+      render: suggestionRenderer<MentionItem>((item) => mentionLabel(item, renderItem), undefined, {
+        userData: true,
+        listLabel: (messages) => messages.mention.list,
+      }),
     },
   }).extend({
     addCommands() {
@@ -135,7 +138,7 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
             (item, messages) => `${item.emoji} ${messages.emoji.names[item.id] ?? item.label}`,
             (messages) => messages.emoji.noResults,
             // Unicode names are a catalog, not message strings.
-            { userData: true },
+            { userData: true, listLabel: (messages) => messages.emoji.list },
           ),
         }),
       ];

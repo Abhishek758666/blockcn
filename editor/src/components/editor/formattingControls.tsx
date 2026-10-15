@@ -412,7 +412,12 @@ export function TurnIntoButton() {
       <PopoverTrigger className={toggleVariants({ size: "sm" })} aria-label={messages.turnInto.title}>
         {messages.turnInto.title}
       </PopoverTrigger>
-      <PopoverContent className="flex w-48 flex-col p-1" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+      <PopoverContent
+        className="flex w-48 flex-col p-1"
+        align="start"
+        aria-label={messages.turnInto.title}
+        onCloseAutoFocus={focusEditorOnClose(editor)}
+      >
         {entries.map((item) => {
           const Icon = item.icon;
           return (

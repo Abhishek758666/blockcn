@@ -2,6 +2,8 @@ import { createContext, useContext } from "react";
 import { Link2, ArrowDown, ArrowUp } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
+import { announceTurnedInto, stampAnnouncement } from "../../editor-core/a11y/announce";
+import { getMessages } from "../../editor-core/i18n/I18n";
 import type { Messages } from "../../editor-core/i18n/messages";
 import {
   CORE_TURN_INTO_ITEMS,
@@ -68,10 +70,13 @@ export function defaultSideMenuItems(options?: { turnInto?: TurnIntoItem[] }): S
     onSelect: (editor, block) => {
       const blocks = blocksForMenu(editor.state, block);
       if (blocks.length > 1) {
-        turnSelectedBlocksInto(editor, item.id, block);
+        if (turnSelectedBlocksInto(editor, item.id, block)) announceTurnedInto(editor, item.id);
         return;
       }
-      if (block && (item.canApply?.(editor, block) ?? true)) item.apply(editor, block);
+      if (block && (item.canApply?.(editor, block) ?? true)) {
+        item.apply(editor, block);
+        announceTurnedInto(editor, item.id);
+      }
     },
   }));
   return [
@@ -203,6 +208,8 @@ export function moveMenuBlock(editor: Editor, block: TopLevelBlock, direction: -
     tr.delete(pos, end);
     tr.insert(tr.mapping.map(target), node);
   }
+  const messages = getMessages(editor).announcements;
+  stampAnnouncement(tr, direction < 0 ? messages.movedUp : messages.movedDown);
   editor.view.dispatch(tr);
   return true;
 }

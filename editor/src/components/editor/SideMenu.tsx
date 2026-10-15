@@ -351,6 +351,7 @@ function SideMenuControls({
           <DropdownMenuContent
             align="start"
             side={dir === "rtl" ? "left" : "right"}
+            aria-label={messages.sideMenu.menu}
             onCloseAutoFocus={focusEditorOnClose(editor)}
           >
             {children ?? <SideMenuEntries items={items} editor={editor} block={block} renderItem={renderItem} />}

@@ -258,6 +258,16 @@
           "target": "src/editor-core/changeMeta.ts"
         },
         {
+          "path": "src/editor-core/a11y/announce.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/a11y/announce.ts"
+        },
+        {
+          "path": "src/editor-core/schema/taskCheckbox.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/taskCheckbox.ts"
+        },
+        {
           "path": "src/editor-core/popup.ts",
           "type": "registry:lib",
           "target": "src/editor-core/popup.ts"
@@ -460,6 +470,11 @@
           "path": "src/components/editor/MarkdownPasteNotice.tsx",
           "type": "registry:component",
           "target": "src/components/editor/MarkdownPasteNotice.tsx"
+        },
+        {
+          "path": "src/components/editor/BlockAnnouncer.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/BlockAnnouncer.tsx"
         },
         {
           "path": "src/components/editor/useEditor.ts",

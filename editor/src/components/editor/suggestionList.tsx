@@ -23,10 +23,12 @@ const SuggestionList = forwardRef<
     command: (item: SuggestionEntry) => void;
     noResults: string;
     userData?: boolean;
+    /** Accessible name of the listbox. */
+    listLabel?: string;
     /** Gets combobox ARIA pointing at this list while it's open. */
     editor?: Editor;
   }
->(function SuggestionList({ items, command, noResults, userData, editor }, ref) {
+>(function SuggestionList({ items, command, noResults, userData, listLabel, editor }, ref) {
   const [index, setIndex] = useState(0);
   const listId = useId();
   const optionId = (itemIndex: number) => `${listId}-option-${itemIndex}`;
@@ -73,7 +75,7 @@ const SuggestionList = forwardRef<
   }
 
   return (
-    <div className="suggestion-list" role="listbox" id={listId}>
+    <div className="suggestion-list" role="listbox" id={listId} aria-label={listLabel}>
       {items.map((item, itemIndex) => (
         <button
           key={item.id}
@@ -104,7 +106,7 @@ const SuggestionList = forwardRef<
 export function suggestionRenderer<T extends SuggestionEntry>(
   label: (item: T, messages: Messages) => string,
   noResults: (messages: Messages) => string = (messages) => messages.mention.noResults,
-  { userData = false }: { userData?: boolean } = {},
+  { userData = false, listLabel }: { userData?: boolean; listLabel?: (messages: Messages) => string } = {},
 ) {
   return () => {
     let component: ReactRenderer<SuggestionListHandle> | null = null;
@@ -125,6 +127,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
           props: {
             items: listed,
             noResults: noResults(getMessages(props.editor)),
+            listLabel: listLabel?.(getMessages(props.editor)),
             userData,
             editor: props.editor,
             command: (entry: SuggestionEntry & { item?: T }) => {
@@ -142,6 +145,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         component?.updateProps({
           items: listed,
           noResults: noResults(getMessages(props.editor)),
+          listLabel: listLabel?.(getMessages(props.editor)),
           command: (entry: SuggestionEntry) => {
             const match = listed.find((item) => item.id === entry.id);
             if (match) props.command(match.item);

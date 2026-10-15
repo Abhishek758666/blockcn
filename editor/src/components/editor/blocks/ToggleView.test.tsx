@@ -53,6 +53,7 @@ describe("toggle open state is local view state", () => {
     fireEvent.click(chevron());
     await waitFor(() => expect(toggle().dataset.open).toBe("false"));
     expect(chevron().getAttribute("aria-expanded")).toBe("false");
+    expect(chevron().getAttribute("aria-controls")).toBe(document.querySelector(".toggle-body")?.id);
     expect(editor.getJSON()).toEqual(before);
     expect(docChanges).toBe(0);
     expect(editor.can().undo()).toBe(false);

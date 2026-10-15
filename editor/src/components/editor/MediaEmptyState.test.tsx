@@ -54,6 +54,7 @@ it("shows progress for a pasted file, then the uploaded image", async () => {
 
   const bar = await screen.findByRole("progressbar", { name: "Uploading cat.png" });
   expect(bar.getAttribute("aria-valuenow")).toBe("30");
+  expect((await screen.findByRole("status")).textContent).toContain("Uploading cat.png, 25 percent");
 
   await act(async () => settle.resolve!("https://cdn.test/cat.png"));
   await waitFor(() =>

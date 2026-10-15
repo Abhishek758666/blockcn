@@ -4,6 +4,7 @@
 
 ### Added
 
+- Moving, deleting, and turning a block into another type is announced in a polite live region. The block menu is named Block menu, mention and emoji lists are named, a toggle's button controls its body, and a to-do checkbox is named with Done or Not done plus the item text. Upload progress is announced at each quarter. A manual screen-reader script is in `docs/internal/screen-reader.md`.
 - The demo build loads one KaTeX chunk. Mermaid (via the whiteboard) was importing KaTeX 0.16.47 beside the math add-on's 0.19.0, about 77 KB gzip each. `resolve.dedupe` points both at 0.19.0. See [Installation](/docs/installation).
 - Images, video, PDF previews, embeds, Excalidraw, and math stay a sized placeholder until they scroll into view. After the first view they stay mounted. Chromium drops a view that has scrolled away once `performance.memory` reaches 90% of the heap limit. Firefox and Safari keep it mounted, because they do not report the heap. JSON export still includes blocks that have not mounted.
 - Performance tests compare keystroke, paste, load, and select-all delete ratios against `editor/src/editor-core/perf-baseline.json` and fail when a ratio is more than 75% above that baseline. Keystrokes at 3k and 10k blocks also fail above 2× StarterKit. Refresh the file with `UPDATE_PERF_BASELINE=1` (see CONTRIBUTING).

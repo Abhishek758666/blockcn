@@ -234,6 +234,7 @@ describe("P5: keyboard and ARIA behaviour", () => {
     await waitFor(() => expect(document.querySelector("[cmdk-list]")).not.toBeNull());
     const list = document.querySelector<HTMLElement>("[cmdk-list]")!;
     expect(list.getAttribute("role")).toBe("listbox");
+    expect(list.getAttribute("aria-label")).toBe("Blocks");
     await waitFor(() => expect(dom.getAttribute("aria-controls")).toBe(list.id));
     expect(dom.getAttribute("aria-expanded")).toBe("true");
     expect(dom.getAttribute("role")).toBe("combobox");

@@ -9,6 +9,9 @@ import {
   getTopLevelBlockAt,
   type TopLevelBlock,
 } from "../commands/blockCommands";
+import { stampAnnouncement } from "../a11y/announce";
+import { getMessages } from "../i18n/I18n";
+import { format } from "../i18n/messages";
 import { clearBlockId } from "../schema/blockId";
 import { coreBlockAvailable } from "../schema/coreAvailability";
 import { bindShortcuts, resolveShortcuts, shortcutKeys, type ResolvedShortcuts } from "../commands/shortcuts";
@@ -206,6 +209,11 @@ export function deleteSelectedBlocks(editor: Editor, hovered: TopLevelBlock | nu
   if (tr.doc.childCount === 0 && editor.schema.nodes.paragraph) {
     tr.insert(0, editor.schema.nodes.paragraph.create());
   }
+  const messages = getMessages(editor).announcements;
+  stampAnnouncement(
+    tr,
+    blocks.length > 1 ? format(messages.deletedMany, { count: blocks.length }) : messages.deleted,
+  );
   const pos = Math.min(1, tr.doc.content.size);
   const $pos = tr.doc.resolve(Math.max(1, pos));
   tr.setSelection(TextSelection.near($pos));
@@ -243,6 +251,7 @@ export function moveSelectedBlocks(editor: Editor, direction: 1 | -1): boolean {
     const slice = doc.slice(first.pos, last.end);
     const tr = editor.state.tr.delete(first.pos, last.end).insert(prevPos, slice.content);
     tr.setSelection(blockSelection(tr.doc, prevPos, prevPos + size));
+    stampAnnouncement(tr, getMessages(editor).announcements.movedUp);
     editor.view.dispatch(tr);
     return true;
   }
@@ -253,6 +262,7 @@ export function moveSelectedBlocks(editor: Editor, direction: 1 | -1): boolean {
   const insertAt = first.pos + next.nodeSize;
   tr.insert(insertAt, slice.content);
   tr.setSelection(blockSelection(tr.doc, insertAt, insertAt + size));
+  stampAnnouncement(tr, getMessages(editor).announcements.movedDown);
   editor.view.dispatch(tr);
   return true;
 }

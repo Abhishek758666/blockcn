@@ -4,7 +4,7 @@ import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import TaskList from "@tiptap/extension-task-list";
-import TaskItem from "@tiptap/extension-task-item";
+import { createTaskItem } from "./taskCheckbox";
 import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { extraHeadingTurnInto } from "../commands/blockCommands";
@@ -149,7 +149,9 @@ function coreExtensions({
     ClipboardHtml,
     NodeRange,
     MultiBlockSelection.configure({ shortcuts }),
-    ...(resolved.taskList ? [TaskList, TaskItem.configure({ nested: resolved.taskList.nested })] : []),
+    ...(resolved.taskList
+      ? [TaskList, createTaskItem(resolved.taskList.nested)]
+      : []),
     Placeholder.configure({
       placeholder: ({ editor, node }) => {
         const messages = getMessages(editor).placeholder;

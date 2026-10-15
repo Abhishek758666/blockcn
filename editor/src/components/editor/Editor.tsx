@@ -4,6 +4,7 @@ import { EditorContent, useEditorState } from "@tiptap/react";
 import { SideMenu } from "./SideMenu";
 import { FormattingToolbar } from "./FormattingToolbar";
 import { OutlineNav } from "./OutlineNav";
+import { BlockAnnouncer } from "./BlockAnnouncer";
 import { MarkdownPasteNotice } from "./MarkdownPasteNotice";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { MessagesContext } from "../../editor-core/i18n/context";
@@ -77,7 +78,10 @@ function EditorRoot({ editor, messages, dir, className, classNames, children }: 
     <EditorClassNamesContext.Provider value={slots}>
       <EditorContext.Provider value={{ editor }}>
         <MessagesContext.Provider value={merged}>
-          <DirectionContext.Provider value={dir ?? null}>{children}</DirectionContext.Provider>
+          <DirectionContext.Provider value={dir ?? null}>
+            <BlockAnnouncer />
+            {children}
+          </DirectionContext.Provider>
         </MessagesContext.Provider>
       </EditorContext.Provider>
     </EditorClassNamesContext.Provider>

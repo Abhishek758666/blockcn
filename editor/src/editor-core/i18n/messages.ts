@@ -93,6 +93,8 @@ export const defaultMessages = {
   sideMenu: {
     insertBelow: "Insert block below",
     openMenu: "Open block menu / drag to reorder",
+    /** Accessible name of the block menu itself. */
+    menu: "Block menu",
     duplicate: "Duplicate",
     moveUp: "Move up",
     moveDown: "Move down",
@@ -167,6 +169,8 @@ export const defaultMessages = {
     uploading: "Uploading {name}…",
     /** Accessible name of the progress bar. */
     uploadingLabel: "Uploading {name}",
+    /** Spoken as progress crosses 0, 25, 50, 75, and 100. */
+    uploadingProgress: "Uploading {name}, {progress} percent",
     uploadFailed: "Couldn’t upload {name}",
     retry: "Retry",
     remove: "Remove",
@@ -268,6 +272,22 @@ export const defaultMessages = {
     collapse: "Collapse toggle",
   },
 
+  task: {
+    done: "Done",
+    notDone: "Not done",
+    empty: "Empty to-do",
+    /** Accessible name of a to-do checkbox. */
+    checkbox: "{state}, {text}",
+  },
+
+  announcements: {
+    movedUp: "Block moved up",
+    movedDown: "Block moved down",
+    deleted: "Block deleted",
+    deletedMany: "{count} blocks deleted",
+    turnedInto: "Turned into {name}",
+  },
+
   callout: {
     emoji: "Callout emoji",
     emojiList: "Emoji",
@@ -282,10 +302,14 @@ export const defaultMessages = {
 
   mention: {
     noResults: "No matches",
+    /** Accessible name of the mention list. */
+    list: "Mentions",
   },
 
   emoji: {
     noResults: "No matches",
+    /** Accessible name of the emoji list. */
+    list: "Emoji",
     search: "Search emoji",
     /** Display names (and extra search words) by emoji id. */
     names: {

@@ -2,6 +2,8 @@ import { Extension, getMarkRange } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
+import { stampAnnouncement } from "../a11y/announce";
+import { getMessages } from "../i18n/I18n";
 import { mergeTurnIntoItems, type TopLevelBlock, type TurnIntoItem } from "./blockCommands";
 import { bindShortcuts, resolveShortcuts, type ResolvedShortcuts } from "./shortcuts";
 
@@ -131,8 +133,16 @@ export const EditorCommands = Extension.create<{ shortcuts: ResolvedShortcuts }>
 
   addCommands() {
     return {
-      moveBlockUp: () => ({ tr }) => shiftBlock(tr, "up"),
-      moveBlockDown: () => ({ tr }) => shiftBlock(tr, "down"),
+      moveBlockUp: () => ({ tr, editor }) => {
+        if (!shiftBlock(tr, "up")) return false;
+        stampAnnouncement(tr, getMessages(editor).announcements.movedUp);
+        return true;
+      },
+      moveBlockDown: () => ({ tr, editor }) => {
+        if (!shiftBlock(tr, "down")) return false;
+        stampAnnouncement(tr, getMessages(editor).announcements.movedDown);
+        return true;
+      },
       duplicateCurrentBlock: () => ({ tr }) => {
         const block = selectedTopLevel(tr);
         if (!block) return false;

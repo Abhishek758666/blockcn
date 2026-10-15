@@ -1,4 +1,5 @@
 import type { Editor, JSONContent } from "@tiptap/core";
+import { announceDeleted, announceTurnedInto } from "../a11y/announce";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { LucideIcon } from "lucide-react";
@@ -50,7 +51,8 @@ export function insertParagraphAfter(editor: Editor, block: TopLevelBlock) {
 }
 
 export function deleteBlock(editor: Editor, block: TopLevelBlock) {
-  editor.chain().focus().deleteRange({ from: block.pos, to: block.end }).run();
+  const removed = editor.chain().focus().deleteRange({ from: block.pos, to: block.end }).run();
+  if (removed) announceDeleted(editor, 1);
 }
 
 export function duplicateBlock(editor: Editor, block: TopLevelBlock) {
@@ -308,5 +310,8 @@ export function mergeTurnIntoItems(
 }
 
 export function turnBlockInto(editor: Editor, block: TopLevelBlock, type: string) {
-  CORE_TURN_INTO_ITEMS.find((item) => item.id === type)?.apply(editor, block);
+  const item = CORE_TURN_INTO_ITEMS.find((entry) => entry.id === type);
+  if (!item) return;
+  item.apply(editor, block);
+  announceTurnedInto(editor, type);
 }

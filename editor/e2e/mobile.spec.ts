@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+import { editor, emptyDocument } from "./helpers";
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+  test("the touch handle menu moves a block up", async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type("Alpha");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Beta");
+    await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+    const moveUp = page.getByRole("menuitem", { name: /Move up/ });
+    await expect(moveUp).toContainText("ArrowUp");
+    const moveDown = page.getByRole("menuitem", { name: /Move down/ });
+    await expect(moveDown).toContainText("ArrowDown");
+    await expect(moveDown).toBeDisabled();
+    await moveUp.click();
+    await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
+  });
+
+  test("the touch handle menu moves a block down", async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type("Alpha");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Beta");
+    for (let step = 0; step < 8; step += 1) await page.keyboard.press("ArrowLeft");
+    await expect
+      .poll(() => editor(page).evaluate(() => window.getSelection()?.anchorNode?.textContent ?? ""))
+      .toBe("Alpha");
+    await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+    await page.getByRole("menuitem", { name: /Move down/ }).click();
+    await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
+  });
+
+  test("no horizontal page scroll at 360px, and columns sit side by side", async ({ page }) => {
+    await page.goto("/");
+    await expect(editor(page)).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const columns = editor(page).locator(".node-column");
+    await expect(columns).toHaveCount(2);
+    const [left, right] = [await columns.nth(0).boundingBox(), await columns.nth(1).boundingBox()];
+    expect(Math.abs(left!.y - right!.y)).toBeLessThan(2);
+    expect(right!.x).toBeGreaterThan(left!.x);
+  });
+});

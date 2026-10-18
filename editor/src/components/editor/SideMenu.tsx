@@ -1,6 +1,7 @@
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
+import type { DragHandleRule } from "@tiptap/extension-drag-handle";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
 
@@ -47,6 +48,55 @@ export function sideMenuPlacement(dir: TextDirection): "left-start" | "right-sta
 const COMPUTE_POSITION = {
   ltr: { placement: sideMenuPlacement("ltr"), strategy: "absolute" as const },
   rtl: { placement: sideMenuPlacement("rtl"), strategy: "absolute" as const },
+};
+
+const LIST_TAGS = new Set(["UL", "OL"]);
+
+/** The outermost list around an item, so nested items share that list's gutter. */
+export function outermostList(item: HTMLElement): HTMLElement | null {
+  const parent = item.parentElement;
+  if (!parent || !LIST_TAGS.has(parent.tagName)) return null;
+  let list = parent;
+  while (
+    list.parentElement?.tagName === "LI" &&
+    list.parentElement.parentElement &&
+    LIST_TAGS.has(list.parentElement.parentElement.tagName)
+  ) {
+    list = list.parentElement.parentElement;
+  }
+  return list;
+}
+
+/**
+ * Widen a list item out to its list. The marker sits in the list padding,
+ * and the item box starts inward of every other block.
+ */
+export function listItemReferenceRect(item: DOMRect, list: DOMRect, dir: TextDirection): DOMRect {
+  if (dir === "rtl") {
+    return new DOMRect(item.left, item.top, Math.max(0, list.right - item.left), item.height);
+  }
+  return new DOMRect(list.left, item.top, Math.max(0, item.right - list.left), item.height);
+}
+
+function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
+  if (node.type.name !== "listItem" && node.type.name !== "taskItem") return null;
+  const dom = editor.view.nodeDOM(pos);
+  if (!(dom instanceof HTMLElement)) return null;
+  const list = outermostList(dom);
+  if (!list) return null;
+  return {
+    getBoundingClientRect: () => listItemReferenceRect(dom.getBoundingClientRect(), list.getBoundingClientRect(), dir),
+  };
+}
+
+/**
+ * A quote is one block. The paragraph inside it is not its own drag target,
+ * so hovering the quote text and the quote padding use the same handle.
+ */
+export const quoteParagraphRule: DragHandleRule = {
+  id: "quoteParagraph",
+  evaluate: ({ node, parent }) =>
+    parent?.type.name === "blockquote" && node.type.name === "paragraph" ? 1000 : 0,
 };
 
 interface SideMenuProps {
@@ -185,6 +235,9 @@ function SideMenuHandle({
 }) {
   const dir = useDirection(editor);
   const [hovered, setHovered] = useState<TopLevelBlock | null>(null);
+  const hoveredNode = useRef<{ node: PMNode; pos: number } | null>(null);
+  const gutterFor = useRef<(node: PMNode, pos: number) => ReturnType<typeof listItemVirtualElement>>(() => null);
+  gutterFor.current = (node, pos) => listItemVirtualElement(editor, node, pos, dir);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRequest = useEditorState({
     editor,
@@ -202,6 +255,7 @@ function SideMenuHandle({
 
   const onNodeChange = useCallback(
     ({ node, pos }: { node: PMNode | null; pos: number }) => {
+      hoveredNode.current = node ? { node, pos } : null;
       if (!node) {
         setHovered(null);
         return;
@@ -210,6 +264,12 @@ function SideMenuHandle({
     },
     [],
   );
+
+  const getReferencedVirtualElement = useCallback(() => {
+    const current = hoveredNode.current;
+    if (!current) return null;
+    return gutterFor.current(current.node, current.pos);
+  }, []);
 
   const setMenuOpenLocked = useCallback((open: boolean) => {
     setMenuOpen(open);
@@ -259,9 +319,10 @@ function SideMenuHandle({
         <Suspense fallback={null}>
           <DragHandle
             editor={editor}
-            nested
+            nested={{ rules: [quoteParagraphRule] }}
             className="drag-handle pe-1"
             computePositionConfig={COMPUTE_POSITION[dir]}
+            getReferencedVirtualElement={getReferencedVirtualElement}
             onNodeChange={onNodeChange}
           >
             {controls}

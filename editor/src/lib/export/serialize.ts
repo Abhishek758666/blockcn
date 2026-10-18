@@ -4,6 +4,7 @@ import { markdownManagerFor } from "../../editor-core/markdown/manager";
 import { mergeExportRegistries, serializerFor, type ExportHtmlCtx, type SerializerMap } from "./registry";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "../colorPalette";
+import { mentionColor, mentionExportStyle } from "../mentionColor";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
 import { safeUrl } from "../mediaUrl";
 import { CSS, attrNumber, attrString, escapeHtml, tag, withAlign } from "./html";
@@ -134,7 +135,9 @@ export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: S
       if (node.type === "hardBreak") return "<br>";
       if (node.type === "mention") {
         const label = attrString(node, "label") ?? attrString(node, "id") ?? "";
-        return `<span class="mention">@${escapeHtml(label)}</span>`;
+        const id = attrString(node, "id") ?? label;
+        const color = mentionColor(id);
+        return `<span class="mention" data-color="${color}" style="${mentionExportStyle(id)}">@${escapeHtml(label)}</span>`;
       }
       if (node.type === "inlineMath") {
         return `<code>${escapeHtml(attrString(node, "latex") ?? "")}</code>`;

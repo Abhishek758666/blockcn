@@ -413,6 +413,11 @@
           "target": "src/lib/colorPalette.ts"
         },
         {
+          "path": "src/lib/mentionColor.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mentionColor.ts"
+        },
+        {
           "path": "src/editor-core/view/lazyMount.ts",
           "type": "registry:lib",
           "target": "src/editor-core/view/lazyMount.ts"

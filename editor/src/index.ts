@@ -240,6 +240,10 @@ export {
   MENTION_SLASH_CATEGORY,
   /** Label shown for a mention suggestion. @category mentions */
   mentionLabel,
+  /** Stable swatch for a person's id. @category mentions */
+  mentionColor,
+  /** Palette name assigned to a mention. @category mentions */
+  type MentionColor,
   /** Loads mention suggestions for the text after `@`. @category mentions */
   type FetchMentions,
   /** Options for `createMentionExtensions`. @category mentions */

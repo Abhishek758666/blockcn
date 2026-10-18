@@ -1,7 +1,8 @@
 import type { Editor } from "@tiptap/core";
+import type { Node as PMNode } from "@tiptap/pm/model";
 import { afterEach, expect, it } from "vitest";
 import { getTopLevelBlockAt, type TopLevelBlock } from "@/editor-core/commands/blockCommands";
-import { defaultSideMenuItems, resolveSideMenuItems } from "@/components/editor/SideMenu";
+import { defaultSideMenuItems, listItemReferenceRect, outermostList, quoteParagraphRule, resolveSideMenuItems } from "@/components/editor/SideMenu";
 import { canMoveBlock, moveMenuBlock } from "@/components/editor/sideMenuItems";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { blockSelection } from "@/editor-core/selection/multiBlock";
@@ -104,6 +105,53 @@ it("moves a multi-block selection in one undo step", () => {
   expect(texts()).toBe("threeonetwo");
   editor.commands.undo();
   expect(texts()).toBe("onetwothree");
+});
+
+it("keeps the side menu off a paragraph inside a quote", () => {
+  editor = createEditor(
+    doc(
+      {
+        type: "blockquote",
+        content: [
+          p(text("quoted")),
+          { type: "bulletList", content: [{ type: "listItem", content: [p(text("item"))] }] },
+        ],
+      },
+      p(text("after")),
+    ),
+  );
+  const quote = editor.state.doc.firstChild!;
+  const quoted = quote.child(0);
+  const item = quote.child(1).child(0);
+  const score = (node: PMNode, parent: PMNode | null) => quoteParagraphRule.evaluate({ node, parent } as never);
+
+  expect(score(quoted, quote)).toBe(1000);
+  expect(score(editor.state.doc.child(1), editor.state.doc)).toBe(0);
+  expect(score(item.child(0), item)).toBe(0);
+  expect(score(quote, editor.state.doc)).toBe(0);
+});
+
+it("places a list handle on the list gutter, including for a nested item", () => {
+  const item = new DOMRect(40, 10, 200, 24);
+  const list = new DOMRect(16, 8, 240, 80);
+  const rect = listItemReferenceRect(item, list, "ltr");
+  expect(rect.left).toBe(list.left);
+  expect(rect.top).toBe(item.top);
+  expect(rect.right).toBe(item.right);
+  const rtl = listItemReferenceRect(item, list, "rtl");
+  expect(rtl.right).toBe(list.right);
+  expect(rtl.left).toBe(item.left);
+
+  const ul = document.createElement("ul");
+  const li = document.createElement("li");
+  const nested = document.createElement("ol");
+  const child = document.createElement("li");
+  ul.append(li);
+  li.append(nested);
+  nested.append(child);
+  expect(outermostList(child)).toBe(ul);
+  expect(outermostList(li)).toBe(ul);
+  expect(outermostList(document.createElement("p"))).toBeNull();
 });
 
 it("moves a block inside a toggle or a column, not out of it", () => {

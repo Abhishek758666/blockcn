@@ -53,7 +53,7 @@ describe("block drop policy", () => {
     expect(allowBlockDrop("column", "paragraph")).toBe(true);
     expect(allowBlockDrop("toggle", "paragraph")).toBe(true);
     expect(allowBlockDrop("callout", "heading")).toBe(true);
-    expect(allowBlockDrop("blockquote", "paragraph")).toBe(true);
+    expect(allowBlockDrop("doc", "blockquote")).toBe(true);
     expect(allowBlockDrop("bulletList", "listItem")).toBe(true);
     expect(allowBlockDrop("columns", "column")).toBe(true);
   });
@@ -67,6 +67,9 @@ describe("block drop policy", () => {
     expect(allowBlockDrop("tableCell", "paragraph")).toBe(false);
     expect(allowBlockDrop("tableHeader", "paragraph")).toBe(false);
     expect(allowBlockDrop("bulletList", "paragraph")).toBe(false);
+    expect(allowBlockDrop("blockquote", "paragraph")).toBe(false);
+    expect(allowBlockDrop("blockquote", "heading")).toBe(false);
+    expect(allowBlockDrop("blockquote", "blockquote")).toBe(false);
   });
 
   it("refuses a columns drop inside a column, and an allowed move is one undo step", () => {
@@ -92,6 +95,13 @@ describe("block drop policy", () => {
     expect(editor.state.doc.textContent).toBe("BA");
     editor.commands.undo();
     expect(editor.state.doc.textContent).toBe("AB");
+  });
+
+  it("refuses a drop into a quote", () => {
+    const editor = open(doc(p(text("before")), { type: "blockquote", content: [p(text("quoted"))] }));
+    expect(refuseBlockDrop(editor.state.doc, posOf(editor, "blockquote"), sliceOf(editor, "paragraph"))).toBe(true);
+    expect(refuseBlockDrop(editor.state.doc, posOf(editor, "blockquote"), sliceOf(editor, "heading"))).toBe(true);
+    expect(refuseBlockDrop(editor.state.doc, 1, sliceOf(editor, "paragraph"))).toBe(false);
   });
 
   it("refuses a drop into a table cell", () => {

@@ -41,13 +41,13 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
       {DEMO_ADDON_IDS.map((id) => (
         <AddonButton key={id} id={id} on={params.addons.has(id)} onToggle={() => go(toggleAddon(window.location.search, id))} />
       ))}
-      <Button type="button" size="xs" variant="outline" aria-pressed={params.dir === "rtl"} className="aria-pressed:bg-muted" onClick={() => go(toggleParam(window.location.search, "dir", "rtl"))}>
+      <Button type="button" size="xs" variant="outline" aria-pressed={params.dir === "rtl"} className="aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => go(toggleParam(window.location.search, "dir", "rtl"))}>
         RTL
       </Button>
-      <Button type="button" size="xs" variant="outline" aria-pressed={params.lang === "de"} className="aria-pressed:bg-muted" onClick={() => go(toggleParam(window.location.search, "lang", "de"))}>
+      <Button type="button" size="xs" variant="outline" aria-pressed={params.lang === "de"} className="aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => go(toggleParam(window.location.search, "lang", "de"))}>
         {params.lang === "de" ? "English" : "Deutsch"}
       </Button>
-      <Button type="button" size="xs" variant="outline" aria-pressed={params.readOnly} className="aria-pressed:bg-muted" onClick={() => go(toggleParam(window.location.search, "readonly", "1"))}>
+      <Button type="button" size="xs" variant="outline" aria-pressed={params.readOnly} className="aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => go(toggleParam(window.location.search, "readonly", "1"))}>
         Read-only
       </Button>
       {params.room ? (
@@ -65,8 +65,8 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
 
 function AddonButton({ id, on, onToggle }: { id: DemoAddonId; on: boolean; onToggle: () => void }) {
   return (
-    <Button type="button" size="xs" variant="outline" aria-pressed={on} className="aria-pressed:bg-muted" onClick={onToggle}>
-      {demoAddonLabel(id)}
+    <Button type="button" size="xs" variant="outline" aria-pressed={on} className="aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={onToggle}>
+      {demoAddonLabel(id)}  
     </Button>
   );
 }

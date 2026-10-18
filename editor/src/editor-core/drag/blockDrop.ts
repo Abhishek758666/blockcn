@@ -3,7 +3,7 @@ import type { Node as PMNode, Slice } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { dropPoint } from "@tiptap/pm/transform";
 
-const CONTAINERS = new Set(["doc", "column", "toggle", "callout", "blockquote"]);
+const CONTAINERS = new Set(["doc", "column", "toggle", "callout"]);
 const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
 const LIST_ITEMS = new Set(["listItem", "taskItem"]);
 const TABLE_CELLS = new Set(["tableCell", "tableHeader"]);
@@ -11,12 +11,14 @@ const TABLE_CELLS = new Set(["tableCell", "tableHeader"]);
 /**
  * Whether a dragged block may land in `parent`.
  * Columns stay top-level. A column only moves inside its columns block.
+ * A quote is one block: nothing can be dropped inside it.
  * Table cells and list items are refused: those drops are easy to mis-read
  * and the schema would otherwise nest a block there.
  */
 export function allowBlockDrop(parentName: string, childName: string): boolean {
   if (childName === "column") return parentName === "columns";
   if (childName === "columns") return parentName === "doc";
+  if (parentName === "blockquote") return false;
   if (TABLE_CELLS.has(parentName) || LIST_ITEMS.has(parentName)) return false;
   if (LISTS.has(parentName)) return LIST_ITEMS.has(childName);
   if (CONTAINERS.has(parentName)) return childName !== "column";

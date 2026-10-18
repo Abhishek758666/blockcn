@@ -41,7 +41,7 @@ const items = [
 
 export function FaqSection() {
   return (
-    <section id="faq" className="scroll-mt-24 relative border-b">
+    <section id="faq" className="scroll-mt-24 relative border-b border-x w-full">
 
       <div className="px-6 pb-10 pt-16 border-b text-center sm:pt-20">
         <Text variant="heading2" className="mx-auto">

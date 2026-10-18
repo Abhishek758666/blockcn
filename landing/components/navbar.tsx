@@ -9,7 +9,6 @@ import { MainButton } from "./ui/main-button";
 
 const menuItems = [
   { name: "Features", href: "#features" },
-  { name: "How it works", href: "#how-it-works" },
   { name: "Add-ons", href: "#addons" },
   { name: "FAQ", href: "#faq" },
 ];
@@ -93,8 +92,9 @@ export const Navbar = () => {
             <div className="flex gap-4 w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
             <AnimatedThemeToggler />
               <MainButton
-                className={"lg:inline-flex rounded-full h-8 px-3 text-sm"}
-                render={<Link href="#how-it-works" />}
+                size="sm"
+                className="rounded-full text-sm px-3!"
+                render={<Link href="#addons" />}
               >
                 Get Started
               </MainButton>

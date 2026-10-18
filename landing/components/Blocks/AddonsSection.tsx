@@ -56,7 +56,7 @@ export function AddonsSection() {
   return (
     <section
       id="addons"
-      className="relative isolate overflow-hidden  border-b px-6 scroll-mt-24"
+      className="relative isolate overflow-hidden  border-b border-x w-full scroll-mt-24"
     >
       <FlutedBackground variant="hanging" animated wave="left" />
       <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 lg:px-8">
@@ -75,6 +75,13 @@ export function AddonsSection() {
             your product needs them. Every add-on is one command — and once
             it&apos;s installed, it&apos;s your code.
           </Text>
+          <p className="mt-4 text-sm text-white/70">
+            New to shadcn? Run{" "}
+            <code className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-xs text-white">
+              npx shadcn@latest init
+            </code>{" "}
+            first.
+          </p>
         </div>
 
         {/* Same glass bezel as the hero editor */}

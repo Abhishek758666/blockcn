@@ -92,7 +92,7 @@ export function LogoSection() {
   const reduceMotion = useReducedMotion() === true;
 
   return (
-    <section className="relative ">
+    <section className="relative border-x w-full scroll-mt-24 -mt-6">
       <div className="pb-16">
         <Text variant="base" className="py-10 text-center">
           Built on tools you already trust

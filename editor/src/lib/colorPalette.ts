@@ -82,3 +82,10 @@ for (const swatch of [...TEXT_PALETTE, ...HIGHLIGHT_PALETTE]) {
 export function resolvePaletteColor(color: string): string {
   return EXPORT_COLORS.get(color) ?? color;
 }
+
+/** Light text and highlight hex for a palette name. Standalone HTML has no theme CSS. */
+export function paletteExportColors(name: string): { text: string; background: string } | null {
+  if (!(name in TEXT_LIGHT)) return null;
+  const id = name as PaletteName;
+  return { text: TEXT_LIGHT[id], background: HIGHLIGHT_LIGHT[id] };
+}

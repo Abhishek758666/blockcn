@@ -10,6 +10,8 @@ import type { Messages } from "../../editor-core/i18n/messages";
 interface SuggestionEntry {
   id: string;
   label: string;
+  /** Palette name for a mention chip. Emoji rows leave this unset. */
+  color?: string;
 }
 
 interface SuggestionListHandle {
@@ -91,7 +93,13 @@ const SuggestionList = forwardRef<
             command(item);
           }}
         >
-          {item.label}
+          {item.color ? (
+            <span className="mention" data-color={item.color}>
+              {item.label}
+            </span>
+          ) : (
+            item.label
+          )}
         </button>
       ))}
     </div>
@@ -106,14 +114,27 @@ const SuggestionList = forwardRef<
 export function suggestionRenderer<T extends SuggestionEntry>(
   label: (item: T, messages: Messages) => string,
   noResults: (messages: Messages) => string = (messages) => messages.mention.noResults,
-  { userData = false, listLabel }: { userData?: boolean; listLabel?: (messages: Messages) => string } = {},
+  {
+    userData = false,
+    listLabel,
+    color,
+  }: {
+    userData?: boolean;
+    listLabel?: (messages: Messages) => string;
+    color?: (item: T) => string;
+  } = {},
 ) {
   return () => {
     let component: ReactRenderer<SuggestionListHandle> | null = null;
     let anchor: HTMLElement | null = null;
 
     const entries = (props: SuggestionProps<T>) =>
-      props.items.map((item) => ({ id: item.id, label: label(item, getMessages(props.editor)), item }));
+      props.items.map((item) => ({
+        id: item.id,
+        label: label(item, getMessages(props.editor)),
+        color: color?.(item),
+        item,
+      }));
 
     return {
       onStart: (props: SuggestionProps<T>) => {

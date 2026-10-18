@@ -8,7 +8,6 @@ const linkClass =
 
 const sections = [
   { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it works" },
   { href: "#addons", label: "Add-ons" },
   { href: "#faq", label: "FAQ" },
 ];
@@ -23,7 +22,7 @@ const registryItems = [
 
 export const Footer = () => {
   return (
-    <footer className="relative">
+    <footer className="relative border-x w-full">
         <div className="grid grid-cols-1 md:grid-cols-4 p-6 gap-8">
           <div className="col-span-1 md:col-span-2">
             <div className="mb-4 flex items-center gap-2">

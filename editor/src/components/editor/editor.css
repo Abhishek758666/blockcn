@@ -586,6 +586,46 @@
   background: var(--blockcn-surface-muted);
 }
 
+.mention[data-color="blue"] {
+  background: var(--blockcn-highlight-blue);
+  color: var(--blockcn-text-blue);
+}
+
+.mention[data-color="green"] {
+  background: var(--blockcn-highlight-green);
+  color: var(--blockcn-text-green);
+}
+
+.mention[data-color="purple"] {
+  background: var(--blockcn-highlight-purple);
+  color: var(--blockcn-text-purple);
+}
+
+.mention[data-color="pink"] {
+  background: var(--blockcn-highlight-pink);
+  color: var(--blockcn-text-pink);
+}
+
+.mention[data-color="orange"] {
+  background: var(--blockcn-highlight-orange);
+  color: var(--blockcn-text-orange);
+}
+
+.mention[data-color="brown"] {
+  background: var(--blockcn-highlight-brown);
+  color: var(--blockcn-text-brown);
+}
+
+.mention[data-color="red"] {
+  background: var(--blockcn-highlight-red);
+  color: var(--blockcn-text-red);
+}
+
+.mention[data-color="yellow"] {
+  background: var(--blockcn-highlight-yellow);
+  color: var(--blockcn-text-yellow);
+}
+
 .toc-block {
   margin: 0.4em 0;
   padding: 8px 12px;

@@ -77,7 +77,7 @@ export function FeaturesSection() {
   return (
     <section
       id="features"
-      className="relative w-full scroll-mt-24"
+      className="relative border-x border-b w-full scroll-mt-24 -mt-2"
     >
      
       <div className="relative isolate overflow-hidden">
@@ -88,7 +88,7 @@ export function FeaturesSection() {
         /> */}
 
         <motion.div
-          className="px-6 pt-16 pb-12 text-center"
+          className="px-6 pt-16 pb-12 text-center border-b"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
@@ -103,7 +103,7 @@ export function FeaturesSection() {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 gap-4 pb-16 md:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 p-6 pb-16 md:grid-cols-6">
           {features.map((feature, index) => (
             <FeatureCard key={feature.title} {...feature} index={index} />
           ))}

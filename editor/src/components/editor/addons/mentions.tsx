@@ -1,4 +1,4 @@
-import { Extension } from "@tiptap/core";
+import { Extension, mergeAttributes } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Mention from "@tiptap/extension-mention";
 import Suggestion from "@tiptap/suggestion";
@@ -13,6 +13,10 @@ import {
 import { EMOJI_ITEMS, filterEmoji, loadEmojiDataset, type EmojiItem } from "../../../lib/emoji";
 import { suggestionRenderer } from "../suggestionList";
 import { getMessages } from "../../../editor-core/i18n/I18n";
+import { mentionColor } from "../../../lib/mentionColor";
+
+export { mentionColor } from "../../../lib/mentionColor";
+export type { MentionColor } from "../../../lib/mentionColor";
 
 export interface MentionItem {
   id: string;
@@ -74,6 +78,14 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
   const resolveMentions = fetchMentions ?? emptyFetchMentions;
   const mention = MentionNode.configure({
     HTMLAttributes: { class: "mention" },
+    renderHTML({ options, node, suggestion }) {
+      const id = typeof node.attrs.id === "string" && node.attrs.id ? node.attrs.id : String(node.attrs.label ?? "");
+      return [
+        "span",
+        mergeAttributes(options.HTMLAttributes, { "data-color": mentionColor(id) }),
+        `${suggestion?.char ?? "@"}${node.attrs.label ?? node.attrs.id}`,
+      ];
+    },
     suggestion: {
       pluginKey: new PluginKey("mentionSuggestion"),
       char: trigger,
@@ -92,6 +104,7 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
       render: suggestionRenderer<MentionItem>((item) => mentionLabel(item, renderItem), undefined, {
         userData: true,
         listLabel: (messages) => messages.mention.list,
+        color: (item) => mentionColor(item.id),
       }),
     },
   }).extend({

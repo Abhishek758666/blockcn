@@ -133,6 +133,7 @@ export const defaultMessages = {
     removeLink: "Remove link",
     clearFormatting: "Clear formatting",
     askAI: "Ask AI",
+    comment: "Add comment",
   },
 
   colors: {
@@ -437,6 +438,42 @@ export const defaultMessages = {
     readOnlyTitle: "You can view this document but not edit it",
     you: "you",
     more: "{count} more",
+  },
+
+  comments: {
+    /** Accessible name of the sidebar and its heading. */
+    title: "Comments",
+    add: "Add comment",
+    placeholder: "Add a comment…",
+    replyPlaceholder: "Reply…",
+    submit: "Comment",
+    reply: "Reply",
+    cancel: "Cancel",
+    save: "Save",
+    edit: "Edit",
+    delete: "Delete",
+    resolve: "Resolve",
+    reopen: "Reopen",
+    resolved: "Resolved",
+    edited: "edited",
+    /** `{name}` is the quoted text. */
+    threadLabel: "Comment thread on “{quote}”",
+    composerLabel: "New comment",
+    actions: "Comment actions",
+    replies: "{count} replies",
+    oneReply: "1 reply",
+    empty: "No comments yet. Select text and press Comment.",
+    emptyResolved: "No resolved comments.",
+    showOpen: "Open",
+    showResolved: "Resolved",
+    mentionList: "People",
+    created: "Comment added",
+    deleted: "Comment deleted",
+    resolvedNotice: "Thread resolved",
+    reopened: "Thread reopened",
+    justNow: "just now",
+    minutesAgo: "{count} min ago",
+    hoursAgo: "{count} h ago",
   },
 
   notices: {

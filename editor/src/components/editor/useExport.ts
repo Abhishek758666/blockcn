@@ -8,7 +8,7 @@ import {
   type ExportHandlers,
   type HtmlPreview,
 } from "../../lib/export";
-import { collectDrawingDataUrls, exportRegistryOf } from "../../lib/export/registry";
+import { collectDrawingDataUrls, exportRegistryOf, prepareExportDoc } from "../../lib/export/registry";
 import { importDocumentFile } from "../../lib/export/import";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
 import { editorDirection } from "../../editor-core/direction";
@@ -35,7 +35,7 @@ export function useExport(
       pendingRef.current = true;
       setPending(format);
       try {
-        const json = editor.getJSON();
+        const json = prepareExportDoc(editor, editor.getJSON());
         const options = optionsRef.current;
         const custom = options.formats?.find((item) => item.id === format);
         if (custom) {

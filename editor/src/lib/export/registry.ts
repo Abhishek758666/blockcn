@@ -24,10 +24,15 @@ export type SerializerMap = Record<string, NodeSerializer<ExportHtmlCtx>>;
 
 export type DrawingCollector = (doc: JSONContent) => Promise<string[]>;
 
+/** Rewrites the document before any export format sees it (the comments add-on adds footnotes here). */
+export type ExportDocPreparer = (doc: JSONContent, editor: Editor) => JSONContent;
+
 export interface ExportRegistryData {
   serializers: SerializerMap;
   /** Supplied by the Excalidraw add-on. Absent means this editor exports no drawings. */
   collectDrawings?: DrawingCollector;
+  /** Add-ons' document rewrites, run in install order. */
+  prepareDoc?: ExportDocPreparer;
 }
 
 const fallbackSerializers = new Map<string, NodeSerializer<unknown>>();
@@ -80,16 +85,28 @@ export function collectDrawingDataUrls(doc: JSONContent, collector?: DrawingColl
   return (collector ?? fallbackCollector)(doc);
 }
 
+function chainPreparers(first: ExportDocPreparer | undefined, next: ExportDocPreparer): ExportDocPreparer {
+  return first ? (doc, editor) => next(first(doc, editor), editor) : next;
+}
+
 export function mergeExportRegistries(
-  addons: readonly { serializers?: SerializerMap; collectDrawings?: DrawingCollector }[],
+  addons: readonly { serializers?: SerializerMap; collectDrawings?: DrawingCollector; prepareExport?: ExportDocPreparer }[],
 ): ExportRegistryData {
   const serializers: SerializerMap = {};
   let collectDrawings: DrawingCollector | undefined;
+  let prepareDoc: ExportDocPreparer | undefined;
   for (const addon of addons) {
     if (addon.serializers) Object.assign(serializers, addon.serializers);
     if (addon.collectDrawings) collectDrawings = addon.collectDrawings;
+    if (addon.prepareExport) prepareDoc = chainPreparers(prepareDoc, addon.prepareExport);
   }
-  return { serializers, collectDrawings };
+  return prepareDoc ? { serializers, collectDrawings, prepareDoc } : { serializers, collectDrawings };
+}
+
+/** The document an export should serialize: `doc` after every add-on's `prepareExport`. */
+export function prepareExportDoc(editor: Editor, doc: JSONContent): JSONContent {
+  const prepare = exportRegistryOf(editor)?.prepareDoc;
+  return prepare ? prepare(doc, editor) : doc;
 }
 
 declare module "@tiptap/core" {
@@ -114,6 +131,7 @@ export const BlockcnExport = Extension.create<ExportRegistryData>({
     this.storage.registry = {
       serializers: { ...this.options.serializers },
       collectDrawings: this.options.collectDrawings,
+      ...(this.options.prepareDoc ? { prepareDoc: this.options.prepareDoc } : {}),
     };
   },
 });
@@ -130,6 +148,7 @@ export function bindExportRegistry(id: string, data: ExportRegistryData) {
       if (!slot) return;
       Object.assign(slot.registry.serializers, data.serializers);
       if (data.collectDrawings) slot.registry.collectDrawings = data.collectDrawings;
+      if (data.prepareDoc) slot.registry.prepareDoc = chainPreparers(slot.registry.prepareDoc, data.prepareDoc);
     },
   });
 }

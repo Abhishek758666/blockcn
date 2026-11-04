@@ -1,0 +1,42 @@
+import type { MouseEvent } from "react";
+import { useEditorState } from "@tiptap/react";
+import { MessageSquarePlus } from "lucide-react";
+import { Toggle } from "./ui/toggle";
+import { useEditorContext } from "../../editor-core/context";
+import { useMessages } from "../../editor-core/i18n/context";
+
+function keepSelection(event: MouseEvent) {
+  event.preventDefault();
+}
+
+/**
+ * Opens the comments add-on's composer for the selection. The toolbar shows
+ * it only when that add-on is installed; it calls the add-on's command, so the
+ * shell does not import the add-on.
+ */
+export function CommentButton() {
+  const editor = useEditorContext();
+  const label = useMessages(editor).toolbar.comment;
+  const enabled = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      try {
+        return current.can().startComment?.() ?? false;
+      } catch {
+        return false;
+      }
+    },
+  });
+  return (
+    <Toggle
+      size="sm"
+      pressed={false}
+      disabled={!enabled}
+      aria-label={label}
+      onMouseDown={keepSelection}
+      onPressedChange={() => editor.commands.startComment?.()}
+    >
+      <MessageSquarePlus className="size-4" />
+    </Toggle>
+  );
+}

@@ -8,6 +8,7 @@ import { useMessages } from "../../editor-core/i18n/context";
 import { popupSize } from "../../editor-core/popup";
 import { useRovingToolbar } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
+import { CommentButton } from "./formattingComment";
 import {
   AlignToggle,
   AskAIButton,
@@ -130,4 +131,5 @@ export const FormattingToolbar = Object.assign(FormattingToolbarView, {
   Subscript: SubscriptButton,
   Superscript: SuperscriptButton,
   TurnInto: TurnIntoButton,
+  Comment: CommentButton,
 });

@@ -110,6 +110,7 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | `exportRegistryOf` | The serializer map stored on one editor. |
 | `DrawingCollector` | Turns a drawing scene into a PNG data URL while exporting. |
 | `ExportRegistryData` | Serializers and drawing collector stored for one editor. |
+| `ExportDocPreparer` | Rewrites the document before an export serializes it. |
 | `NodeSerializer` | HTML function for one node type. |
 | `SerializerMap` | Node type to HTML serializer. |
 
@@ -177,3 +178,42 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | `tocExtensions` | Contents extensions used when you are not going through the preset. |
 | `createTocExtensions` | Contents extensions with your heading levels. |
 | `TOC_SLASH_CATEGORY` | Slash category id for the contents block. |
+
+## comments
+
+| Export | Summary |
+| --- | --- |
+| `comments` | Comment threads anchored to text, with the composer and thread popover. |
+| `CommentsAddonOptions` | `comments()` options, plus `chrome: false` to mount the popover yourself. |
+| `createCommentExtensions` | The comment mark, its plugin, and the export hook, without the preset. |
+| `createMemoryCommentStore` | Threads kept in memory; `onChange` hands them to you to save. |
+| `createYjsCommentStore` | Threads in a `Y.Map` on a collaboration document. |
+| `createCommentThread` | Anchors a new thread on a range with its first comment. |
+| `replyToThread` | Adds a reply as the current user. |
+| `editComment` | Changes the text of one of your comments. |
+| `deleteComment` | Deletes one of your comments; the last one takes the thread with it. |
+| `deleteThread` | Deletes a thread and removes its highlight. |
+| `resolveThread` | Marks a thread resolved and hides its highlight. |
+| `reopenThread` | Opens a resolved thread again. |
+| `canComment` | Whether the current user may add, reply to, and resolve comments. |
+| `commentsOf` | The comments add-on's store and options on an editor, or null. |
+| `commentFootnotes` | Comment marks as numbered footnotes plus a list at the end. |
+| `stripCommentMarks` | The document with every comment mark removed. |
+| `commentPlainText` | A comment body with mention tokens as `@Label`. |
+| `threadIdsInDoc` | Thread ids anchored in a document, in order. |
+| `threadRange` | First and last position of a thread's anchor. |
+| `CommentsOptions` | Options for `createCommentExtensions`. |
+| `CommentAuthor` | Who wrote a comment. |
+| `CommentEntry` | One comment in a thread. |
+| `CommentThread` | A thread: status, quote, and comments. |
+| `CommentThreadStatus` | `open` or `resolved`. |
+| `CommentStore` | Storage interface for threads. |
+| `CommentMentionItem` | A person offered after `@` in a comment. |
+| `FetchCommentMentions` | Loads people for `@` in a comment. |
+| `MemoryCommentStoreOptions` | Options for `createMemoryCommentStore`. |
+| `CommentFootnotesOptions` | Options for `commentFootnotes`. |
+| `YDocLike` | The `Y.Doc` methods the Yjs store uses. |
+| `YMapLike` | The `Y.Map` methods the Yjs store uses. |
+| `CommentsLayer` | Composer for a new comment and the open thread's popover. |
+| `CommentsSidebar` | Every anchored thread, open or resolved; works read-only. |
+| `useCommentThreads` | Every thread in the editor's store, for your own UI. |

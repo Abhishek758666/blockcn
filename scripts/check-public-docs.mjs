@@ -22,6 +22,7 @@ export const CATEGORIES = [
   "math",
   "mentions",
   "toc",
+  "comments",
 ];
 
 function commentText(node) {

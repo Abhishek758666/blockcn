@@ -8,7 +8,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 
 | ID | Feature | Depends on | Size |
 |---|---|---|---|
-| U1 | Comments and threads | — | L |
+| U1 | Comments and threads — **done 2026-11-04** (see `FIX_PROGRESS.md`) | — | L |
 | U2 | Version history | — | L |
 | U3 | Suggestion mode (tracked changes) | U1 | XL |
 | U4 | Find and replace | — | M |
@@ -32,13 +32,16 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6.
+Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6. U1 was built early, on 2026-11-04, at the owner's request.
 
 ---
 
 ## Features
 
 ### U1: Comments and threads
+
+Done 2026-11-04 on `fix/round-6`. Deviations from this prompt are in the U1 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U1.
 Add a `comments` add-on: comments({ getCurrentUser, storage?, onCreate?, onResolve?, mentions? }).

@@ -55,6 +55,7 @@ function LocalEditorPage() {
       dir={params.dir}
       messages={params.lang === "de" ? sampleLocale : undefined}
       chrome={kit.chrome}
+      comments={params.addons.has("comments")}
     />
   );
 }

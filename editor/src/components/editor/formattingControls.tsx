@@ -29,6 +29,7 @@ import { useEditorContext } from "../../editor-core/context";
 import { useMessages } from "../../editor-core/i18n/context";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
+import { CommentButton } from "./formattingComment";
 import { useDirection, type TextDirection } from "../../editor-core/direction";
 import { getTopLevelBlockAt } from "../../editor-core/commands/blockCommands";
 import { DEFAULT_SHORTCUTS, formatShortcut, type BlockcnCommandId } from "../../editor-core/commands/shortcuts";
@@ -55,6 +56,7 @@ export type ToolbarItemId =
   | "highlight"
   | "link"
   | "turnInto"
+  | "comment"
   | "separator";
 
 /** Default row. Turn into is opt-in via `items`. */
@@ -79,6 +81,8 @@ export const DEFAULT_TOOLBAR_ITEMS: readonly ToolbarItemId[] = [
   "highlight",
   "separator",
   "link",
+  "separator",
+  "comment",
 ];
 
 function keepSelection(event: MouseEvent) {
@@ -102,6 +106,7 @@ function controlAvailable(editor: Editor, id: ToolbarItemId, onAskAI?: () => voi
   if (id === "highlight") return hasMark(editor, "highlight");
   if (id === "alignStart" || id === "alignCenter" || id === "alignEnd") return hasExtension(editor, "textAlign");
   if (id === "color") return hasExtension(editor, "color");
+  if (id === "comment") return hasMark(editor, "comment");
   return true;
 }
 
@@ -458,6 +463,7 @@ function ToolbarControl({ id, onAskAI }: { id: ToolbarItemId; onAskAI?: () => vo
   if (id === "color") return <ColorPicker />;
   if (id === "highlight") return <HighlightPicker />;
   if (id === "link") return <LinkPopover />;
+  if (id === "comment") return <CommentButton />;
   return <TurnIntoButton />;
 }
 

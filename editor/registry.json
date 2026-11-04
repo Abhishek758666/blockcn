@@ -512,6 +512,11 @@
           "target": "src/components/editor/formattingControls.tsx"
         },
         {
+          "path": "src/components/editor/formattingComment.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/formattingComment.tsx"
+        },
+        {
           "path": "src/components/editor/formattingSwatches.tsx",
           "type": "registry:component",
           "target": "src/components/editor/formattingSwatches.tsx"
@@ -1066,6 +1071,92 @@
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
+      "name": "comments",
+      "type": "registry:component",
+      "title": "Comments and threads",
+      "description": "Comment threads anchored to text: a comment mark, a toolbar button (shown by editor-shell when this is installed), a composer and thread popover (CommentsLayer), and a sidebar (CommentsSidebar). Threads live in a Y.Map on the collaboration document when collaboration is installed, else in memory or your own CommentStore. Contributes createCommentExtensions({ getCurrentUser }).",
+      "files": [
+        {
+          "path": "src/components/editor/comments/commentTypes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentTypes.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentStore.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentStore.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentPlugin.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentPlugin.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentExtension.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentExtension.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentActions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentActions.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentFootnotes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentFootnotes.ts"
+        },
+        {
+          "path": "src/components/editor/comments/comments.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/comments.ts"
+        },
+        {
+          "path": "src/components/editor/comments/comments.css",
+          "type": "registry:file",
+          "target": "src/components/editor/comments/comments.css"
+        },
+        {
+          "path": "src/components/editor/comments/useComments.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/comments/useComments.ts"
+        },
+        {
+          "path": "src/components/editor/comments/CommentComposer.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentComposer.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/CommentThreadView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentThreadView.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/CommentsLayer.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentsLayer.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/CommentsSidebar.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentsSidebar.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-ui.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
         "lucide-react@1.26.0"
       ],

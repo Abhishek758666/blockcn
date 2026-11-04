@@ -4,6 +4,9 @@
 
 ### Added
 
+- Comments add-on (`comments` registry item). Select text and press **Add comment** in the formatting toolbar, or Mod+Alt+M, to start a thread. People can reply, edit or delete their own comments, resolve and reopen threads, and `@`-mention people from the mentions add-on. `CommentsLayer` shows the composer and the open thread, and `CommentsSidebar` lists every thread, also for read-only viewers. With collaboration, threads live in a `Y.Map` on the room's document. Otherwise they live in memory, or in your own store via `createMemoryCommentStore({ onChange })` or a custom `CommentStore`. Export drops comments, or lists them as footnotes with `exportAs: "footnotes"`. See [Comments](/docs/comments).
+- The formatting toolbar has a `comment` item, last in the default row. It only appears when the comments add-on is installed.
+- `defineAddon({ prepareExport })` rewrites the document before HTML, Markdown, or a custom export format serializes it. `ExportDocPreparer` is exported.
 - A mention takes a stable color from the person's id. The same person is the same color in the document, the @ list, and exported HTML, which inlines that light swatch so the file does not need the editor's CSS. `mentionColor` is exported.
 - A React node view that throws renders “This block failed to render”, with Retry and Copy JSON, and calls `onBlockError(error, node)`. The rest of the editor keeps working and `getJSON()` still contains the node. `BlockErrorHandler` is exported. See [Content](/docs/content).
 - Embed iframes no longer combine `allow-scripts` with `allow-same-origin`. PDF previews cannot run script. File, link, and text links use `rel="noopener noreferrer"`. A saved whiteboard drops SVG and `javascript:` image data. The example server deletes an upload whose first bytes are SVG, HTML, or XML. [Security](/docs/security) has a Content-Security-Policy for an app that embeds the editor.
@@ -40,6 +43,7 @@
 - columns 0.1.0: 2–4 column layout with drag-to-resize.
 - mentions 0.1.0: `@` mentions and the `:` emoji list.
 - toc 0.1.0: table-of-contents block fed by the same headings as the outline.
+- comments 0.1.0: comment threads anchored to text, the composer and thread popover, and the sidebar.
 - Keyboard shortcuts are configurable. `createEditorExtensions` and `createBlockcnEditor` take `shortcuts`, a partial map of command id to a key, a list of keys, or `false`. `DEFAULT_SHORTCUTS` is the full default map, and `formatShortcut` renders `Mod` as ⌘ or Ctrl for tooltips and a help dialog. Bold, italic, and underline tooltips follow the map; StarterKit still handles those three keys.
 - Registry modules no longer read `import.meta.env`. Dev-only warnings use `process.env.NODE_ENV`, and the registry test fails if a shipped file references `import.meta.env` or `src/demo`.
 - Text alignment applies to headings, paragraphs, quotes, callouts, list items, and task items when those blocks are in the schema. `core.textAlign.types` still overrides the list. HTML export writes `text-align`, using `start` when a block is unaligned. Markdown keeps the plain syntax for an unaligned block and wraps an explicit alignment in a `text-align` style. Align buttons stay disabled when the selection is in a block that cannot be aligned.

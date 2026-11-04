@@ -19,6 +19,7 @@ import { createMediaExtensions, type MediaExtensionsOptions } from "@/components
 import { getUploadManager } from "@/components/editor/mediaUpload";
 import { columnsExtensions, isLayoutRepairLeader } from "@/components/editor/addons/columns";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createCommentExtensions, createCommentThread, replyToThread, threadRange } from "@/components/editor/comments/comments";
 import type { UploadFileFn, UploadFileResult } from "@/lib/mediaUpload";
 import { COLLABORATION_PATH, createCollaboration, type Collaboration as ServerCollaboration } from "../../server/src/collaboration";
 import { signCollabToken } from "../../server/src/collab/auth";
@@ -108,7 +109,15 @@ async function connect(
     media = {},
     clientID,
     fragmentOnly = false,
-  }: { permission?: "read" | "write"; media?: MediaExtensionsOptions; clientID?: number; fragmentOnly?: boolean } = {},
+    commenter,
+  }: {
+    permission?: "read" | "write";
+    media?: MediaExtensionsOptions;
+    clientID?: number;
+    fragmentOnly?: boolean;
+    /** Installs the comments add-on as this person (read-only clients may comment). */
+    commenter?: string;
+  } = {},
 ): Promise<Client> {
   const doc = new Y.Doc();
   if (clientID != null) doc.clientID = clientID;
@@ -133,6 +142,9 @@ async function connect(
         ? Collaboration.configure({ fragment: doc.getXmlFragment("default"), provider })
         : Collaboration.configure({ document: doc }),
       CollaborationCaret.configure({ provider, user: { name: room, color: "#3b82f6" } }),
+      ...(commenter
+        ? createCommentExtensions({ getCurrentUser: () => ({ id: commenter, name: commenter }), canComment: true })
+        : []),
     ],
   });
   const client = { editor, provider, doc, synced: () => synced, readOnly: () => readOnly };
@@ -173,6 +185,38 @@ describe("multi-client collaboration (real server)", () => {
     expect(a.editor.getText()).toContain("Alpha Welcome");
     expect(b.editor.getText()).toContain("Alpha Welcome");
     expect(a.editor.getJSON()).toEqual(b.editor.getJSON());
+  });
+
+  it("U1: two collaborators share comment threads, and a late joiner loads them from the server", async () => {
+    const room = `seeded-comments-${Date.now()}`;
+    const [a, b] = await Promise.all([connect(room, { commenter: "Ada" }), connect(room, { commenter: "Grace" })]);
+    await until(() => headingCount(a) === 1 && headingCount(b) === 1);
+    const thread = createCommentThread(a.editor, "Is this the right title?", { from: 1, to: 8 })!;
+    expect(thread).not.toBeNull();
+    await until(() => Boolean(b.editor.storage.comment.store?.get(thread.id)) && threadRange(b.editor.state.doc, thread.id) !== null);
+    const range = threadRange(b.editor.state.doc, thread.id)!;
+    expect(b.editor.state.doc.textBetween(range.from, range.to)).toBe("Welcome");
+    replyToThread(b.editor, thread.id, "Yes");
+    await until(() => a.editor.storage.comment.store?.get(thread.id)?.comments.length === 2);
+
+    const late = await connect(room, { commenter: "Linus" });
+    await until(() => late.synced() && late.editor.storage.comment.store?.get(thread.id)?.comments.length === 2);
+    expect(late.editor.storage.comment.store!.get(thread.id)!.comments.map((comment) => comment.author.name)).toEqual(["Ada", "Grace"]);
+    expect(threadRange(late.editor.state.doc, thread.id)).not.toBeNull();
+  });
+
+  it("U1: the server drops comments from a read-only client even when canComment allows them locally", async () => {
+    const room = `seeded-comments-ro-${Date.now()}`;
+    const writer = await connect(room, { commenter: "Ada" });
+    await until(() => headingCount(writer) === 1);
+    const reader = await connect(room, { permission: "read", commenter: "Viewer" });
+    await until(() => reader.synced() && headingCount(reader) === 1);
+    const thread = createCommentThread(reader.editor, "Can I?", { from: 1, to: 8 });
+    expect(thread).not.toBeNull();
+    writer.editor.commands.insertContentAt(writer.editor.state.doc.content.size - 1, "marker");
+    await until(() => reader.editor.getText().includes("marker"));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(writer.editor.storage.comment.store!.list()).toEqual([]);
   });
 
   it("C1: without an upload endpoint, pasted files and blob: srcs never reach other clients", async () => {

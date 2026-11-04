@@ -92,6 +92,8 @@ export {
   ai,
   /** Resizable column layout add-on. @category columns */
   columns,
+  /** Comment threads anchored to text, with the composer and thread popover. @category comments */
+  comments,
   /** Core blocks, table, and the add-ons you pass. @category editor-shell */
   createBlockcnEditor,
   /** Stores extensions, slash entries, chrome, and serializers on one add-on. @category editor-core */
@@ -114,6 +116,8 @@ export {
   type BlockcnAddon,
   /** Options for the columns add-on. @category columns */
   type ColumnsOptions,
+  /** `comments()` options, plus `chrome: false` to mount the popover yourself. @category comments */
+  type CommentsAddonOptions,
   /** Options for the whiteboard add-on. @category excalidraw-block */
   type ExcalidrawOptions,
   /** Options for the math add-on. @category math */
@@ -252,6 +256,78 @@ export {
   type MentionItem,
 } from "./components/editor/addons/mentions";
 export {
+  /** The comment mark, its plugin, and the export hook, without the preset. @category comments */
+  createCommentExtensions,
+  /** Threads kept in memory; `onChange` hands them to you to save. @category comments */
+  createMemoryCommentStore,
+  /** Threads in a `Y.Map` on a collaboration document. @category comments */
+  createYjsCommentStore,
+  /** Anchors a new thread on a range with its first comment. @category comments */
+  createCommentThread,
+  /** Adds a reply as the current user. @category comments */
+  replyToThread,
+  /** Changes the text of one of your comments. @category comments */
+  editComment,
+  /** Deletes one of your comments; the last one takes the thread with it. @category comments */
+  deleteComment,
+  /** Deletes a thread and removes its highlight. @category comments */
+  deleteThread,
+  /** Marks a thread resolved and hides its highlight. @category comments */
+  resolveThread,
+  /** Opens a resolved thread again. @category comments */
+  reopenThread,
+  /** Whether the current user may add, reply to, and resolve comments. @category comments */
+  canComment,
+  /** The comments add-on's store and options on an editor, or null. @category comments */
+  commentsOf,
+  /** Comment marks as numbered footnotes plus a list at the end. @category comments */
+  commentFootnotes,
+  /** The document with every comment mark removed. @category comments */
+  stripCommentMarks,
+  /** A comment body with mention tokens as `@Label`. @category comments */
+  commentPlainText,
+  /** Thread ids anchored in a document, in order. @category comments */
+  threadIdsInDoc,
+  /** First and last position of a thread's anchor. @category comments */
+  threadRange,
+  /** Options for `createCommentExtensions`. @category comments */
+  type CommentsOptions,
+  /** Who wrote a comment. @category comments */
+  type CommentAuthor,
+  /** One comment in a thread. @category comments */
+  type CommentEntry,
+  /** A thread: status, quote, and comments. @category comments */
+  type CommentThread,
+  /** `open` or `resolved`. @category comments */
+  type CommentThreadStatus,
+  /** Storage interface for threads. @category comments */
+  type CommentStore,
+  /** A person offered after `@` in a comment. @category comments */
+  type CommentMentionItem,
+  /** Loads people for `@` in a comment. @category comments */
+  type FetchCommentMentions,
+  /** Options for `createMemoryCommentStore`. @category comments */
+  type MemoryCommentStoreOptions,
+  /** Options for `commentFootnotes`. @category comments */
+  type CommentFootnotesOptions,
+  /** The `Y.Doc` methods the Yjs store uses. @category comments */
+  type YDocLike,
+  /** The `Y.Map` methods the Yjs store uses. @category comments */
+  type YMapLike,
+} from "./components/editor/comments/comments";
+export {
+  /** Composer for a new comment and the open thread's popover. @category comments */
+  CommentsLayer,
+} from "./components/editor/comments/CommentsLayer";
+export {
+  /** Every anchored thread, open or resolved; works read-only. @category comments */
+  CommentsSidebar,
+} from "./components/editor/comments/CommentsSidebar";
+export {
+  /** Every thread in the editor's store, for your own UI. @category comments */
+  useCommentThreads,
+} from "./components/editor/comments/useComments";
+export {
   /** Contents extensions used when you are not going through the preset. @category toc */
   tocExtensions,
   /** Contents extensions with your heading levels. @category toc */
@@ -300,6 +376,8 @@ export {
   type DrawingCollector,
   /** Serializers and drawing collector stored for one editor. @category export-menu */
   type ExportRegistryData,
+  /** Rewrites the document before an export serializes it. @category export-menu */
+  type ExportDocPreparer,
   /** HTML function for one node type. @category export-menu */
   type NodeSerializer,
   /** Node type to HTML serializer. @category export-menu */

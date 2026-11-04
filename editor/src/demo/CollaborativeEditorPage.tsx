@@ -105,6 +105,7 @@ function CollaborativeEditor({
       dir={dir}
       messages={lang === "de" ? sampleLocale : undefined}
       chrome={kit.chrome}
+      comments={addons.has("comments")}
       storageId={room}
       headerStart={
         <div className="flex items-center gap-3">

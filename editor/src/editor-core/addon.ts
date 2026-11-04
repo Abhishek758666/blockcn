@@ -12,6 +12,7 @@ import type { StarterKitOptions } from "@tiptap/starter-kit";
 import {
   mergeExportRegistries,
   type DrawingCollector,
+  type ExportDocPreparer,
   type ExportRegistryData,
   type SerializerMap,
 } from "../lib/export/registry";
@@ -27,6 +28,7 @@ export interface BlockcnAddon<Chrome = unknown> {
   chrome?: Chrome;
   serializers?: SerializerMap;
   collectDrawings?: DrawingCollector;
+  prepareExport?: ExportDocPreparer;
 }
 
 export interface DefineAddonConfig<Chrome = unknown> {
@@ -38,6 +40,8 @@ export interface DefineAddonConfig<Chrome = unknown> {
   serializers?: SerializerMap;
   /** Drawing export for this add-on. The Excalidraw add-on supplies one. */
   collectDrawings?: DrawingCollector;
+  /** Rewrites the document before HTML, Markdown, or a custom format serializes it. */
+  prepareExport?: ExportDocPreparer;
 }
 
 export function defineAddon<Chrome = unknown>(config: DefineAddonConfig<Chrome>): BlockcnAddon<Chrome> {
@@ -48,6 +52,7 @@ export function defineAddon<Chrome = unknown>(config: DefineAddonConfig<Chrome>)
     chrome: config.chrome,
     serializers: config.serializers,
     collectDrawings: config.collectDrawings,
+    ...(config.prepareExport ? { prepareExport: config.prepareExport } : {}),
   };
 }
 

@@ -38,6 +38,7 @@ export const ITEMS = [
   "columns",
   "mentions",
   "toc",
+  "comments",
 ];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

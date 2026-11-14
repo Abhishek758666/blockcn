@@ -112,6 +112,8 @@ export {
   toc,
   /** Version history add-on. Pass `chrome: false` to mount `HistoryPanel` yourself. @category versions */
   versions,
+  /** Suggestion mode. Pass `chrome: false` to mount `SuggestionModeToggle` yourself. @category suggestions */
+  suggestions,
   /** Options for the Ask AI add-on. @category ai-menu */
   type AiOptions,
   /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */
@@ -132,6 +134,8 @@ export {
   type TocOptions,
   /** `versions()` options, plus `chrome: false` to mount the panel yourself. @category versions */
   type VersionsAddonOptions,
+  /** `suggestions()` options, plus `chrome: false` to mount the toggle yourself. @category suggestions */
+  type SuggestionsAddonOptions,
 } from "./components/editor/preset";
 export {
   /** Schema version stored on a document and used by migrations. @category editor-core */
@@ -361,6 +365,32 @@ export {
   /** The history panel: list, preview, diff, name, and restore. @category versions */
   HistoryPanel,
 } from "./components/editor/versions/HistoryPanel";
+export {
+  /** The editing, suggesting, and viewing toggle. @category suggestions */
+  SuggestionModeToggle,
+} from "./components/editor/suggestions/SuggestionModeToggle";
+export {
+  /** Suggestion cards. The comments sidebar mounts these when both add-ons are installed. @category suggestions */
+  SuggestionCards,
+} from "./components/editor/suggestions/SuggestionCards";
+export {
+  /** Extensions for suggestion mode without the toggle. @category suggestions */
+  createSuggestionExtensions,
+  /** The suggestions add-on on an editor, or null. @category suggestions */
+  suggestionsOf,
+  /** The current editing, suggesting, or viewing mode. @category suggestions */
+  suggestionMode,
+  /** Suggestions in document order. @category suggestions */
+  suggestionItems,
+  /** Someone a suggestion is attributed to. @category suggestions */
+  type SuggestionAuthor,
+  /** `editing`, `suggesting`, or `viewing`. @category suggestions */
+  type SuggestionMode,
+  /** One suggestion, as the sidebar lists it. @category suggestions */
+  type SuggestionItem,
+  /** Options for `createSuggestionExtensions`. @category suggestions */
+  type SuggestionsOptions,
+} from "./components/editor/suggestions/suggestions";
 export {
   /** Contents extensions used when you are not going through the preset. @category toc */
   tocExtensions,

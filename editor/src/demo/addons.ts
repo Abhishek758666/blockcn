@@ -6,6 +6,7 @@ import {
   comments,
   excalidraw,
   versions,
+  suggestions,
   math,
   media,
   mentions,
@@ -73,6 +74,7 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
       intervalMs: demoVersionInterval(),
       chrome: false,
     }),
+    suggestions({ getCurrentUser: demoCommentUser, chrome: false }),
   ];
   return enabled ? all.filter((addon) => enabled.has(addon.id)) : all;
 }

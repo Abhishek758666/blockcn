@@ -325,6 +325,7 @@ const fr: PartialMessages = {
 | Mentions and emoji | `createMentionExtensions({ fetchMentions, renderItem?, trigger? })` from `addons/mentions`. `fetchMentions` is required | `MENTION_SLASH_CATEGORY` or `mentionSlashCategory(trigger)` | `@` and `:` suggestion lists |
 | Table of contents | `tocExtensions` or `createTocExtensions({ levels })` from `addons/toc` | `TOC_SLASH_CATEGORY` | the block lists headings from `collectOutline`, or from `levels` when set |
 | Versions | `createVersionExtensions({ storage, getCurrentUser, intervalMs?, maxVersions? })` from `versions/versionExtension` | none | `<HistoryPanel />` from `versions/HistoryPanel`. See [Version history](/docs/versions). |
+| Suggestions | `createSuggestionExtensions({ getCurrentUser, mode? })` from `suggestions/suggestionExtension` | none | `<SuggestionModeToggle />` and `<SuggestionCards />`. The comments sidebar shows the cards when both add-ons are installed. See [Suggestions](/docs/suggestions). |
 
 ## createMediaExtensions
 

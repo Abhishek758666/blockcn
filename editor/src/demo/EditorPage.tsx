@@ -6,6 +6,8 @@ import { ExportMenu } from "@/components/editor/ExportMenu";
 import { CommentsLayer } from "@/components/editor/comments/CommentsLayer";
 import { CommentsSidebar } from "@/components/editor/comments/CommentsSidebar";
 import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
+import { SuggestionCards } from "@/components/editor/suggestions/SuggestionCards";
+import { SuggestionModeToggle } from "@/components/editor/suggestions/SuggestionModeToggle";
 import { createBlockcnEditor } from "@/components/editor/preset";
 import { demoAddons } from "@/demo/addons";
 import { DemoBar } from "@/demo/DemoBar";
@@ -49,6 +51,7 @@ export function EditorPage({
                 </span>
                 <ExportMenu />
                 <HistoryPanel />
+                <SuggestionModeToggle />
                 <span data-i18n-ignore=""><ModeToggle /></span>
               </div>
             </div>
@@ -67,7 +70,9 @@ export function EditorPage({
               <CommentsLayer />
               <CommentsSidebar className="mt-8 2xl:absolute 2xl:start-full 2xl:top-0 2xl:ms-8 2xl:mt-0 2xl:w-80" />
             </>
-          ) : null}
+          ) : (
+            <SuggestionCards className="mt-8" />
+          )}
         </Editor>
       </div>
     </div>

@@ -1,0 +1,38 @@
+/* Suggested text. The author colour is set per suggestion; the tokens are the fallback. */
+:root {
+  --blockcn-suggestion-insert: #15803d;
+  --blockcn-suggestion-delete: #b91c1c;
+}
+
+.blockcn-suggestion-insert {
+  background-color: color-mix(in srgb, var(--blockcn-suggestion-color, var(--blockcn-suggestion-insert)) 22%, transparent);
+  text-decoration: underline;
+  text-decoration-color: var(--blockcn-suggestion-color, var(--blockcn-suggestion-insert));
+  text-decoration-thickness: 2px;
+}
+
+.blockcn-suggestion-delete {
+  background-color: color-mix(in srgb, var(--blockcn-suggestion-color, var(--blockcn-suggestion-delete)) 16%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: var(--blockcn-suggestion-color, var(--blockcn-suggestion-delete));
+}
+
+.blockcn-suggestion-block-insert {
+  outline: 2px solid var(--blockcn-suggestion-color, var(--blockcn-suggestion-insert));
+  outline-offset: 2px;
+}
+
+.blockcn-suggestion-block-delete {
+  opacity: 0.55;
+  outline: 2px dashed var(--blockcn-suggestion-color, var(--blockcn-suggestion-delete));
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .blockcn-suggestion-insert,
+  .blockcn-suggestion-delete,
+  .blockcn-suggestion-block-insert,
+  .blockcn-suggestion-block-delete {
+    outline: 1px solid Highlight;
+  }
+}

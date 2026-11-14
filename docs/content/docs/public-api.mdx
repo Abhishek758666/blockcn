@@ -237,3 +237,20 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | `VersionMeta` | A saved version without its snapshot. |
 | `VersionAuthor` | Someone recorded on a version. |
 | `HistoryPanel` | The history panel: list, preview, diff, name, and restore. |
+
+## suggestions
+
+| Export | Summary |
+| --- | --- |
+| `suggestions` | Suggestion mode. Pass `chrome: false` to mount `SuggestionModeToggle` yourself. |
+| `SuggestionsAddonOptions` | `suggestions()` options, plus `chrome: false` to mount the toggle yourself. |
+| `SuggestionModeToggle` | The editing, suggesting, and viewing toggle. |
+| `SuggestionCards` | Suggestion cards. The comments sidebar mounts these when both add-ons are installed. |
+| `createSuggestionExtensions` | Extensions for suggestion mode without the toggle. |
+| `suggestionsOf` | The suggestions add-on on an editor, or null. |
+| `suggestionMode` | The current editing, suggesting, or viewing mode. |
+| `suggestionItems` | Suggestions in document order. |
+| `SuggestionAuthor` | Someone a suggestion is attributed to. |
+| `SuggestionMode` | `editing`, `suggesting`, or `viewing`. |
+| `SuggestionItem` | One suggestion, as the sidebar lists it. |
+| `SuggestionsOptions` | Options for `createSuggestionExtensions`. |

@@ -1,0 +1,170 @@
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
+import { applySuggestions } from "./suggestionApply";
+import { blockSuggestionDecorations, suggestionItems } from "./suggestionModel";
+import { SuggestionDelete, SuggestionInsert } from "./suggestionMarks";
+import { trackSuggestions } from "./suggestionTrack";
+import { suggestionCards } from "./suggestionUi";
+import "./SuggestionCards";
+import {
+  SUGGESTION_META,
+  SUGGESTION_MODE_META,
+  type SuggestionAuthor,
+  type SuggestionMode,
+} from "./suggestionTypes";
+import "./suggestions.css";
+
+export interface SuggestionsOptions {
+  /** The person suggested edits are attributed to. `null` applies edits directly. */
+  getCurrentUser: (editor: Editor) => SuggestionAuthor | null;
+  /** Starting mode. Default `editing`, so installing the add-on does not change typing. */
+  mode?: SuggestionMode;
+}
+
+interface SuggestionPluginState {
+  mode: SuggestionMode;
+}
+
+export const suggestionPluginKey = new PluginKey<SuggestionPluginState>("blockcnSuggestions");
+
+export interface SuggestionsStorage {
+  options: SuggestionsOptions | null;
+  /** Returns the card list, once the suggestions UI module has loaded. */
+  cards: () => ReturnType<typeof suggestionCards>;
+}
+
+declare module "@tiptap/core" {
+  interface Storage {
+    suggestions: SuggestionsStorage;
+  }
+  interface Commands<ReturnType> {
+    suggestions: {
+      setSuggestionMode: (mode: SuggestionMode) => ReturnType;
+      acceptSuggestion: (id: string) => ReturnType;
+      rejectSuggestion: (id: string) => ReturnType;
+      acceptAllSuggestions: () => ReturnType;
+      rejectAllSuggestions: () => ReturnType;
+    };
+  }
+}
+
+function stripNullSuggestion(json: JSONContent): JSONContent {
+  if (json.attrs && "suggestion" in json.attrs && json.attrs.suggestion == null) {
+    const rest = { ...json.attrs };
+    delete rest.suggestion;
+    json.attrs = Object.keys(rest).length ? rest : undefined;
+  }
+  json.content?.forEach(stripNullSuggestion);
+  return json;
+}
+
+let warnedMissingUser = false;
+
+function warnMissingUser() {
+  if (warnedMissingUser || process.env.NODE_ENV === "production") return;
+  warnedMissingUser = true;
+  console.warn("suggestions() requires getCurrentUser.");
+}
+
+export function suggestionsOf(editor: Editor | null | undefined): SuggestionsOptions | null {
+  return editor?.storage.suggestions?.options ?? null;
+}
+
+export function suggestionMode(editor: Editor): SuggestionMode {
+  return suggestionPluginKey.getState(editor.state)?.mode ?? "editing";
+}
+
+export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStorage>({
+  name: "suggestions",
+
+  addOptions() {
+    return { getCurrentUser: () => null, mode: "editing" };
+  },
+
+  addStorage() {
+    return { options: null, cards: suggestionCards };
+  },
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: "nodes",
+        attributes: {
+          suggestion: {
+            default: null as string | null,
+            keepOnSplit: false,
+            rendered: false,
+          },
+        },
+      },
+    ];
+  },
+
+  onBeforeCreate() {
+    if (!this.options.getCurrentUser) warnMissingUser();
+    this.storage.options = this.options;
+    const read = this.editor.getJSON.bind(this.editor);
+    this.editor.getJSON = () => stripNullSuggestion(read()) as ReturnType<typeof read>;
+  },
+
+  addCommands() {
+    const run = (state: Editor["state"], dispatch: ((tr: ReturnType<Editor["state"]["tr"]["setMeta"]>) => void) | undefined, editor: Editor, ids: string[], action: "accept" | "reject") => {
+      if (!editor.isEditable || isEditorLocked(editor) || !ids.length) return false;
+      const tr = applySuggestions(state, ids, action);
+      if (!tr) return false;
+      if (dispatch) dispatch(tr);
+      return true;
+    };
+    return {
+      setSuggestionMode: (mode) => ({ tr, dispatch }) => {
+        if (dispatch) dispatch(tr.setMeta(SUGGESTION_MODE_META, mode));
+        return true;
+      },
+      acceptSuggestion: (id) => ({ state, dispatch, editor }) => run(state, dispatch, editor, [id], "accept"),
+      rejectSuggestion: (id) => ({ state, dispatch, editor }) => run(state, dispatch, editor, [id], "reject"),
+      acceptAllSuggestions: () => ({ state, dispatch, editor }) => run(state, dispatch, editor, suggestionItems(state.doc).map((item) => item.id), "accept"),
+      rejectAllSuggestions: () => ({ state, dispatch, editor }) => run(state, dispatch, editor, suggestionItems(state.doc).map((item) => item.id), "reject"),
+    };
+  },
+
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    const options = this.options;
+    return [
+      new Plugin<SuggestionPluginState>({
+        key: suggestionPluginKey,
+        state: {
+          init: () => ({ mode: options.mode ?? "editing" }),
+          apply(tr, value) {
+            const mode = tr.getMeta(SUGGESTION_MODE_META) as SuggestionMode | undefined;
+            return mode ? { mode } : value;
+          },
+        },
+        filterTransaction(tr, state) {
+          if (suggestionPluginKey.getState(state)?.mode !== "viewing") return true;
+          if (!tr.docChanged || tr.getMeta(SUGGESTION_META)) return true;
+          const remote = tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined;
+          return Boolean(remote?.isChangeOrigin);
+        },
+        appendTransaction(transactions, _old, newState) {
+          if (suggestionPluginKey.getState(newState)?.mode !== "suggesting") return null;
+          if (!editor.isEditable || isEditorLocked(newState)) return null;
+          const user = options.getCurrentUser(editor);
+          if (!user) return null;
+          return trackSuggestions(transactions, newState, user);
+        },
+        props: {
+          decorations(state) {
+            return blockSuggestionDecorations(state.doc);
+          },
+        },
+      }),
+    ];
+  },
+});
+
+export function createSuggestionExtensions(options: SuggestionsOptions) {
+  if (!options.getCurrentUser) warnMissingUser();
+  return [SuggestionInsert, SuggestionDelete, Suggestions.configure(options)];
+}

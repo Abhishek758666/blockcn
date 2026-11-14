@@ -10,7 +10,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 |---|---|---|---|
 | U1 | Comments and threads — **done 2026-11-04** (see `FIX_PROGRESS.md`) | — | L |
 | U2 | Version history — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | L |
-| U3 | Suggestion mode (tracked changes) | U1 | XL |
+| U3 | Suggestion mode (tracked changes) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U1 | XL |
 | U4 | Find and replace | — | M |
 | U5 | Word and character count | — | S |
 | U6 | DOCX + PDF export, DOCX import | A4 (done) | L |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6. U1 was built early, on 2026-11-04, and U2 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6. U1 was built early, on 2026-11-04, U2 and U3 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -67,6 +67,9 @@ Tests: snapshot/restore round-trip, diff of a known change, restore in a two-cli
 ```
 
 ### U3: Suggestion mode (tracked changes)
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U3 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U3. Do it after U1 (reuse its UI pieces).
 Add a `suggestions` add-on with a mode toggle (editing / suggesting / viewing).

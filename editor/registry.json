@@ -462,7 +462,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {
@@ -1161,7 +1161,7 @@
         "lucide-react@1.26.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -1214,6 +1214,80 @@
           "path": "src/components/editor/versions/HistoryPanel.tsx",
           "type": "registry:component",
           "target": "src/components/editor/versions/HistoryPanel.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
+      "name": "suggestions",
+      "type": "registry:component",
+      "title": "Suggestions",
+      "description": "Suggesting mode for tracked changes. Insertions and deletions become marks; inserting or deleting a top-level block, and Turn into, are stored on the block. SuggestionModeToggle switches editing, suggesting, and viewing. SuggestionCards lists accept and reject. The comments sidebar shows those cards when both add-ons are installed. Contributes createSuggestionExtensions({ getCurrentUser }).",
+      "files": [
+        {
+          "path": "src/components/editor/suggestions/suggestionTypes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionTypes.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionModel.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionModel.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionTrack.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionTrack.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionApply.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionApply.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionMarks.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionMarks.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionUi.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionUi.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionExtension.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionExtension.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestions.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestions.css",
+          "type": "registry:file",
+          "target": "src/components/editor/suggestions/suggestions.css"
+        },
+        {
+          "path": "src/components/editor/suggestions/SuggestionModeToggle.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/suggestions/SuggestionModeToggle.tsx"
+        },
+        {
+          "path": "src/components/editor/suggestions/SuggestionCards.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/suggestions/SuggestionCards.tsx"
         }
       ],
       "registryDependencies": [

@@ -23,6 +23,8 @@ import type { CommentsOptions } from "./comments/commentExtension";
 import { CommentsLayer } from "./comments/CommentsLayer";
 import { HistoryPanel } from "./versions/HistoryPanel";
 import { createVersionExtensions, type VersionsOptions } from "./versions/versions";
+import { SuggestionModeToggle } from "./suggestions/SuggestionModeToggle";
+import { createSuggestionExtensions, type SuggestionsOptions } from "./suggestions/suggestionExtension";
 import { tocSerializers } from "./addons/tocSerialize";
 import { AskAI } from "./ai/AskAI";
 import { aiSlashItems } from "./ai/aiSlashItems";
@@ -186,5 +188,23 @@ export function versions(options: VersionsAddonOptions): BlockcnAddon<ReactNode>
     id: "versions",
     extensions: createVersionExtensions(rest),
     chrome: chrome ? createElement(HistoryPanel) : undefined,
+  });
+}
+
+export interface SuggestionsAddonOptions extends SuggestionsOptions {
+  /**
+   * Mount the mode toggle as add-on chrome (inside `Editor.Chrome`, which
+   * hides while read-only). Pass `false` and render `<SuggestionModeToggle />`
+   * yourself to keep it available while viewing.
+   */
+  chrome?: boolean;
+}
+
+export function suggestions(options: SuggestionsAddonOptions): BlockcnAddon<ReactNode> {
+  const { chrome = true, ...rest } = options;
+  return addon({
+    id: "suggestions",
+    extensions: createSuggestionExtensions(rest),
+    chrome: chrome ? createElement(SuggestionModeToggle) : undefined,
   });
 }

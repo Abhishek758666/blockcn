@@ -1,0 +1,139 @@
+import type { Mark, Node as PMNode } from "@tiptap/pm/model";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { decodeBlockSuggestion, type BlockSuggestion } from "./suggestionTypes";
+
+export const INSERT_MARK = "suggestionInsert";
+export const DELETE_MARK = "suggestionDelete";
+
+export interface SuggestionMarkRange {
+  id: string;
+  kind: "insert" | "delete";
+  from: number;
+  to: number;
+  authorId: string;
+  authorName: string;
+  createdAt: number;
+  color: string;
+  text: string;
+}
+
+export interface SuggestionBlock {
+  id: string;
+  suggestion: BlockSuggestion;
+  pos: number;
+  size: number;
+  text: string;
+}
+
+/** One suggestion as the sidebar shows it. A replacement shares one id across an insert and a delete. */
+export interface SuggestionItem {
+  id: string;
+  authorId: string;
+  authorName: string;
+  createdAt: number;
+  color: string;
+  kind: "insert" | "delete" | "replace" | "blockInsert" | "blockDelete" | "turn";
+  text: string;
+  from: number;
+  fromType?: string;
+}
+
+function markInfo(mark: Mark, kind: "insert" | "delete"): Omit<SuggestionMarkRange, "from" | "to" | "text"> | null {
+  const id = mark.attrs.id;
+  if (typeof id !== "string" || !id) return null;
+  return {
+    id,
+    kind,
+    authorId: typeof mark.attrs.authorId === "string" ? mark.attrs.authorId : "",
+    authorName: typeof mark.attrs.authorName === "string" ? mark.attrs.authorName : "",
+    createdAt: typeof mark.attrs.createdAt === "number" ? mark.attrs.createdAt : 0,
+    color: typeof mark.attrs.color === "string" ? mark.attrs.color : "",
+  };
+}
+
+export function suggestionMarkRanges(doc: PMNode): SuggestionMarkRange[] {
+  const ranges: SuggestionMarkRange[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return;
+    for (const mark of node.marks) {
+      const kind = mark.type.name === INSERT_MARK ? "insert" : mark.type.name === DELETE_MARK ? "delete" : null;
+      if (!kind) continue;
+      const info = markInfo(mark, kind);
+      if (!info) continue;
+      ranges.push({ ...info, from: pos, to: pos + node.nodeSize, text: node.text });
+    }
+  });
+  return ranges;
+}
+
+export function suggestionBlocks(doc: PMNode): SuggestionBlock[] {
+  const blocks: SuggestionBlock[] = [];
+  doc.descendants((node, pos) => {
+    const suggestion = decodeBlockSuggestion(node.attrs.suggestion);
+    if (!suggestion) return;
+    blocks.push({ id: suggestion.id, suggestion, pos, size: node.nodeSize, text: node.textContent });
+  });
+  return blocks;
+}
+
+/** Suggestions in document order. Insert and delete marks that share an id are one replacement. */
+export function suggestionItems(doc: PMNode): SuggestionItem[] {
+  const byId = new Map<string, SuggestionItem>();
+  const order: string[] = [];
+  const touch = (id: string, from: number) => {
+    if (!byId.has(id)) order.push(id);
+    return from;
+  };
+  for (const range of suggestionMarkRanges(doc)) {
+    touch(range.id, range.from);
+    const current = byId.get(range.id);
+    if (!current) {
+      byId.set(range.id, {
+        id: range.id,
+        authorId: range.authorId,
+        authorName: range.authorName,
+        createdAt: range.createdAt,
+        color: range.color,
+        kind: range.kind,
+        text: range.text,
+        from: range.from,
+      });
+      continue;
+    }
+    if (current.kind !== range.kind && (current.kind === "insert" || current.kind === "delete")) current.kind = "replace";
+    if (range.kind === "insert") current.text = range.text;
+    current.from = Math.min(current.from, range.from);
+  }
+  for (const block of suggestionBlocks(doc)) {
+    if (byId.has(block.id)) continue;
+    touch(block.id, block.pos);
+    const kind = block.suggestion.kind === "insert" ? "blockInsert" : block.suggestion.kind === "delete" ? "blockDelete" : "turn";
+    byId.set(block.id, {
+      id: block.id,
+      authorId: block.suggestion.authorId,
+      authorName: block.suggestion.authorName,
+      createdAt: block.suggestion.createdAt,
+      color: block.suggestion.color,
+      kind,
+      text: block.text,
+      from: block.pos,
+      fromType: block.suggestion.fromType,
+    });
+  }
+  return order.map((id) => byId.get(id)!);
+}
+
+export function blockSuggestionDecorations(doc: PMNode): DecorationSet {
+  const decorations: Decoration[] = [];
+  for (const block of suggestionBlocks(doc)) {
+    const kind = block.suggestion.kind;
+    decorations.push(
+      Decoration.node(block.pos, block.pos + block.size, {
+        class: `blockcn-suggestion-block blockcn-suggestion-block-${kind}`,
+        style: `--blockcn-suggestion-color: ${block.suggestion.color}`,
+        "data-suggestion-block": block.id,
+      }),
+    );
+  }
+  return DecorationSet.create(doc, decorations);
+}

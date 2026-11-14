@@ -30,7 +30,7 @@ test("every demo toggle renders without console errors", async ({ page }) => {
   await page.getByRole("button", { name: "Deutsch" }).click();
   await expect(editor(page)).toHaveAttribute("aria-label", "Texteditor");
 
-  for (const name of ["Media", "Whiteboard", "AI", "Columns", "Math", "Mentions", "Contents", "Comments", "Versions", "Table"]) {
+  for (const name of ["Media", "Whiteboard", "AI", "Columns", "Math", "Mentions", "Contents", "Comments", "Versions", "Suggestions", "Table"]) {
     const button = page.getByRole("button", { name, exact: true });
     await button.click();
     await expect(editor(page)).toContainText("Node gallery");

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorContext } from "../../../editor-core/context";
 import { useMessages } from "../../../editor-core/i18n/context";
@@ -65,6 +65,12 @@ function ThreadCard({ editor, thread, active, canComment }: { editor: Editor; th
   );
 }
 
+/** Suggestions register their card list here so this sidebar can show them without importing that add-on. */
+function SuggestionSlot({ editor }: { editor: Editor }) {
+  const cards = (editor.storage as { suggestions?: { cards?: () => ReactNode } }).suggestions?.cards;
+  return cards?.() ?? null;
+}
+
 /**
  * Every thread anchored in the document, open or resolved, in document
  * order. Works while the editor is read-only, so viewers can read threads.
@@ -121,6 +127,7 @@ export function CommentsSidebar({ editor: editorProp, className }: { editor?: Ed
           ))}
         </ul>
       )}
+      <SuggestionSlot editor={editor} />
     </aside>
   );
 }

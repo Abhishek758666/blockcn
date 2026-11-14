@@ -505,6 +505,26 @@ export const defaultMessages = {
     failed: "Couldn't save this version.",
   },
 
+  suggestions: {
+    modeLabel: "Editing mode",
+    editing: "Editing",
+    suggesting: "Suggesting",
+    viewing: "Viewing",
+    title: "Suggestions",
+    accept: "Accept",
+    reject: "Reject",
+    acceptAll: "Accept all",
+    rejectAll: "Reject all",
+    empty: "No suggestions.",
+    added: "Added",
+    deleted: "Deleted",
+    replaced: "Replaced",
+    /** `{type}` is the previous block type. */
+    turned: "Turned into a block from {type}",
+    /** `{action}` is added, deleted, or replaced. `{name}` is the author. */
+    byAuthor: "{action} by {name}",
+  },
+
   notices: {
     dismiss: "Dismiss",
   },

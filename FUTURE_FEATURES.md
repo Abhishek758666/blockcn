@@ -18,8 +18,8 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U8+ | Emoji picker extras (skin tones, recents, categories, custom sets) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U8 | S |
 | U9 | Link previews and SSRF-safe unfurl endpoint — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
 | U10 | Footnotes — **done 2026-11-14** (see `FIX_PROGRESS.md`) | (U6 for DOCX) | M |
-| U11 | Page links and sub-documents | — | M |
-| U12+ | Long-press drag on touch | U12 | M |
+| U11 | Page links and sub-documents — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
+| U12+ | Long-press drag on touch — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U12 | M |
 | U14 | Table upgrades (resize, reorder, sort, sticky header) | — | M |
 | U15 | Code block upgrades (line numbers, filename, wrap, highlight lines) | — | S |
 | U16 | Callout upgrades (types, icon picker, admonitions) | U8 | S |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U11. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, and U10 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U14. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, and U12+ on 2026-11-14, at the owner's request.
 
 ---
 
@@ -161,6 +161,9 @@ Tests: numbering after reorder, delete reference removes note, undo, exports, co
 ```
 
 ### U11: Page links and sub-documents
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U11 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U11.
 Add a pages add-on: pages({ fetchPages(query), createPage?(title), onNavigate(pageId) }). A `pageLink` block and inline `pageMention`, inserted via slash or `[[`. Show title and icon from fetchPages; keep a cached title in attrs so static rendering works offline; refresh on load. The app owns the page tree and routing — document that clearly.
@@ -168,6 +171,9 @@ Tests: insert via [[, create new page flow, navigation callback, renderDocument 
 ```
 
 ### U12+: Long-press drag on touch
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U12+ line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U12+ (follow-up to the pre-launch U12, which added Move up / Move down).
 On (pointer: coarse) the TouchHandle in SideMenu.tsx is menu-only because HTML5 drag doesn't work on touch. Add pointer-event dragging: long-press (≈350 ms) on the handle starts a drag, a drop indicator follows, auto-scroll near edges, drop moves the block (or the multi-block selection) in one transaction. Cancel on scroll gesture before long-press. Respect RTL and read-only/locked state.

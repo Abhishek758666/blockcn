@@ -33,6 +33,63 @@ test.describe("phone", () => {
     await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
   });
 
+  test("a long press on the touch handle drags a block up", async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type("Alpha");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Beta");
+    await page.waitForTimeout(600);
+    const grip = page.getByRole("button", { name: "Open block menu / drag to reorder" });
+    const gripBox = await grip.boundingBox();
+    expect(gripBox).toBeTruthy();
+    const x = gripBox!.x + gripBox!.width / 2;
+    const y = gripBox!.y + gripBox!.height / 2;
+    const dispatchPointer = (type: string, clientY: number) =>
+      page.evaluate(
+        ({ type, x, clientY }) => {
+          document.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              pointerId: 1,
+              pointerType: "touch",
+              clientX: x,
+              clientY,
+              button: 0,
+              buttons: type === "pointerup" ? 0 : 1,
+              isPrimary: true,
+            }),
+          );
+        },
+        { type, x, clientY },
+      );
+    await grip.evaluate((node, point) => {
+      node.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: "touch",
+          clientX: point.x,
+          clientY: point.y,
+          button: 0,
+          buttons: 1,
+          isPrimary: true,
+        }),
+      );
+    }, { x, y });
+    await expect(grip).toHaveAttribute("data-touch-drag", "dragging");
+    const alpha = editor(page).locator("p").first();
+    const alphaBox = await alpha.boundingBox();
+    expect(alphaBox).toBeTruthy();
+    await dispatchPointer("pointermove", alphaBox!.y - 2);
+    await expect(page.locator("[data-touch-drop]")).toBeVisible();
+    await dispatchPointer("pointerup", alphaBox!.y - 2);
+    await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(editor(page).locator("p")).toHaveText(["Alpha", "Beta"]);
+  });
+
   test("no horizontal page scroll at 360px, and columns sit side by side", async ({ page }) => {
     await page.goto("/");
     await expect(editor(page)).toBeVisible();

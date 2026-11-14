@@ -4,6 +4,8 @@
 
 ### Added
 
+- Page links (`pages` registry item). `pages({ fetchPages, createPage, onNavigate })` adds an inline page mention and a page link block. Type `[[` or use the slash menu. The list shows titles from `fetchPages`. A title that is not already a page can be created when `createPage` is set. The app owns the page tree and where a click goes. The title and icon are stored on the node, so a static render still shows them, and they refresh once when the editor loads. A page the search does not return is marked missing and keeps its last title. A failed search leaves the cache. See [Blocks and export](/docs/blocks).
+- On a touch screen, a long press on the block handle drags that block. The drop line follows the pointer, the page scrolls near the edges, and the drop is one undo step. A multi-block selection moves together. Moving a finger before the long press scrolls instead of dragging. A read-only or locked editor does not drag.
 - Pasting a lone URL opens a menu: **Link**, **Mention** (a chip with a favicon and title), **Bookmark** (a card), and **Embed** when that host is on `media({ embedAllowlist })`. `linkPreview({ fetchMetadata })` is the app's metadata fetch. The example server adds `GET /api/unfurl`, which allows only http(s), refuses private, loopback, link-local, and metadata addresses (including after a redirect), and limits size, time, and content type. A read, write, or upload token is required unless anonymous access is on. Successes are cached. See [Blocks and export](/docs/blocks).
 - Footnotes add-on (`footnotes` registry item). A reference is numbered in document order, and the note sits at the end of the document. Insert it from the slash menu or with Mod-Alt-N (`Mod-Alt-F` stays find and replace). Clicking the number jumps to the note, and the note's number jumps back. Deleting a reference deletes its note, and undo restores both. HTML uses anchors, Markdown uses `[^1]`, and Word writes a real footnote. See [Blocks and export](/docs/blocks).
 - The file menu shows an import report before it changes the document. **Import…** accepts Markdown, HTML, and Word. **Paste** reads HTML from the clipboard, or plain text as Markdown. The report counts top-level blocks, unsupported blocks that were kept, and images whose source is a data URL, a blob URL, or an http(s) URL. **Replace document** and **Insert at cursor** are each one undo step. When the media add-on can upload, those images go through it first; a failed fetch or upload keeps the original source. See [Blocks and export](/docs/blocks).
@@ -68,6 +70,9 @@
 - media-blocks 0.1.1: `UploadManager.upload` stores a file and returns its URL.
 - mentions 0.1.1: categories, skin tones, and recent emoji in the `:` list.
 - editor-core 0.1.7: link-preview and footnote strings in the message catalog.
+- editor-core 0.1.8: page-link strings, and a long-press drag controller for the touch handle.
+- editor-shell 0.1.3: long-press dragging on the touch block handle.
+- pages 0.1.0: page mentions, page link blocks, and `[[` search.
 - export-menu 0.1.3: bookmark and mention HTML, and Word footnotes for a footnote reference.
 - link-preview 0.1.0: a paste menu for a lone URL, plus mention and bookmark blocks.
 - footnotes 0.1.0: numbered references, notes at the end of the document, and export.

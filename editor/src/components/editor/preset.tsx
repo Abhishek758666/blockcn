@@ -36,6 +36,8 @@ import {
   type FootnoteOptions,
 } from "./footnotes/footnotes";
 import { footnoteSerializers } from "./footnotes/serialize";
+import { createPageExtensions, PAGE_SLASH_CATEGORY, warnMissingFetchPages, type PagesOptions } from "./pages/pages";
+import { pageSerializers } from "./pages/serialize";
 import { AskAI } from "./ai/AskAI";
 import { aiSlashItems } from "./ai/aiSlashItems";
 import type { AskAIAction } from "./ai/actions";
@@ -254,5 +256,22 @@ export function footnotes(options: FootnoteOptions & { slash?: boolean } = {}): 
     extensions: createFootnoteExtensions(rest),
     slash: slash ? FOOTNOTE_SLASH_CATEGORY : undefined,
     serializers: footnoteSerializers,
+  });
+}
+
+export type { PagesOptions };
+
+/**
+ * Links to other pages. The app owns the page tree and routing.
+ * Pass `slash: false` to leave the slash menu unchanged. `[[` still opens the list.
+ */
+export function pages(options: PagesOptions & { slash?: boolean }): BlockcnAddon<ReactNode> {
+  const { slash = true, ...rest } = options;
+  warnMissingFetchPages(rest.fetchPages);
+  return addon({
+    id: "pages",
+    extensions: createPageExtensions(rest),
+    slash: slash ? PAGE_SLASH_CATEGORY : undefined,
+    serializers: pageSerializers,
   });
 }

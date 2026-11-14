@@ -36,7 +36,7 @@ import {
   SideMenuBlockContext,
   type SideMenuItem,
 } from "./sideMenuItems";
-import { extendBlockSelectionTo } from "../../editor-core/selection/multiBlock";
+import { TouchGrip } from "./touchDragHandle";
 
 export { defaultSideMenuItems, resolveSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
@@ -376,32 +376,17 @@ function SideMenuControls({
       </button>
 
       <div>
-        <button
-          type="button"
+        <TouchGrip
+          editor={editor}
+          block={block}
+          touch={touch}
+          menuOpen={menuOpen}
+          label={messages.sideMenu.openMenu}
           className={`${touch ? "cursor-pointer" : "cursor-grab"} flex items-center justify-center active:cursor-grabbing ${size} hover:bg-muted rounded-sm`}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          aria-label={messages.sideMenu.openMenu}
-          onMouseDown={(event) => {
-            if (!touch && !event.shiftKey) return;
-            event.preventDefault();
-          }}
-          onClick={(event) => {
-            if (event.shiftKey && block) {
-              event.preventDefault();
-              extendBlockSelectionTo(editor, block);
-              return;
-            }
-            setMenuOpen(true);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            setMenuOpen(true);
-          }}
+          onOpen={() => setMenuOpen(true)}
         >
           <GripVertical className="size-4" />
-        </button>
+        </TouchGrip>
 
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger

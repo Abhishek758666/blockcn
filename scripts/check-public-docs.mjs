@@ -27,6 +27,7 @@ export const CATEGORIES = [
   "suggestions",
   "link-preview",
   "footnotes",
+  "pages",
 ];
 
 function commentText(node) {

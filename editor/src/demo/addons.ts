@@ -7,6 +7,7 @@ import {
   excalidraw,
   footnotes,
   linkPreview,
+  pages,
   versions,
   suggestions,
   math,
@@ -21,6 +22,7 @@ import {
   DEFAULT_UPLOAD_MAX_SIZE,
 } from "@/lib/mediaUpload";
 import { demoFetchMentions } from "@/demo/mentions";
+import type { PageItem } from "@/components/editor/pages/pages";
 import { DEFAULT_VERSION_INTERVAL_MS } from "@/components/editor/versions/versions";
 import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";
 
@@ -95,7 +97,32 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
     suggestions({ getCurrentUser: demoCommentUser, chrome: false }),
   ];
   const selected = enabled ? all.filter((addon) => enabled.has(addon.id)) : all;
-  // Always on, and not a demo-bar toggle: the paste menu and the footnote
-  // shortcut stay available, and the slash-menu screenshot does not grow.
-  return [...selected, linkPreview({ fetchMetadata: demoFetchMetadata }), footnotes({ slash: false })];
+  // Always on, and not a demo-bar toggle. Page links omit the slash row so that
+  // screenshot stays the same size. `[[` still opens the page list.
+  return [
+    ...selected,
+    linkPreview({ fetchMetadata: demoFetchMetadata }),
+    footnotes({ slash: false }),
+    pages({ slash: false, fetchPages: demoFetchPages, createPage: demoCreatePage, onNavigate: demoOpenPage }),
+  ];
+}
+
+const DEMO_PAGES: PageItem[] = [
+  { id: "welcome", title: "Welcome", icon: "📄" },
+  { id: "notes", title: "Notes", icon: "📝" },
+];
+
+function demoFetchPages(query: string): PageItem[] {
+  const needle = query.trim().toLowerCase();
+  return DEMO_PAGES.filter((page) => page.title.toLowerCase().includes(needle));
+}
+
+function demoCreatePage(title: string): PageItem {
+  const page = { id: title.trim().toLowerCase().replace(/\s+/g, "-") || "page", title: title.trim(), icon: "📄" };
+  DEMO_PAGES.push(page);
+  return page;
+}
+
+function demoOpenPage(id: string) {
+  if (typeof window !== "undefined") window.location.hash = `page-${id}`;
 }

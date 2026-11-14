@@ -136,6 +136,10 @@ export {
   footnotes,
   /** Options for `footnotes()`. @category footnotes */
   type FootnoteOptions,
+  /** Page links. The app owns the page tree, search, and routing. @category pages */
+  pages,
+  /** Options for `pages()`. `fetchPages` is required. @category pages */
+  type PagesOptions,
   /** Options for the Ask AI add-on. @category ai-menu */
   type AiOptions,
   /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */

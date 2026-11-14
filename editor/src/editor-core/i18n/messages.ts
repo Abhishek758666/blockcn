@@ -65,6 +65,7 @@ export const defaultMessages = {
       emoji: { label: "Emoji", description: "Insert an emoji with :" },
       tocBlock: { label: "Table of contents", description: "A list of headings in this page" },
       footnote: { label: "Footnote", description: "A note at the end of the page" },
+      pageLink: { label: "Page", description: "Link to another page" },
       "ask-ai": { label: "Ask AI", description: "Write, brainstorm, or continue with AI" },
     } as Record<string, { label?: string; description?: string; keywords?: string[] }>,
   },
@@ -614,6 +615,20 @@ export const defaultMessages = {
     note: "Footnote {n}",
     /** Returns from the note to its reference. */
     back: "Back to reference",
+  },
+
+  pages: {
+    /** Accessible name of the `[[` page list. */
+    list: "Pages",
+    noResults: "No pages",
+    /** `{title}` is the name the user typed. */
+    create: "Create “{title}”",
+    /** `{title}` is the cached page title. Accessible name of a page chip. */
+    open: "Open {title}",
+    missing: "Missing page",
+    /** `{title}` is the last known title. */
+    missingNamed: "Missing page, {title}",
+    untitled: "Untitled",
   },
 };
 

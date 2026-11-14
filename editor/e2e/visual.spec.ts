@@ -28,6 +28,9 @@ async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
   await math.scrollIntoViewIfNeeded();
   await expect(page.locator(".katex").first()).toBeVisible();
   await expect(page.locator(".toc-block li").first()).toBeVisible();
+  const image = page.locator(".image-block");
+  await image.scrollIntoViewIfNeeded();
+  await expect(image.locator("img")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const root = page.locator("html");
   if (theme === "dark") await expect(root).toHaveClass(/\bdark\b/);
@@ -36,19 +39,24 @@ async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
 
 const emoji = (page: Page) => page.locator(".callout-emoji");
 
+/** Third-party players and the drawing canvas repaint between runs. */
+function galleryMask(page: Page) {
+  return [emoji(page), page.locator(".video-block"), page.locator(".excalidraw-block"), page.locator("audio")];
+}
+
 test("the demo document, light", async ({ page }) => {
   await openGallery(page, "light");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { mask: [emoji(page)] });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { mask: galleryMask(page) });
 });
 
 test("the demo document, dark", async ({ page }) => {
   await openGallery(page, "dark");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { mask: [emoji(page)] });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { mask: galleryMask(page) });
 });
 
 test("the demo document, right to left", async ({ page }) => {
   await openGallery(page, "light", "/?dir=rtl");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { mask: [emoji(page)] });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { mask: galleryMask(page) });
 });
 
 test.describe("mobile width", () => {
@@ -56,7 +64,7 @@ test.describe("mobile width", () => {
 
   test("the demo document at 360px", async ({ page }) => {
     await openGallery(page, "light");
-    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { mask: [emoji(page)] });
+    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { mask: galleryMask(page) });
   });
 });
 
@@ -81,13 +89,29 @@ test("each block type in the starter document", async ({ page }) => {
     ["inline-math", "p:has(.tiptap-mathematics-render)"],
     ["block-math", ".block-math-inner"],
     ["columns", ".columns"],
+    ["mention", ".mention"],
     ["contents", ".toc-block"],
+    ["table", "table"],
+    ["image", ".image-block"],
+    ["video", ".video-block"],
+    ["audio", ".audio-block, audio"],
+    ["file", ".file-block"],
+    ["link-block", ".link-block"],
+    ["embed", "[data-embed-frame]"],
+    ["whiteboard", ".excalidraw-block"],
   ];
   for (const [name, selector] of blocks) {
     const block =
       name === "aligned" ? surface.locator("p", { hasText: "Centered paragraph" }) : surface.locator(selector).first();
     await block.scrollIntoViewIfNeeded();
     await expect(block).toBeVisible();
+    if (name === "image") {
+      const img = block.locator("img");
+      await expect(img).toBeVisible();
+      await expect(img).toHaveJSProperty("complete", true);
+    }
+    // Players and the drawing surface repaint; the full-page shots mask them.
+    if (name === "video" || name === "audio" || name === "whiteboard") continue;
     await expect(block).toHaveScreenshot(`block-${name}.png`, {
       mask: name === "callout" ? [emoji(page)] : [],
     });

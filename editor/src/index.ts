@@ -14,7 +14,7 @@ export {
 export {
   /** Creates the editor and reports local document changes. @category editor-shell */
   useEditor,
-  /** Starter document with one example of each core block. @category editor-shell */
+  /** Starter document with one example of each block and inline mark. @category editor-shell */
   DEFAULT_EDITOR_CONTENT,
   /** Whether a transaction changed the document locally. @category editor-shell */
   isLocalDocChange,

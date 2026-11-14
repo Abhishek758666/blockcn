@@ -324,6 +324,7 @@ const fr: PartialMessages = {
 | Columns | `columnsExtensions` or `createColumnsExtensions({ min, max, resizable })` from `addons/columns` | `COLUMNS_SLASH_CATEGORY` | resize handles on the block |
 | Mentions and emoji | `createMentionExtensions({ fetchMentions, renderItem?, trigger? })` from `addons/mentions`. `fetchMentions` is required | `MENTION_SLASH_CATEGORY` or `mentionSlashCategory(trigger)` | `@` and `:` suggestion lists |
 | Table of contents | `tocExtensions` or `createTocExtensions({ levels })` from `addons/toc` | `TOC_SLASH_CATEGORY` | the block lists headings from `collectOutline`, or from `levels` when set |
+| Versions | `createVersionExtensions({ storage, getCurrentUser, intervalMs?, maxVersions? })` from `versions/versionExtension` | none | `<HistoryPanel />` from `versions/HistoryPanel`. See [Version history](/docs/versions). |
 
 ## createMediaExtensions
 

@@ -217,3 +217,23 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | `CommentsLayer` | Composer for a new comment and the open thread's popover. |
 | `CommentsSidebar` | Every anchored thread, open or resolved; works read-only. |
 | `useCommentThreads` | Every thread in the editor's store, for your own UI. |
+
+## versions
+
+| Export | Summary |
+| --- | --- |
+| `versions` | Version history add-on. Pass `chrome: false` to mount `HistoryPanel` yourself. |
+| `VersionsAddonOptions` | `versions()` options, plus `chrome: false` to mount the panel yourself. |
+| `DEFAULT_VERSION_INTERVAL_MS` | How often a versions editor snapshots a changed document. |
+| `createMemoryVersionStore` | Versions kept in memory. |
+| `createServerVersionStorage` | Versions on the example server. `checkout` requires a write token. |
+| `createVersionExtensions` | The versions extension without the history panel. |
+| `diffDocuments` | Insertions and deletions between two documents. |
+| `versionsOf` | The versions add-on on an editor, or null. |
+| `DiffPart` | One step of a text diff. |
+| `VersionsOptions` | Options for `createVersionExtensions`. |
+| `VersionStorage` | Where versions are stored. |
+| `VersionRecord` | A saved version and its snapshot. |
+| `VersionMeta` | A saved version without its snapshot. |
+| `VersionAuthor` | Someone recorded on a version. |
+| `HistoryPanel` | The history panel: list, preview, diff, name, and restore. |

@@ -5,6 +5,7 @@ import {
   columns,
   comments,
   excalidraw,
+  versions,
   math,
   media,
   mentions,
@@ -17,6 +18,16 @@ import {
   DEFAULT_UPLOAD_MAX_SIZE,
 } from "@/lib/mediaUpload";
 import { demoFetchMentions } from "@/demo/mentions";
+import { DEFAULT_VERSION_INTERVAL_MS } from "@/components/editor/versions/versions";
+import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";
+
+function demoVersionInterval(): number {
+  if (typeof window === "undefined") return DEFAULT_VERSION_INTERVAL_MS;
+  const raw = new URLSearchParams(window.location.search).get("historyMs");
+  const ms = Number(raw);
+  if (!raw || !Number.isFinite(ms)) return DEFAULT_VERSION_INTERVAL_MS;
+  return Math.min(Math.max(ms, 50), DEFAULT_VERSION_INTERVAL_MS);
+}
 
 function viteEnv(key: string): string | undefined {
   const value = (import.meta.env as unknown as Record<string, unknown>)[key];
@@ -56,6 +67,12 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
     toc(),
     // EditorPage renders CommentsLayer outside Editor.Chrome so read-only viewers can open threads.
     comments({ getCurrentUser: demoCommentUser, chrome: false }),
+    versions({
+      storage: createMemoryVersionStore(),
+      getCurrentUser: demoCommentUser,
+      intervalMs: demoVersionInterval(),
+      chrome: false,
+    }),
   ];
   return enabled ? all.filter((addon) => enabled.has(addon.id)) : all;
 }

@@ -29,6 +29,13 @@ export interface UseCollaborationOptions {
    * with fresh tokens; this fires only if that fails too.
    */
   onAuthenticationFailed?: (reason: string) => void;
+  /**
+   * `false` creates the Y.Doc with garbage collection off, before the provider
+   * connects. Version history needs that, or deleted text is already gone and
+   * an old snapshot cannot be restored. The document then keeps every edit in
+   * memory. Defaults to on.
+   */
+  gc?: boolean;
 }
 
 /**
@@ -108,6 +115,7 @@ export function useCollaboration({
   room,
   token,
   onAuthenticationFailed,
+  gc = true,
 }: UseCollaborationOptions): UseCollaborationResult {
   const [session, setSession] = useState<CollaborationSession | null>(null);
   const [status, setStatus] = useState<WebSocketStatus>(WebSocketStatus.Connecting);
@@ -128,7 +136,7 @@ export function useCollaboration({
   const tokenKey = typeof token === "string" ? token : typeof token;
 
   useEffect(() => {
-    const doc = new Y.Doc();
+    const doc = new Y.Doc(gc ? undefined : { gc: false });
     let refreshes = 0;
     const provider: HocuspocusProvider = new HocuspocusProvider({
       url,
@@ -172,7 +180,7 @@ export function useCollaboration({
       doc.destroy();
       setSession(null);
     };
-  }, [url, room, tokenKey]);
+  }, [url, room, tokenKey, gc]);
 
   return {
     session,

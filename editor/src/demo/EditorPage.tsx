@@ -5,6 +5,7 @@ import { Editor } from "@/components/editor/Editor";
 import { ExportMenu } from "@/components/editor/ExportMenu";
 import { CommentsLayer } from "@/components/editor/comments/CommentsLayer";
 import { CommentsSidebar } from "@/components/editor/comments/CommentsSidebar";
+import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
 import { createBlockcnEditor } from "@/components/editor/preset";
 import { demoAddons } from "@/demo/addons";
 import { DemoBar } from "@/demo/DemoBar";
@@ -47,6 +48,7 @@ export function EditorPage({
                   <DemoBar editor={editor} storageId={storageId} />
                 </span>
                 <ExportMenu />
+                <HistoryPanel />
                 <span data-i18n-ignore=""><ModeToggle /></span>
               </div>
             </div>

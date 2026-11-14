@@ -110,6 +110,8 @@ export {
   table,
   /** Table-of-contents block add-on. @category toc */
   toc,
+  /** Version history add-on. Pass `chrome: false` to mount `HistoryPanel` yourself. @category versions */
+  versions,
   /** Options for the Ask AI add-on. @category ai-menu */
   type AiOptions,
   /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */
@@ -128,6 +130,8 @@ export {
   type TableOptions,
   /** Options for the table-of-contents add-on. @category toc */
   type TocOptions,
+  /** `versions()` options, plus `chrome: false` to mount the panel yourself. @category versions */
+  type VersionsAddonOptions,
 } from "./components/editor/preset";
 export {
   /** Schema version stored on a document and used by migrations. @category editor-core */
@@ -327,6 +331,36 @@ export {
   /** Every thread in the editor's store, for your own UI. @category comments */
   useCommentThreads,
 } from "./components/editor/comments/useComments";
+export {
+  /** How often a versions editor snapshots a changed document. @category versions */
+  DEFAULT_VERSION_INTERVAL_MS,
+  /** Versions kept in memory. @category versions */
+  createMemoryVersionStore,
+  /** Versions on the example server. `checkout` requires a write token. @category versions */
+  createServerVersionStorage,
+  /** The versions extension without the history panel. @category versions */
+  createVersionExtensions,
+  /** Insertions and deletions between two documents. @category versions */
+  diffDocuments,
+  /** The versions add-on on an editor, or null. @category versions */
+  versionsOf,
+  /** One step of a text diff. @category versions */
+  type DiffPart,
+  /** Options for `createVersionExtensions`. @category versions */
+  type VersionsOptions,
+  /** Where versions are stored. @category versions */
+  type VersionStorage,
+  /** A saved version and its snapshot. @category versions */
+  type VersionRecord,
+  /** A saved version without its snapshot. @category versions */
+  type VersionMeta,
+  /** Someone recorded on a version. @category versions */
+  type VersionAuthor,
+} from "./components/editor/versions/versions";
+export {
+  /** The history panel: list, preview, diff, name, and restore. @category versions */
+  HistoryPanel,
+} from "./components/editor/versions/HistoryPanel";
 export {
   /** Contents extensions used when you are not going through the preset. @category toc */
   tocExtensions,

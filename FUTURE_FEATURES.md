@@ -9,7 +9,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | ID | Feature | Depends on | Size |
 |---|---|---|---|
 | U1 | Comments and threads — **done 2026-11-04** (see `FIX_PROGRESS.md`) | — | L |
-| U2 | Version history | — | L |
+| U2 | Version history — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | L |
 | U3 | Suggestion mode (tracked changes) | U1 | XL |
 | U4 | Find and replace | — | M |
 | U5 | Word and character count | — | S |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6. U1 was built early, on 2026-11-04, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6. U1 was built early, on 2026-11-04, and U2 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -54,6 +54,9 @@ Tests: anchor survives edits, two collaborators see the same threads (integratio
 ```
 
 ### U2: Version history
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U2 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U2.
 Add a `versions` add-on: versions({ storage, intervalMs = 5 min, maxVersions?, getCurrentUser }).

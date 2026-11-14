@@ -1,5 +1,5 @@
 /** Add-ons the demo bar can turn off. `table` is the default preset, not `demoAddons()`. */
-export const DEMO_ADDON_IDS = ["media", "excalidraw", "ai", "columns", "math", "mentions", "toc", "comments", "table"] as const;
+export const DEMO_ADDON_IDS = ["media", "excalidraw", "ai", "columns", "math", "mentions", "toc", "comments", "versions", "table"] as const;
 
 export type DemoAddonId = (typeof DEMO_ADDON_IDS)[number];
 
@@ -12,6 +12,7 @@ const ADDON_LABELS: Record<DemoAddonId, string> = {
   mentions: "Mentions",
   toc: "Contents",
   comments: "Comments",
+  versions: "Versions",
   table: "Table",
 };
 

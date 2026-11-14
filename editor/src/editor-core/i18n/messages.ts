@@ -476,6 +476,35 @@ export const defaultMessages = {
     hoursAgo: "{count} h ago",
   },
 
+  versions: {
+    /** Opens the history panel. */
+    open: "History",
+    title: "Version history",
+    close: "Close history",
+    list: "Versions",
+    /** `{name}`, `{time}`, and `{authors}` describe one version. */
+    versionLabel: "{name}, {time}, {authors}",
+    unnamed: "Untitled version",
+    unknownAuthor: "Unknown author",
+    empty: "No versions yet.",
+    compare: "Compare with",
+    current: "Current document",
+    previewRegion: "Version preview",
+    diff: "Changes",
+    noChanges: "No changes",
+    inserted: "Inserted",
+    removed: "Removed",
+    restore: "Restore",
+    restored: "Version restored",
+    delete: "Delete version",
+    deleted: "Version deleted",
+    nameLabel: "Version name",
+    nameAction: "Name this version",
+    named: "Version named",
+    readOnly: "You can view versions but not restore them",
+    failed: "Couldn't save this version.",
+  },
+
   notices: {
     dismiss: "Dismiss",
   },

@@ -462,7 +462,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -939,7 +939,7 @@
         "lucide-react@1.26.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -1159,6 +1159,70 @@
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
         "lucide-react@1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
+      "name": "versions",
+      "type": "registry:component",
+      "title": "Version history",
+      "description": "Snapshots of a document, a history panel (list, read-only preview, diff, name, restore), and a storage interface. Collaborative editors store a Yjs snapshot and need the Y.Doc created with gc: false. Local editors store JSON. Contributes createVersionExtensions({ storage, getCurrentUser }) and HistoryPanel.",
+      "files": [
+        {
+          "path": "src/components/editor/versions/versionTypes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionTypes.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionDiff.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionDiff.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionStore.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionStore.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionSnapshot.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionSnapshot.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionHandle.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionHandle.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionExtension.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionExtension.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versions.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versions.css",
+          "type": "registry:file",
+          "target": "src/components/editor/versions/versions.css"
+        },
+        {
+          "path": "src/components/editor/versions/HistoryPanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/versions/HistoryPanel.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0"
       ],
       "meta": {
         "version": "0.1.0"

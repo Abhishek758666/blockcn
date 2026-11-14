@@ -4,6 +4,7 @@
 
 ### Added
 
+- Version history add-on (`versions` registry item). `versions({ storage, getCurrentUser, intervalMs, maxVersions })` snapshots a local document as JSON and a collaborative document as a Yjs snapshot (`Y.snapshot` / `Y.encodeSnapshot`). Pass `gc: false` to `useCollaboration` so deleted text is still there to restore; the document then keeps every edit in memory. On a timer, the lowest editable client in the room saves. `HistoryPanel` lists versions (time, authors, optional name), previews one read-only, highlights insertions and deletions, and restores one in a single undo step. The example server stores them as files next to the room (`GET/PUT/DELETE /api/versions/:room`, `POST …/restore`): a read token can list and preview, a write token can save, delete, and restore. Set `COLLAB_GC=off` or a snapshot cannot be restored after the room is saved and loaded again. See [Version history](/docs/versions).
 - Comments add-on (`comments` registry item). Select text and press **Add comment** in the formatting toolbar, or Mod+Alt+M, to start a thread. People can reply, edit or delete their own comments, resolve and reopen threads, and `@`-mention people from the mentions add-on. `CommentsLayer` shows the composer and the open thread, and `CommentsSidebar` lists every thread, also for read-only viewers. With collaboration, threads live in a `Y.Map` on the room's document. Otherwise they live in memory, or in your own store via `createMemoryCommentStore({ onChange })` or a custom `CommentStore`. Export drops comments, or lists them as footnotes with `exportAs: "footnotes"`. See [Comments](/docs/comments).
 - The formatting toolbar has a `comment` item, last in the default row. It only appears when the comments add-on is installed.
 - `defineAddon({ prepareExport })` rewrites the document before HTML, Markdown, or a custom export format serializes it. `ExportDocPreparer` is exported.
@@ -44,6 +45,9 @@
 - mentions 0.1.0: `@` mentions and the `:` emoji list.
 - toc 0.1.0: table-of-contents block fed by the same headings as the outline.
 - comments 0.1.0: comment threads anchored to text, the composer and thread popover, and the sidebar.
+- versions 0.1.0: document snapshots, the history panel, and the example server's `/api/versions` store.
+- editor-core 0.1.1: version-history strings in the message catalog.
+- collaboration 0.1.1: `useCollaboration({ gc: false })` creates the Y.Doc with garbage collection off, which version history needs before the provider connects.
 - Keyboard shortcuts are configurable. `createEditorExtensions` and `createBlockcnEditor` take `shortcuts`, a partial map of command id to a key, a list of keys, or `false`. `DEFAULT_SHORTCUTS` is the full default map, and `formatShortcut` renders `Mod` as ⌘ or Ctrl for tooltips and a help dialog. Bold, italic, and underline tooltips follow the map; StarterKit still handles those three keys.
 - Registry modules no longer read `import.meta.env`. Dev-only warnings use `process.env.NODE_ENV`, and the registry test fails if a shipped file references `import.meta.env` or `src/demo`.
 - Text alignment applies to headings, paragraphs, quotes, callouts, list items, and task items when those blocks are in the schema. `core.textAlign.types` still overrides the list. HTML export writes `text-align`, using `start` when a block is unaligned. Markdown keeps the plain syntax for an unaligned block and wraps an explicit alignment in a `text-align` style. Align buttons stay disabled when the selection is in a block that cannot be aligned.

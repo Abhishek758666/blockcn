@@ -21,6 +21,8 @@ import { createTocExtensions, TOC_SLASH_CATEGORY, type TocOptions } from "./addo
 import { createCommentExtensions } from "./comments/comments";
 import type { CommentsOptions } from "./comments/commentExtension";
 import { CommentsLayer } from "./comments/CommentsLayer";
+import { HistoryPanel } from "./versions/HistoryPanel";
+import { createVersionExtensions, type VersionsOptions } from "./versions/versions";
 import { tocSerializers } from "./addons/tocSerialize";
 import { AskAI } from "./ai/AskAI";
 import { aiSlashItems } from "./ai/aiSlashItems";
@@ -166,5 +168,23 @@ export function comments(options: CommentsAddonOptions): BlockcnAddon<ReactNode>
     id: "comments",
     extensions: createCommentExtensions(rest),
     chrome: chrome ? createElement(CommentsLayer) : undefined,
+  });
+}
+
+export interface VersionsAddonOptions extends VersionsOptions {
+  /**
+   * Mount the history button as add-on chrome (inside `Editor.Chrome`, which
+   * hides while read-only). Pass `false` and render `<HistoryPanel />`
+   * yourself so viewers can still open history.
+   */
+  chrome?: boolean;
+}
+
+export function versions(options: VersionsAddonOptions): BlockcnAddon<ReactNode> {
+  const { chrome = true, ...rest } = options;
+  return addon({
+    id: "versions",
+    extensions: createVersionExtensions(rest),
+    chrome: chrome ? createElement(HistoryPanel) : undefined,
   });
 }

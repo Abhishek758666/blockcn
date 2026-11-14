@@ -31,16 +31,17 @@ export default function CollaborativeEditorPage({
   url: string;
   token?: string;
 }) {
+  const params = useMemo(() => readDemoParams(window.location.search), []);
   const collaboration = useCollaboration({
     url,
     room,
     token,
+    gc: params.addons.has("versions") ? false : true,
     onAuthenticationFailed: (reason) =>
       console.warn(`Collaboration: the server rejected the connection (${reason}).`),
   });
   const [user] = useState(createRandomCollaborationUser);
 
-  const params = useMemo(() => readDemoParams(window.location.search), []);
   if (!collaboration.session) return null;
   return (
     <CollaborativeEditor

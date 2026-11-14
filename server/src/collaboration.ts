@@ -44,6 +44,12 @@ export interface CollaborationOptions {
    * inserted twice. Clients should not seed.
    */
   seed?: CollabSeed;
+  /**
+   * Yjs garbage collection. `false` keeps deleted text so a snapshot can
+   * restore it after the room is stored and loaded again. Disk and memory
+   * grow with every edit. Defaults to on; `COLLAB_GC=off` turns it off.
+   */
+  gc?: boolean;
 }
 
 export interface Collaboration {
@@ -92,6 +98,7 @@ export function createCollaboration({
   tokenSweepMs = 30_000,
   tokenRefreshWindowMs = 60_000,
   seed,
+  gc = true,
 }: CollaborationOptions): Collaboration {
   const pendingStores = new Set<Promise<void>>();
   let accepting = true;
@@ -133,6 +140,7 @@ export function createCollaboration({
     },
     async onLoadDocument({ documentName, document }) {
       assertValidRoomName(documentName);
+      if (!gc) document.gc = false;
       const update = await storage.load(documentName);
       if (update) {
         Y.applyUpdate(document, update);
@@ -256,7 +264,8 @@ export function createCollaboration({
           ? "tokens or anonymous"
           : "anonymous (dev)"
         : "tokens required";
-      return `Collaboration (Hocuspocus) on ${COLLABORATION_PATH}: ${access}, ${describeStorage(storage)}`;
+      const collection = gc ? "" : ", gc off";
+      return `Collaboration (Hocuspocus) on ${COLLABORATION_PATH}: ${access}, ${describeStorage(storage)}${collection}`;
     },
   };
 }
@@ -277,5 +286,10 @@ export function createCollaborationFromEnv(env: NodeJS.ProcessEnv = process.env)
   const auth = collabAuthConfigFromEnv(env);
   const problem = collabAuthConfigProblem(auth);
   if (problem) console.warn(`Collaboration: ${problem}`);
-  return createCollaboration({ storage: createStorage(env), auth, seed: seedFromEnv(env) });
+  return createCollaboration({
+    storage: createStorage(env),
+    auth,
+    seed: seedFromEnv(env),
+    gc: env.COLLAB_GC === "off" ? false : true,
+  });
 }

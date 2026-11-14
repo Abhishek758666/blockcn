@@ -20,6 +20,9 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
           pool: 'vmThreads',
+          // Axe on the demo and the edit property test take about 3s alone and
+          // sit just over the 5s default when the suite runs in parallel.
+          testTimeout: 15_000,
         },
       },
       {

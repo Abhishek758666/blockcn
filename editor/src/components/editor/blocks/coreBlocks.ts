@@ -129,13 +129,53 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
           },
         },
       }),
+      new Plugin({
+        key: new PluginKey("codeExit"),
+        props: {
+          handleKeyDown: (_view, event) => {
+            if (event.key !== "Escape" && event.key !== "Tab") this.storage.exitOnTab = false;
+            return false;
+          },
+        },
+      }),
     ];
+  },
+
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      filename: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-filename"),
+        renderHTML: (attributes: { filename?: string | null }) =>
+          attributes.filename ? { "data-filename": attributes.filename } : {},
+      },
+      highlightLines: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-highlight"),
+        renderHTML: (attributes: { highlightLines?: string | null }) =>
+          attributes.highlightLines ? { "data-highlight": attributes.highlightLines } : {},
+      },
+      lineNumbers: {
+        default: false,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-line-numbers") === "true",
+        renderHTML: (attributes: { lineNumbers?: boolean }) =>
+          attributes.lineNumbers ? { "data-line-numbers": "true" } : {},
+      },
+      wordWrap: {
+        default: false,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-word-wrap") === "true",
+        renderHTML: (attributes: { wordWrap?: boolean }) =>
+          attributes.wordWrap ? { "data-word-wrap": "true" } : {},
+      },
+    };
   },
 
   addStorage() {
     return {
       ...this.parent?.(),
       ...blockcnStorage({ hideTextToolbar: true }),
+      exitOnTab: false,
     };
   },
 
@@ -149,10 +189,38 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
     };
   },
 
-  addNodeView() {
-    return ReactNodeViewRenderer(withBlockBoundary(CodeBlockView));
+  addKeyboardShortcuts() {
+    const parent = this.parent?.() ?? {};
+    return {
+      ...parent,
+      Escape: () => {
+        if (!this.editor.isActive(this.name)) return false;
+        this.storage.exitOnTab = true;
+        return true;
+      },
+      Tab: () => {
+        if (!this.editor.isActive(this.name)) return false;
+        if (this.storage.exitOnTab) {
+          this.storage.exitOnTab = false;
+          return false;
+        }
+        return parent.Tab?.({ editor: this.editor }) ?? false;
+      },
+      "Shift-Tab": () => {
+        if (!this.editor.isActive(this.name)) return false;
+        if (this.storage.exitOnTab) {
+          this.storage.exitOnTab = false;
+          return false;
+        }
+        return parent["Shift-Tab"]?.({ editor: this.editor }) ?? false;
+      },
+    };
   },
-}).configure({ lowlight });
+
+  addNodeView() {
+    return ReactNodeViewRenderer(withBlockBoundary(CodeBlockView), { selectedOnTextSelection: true });
+  },
+}).configure({ lowlight, enableTabIndentation: true, tabSize: 2 });
 
 export const calloutExtension = Callout.extend({
   addNodeView() {

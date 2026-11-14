@@ -6,6 +6,12 @@ import { popupSize } from "../../editor-core/popup";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import {
+  ArrowDown,
+  ArrowDownAZ,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpAZ,
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
   Columns2,
@@ -36,6 +42,12 @@ export type TableToolbarItemId =
   | "splitCell"
   | "headerRow"
   | "headerColumn"
+  | "moveColumnStart"
+  | "moveColumnEnd"
+  | "moveRowUp"
+  | "moveRowDown"
+  | "sortAscending"
+  | "sortDescending"
   | "cellBackground"
   | "clearBackground"
   | "separator";
@@ -53,6 +65,13 @@ const DEFAULT_ITEMS: readonly TableToolbarItemId[] = [
   "splitCell",
   "headerRow",
   "headerColumn",
+  "separator",
+  "moveColumnStart",
+  "moveColumnEnd",
+  "moveRowUp",
+  "moveRowDown",
+  "sortAscending",
+  "sortDescending",
   "separator",
   "cellBackground",
   "clearBackground",
@@ -100,10 +119,10 @@ function ToolbarButton({
   );
 }
 
-function IconButton({ icon: Icon, label, command, muted }: { icon: LucideIcon; label: string; command: () => void; muted?: boolean }) {
+function IconButton({ icon: Icon, label, command, muted, mirror }: { icon: LucideIcon; label: string; command: () => void; muted?: boolean; mirror?: boolean }) {
   return (
     <ToolbarButton label={label} onClick={command}>
-      <Icon className={cn("size-4", muted && "opacity-40")} />
+      <Icon className={cn("size-4", muted && "opacity-40", mirror && "rtl:-scale-x-100")} />
     </ToolbarButton>
   );
 }
@@ -137,6 +156,30 @@ function TableControls({ items, filter }: { items?: readonly TableToolbarItemId[
     if (id === "splitCell") return <IconButton icon={SquareSplitHorizontal} label={messages.splitCell} command={() => run(() => editor.chain().focus().splitCell().run())} />;
     if (id === "headerRow") return <IconButton icon={PanelTop} label={messages.headerRow} command={() => run(() => editor.chain().focus().toggleHeaderRow().run())} />;
     if (id === "headerColumn") return <IconButton icon={PanelLeft} label={messages.headerColumn} command={() => run(() => editor.chain().focus().toggleHeaderColumn().run())} />;
+    if (id === "moveColumnStart") {
+      return (
+        <IconButton
+          icon={ArrowLeft}
+          mirror
+          label={messages.moveColumnStart}
+          command={() => run(() => editor.chain().focus().nudgeTableColumn(-1).run())}
+        />
+      );
+    }
+    if (id === "moveColumnEnd") {
+      return (
+        <IconButton
+          icon={ArrowRight}
+          mirror
+          label={messages.moveColumnEnd}
+          command={() => run(() => editor.chain().focus().nudgeTableColumn(1).run())}
+        />
+      );
+    }
+    if (id === "moveRowUp") return <IconButton icon={ArrowUp} label={messages.moveRowUp} command={() => run(() => editor.chain().focus().nudgeTableRow(-1).run())} />;
+    if (id === "moveRowDown") return <IconButton icon={ArrowDown} label={messages.moveRowDown} command={() => run(() => editor.chain().focus().nudgeTableRow(1).run())} />;
+    if (id === "sortAscending") return <IconButton icon={ArrowUpAZ} label={messages.sortAscending} command={() => run(() => editor.chain().focus().sortTableColumn("asc").run())} />;
+    if (id === "sortDescending") return <IconButton icon={ArrowDownAZ} label={messages.sortDescending} command={() => run(() => editor.chain().focus().sortTableColumn("desc").run())} />;
     if (id === "cellBackground") {
       return (
         <IconButton
@@ -209,6 +252,12 @@ export const TableToolbar = Object.assign(TableToolbarView, {
   SplitCell: named("splitCell"),
   HeaderRow: named("headerRow"),
   HeaderColumn: named("headerColumn"),
+  MoveColumnStart: named("moveColumnStart"),
+  MoveColumnEnd: named("moveColumnEnd"),
+  MoveRowUp: named("moveRowUp"),
+  MoveRowDown: named("moveRowDown"),
+  SortAscending: named("sortAscending"),
+  SortDescending: named("sortDescending"),
   CellBackground: named("cellBackground"),
   ClearBackground: named("clearBackground"),
 });

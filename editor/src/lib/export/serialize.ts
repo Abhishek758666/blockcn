@@ -8,6 +8,7 @@ import { mentionColor, mentionExportStyle } from "../mentionColor";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
 import { safeUrl } from "../mediaUrl";
 import { CSS, attrNumber, attrString, escapeHtml, tag, withAlign } from "./html";
+import { codeFenceInfo } from "../../components/editor/blocks/codeAttrs";
 import { PRINT_DOCUMENT_CSS } from "./docx/printDocument";
 
 export { CSS, attrNumber, attrString, escapeHtml, figure, mediaBoxStyle, tag, withAlign } from "./html";
@@ -202,8 +203,14 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
   blockquote: (node, ctx) => tag("blockquote", withAlign(CSS.blockquote, node), serializeBlocksHtml(node.content, ctx)),
   codeBlock: (node) => {
     const language = attrString(node, "language");
+    const filename = attrString(node, "filename");
+    const highlight = attrString(node, "highlightLines");
     const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
-    return `<pre style="${CSS.pre}"${langAttr}>${escapeHtml(nodeText(node))}</pre>`;
+    const fileAttr = filename ? ` data-filename="${escapeHtml(filename)}"` : "";
+    const highlightAttr = highlight ? ` data-highlight="${escapeHtml(highlight)}"` : "";
+    const numbersAttr = node.attrs?.lineNumbers === true ? ` data-line-numbers="true"` : "";
+    const wrapAttr = node.attrs?.wordWrap === true ? ` data-word-wrap="true"` : "";
+    return `<pre style="${CSS.pre}"${langAttr}${fileAttr}${highlightAttr}${numbersAttr}${wrapAttr}>${escapeHtml(nodeText(node))}</pre>`;
   },
   callout: (node, ctx) => {
     const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
@@ -236,9 +243,15 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
   listItem: (node, ctx) => serializeListItemHtml(node, ctx),
   table: (node, ctx) => tag("table", CSS.table, (node.content ?? []).map((row) => serializeBlockHtml(row, ctx)).join("")),
   tableRow: (node, ctx) => `<tr>${(node.content ?? []).map((cell) => serializeBlockHtml(cell, ctx)).join("")}</tr>`,
-  tableHeader: (node, ctx) => tag("th", CSS.th, serializeBlocksHtml(node.content, ctx)),
-  tableCell: (node, ctx) => tag("td", CSS.td, serializeBlocksHtml(node.content, ctx)),
+  tableHeader: (node, ctx) => tag("th", cellBox(CSS.th, node), serializeBlocksHtml(node.content, ctx)),
+  tableCell: (node, ctx) => tag("td", cellBox(CSS.td, node), serializeBlocksHtml(node.content, ctx)),
 };
+
+function cellBox(style: string, node: JSONContent): string {
+  const widths = node.attrs?.colwidth;
+  const width = Array.isArray(widths) ? widths.find((value) => typeof value === "number" && value > 0) : undefined;
+  return typeof width === "number" ? `${style};width:${Math.round(width)}px` : style;
+}
 
 function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {
   const registered = node.type ? serializerFor<SerializeCtx>(node.type, ctx.registry)?.html : undefined;
@@ -377,7 +390,9 @@ export function serializeMarkdown(
       const code = nodeText(node);
       const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
       const language = typeof node.attrs?.language === "string" ? node.attrs.language : "";
-      return aligned(`${fence}${language}\n${code}\n${fence}`);
+      const filename = typeof node.attrs?.filename === "string" ? node.attrs.filename : null;
+      const highlight = typeof node.attrs?.highlightLines === "string" ? node.attrs.highlightLines : null;
+      return aligned(`${fence}${codeFenceInfo(language, filename, highlight)}\n${code}\n${fence}`);
     }
     // Children indent to the marker's content column ("1. " is three wide), not a fixed two spaces.
     const marker = node?.type === "listItem" ? listItemMarker(parentNode, index ?? 0) : null;

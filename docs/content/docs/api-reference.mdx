@@ -318,7 +318,7 @@ const fr: PartialMessages = {
 | Add-on | Extensions | Slash category | UI |
 | --- | --- | --- | --- |
 | Media (`@/components/editor/…`) | `mediaExtensions` or `createMediaExtensions({ uploadFile })` from `mediaExtensions` | `MEDIA_SLASH_CATEGORY` from `mediaSlashItems` | `<MediaToolbars />` from `MediaToolbars` |
-| Tables | `tableExtensions` or `createTableExtensions({ resizable, cellBackgrounds })` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar />` from `TableToolbar` |
+| Tables | `tableExtensions` or `createTableExtensions({ resizable, cellBackgrounds })` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar />` from `TableToolbar`. Sort, move row, and move column are in the toolbar. Hover handles reorder, and "+" adds a row or column |
 | Whiteboard | `excalidrawExtensions` or `createExcalidrawExtensions({ theme })` from `excalidrawExtensions` | `EXCALIDRAW_SLASH_CATEGORY` from `excalidrawSlashItems` | none |
 | Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` or `aiSlashItems(actions)` from `ai/aiSlashItems` | `<AskAI endpoint? transport? actions? systemPrompt? />` from `ai/AskAI`. `transport` wins over `endpoint`. |
 | Math | `mathExtensions` or `createMathExtensions({ katexOptions })` from `addons/math` | `MATH_SLASH_CATEGORY` | none (KaTeX renders the nodes) |

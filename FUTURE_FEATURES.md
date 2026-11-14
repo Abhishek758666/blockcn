@@ -20,8 +20,8 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U10 | Footnotes — **done 2026-11-14** (see `FIX_PROGRESS.md`) | (U6 for DOCX) | M |
 | U11 | Page links and sub-documents — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
 | U12+ | Long-press drag on touch — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U12 | M |
-| U14 | Table upgrades (resize, reorder, sort, sticky header) | — | M |
-| U15 | Code block upgrades (line numbers, filename, wrap, highlight lines) | — | S |
+| U14 | Table upgrades (resize, reorder, sort, sticky header) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
+| U15 | Code block upgrades (line numbers, filename, wrap, highlight lines) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | S |
 | U16 | Callout upgrades (types, icon picker, admonitions) | U8 | S |
 | U17 | Media upgrades (captions, crop, gallery, paste modes) | — | M |
 | U18 | Slash menu upgrades (fuzzy, recents, aliases) | — | S |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U14. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, and U12+ on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U16. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -181,6 +181,9 @@ Tests: unit test the drag controller with synthetic pointer events; Playwright w
 ```
 
 ### U14: Table upgrades
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U14 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U14.
 Add to the table add-on: column resizing (prosemirror-tables columnResizing, logical in RTL), row and column drag handles to reorder, sort by column (asc/desc, text and numbers, one undo step, header row excluded), sticky header row while scrolling, and add row/column via "+" affordances on hover. Keep keyboard equivalents in the table toolbar (roving focus).
@@ -188,6 +191,9 @@ Tests per feature, collab test for concurrent column resize, export of widths.
 ```
 
 ### U15: Code block upgrades
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U15 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U15.
 CodeBlockView already has a copy button. Add: optional line numbers, a filename/caption field, line wrapping toggle, highlight specific lines (attr like "2,4-6"), and Tab/Shift-Tab indent inside code (with Escape-then-Tab leaving the block for a11y). Persist as attrs; export filename and highlighted lines in HTML and Markdown (```ts title="x.ts").

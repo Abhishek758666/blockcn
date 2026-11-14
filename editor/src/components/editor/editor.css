@@ -278,6 +278,9 @@
   background: var(--blockcn-surface-muted) !important;
   font-weight: 600;
   text-align: start;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .ProseMirror table td > *,
@@ -297,16 +300,97 @@
   z-index: 2;
 }
 
-/* physical: prosemirror-tables measures the resize handle from the cell's right edge. */
 .ProseMirror table .column-resize-handle,
 .blockcn-editor table .column-resize-handle {
   position: absolute;
   top: 0;
+  /* physical: prosemirror-tables measures the cell's right edge. */
   right: -2px;
   bottom: -2px;
   width: 4px;
   background-color: var(--blockcn-column-resize);
   pointer-events: none;
+}
+
+/* physical: in RTL the inline end is the left edge, and tableResize.ts drags that side. */
+[dir="rtl"] .ProseMirror table .column-resize-handle,
+[dir="rtl"] .blockcn-editor table .column-resize-handle {
+  right: auto;
+  left: -2px;
+}
+
+.blockcn-table {
+  position: relative;
+}
+
+.table-chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.table-add,
+.table-grip {
+  pointer-events: auto;
+  opacity: 0;
+  border: 0;
+  background: var(--blockcn-surface-muted);
+  color: var(--blockcn-muted);
+}
+
+.blockcn-table:hover .table-add,
+.blockcn-table:hover .table-grip,
+.blockcn-table:focus-within .table-add,
+.blockcn-table:focus-within .table-grip {
+  opacity: 1;
+}
+
+.table-add {
+  position: absolute;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.table-add-column {
+  inset-inline-end: -0.4rem;
+  top: 50%;
+}
+
+.table-add-row {
+  inset-inline-start: 50%;
+  bottom: -0.4rem;
+}
+
+.table-col-grips {
+  position: absolute;
+  top: -0.7rem;
+  inset-inline: 0;
+  display: grid;
+  height: 0.6rem;
+}
+
+.table-row-grips {
+  position: absolute;
+  inset-inline-start: -0.7rem;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-grip {
+  min-width: 0.6rem;
+  min-height: 0.6rem;
+  border-radius: 999px;
+  cursor: grab;
+}
+
+.table-add:focus-visible,
+.table-grip:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 2px;
 }
 
 .ProseMirror.resize-cursor,
@@ -406,19 +490,100 @@
 .code-block-toolbar {
   position: absolute;
   top: 6px;
-  inset-inline-end: 6px;
+  inset-inline: 6px;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
+  justify-content: flex-end;
 }
 
 .code-block-toolbar select,
-.code-block-toolbar button {
+.code-block-toolbar button,
+.code-block-toolbar input {
   font-size: 12px;
   border: 1px solid var(--blockcn-border);
   background: var(--blockcn-surface);
   border-radius: 4px;
   padding: 2px 6px;
+}
+
+.code-block-toolbar input {
+  width: 7rem;
+}
+
+.code-block:has(.code-block-toolbar input) pre {
+  padding-top: 4.25rem;
+}
+
+.code-block:has(.code-block-toolbar input) .code-gutter {
+  top: 4.25rem;
+}
+
+.code-block-toolbar button[aria-pressed="true"] {
+  background: var(--blockcn-primary);
+  color: var(--blockcn-surface);
+}
+
+.code-block-toolbar button:focus-visible,
+.code-block-toolbar input:focus-visible,
+.code-block-toolbar select:focus-visible {
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 2px;
+}
+
+.code-block-body {
+  position: relative;
+}
+
+.code-block[data-line-numbers] .code-block-body,
+.code-block[data-highlight] .code-block-body {
+  background: var(--blockcn-surface-muted);
+  border-radius: 6px;
+}
+
+.code-block[data-line-numbers] pre,
+.code-block[data-highlight] pre {
+  background: transparent;
+}
+
+.code-gutter {
+  position: absolute;
+  z-index: 0;
+  top: 2.25rem;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  color: var(--blockcn-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.code-gutter span {
+  position: relative;
+  display: block;
+  line-height: 1.65;
+  padding-inline-start: 0.4rem;
+}
+
+.code-gutter span.is-highlighted::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--blockcn-primary) 16%, transparent);
+}
+
+.code-block[data-line-numbers] pre {
+  padding-inline-start: 2.6rem;
+}
+
+.code-block[data-word-wrap] pre {
+  white-space: pre-wrap;
+  overflow-x: hidden;
 }
 
 .callout {

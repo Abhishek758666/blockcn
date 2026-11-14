@@ -4,6 +4,8 @@
 
 ### Added
 
+- Tables can be sorted by the current column, and rows and columns can be moved from the toolbar or by dragging a handle. A "+" on the table adds a row or a column. The header row stays put while the table scrolls. Column widths are stored on the cells and included in the HTML export. In a right-to-left document, dragging a column's inline end resizes that column. See [Blocks and export](/docs/blocks).
+- A code block can store a filename, line numbers, wrapped lines, and highlighted lines (`2, 4-6`). Tab and Shift-Tab indent the code. Escape, then Tab, leaves the block. HTML keeps the filename and the highlighted lines, and Markdown writes a fence with `title="x.ts"` and `{2,4-6}`. See [Blocks and export](/docs/blocks).
 - Page links (`pages` registry item). `pages({ fetchPages, createPage, onNavigate })` adds an inline page mention and a page link block. Type `[[` or use the slash menu. The list shows titles from `fetchPages`. A title that is not already a page can be created when `createPage` is set. The app owns the page tree and where a click goes. The title and icon are stored on the node, so a static render still shows them, and they refresh once when the editor loads. A page the search does not return is marked missing and keeps its last title. A failed search leaves the cache. See [Blocks and export](/docs/blocks).
 - On a touch screen, a long press on the block handle drags that block. The drop line follows the pointer, the page scrolls near the edges, and the drop is one undo step. A multi-block selection moves together. Moving a finger before the long press scrolls instead of dragging. A read-only or locked editor does not drag.
 - Pasting a lone URL opens a menu: **Link**, **Mention** (a chip with a favicon and title), **Bookmark** (a card), and **Embed** when that host is on `media({ embedAllowlist })`. `linkPreview({ fetchMetadata })` is the app's metadata fetch. The example server adds `GET /api/unfurl`, which allows only http(s), refuses private, loopback, link-local, and metadata addresses (including after a redirect), and limits size, time, and content type. A read, write, or upload token is required unless anonymous access is on. Successes are cached. See [Blocks and export](/docs/blocks).
@@ -72,6 +74,10 @@
 - editor-core 0.1.7: link-preview and footnote strings in the message catalog.
 - editor-core 0.1.8: page-link strings, and a long-press drag controller for the touch handle.
 - editor-shell 0.1.3: long-press dragging on the touch block handle.
+- editor-core 0.1.9: code-block filename, line numbers, wrapping, and highlighted lines, and their strings.
+- editor-shell 0.1.4: sticky table headers, table drag handles, and code-block line numbers.
+- table-toolbar 0.1.1: sort, reorder, and add-row or add-column controls.
+- export-menu 0.1.4: column widths, and a code block's filename and highlighted lines.
 - pages 0.1.0: page mentions, page link blocks, and `[[` search.
 - export-menu 0.1.3: bookmark and mention HTML, and Word footnotes for a footnote reference.
 - link-preview 0.1.0: a paste menu for a lone URL, plus mention and bookmark blocks.

@@ -1,5 +1,8 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { TableKit } from "@tiptap/extension-table";
+import { BlockcnTableView } from "./tableView";
+import { forgetTableEditor, rememberTableEditor, rtlColumnResize } from "./tableResize";
+import { nudgeTableColumn, nudgeTableRow, sortTableColumn } from "./tableOps";
 
 /** `backgroundColor` on cells and headers, set from the table toolbar. */
 const TableCellBackground = Extension.create({
@@ -24,6 +27,43 @@ const TableCellBackground = Extension.create({
   },
 });
 
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    tableChrome: {
+      /** Sorts the current column. A header row stays where it is. */
+      sortTableColumn: (direction: "asc" | "desc") => ReturnType;
+      /** Moves the current column toward the start (`-1`) or the end (`1`). */
+      nudgeTableColumn: (delta: -1 | 1) => ReturnType;
+      /** Moves the current row up (`-1`) or down (`1`). */
+      nudgeTableRow: (delta: -1 | 1) => ReturnType;
+    };
+  }
+}
+
+const TableChrome = Extension.create({
+  name: "tableChrome",
+
+  onCreate() {
+    rememberTableEditor(this.editor.view, this.editor);
+  },
+
+  onDestroy() {
+    forgetTableEditor(this.editor.view);
+  },
+
+  addCommands() {
+    return {
+      sortTableColumn: (direction) => ({ state, tr }) => sortTableColumn(state, tr, direction),
+      nudgeTableColumn: (delta) => ({ state, tr }) => nudgeTableColumn(state, tr, delta),
+      nudgeTableRow: (delta) => ({ state, tr }) => nudgeTableRow(state, tr, delta),
+    };
+  },
+
+  addProseMirrorPlugins() {
+    return [rtlColumnResize(this.editor)];
+  },
+});
+
 /** Table node kit (table/row/cell/header) with resizable columns and cell backgrounds. */
 export interface TableOptions {
   /** Column drag handles. Defaults to true. */
@@ -42,12 +82,14 @@ export function createTableExtensions({ resizable = true, cellBackgrounds = true
     TableKit.configure({
       table: {
         resizable,
+        View: BlockcnTableView,
         HTMLAttributes: {
           class: "notion-table",
         },
       },
     }),
     ...(cellBackgrounds ? [TableCellBackground] : []),
+    TableChrome,
   ];
 }
 

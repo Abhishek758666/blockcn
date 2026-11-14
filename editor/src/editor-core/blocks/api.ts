@@ -14,7 +14,13 @@ export interface BlockPropsMap {
   listItem: { textAlign?: string | null };
   taskList: Record<string, never>;
   taskItem: { checked?: boolean };
-  codeBlock: { language?: string | null };
+  codeBlock: {
+    language?: string | null;
+    filename?: string | null;
+    lineNumbers?: boolean;
+    wordWrap?: boolean;
+    highlightLines?: string | null;
+  };
   column: { width?: number | null };
   columns: Record<string, unknown>;
 }

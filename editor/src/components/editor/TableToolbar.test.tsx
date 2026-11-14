@@ -54,7 +54,9 @@ it("reorders and filters table toolbar controls", async () => {
   ));
   await ready();
   const buttons = await screen.findAllByRole("button");
-  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Delete table", "Add row"]);
+  expect(
+    buttons.filter((button) => button.hasAttribute("data-toolbar-item")).map((button) => button.getAttribute("aria-label")),
+  ).toEqual(["Delete table", "Add row"]);
   view.unmount();
 
   const filtered = mount((editor) => (

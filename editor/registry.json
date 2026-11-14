@@ -145,7 +145,7 @@
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider), plus the slash-menu popup and the shared editor context. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring — install those and compose their extensions and slash categories with createEditorExtensions.",
+      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider), plus the slash-menu popup and the shared editor context. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring \u2014 install those and compose their extensions and slash categories with createEditorExtensions.",
       "files": [
         {
           "path": "src/editor-core/schema/types.ts",
@@ -383,6 +383,11 @@
           "target": "src/components/editor/blocks/CodeBlockView.tsx"
         },
         {
+          "path": "src/components/editor/blocks/codeAttrs.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/codeAttrs.ts"
+        },
+        {
           "path": "src/components/editor/blocks/ToggleView.tsx",
           "type": "registry:component",
           "target": "src/components/editor/blocks/ToggleView.tsx"
@@ -507,7 +512,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.8"
+        "version": "0.1.9"
       }
     },
     {
@@ -612,7 +617,7 @@
         "radix-ui@1.6.6"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -823,6 +828,21 @@
           "path": "src/components/editor/tableSlashItems.ts",
           "type": "registry:lib",
           "target": "src/components/editor/tableSlashItems.ts"
+        },
+        {
+          "path": "src/components/editor/tableOps.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableOps.ts"
+        },
+        {
+          "path": "src/components/editor/tableResize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableResize.ts"
+        },
+        {
+          "path": "src/components/editor/tableView.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableView.ts"
         }
       ],
       "registryDependencies": [
@@ -836,7 +856,7 @@
         "@tiptap/core@3.29.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -914,14 +934,14 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
       "name": "ai-menu",
       "type": "registry:component",
       "title": "Ask AI Menu",
-      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it \u2014 nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only \u2014 point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
@@ -994,7 +1014,7 @@
       "name": "collaboration",
       "type": "registry:component",
       "title": "Real-time Collaboration",
-      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only \u2014 point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
       "files": [
         {
           "path": "src/components/editor/collaboration/useCollaboration.ts",
@@ -1077,7 +1097,7 @@
       "name": "columns",
       "type": "registry:component",
       "title": "Columns",
-      "description": "A 2–4 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "description": "A 2\u20134 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/columnsSerialize.ts",

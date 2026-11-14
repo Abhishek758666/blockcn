@@ -295,6 +295,11 @@ describe("P5: keyboard and ARIA behaviour", () => {
     pizza.focus();
     fireEvent.keyDown(pizza.closest("[role=listbox]")!, { key: "ArrowRight" });
     expect(pizza.closest("[role=listbox]")?.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole("radiogroup", { name: "Skin tone" })).toBeTruthy();
+    const food = screen.getByRole("tab", { name: "Food" });
+    food.focus();
+    fireEvent.keyDown(food.closest("[role=tablist]")!, { key: "ArrowRight" });
+    expect(food.closest("[role=tablist]")?.contains(document.activeElement)).toBe(true);
     expect(await seriousViolations()).toEqual([]);
   });
 });

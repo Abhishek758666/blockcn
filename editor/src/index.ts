@@ -12,7 +12,7 @@ export {
   FindReplacePanel,
 } from "./components/editor/FindReplacePanel";
 export {
-  /** Menu that imports Markdown, HTML, or Word, and downloads HTML, Markdown, or Word, or prints a PDF. @category export-menu */
+  /** Menu that previews a Markdown, HTML, Word, or pasted import, then downloads HTML, Markdown, or Word, or prints a PDF. @category export-menu */
   ExportMenu,
 } from "./components/editor/ExportMenu";
 export {
@@ -116,6 +116,10 @@ export {
   media,
   /** `@` mentions and the `:` emoji list. @category mentions */
   mentions,
+  /** Custom emoji data and recents for the `:` list and the callout grid. @category mentions */
+  emoji,
+  /** Options for `emoji()`. @category mentions */
+  type EmojiOptions,
   /** Table add-on, including the row and column toolbar. @category table-toolbar */
   table,
   /** Table-of-contents block add-on. @category toc */

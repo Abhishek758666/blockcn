@@ -12,100 +12,188 @@ interface SuggestionEntry {
   label: string;
   /** Palette name for a mention chip. Emoji rows leave this unset. */
   color?: string;
+  /** A category label. Arrow keys skip it and Enter does not select it. */
+  heading?: boolean;
+  emoji?: string;
+  skin?: boolean;
 }
 
 interface SuggestionListHandle {
   onKeyDown: (props: SuggestionKeyDownProps) => boolean;
 }
 
+interface ToneChoice {
+  label: string;
+  glyph: string;
+}
+
+interface ToneControl {
+  label: string;
+  selected: number;
+  options: ToneChoice[];
+  onSelect: (index: number) => void;
+}
+
 const SuggestionList = forwardRef<
   SuggestionListHandle,
   {
     items: SuggestionEntry[];
-    command: (item: SuggestionEntry) => void;
+    command: (item: SuggestionEntry, tone: number) => void;
     noResults: string;
     userData?: boolean;
     /** Accessible name of the listbox. */
     listLabel?: string;
     /** Gets combobox ARIA pointing at this list while it's open. */
     editor?: Editor;
+    tones?: ToneControl;
+    /** Paints a row. The emoji list uses this so a tone change updates the glyph. */
+    paint?: (item: SuggestionEntry, tone: number) => string;
   }
->(function SuggestionList({ items, command, noResults, userData, listLabel, editor }, ref) {
-  const [index, setIndex] = useState(0);
+>(function SuggestionList({ items, command, noResults, userData, listLabel, editor, tones, paint }, ref) {
+  const firstSelectable = () => {
+    const index = items.findIndex((item) => !item.heading);
+    return index < 0 ? 0 : index;
+  };
+  const [index, setIndex] = useState(firstSelectable);
+  const [tone, setTone] = useState(tones?.selected ?? 0);
   const listId = useId();
   const optionId = (itemIndex: number) => `${listId}-option-${itemIndex}`;
+
+  const step = (current: number, direction: 1 | -1) => {
+    if (items.length === 0) return current;
+    let next = current;
+    for (let n = 0; n < items.length; n += 1) {
+      next = (next + direction + items.length) % items.length;
+      if (!items[next]?.heading) return next;
+    }
+    return current;
+  };
 
   // The caret stays in the editor, which points at the highlighted option.
   useLayoutEffect(() => {
     if (!editor) return;
-    if (items.length === 0) setPopupAria(editor, null);
+    const selectable = items.some((item) => !item.heading);
+    if (!selectable) setPopupAria(editor, null);
     else setPopupAria(editor, { controls: listId, active: optionId(Math.min(index, items.length - 1)) });
   });
-  useEffect(() => () => {
-    if (editor) setPopupAria(editor, null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor]);
+  useEffect(
+    () => () => {
+      if (editor) setPopupAria(editor, null);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [editor],
+  );
 
   useEffect(() => {
-    setIndex(0);
+    setIndex(firstSelectable());
+    // The first selectable row changes with the list, not with the helper.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
   useImperativeHandle(ref, () => ({
     onKeyDown({ event }) {
-      // With nothing to pick, let the editor have Enter/Tab/arrows; the
-      // suggestion closes once the caret leaves the trigger text.
-      if (items.length === 0) return false;
+      if (tones && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        const direction = event.key === "ArrowRight" ? 1 : -1;
+        const next = (tone + direction + tones.options.length) % tones.options.length;
+        setTone(next);
+        tones.onSelect(next);
+        return true;
+      }
+      const selectable = items.some((item) => !item.heading);
+      if (!selectable) return false;
       if (event.key === "ArrowDown") {
-        setIndex((current) => (current + 1) % Math.max(items.length, 1));
+        setIndex((current) => step(current, 1));
         return true;
       }
       if (event.key === "ArrowUp") {
-        setIndex((current) => (current + Math.max(items.length, 1) - 1) % Math.max(items.length, 1));
+        setIndex((current) => step(current, -1));
         return true;
       }
       if (event.key === "Enter") {
         const item = items[index];
-        if (item) command(item);
+        if (item && !item.heading) command(item, tone);
         return true;
       }
       return false;
     },
   }));
 
-  if (items.length === 0) {
+  const rows = items.map((item, itemIndex) =>
+    item.heading ? (
+      <div key={item.id} role="presentation" className="px-2 pt-2 text-xs opacity-70">
+        {item.label}
+      </div>
+    ) : (
+      <button
+        key={item.id}
+        id={optionId(itemIndex)}
+        type="button"
+        role="option"
+        aria-selected={itemIndex === index}
+        translate={userData ? "no" : undefined}
+        className={itemIndex === index ? "is-selected" : undefined}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          command(item, tone);
+        }}
+      >
+        {item.color ? (
+          <span className="mention" data-color={item.color}>
+            {paint ? paint(item, tone) : item.label}
+          </span>
+        ) : paint ? (
+          paint(item, tone)
+        ) : (
+          item.label
+        )}
+      </button>
+    ),
+  );
+
+  if (!items.some((item) => !item.heading)) {
     return <div className="suggestion-list">{noResults}</div>;
   }
 
+  if (!tones) {
+    return (
+      <div
+        className={items.some((item) => item.heading) ? "suggestion-list max-h-80 overflow-y-auto" : "suggestion-list"}
+        role="listbox"
+        id={listId}
+        aria-label={listLabel}
+      >
+        {rows}
+      </div>
+    );
+  }
+
   return (
-    <div className="suggestion-list" role="listbox" id={listId} aria-label={listLabel}>
-      {items.map((item, itemIndex) => (
-        <button
-          key={item.id}
-          id={optionId(itemIndex)}
-          type="button"
-          role="option"
-          aria-selected={itemIndex === index}
-          // People's names and other user data: not translated (also by the browser).
-          translate={userData ? "no" : undefined}
-          className={itemIndex === index ? "is-selected" : undefined}
-          onMouseDown={(event) => {
-            event.preventDefault();
-            command(item);
-          }}
-        >
-          {item.color ? (
-            <span className="mention" data-color={item.color}>
-              {item.label}
-            </span>
-          ) : (
-            item.label
-          )}
-        </button>
-      ))}
+    <div className="suggestion-list max-h-80 overflow-y-auto">
+      <div role="radiogroup" aria-label={tones.label} className="flex gap-0.5 pb-1">
+        {tones.options.map((option, optionIndex) => (
+          <button
+            key={option.label}
+            type="button"
+            role="radio"
+            aria-checked={optionIndex === tone}
+            aria-label={option.label}
+            className="size-6 rounded-sm text-sm"
+            onMouseDown={(event) => {
+              event.preventDefault();
+              setTone(optionIndex);
+              tones.onSelect(optionIndex);
+            }}
+          >
+            {option.glyph}
+          </button>
+        ))}
+      </div>
+      <div role="listbox" id={listId} aria-label={listLabel}>
+        {rows}
+      </div>
     </div>
   );
 });
-
 
 /**
  * Popup renderer for @tiptap/suggestion. `label` is what the list shows;
@@ -118,10 +206,16 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     userData = false,
     listLabel,
     color,
+    tones,
+    paint,
+    glyph,
   }: {
     userData?: boolean;
     listLabel?: (messages: Messages) => string;
     color?: (item: T) => string;
+    tones?: (messages: Messages) => ToneControl;
+    paint?: (item: T, tone: number, messages: Messages) => string;
+    glyph?: (item: T, tone: number) => string;
   } = {},
 ) {
   return () => {
@@ -133,8 +227,32 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         id: item.id,
         label: label(item, getMessages(props.editor)),
         color: color?.(item),
+        heading: item.heading,
+        emoji: item.emoji,
+        skin: item.skin,
         item,
       }));
+
+    const listProps = (props: SuggestionProps<T>, listed: ReturnType<typeof entries>) => ({
+      items: listed,
+      noResults: noResults(getMessages(props.editor)),
+      listLabel: listLabel?.(getMessages(props.editor)),
+      userData,
+      editor: props.editor,
+      tones: tones?.(getMessages(props.editor)),
+      paint: paint
+        ? (entry: SuggestionEntry, tone: number) => {
+            const match = listed.find((item) => item.id === entry.id);
+            return match ? paint(match.item, tone, getMessages(props.editor)) : entry.label;
+          }
+        : undefined,
+      command: (entry: SuggestionEntry, tone: number) => {
+        const match = listed.find((item) => item.id === entry.id);
+        if (!match || match.heading) return;
+        const next = glyph ? glyph(match.item, tone) : match.item.emoji;
+        props.command(next && match.item.emoji ? { ...match.item, emoji: next } : match.item);
+      },
+    });
 
     return {
       onStart: (props: SuggestionProps<T>) => {
@@ -145,17 +263,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         const listed = entries(props);
         component = new ReactRenderer(SuggestionList, {
           editor: props.editor,
-          props: {
-            items: listed,
-            noResults: noResults(getMessages(props.editor)),
-            listLabel: listLabel?.(getMessages(props.editor)),
-            userData,
-            editor: props.editor,
-            command: (entry: SuggestionEntry & { item?: T }) => {
-              const match = listed.find((item) => item.id === entry.id);
-              if (match) props.command(match.item);
-            },
-          },
+          props: listProps(props, listed),
         });
         anchor.appendChild(component.element);
         const rect = props.clientRect?.();
@@ -163,15 +271,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
       },
       onUpdate: (props: SuggestionProps<T>) => {
         const listed = entries(props);
-        component?.updateProps({
-          items: listed,
-          noResults: noResults(getMessages(props.editor)),
-          listLabel: listLabel?.(getMessages(props.editor)),
-          command: (entry: SuggestionEntry) => {
-            const match = listed.find((item) => item.id === entry.id);
-            if (match) props.command(match.item);
-          },
-        });
+        component?.updateProps(listProps(props, listed));
         const rect = props.clientRect?.();
         if (rect && anchor) position(anchor, rect);
       },

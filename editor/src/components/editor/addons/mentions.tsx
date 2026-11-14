@@ -10,7 +10,17 @@ import {
   SLASH_CATEGORY_ORDER,
   type SlashCategory,
 } from "../../../editor-core/slash/items";
-import { EMOJI_ITEMS, filterEmoji, loadEmojiDataset, type EmojiItem } from "../../../lib/emoji";
+import {
+  EMOJI_ITEMS,
+  applySkinTone,
+  emojiMenuItems,
+  emojiSettings,
+  loadEmojiDataset,
+  rememberEmoji,
+  setSkinTone,
+  skinTone,
+  type EmojiItem,
+} from "../../../lib/emoji";
 import { suggestionRenderer } from "../suggestionList";
 import { getMessages } from "../../../editor-core/i18n/I18n";
 import { mentionColor } from "../../../lib/mentionColor";
@@ -142,16 +152,42 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
           char: ":",
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
           initialItems: EMOJI_ITEMS.slice(0, 8),
-          items: ({ query, editor }) =>
-            loadEmojiDataset().then((items) => filterEmoji(query, getMessages(editor).emoji.names, items).slice(0, 8)),
+          items: ({ query, editor }) => {
+            const settings = emojiSettings(editor);
+            return loadEmojiDataset(settings.data).then((items) =>
+              emojiMenuItems(query, getMessages(editor).emoji.names, items, { recent: settings.recent }),
+            );
+          },
           command: ({ editor, range, props }) => {
+            if (props.heading || !props.emoji) return;
+            if (emojiSettings(editor).recent) rememberEmoji(props.emoji);
             editor.chain().focus().insertContentAt(range, `${props.emoji} `).run();
           },
           render: suggestionRenderer<EmojiItem>(
-            (item, messages) => `${item.emoji} ${messages.emoji.names[item.id] ?? item.label}`,
+            (item, messages) =>
+              item.heading
+                ? (messages.emoji.groups[item.category ?? ""] ?? item.label)
+                : (messages.emoji.names[item.id] ?? item.label),
             (messages) => messages.emoji.noResults,
-            // Unicode names are a catalog, not message strings.
-            { userData: true, listLabel: (messages) => messages.emoji.list },
+            {
+              // Unicode names are a catalog, not message strings. Category headings are.
+              userData: true,
+              listLabel: (messages) => messages.emoji.list,
+              paint: (item, tone, messages) =>
+                item.heading
+                  ? (messages.emoji.groups[item.category ?? ""] ?? item.label)
+                  : `${applySkinTone(item.emoji, tone, item.skin)} ${messages.emoji.names[item.id] ?? item.label}`,
+              glyph: (item, tone) => applySkinTone(item.emoji, tone, item.skin),
+              tones: (messages) => ({
+                label: messages.emoji.skinTone,
+                selected: skinTone(),
+                onSelect: setSkinTone,
+                options: (["default", "light", "mediumLight", "medium", "mediumDark", "dark"] as const).map((id, index) => ({
+                  label: messages.emoji.skinTones[id],
+                  glyph: applySkinTone("👋", index, true),
+                })),
+              }),
+            },
           ),
         }),
       ];

@@ -14,8 +14,8 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U4 | Find and replace — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
 | U5 | Word and character count — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | S |
 | U6 | DOCX + PDF export, DOCX import — **done 2026-11-14** (see `FIX_PROGRESS.md`) | A4 (done) | L |
-| U7 | Import UI with report | U6 | M |
-| U8+ | Emoji picker extras (skin tones, recents, categories, custom sets) | U8 | S |
+| U7 | Import UI with report — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U6 | M |
+| U8+ | Emoji picker extras (skin tones, recents, categories, custom sets) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U8 | S |
 | U9 | Link previews and SSRF-safe unfurl endpoint | — | M |
 | U10 | Footnotes | (U6 for DOCX) | M |
 | U11 | Page links and sub-documents | — | M |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U7, then U10. U1 was built early, on 2026-11-04, U2, U3, U4, U5, and U6 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U10. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, and U8+ on 2026-11-14, at the owner's request.
 
 ---
 
@@ -119,6 +119,9 @@ Wire into ExportMenu. Tests: generate a DOCX in Vitest and unzip/inspect documen
 ```
 
 ### U7: Import UI
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U7 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U7. Do it after U6.
 Add "Import…" to ExportMenu (or a separate ImportMenu): Markdown, HTML and DOCX files, plus paste-from-clipboard. Show a report before applying: blocks created, unknown blocks kept, images that need re-upload. Options: replace document or insert at cursor. One undo step. Images in imported files go through the media add-on's upload path when installed.
@@ -126,6 +129,9 @@ Tests: each format, the report counts, insert-at-cursor, undo.
 ```
 
 ### U8+: Emoji picker extras
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U8+ line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U8+ (the pre-launch U8 shipped the full lazy dataset and search; this adds the rest).
 Build on the lazily loaded dataset from U8. Add localized keywords (when the data has them), skin tones (remembered per user via localStorage wrapped in try/catch), recently used, and categories to both the `:` popup and the callout icon grid, with full keyboard navigation.

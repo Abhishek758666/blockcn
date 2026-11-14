@@ -368,6 +368,11 @@
           "target": "src/components/editor/blocks/CalloutView.tsx"
         },
         {
+          "path": "src/components/editor/blocks/EmojiPanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/EmojiPanel.tsx"
+        },
+        {
           "path": "src/components/editor/blocks/CodeBlockView.tsx",
           "type": "registry:component",
           "target": "src/components/editor/blocks/CodeBlockView.tsx"
@@ -396,6 +401,11 @@
           "path": "src/lib/emojiData.ts",
           "type": "registry:lib",
           "target": "src/lib/emojiData.ts"
+        },
+        {
+          "path": "src/lib/emojiMeta.ts",
+          "type": "registry:lib",
+          "target": "src/lib/emojiMeta.ts"
         },
         {
           "path": "src/lib/export/html.ts",
@@ -492,7 +502,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {
@@ -719,7 +729,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -823,7 +833,7 @@
       "name": "export-menu",
       "type": "registry:component",
       "title": "Export Menu",
-      "description": "File menu for HTML, Markdown, and Word export, PDF via the browser print dialog, and Markdown, HTML, and Word import. The serializer turns Tiptap JSON into HTML or Markdown. Word and the Word importer load on first use. Addon nodes register their own serializers and drawing export; this item does not import media or Excalidraw.",
+      "description": "File menu for HTML, Markdown, and Word export, PDF via the browser print dialog, and Markdown, HTML, Word, and clipboard import. Import shows a report before it changes the document. The serializer turns Tiptap JSON into HTML or Markdown. Word and the Word importer load on first use. Addon nodes register their own serializers and drawing export; this item does not import media or Excalidraw.",
       "files": [
         {
           "path": "src/components/editor/ExportMenu.tsx",
@@ -851,6 +861,11 @@
           "target": "src/lib/export/import.ts"
         },
         {
+          "path": "src/lib/export/importPreview.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/importPreview.ts"
+        },
+        {
           "path": "src/lib/export/docx/exportDocx.ts",
           "type": "registry:lib",
           "target": "src/lib/export/docx/exportDocx.ts"
@@ -859,6 +874,11 @@
           "path": "src/lib/export/docx/importDocx.ts",
           "type": "registry:lib",
           "target": "src/lib/export/docx/importDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/htmlImport.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/htmlImport.ts"
         },
         {
           "path": "src/lib/export/docx/serializeDocx.ts",
@@ -884,7 +904,7 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {
@@ -1082,7 +1102,7 @@
       "name": "mentions",
       "type": "registry:component",
       "title": "Mentions and emoji",
-      "description": "@ mentions and a : emoji list. Contributes createMentionExtensions({ fetchMentions }) and MENTION_SLASH_CATEGORY. fetchMentions returns { id, label }[]. The default list is a few sample names. Also registers a Turn into action.",
+      "description": "@ mentions and a : emoji list with categories, skin tones, and recent emoji. Contributes createMentionExtensions({ fetchMentions }) and MENTION_SLASH_CATEGORY. fetchMentions returns { id, label }[]. The default list is a few sample names. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/mentions.tsx",
@@ -1108,7 +1128,7 @@
         "lucide-react@1.26.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {

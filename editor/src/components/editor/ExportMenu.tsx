@@ -3,7 +3,7 @@ import { useEditorContext } from "../../editor-core/context";
 import { useMessages } from "../../editor-core/i18n/context";
 import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
-import { Check, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
+import { Check, ClipboardPaste, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
 import { Button, buttonVariants } from "./ui/button";
 import {
   Dialog,
@@ -36,6 +36,10 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
   const {
     exportAs,
     importFile,
+    importClipboard,
+    importReport,
+    closeImport,
+    confirmImport,
     pending,
     htmlPreview,
     closeHtmlPreview,
@@ -71,6 +75,10 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
             >
               <FileUp />
               {messages.import}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void importClipboard()}>
+              <ClipboardPaste />
+              {messages.paste}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -131,6 +139,37 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
       />
 
       <Dialog
+        open={importReport !== null}
+        onOpenChange={(open) => {
+          if (!open) closeImport();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{messages.importTitle}</DialogTitle>
+            <DialogDescription>
+              {format(messages.importDescription, {
+                blocks: importReport?.blocks ?? 0,
+                unknown: importReport?.unknown ?? 0,
+                images: importReport?.images ?? 0,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeImport}>
+              {messages.cancel}
+            </Button>
+            <Button variant="outline" onClick={() => void confirmImport("insert")}>
+              {messages.insert}
+            </Button>
+            <Button onClick={() => void confirmImport("replace")}>
+              {messages.replace}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={htmlPreview !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -168,5 +207,5 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
   );
 }
 
-/** File menu: import Markdown, HTML, or Word, and export or print the document. */
+/** File menu: import Markdown, HTML, or Word after a report, and export or print the document. */
 export const ExportMenu = FileMenu;

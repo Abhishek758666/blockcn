@@ -10,8 +10,14 @@ import {
   type HtmlPreview,
 } from "../../lib/export";
 import { collectDrawingDataUrls, exportRegistryOf, prepareExportDoc } from "../../lib/export/registry";
-import { importDocumentFile } from "../../lib/export/import";
 import { printHtmlDocument } from "../../lib/export/docx/printDocument";
+import {
+  applyImport,
+  clipboardImportSource,
+  previewImport,
+  type ImportMode,
+  type ImportReport,
+} from "../../lib/export/importPreview";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
 import { editorDirection } from "../../editor-core/direction";
 
@@ -27,6 +33,7 @@ export function useExport(
 ) {
   const [pending, setPending] = useState<ExportFormat | null>(null);
   const [htmlPreview, setHtmlPreview] = useState<HtmlPreview | null>(null);
+  const [importReport, setImportReport] = useState<ImportReport | null>(null);
   const pendingRef = useRef(false);
   const optionsRef = useRef(options);
   optionsRef.current = options;
@@ -96,27 +103,59 @@ export function useExport(
     download(htmlPreview.filename, htmlPreview.content, "text/html");
   }, [htmlPreview]);
 
-  const importFile = useCallback(
-    async (file: File) => {
+  const showImport = useCallback(
+    async (load: () => Promise<ImportReport>) => {
       if (!editor || pendingRef.current) return;
-      const docx = file.name.toLowerCase().endsWith(".docx") || file.type.includes("wordprocessingml");
-      if (!docx) {
-        importDocumentFile(editor, file, await file.text());
-        return;
-      }
       pendingRef.current = true;
-      setPending("docx");
       try {
-        const { importDocxFile } = await import("../../lib/export/docx/importDocx");
-        await importDocxFile(editor, file);
+        setImportReport(await load());
       } catch (error) {
         console.error("Import failed", error);
       } finally {
         pendingRef.current = false;
-        setPending(null);
       }
     },
     [editor],
+  );
+
+  const importFile = useCallback(
+    async (file: File) => {
+      if (!editor) return;
+      const name = file.name.toLowerCase();
+      const docx = name.endsWith(".docx") || file.type.includes("wordprocessingml");
+      const html = name.endsWith(".html") || name.endsWith(".htm");
+      await showImport(async () => {
+        if (docx) return previewImport(editor, { kind: "docx", file });
+        const text = await file.text();
+        return previewImport(editor, html ? { kind: "html", text } : { kind: "markdown", text });
+      });
+    },
+    [editor, showImport],
+  );
+
+  const importClipboard = useCallback(async () => {
+    if (!editor) return;
+    const source = await clipboardImportSource();
+    if (!source) return;
+    await showImport(() => previewImport(editor, source));
+  }, [editor, showImport]);
+
+  const closeImport = useCallback(() => setImportReport(null), []);
+
+  const confirmImport = useCallback(
+    async (mode: ImportMode) => {
+      if (!editor || !importReport || pendingRef.current) return;
+      pendingRef.current = true;
+      try {
+        await applyImport(editor, importReport.doc, mode);
+        setImportReport(null);
+      } catch (error) {
+        console.error("Import failed", error);
+      } finally {
+        pendingRef.current = false;
+      }
+    },
+    [editor, importReport],
   );
 
   return {
@@ -126,6 +165,10 @@ export function useExport(
     downloadHtmlPreview,
     exportAs,
     importFile,
+    importClipboard,
+    importReport,
+    closeImport,
+    confirmImport,
     exportHtml: () => exportAs("html"),
     exportMarkdown: () => exportAs("markdown"),
   };

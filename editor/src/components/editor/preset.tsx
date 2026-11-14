@@ -17,6 +17,7 @@ import {
   type FetchMentions,
   type MentionExtensionsOptions,
 } from "./addons/mentions";
+import { EmojiPicker, type EmojiOptions } from "../../lib/emoji";
 import { createTocExtensions, TOC_SLASH_CATEGORY, type TocOptions } from "./addons/toc";
 import { createCommentExtensions } from "./comments/comments";
 import type { CommentsOptions } from "./comments/commentExtension";
@@ -131,6 +132,16 @@ export function math(options?: MathOptions): BlockcnAddon<ReactNode> {
 }
 
 export type MentionOptions = MentionExtensionsOptions;
+
+export type { EmojiOptions };
+
+/** Custom emoji data and whether the picker remembers recent picks. */
+export function emoji(options: EmojiOptions = {}): BlockcnAddon<ReactNode> {
+  return addon({
+    id: "emoji",
+    extensions: [EmojiPicker.configure(options)],
+  });
+}
 
 export function mentions(options: MentionOptions): BlockcnAddon<ReactNode> {
   warnMissingFetchMentions(options?.fetchMentions);

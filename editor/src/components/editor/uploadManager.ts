@@ -235,6 +235,20 @@ export class UploadManager {
   };
 
   /**
+   * Stores `file` and returns its URL. Does not insert a block.
+   * Rejects when uploads are unavailable or the file fails `validate`.
+   */
+  upload(file: File): Promise<UploadFileResult> {
+    if (this.unavailableReason) return Promise.reject(new Error(this.unavailableReason));
+    const reason = this.validate(file);
+    if (reason) return Promise.reject(new Error(reason));
+    return this.uploadFile(file, {
+      onProgress() {},
+      signal: new AbortController().signal,
+    });
+  }
+
+  /**
    * Uploads `file` into the empty block at `pos`. Refuses a block with a src
    * or with someone's live upload, so a collaborator's placeholder is never
    * taken over.

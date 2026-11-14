@@ -12,8 +12,10 @@ declare module "@tiptap/core" {
 }
 
 /**
- * Meta on a `setToggleOpen` transaction: `{ pos, open }`. Toggle views apply it
- * to their local open state, which an unchanged attribute wouldn't reach.
+ * Meta on a transaction: `{ pos, open }` or an array of those. Toggle views apply
+ * it to their local open state, which an unchanged attribute wouldn't reach.
+ * Find uses an array so a match inside nested toggles opens each one without
+ * writing the document.
  */
 export const TOGGLE_OPEN_META = "blockcnToggleOpen";
 

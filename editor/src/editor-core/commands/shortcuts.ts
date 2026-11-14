@@ -22,6 +22,8 @@ export const BLOCKCN_COMMAND_IDS = [
   "bold",
   "italic",
   "underline",
+  "find",
+  "replace",
 ] as const;
 
 export type BlockcnCommandId = (typeof BLOCKCN_COMMAND_IDS)[number];
@@ -51,6 +53,8 @@ export const DEFAULT_SHORTCUTS: Record<BlockcnCommandId, string | readonly strin
   bold: "Mod-b",
   italic: "Mod-i",
   underline: "Mod-u",
+  find: "Mod-f",
+  replace: ["Mod-Alt-f", "Mod-h"],
 };
 
 export function resolveShortcuts(overrides?: ShortcutsOption): ResolvedShortcuts {

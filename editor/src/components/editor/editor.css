@@ -61,6 +61,22 @@
   opacity: 0;
 }
 
+.ProseMirror .blockcn-find-match {
+  background-color: var(--blockcn-find-match);
+  border-radius: 2px;
+}
+
+.ProseMirror .blockcn-find-match.is-current {
+  background-color: var(--blockcn-find-current);
+}
+
+@media (forced-colors: active) {
+  .ProseMirror .blockcn-find-match {
+    background: transparent;
+    outline: 1px solid Highlight;
+  }
+}
+
 .ProseMirror .block-link-target {
   box-shadow: inset 0 0 0 2px var(--blockcn-selection);
 }
@@ -313,6 +329,8 @@
   --blockcn-popover: var(--popover);
   --blockcn-popover-foreground: var(--popover-foreground);
   --blockcn-selection: Highlight;
+  --blockcn-find-match: rgb(250 204 21 / 55%);
+  --blockcn-find-current: rgb(251 146 60 / 75%);
   --blockcn-cell-selection: rgb(59 130 246 / 12%);
   --blockcn-column-resize: #3b82f6;
   --blockcn-drop-cursor: var(--primary);
@@ -345,6 +363,8 @@
 }
 
 .dark {
+  --blockcn-find-match: rgb(250 204 21 / 32%);
+  --blockcn-find-current: rgb(251 146 60 / 55%);
   --blockcn-code-keyword: #ff7b72;
   --blockcn-code-string: #a5d6ff;
   --blockcn-code-comment: #8b949e;

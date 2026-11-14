@@ -132,7 +132,7 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
     },
     core: {
       type: 'CoreOptions',
-      description: 'Omit a key for the default, pass false to remove that block, or pass options to configure it. Keys: heading ({ levels }, default [1, 2, 3, 4], up to 6), callout, toggle, codeBlock, taskList ({ nested }), blockquote, horizontalRule, color, highlight ({ multicolor }), textAlign ({ types, alignments }; types default to heading, paragraph, blockquote, callout, listItem, and taskItem, dropping any node the schema does not include), subscript, superscript, bulletList, orderedList. createBlockcnEditor accepts the same option. Removing a block also removes its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. A saved document that still uses the block loads as an unsupported block and round-trips through getJSON(). Where core and starterKit set the same key, core wins.',
+      description: 'Omit a key for the default, pass false to remove that block, or pass options to configure it. Keys: heading ({ levels }, default [1, 2, 3, 4], up to 6), callout, toggle, codeBlock, taskList ({ nested }), blockquote, horizontalRule, color, highlight ({ multicolor }), textAlign ({ types, alignments }; types default to heading, paragraph, blockquote, callout, listItem, and taskItem, dropping any node the schema does not include), subscript, superscript, bulletList, orderedList, findReplace (false removes find and replace; Mod-F, Mod-Alt-F, and Mod-H are the default shortcuts). createBlockcnEditor accepts the same option. Removing a block also removes its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. A saved document that still uses the block loads as an unsupported block and round-trips through getJSON(). Where core and starterKit set the same key, core wins.',
     },
     starterKit: {
       type: 'Partial<StarterKitOptions>',
@@ -140,7 +140,7 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
     },
     shortcuts: {
       type: 'Partial<Record<BlockcnCommandId, string | string[] | false>>',
-      description: 'Rebind or disable a command. Omit a key for its default. false removes that binding. A string[] binds several keys to one command. Bold, italic, and underline update the toolbar tooltip (Mod renders as ⌘ or Ctrl); StarterKit still handles those three keys. createBlockcnEditor accepts the same option. Export DEFAULT_SHORTCUTS and formatShortcut for a help dialog.',
+      description: 'Rebind or disable a command. Omit a key for its default. false removes that binding. A string[] binds several keys to one command. Bold, italic, and underline update the toolbar tooltip (Mod renders as ⌘ or Ctrl); StarterKit still handles those three keys. find defaults to Mod-F. replace defaults to Mod-Alt-F and Mod-H. createBlockcnEditor accepts the same option. Export DEFAULT_SHORTCUTS and formatShortcut for a help dialog.',
     },
     onBlockInsert: {
       type: '(block: { id, type, pos, json }) => void',

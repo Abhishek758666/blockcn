@@ -18,6 +18,8 @@ export interface CoreOptions {
   superscript?: false | Record<string, never>;
   bulletList?: false | Record<string, never>;
   orderedList?: false | Record<string, never>;
+  /** `false` leaves out find and replace. Omit it to install both. */
+  findReplace?: false;
 }
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -44,6 +46,7 @@ export interface ResolvedCore {
   superscript: boolean;
   bulletList: boolean;
   orderedList: boolean;
+  findReplace: boolean;
   /** StarterKit option objects for keys the caller configured. `false` removes the extension. */
   starter: {
     blockquote?: false | Record<string, never>;
@@ -111,6 +114,7 @@ export function resolveCore(core: CoreOptions = {}): ResolvedCore {
     superscript: enabled(core.superscript),
     bulletList,
     orderedList,
+    findReplace: core.findReplace !== false,
     starter: {
       blockquote: starterValue(core.blockquote),
       horizontalRule: starterValue(core.horizontalRule),

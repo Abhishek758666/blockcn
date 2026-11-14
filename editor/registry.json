@@ -431,6 +431,16 @@
           "path": "src/editor-core/view/LazyMount.tsx",
           "type": "registry:component",
           "target": "src/editor-core/view/LazyMount.tsx"
+        },
+        {
+          "path": "src/editor-core/find/findMatch.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/find/findMatch.ts"
+        },
+        {
+          "path": "src/editor-core/find/findExtension.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/find/findExtension.ts"
         }
       ],
       "registryDependencies": [
@@ -462,7 +472,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -475,6 +485,11 @@
           "path": "src/components/editor/Editor.tsx",
           "type": "registry:component",
           "target": "src/components/editor/Editor.tsx"
+        },
+        {
+          "path": "src/components/editor/FindReplacePanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/FindReplacePanel.tsx"
         },
         {
           "path": "src/components/editor/MarkdownPasteNotice.tsx",
@@ -552,7 +567,7 @@
         "radix-ui@1.6.6"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {

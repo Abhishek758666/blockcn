@@ -8,6 +8,10 @@ export {
   Editor,
 } from "./components/editor/Editor";
 export {
+  /** Find and replace panel. `Editor.Frame` mounts it. @category editor-shell */
+  FindReplacePanel,
+} from "./components/editor/FindReplacePanel";
+export {
   /** Menu that downloads the document as HTML or Markdown. @category export-menu */
   ExportMenu,
 } from "./components/editor/ExportMenu";
@@ -36,7 +40,7 @@ export {
 export {
   /** Core extensions, with `core` and `starterKit` overrides. @category editor-core */
   createEditorExtensions,
-  /** Which core blocks to include, omit, or configure. @category editor-core */
+  /** Which core blocks to include, omit, or configure. `findReplace: false` turns find off. @category editor-core */
   type CoreOptions,
   /** StarterKit options deep-merged over the defaults. @category editor-core */
   type StarterKitOptions,

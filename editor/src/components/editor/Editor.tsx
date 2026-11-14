@@ -6,6 +6,7 @@ import { FormattingToolbar } from "./FormattingToolbar";
 import { OutlineNav } from "./OutlineNav";
 import { BlockAnnouncer } from "./BlockAnnouncer";
 import { MarkdownPasteNotice } from "./MarkdownPasteNotice";
+import { FindReplacePanel } from "./FindReplacePanel";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { MessagesContext } from "../../editor-core/i18n/context";
 import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
@@ -113,6 +114,7 @@ function EditorFrame({ className, classNames, children }: FrameProps) {
       className={cn("relative ps-14", slots.frame, className, slotClass(classNames, "frame"))}
       style={{ scrollBehavior: "smooth" }}
     >
+      <FindReplacePanel />
       {children}
     </div>
   );

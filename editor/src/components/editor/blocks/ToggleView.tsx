@@ -24,8 +24,14 @@ export function ToggleView({ node, editor, getPos }: NodeViewProps) {
 
   useEffect(() => {
     const onTransaction = ({ transaction }: { transaction: { getMeta(key: string): unknown } }) => {
-      const meta = transaction.getMeta(TOGGLE_OPEN_META) as { pos: number; open: boolean } | undefined;
-      if (meta && meta.pos === getPos()) setOpen(meta.open);
+      const meta = transaction.getMeta(TOGGLE_OPEN_META) as
+        | { pos: number; open: boolean }
+        | { pos: number; open: boolean }[]
+        | undefined;
+      const events = Array.isArray(meta) ? meta : meta ? [meta] : [];
+      for (const event of events) {
+        if (event.pos === getPos()) setOpen(event.open);
+      }
     };
     editor.on("transaction", onTransaction);
     return () => {

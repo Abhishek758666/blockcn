@@ -11,7 +11,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U1 | Comments and threads — **done 2026-11-04** (see `FIX_PROGRESS.md`) | — | L |
 | U2 | Version history — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | L |
 | U3 | Suggestion mode (tracked changes) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U1 | XL |
-| U4 | Find and replace | — | M |
+| U4 | Find and replace — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
 | U5 | Word and character count | — | S |
 | U6 | DOCX + PDF export, DOCX import | A4 (done) | L |
 | U7 | Import UI with report | U6 | M |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U4, U5, U1, U2, then U6. U1 was built early, on 2026-11-04, U2 and U3 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U5, U1, U2, then U6. U1 was built early, on 2026-11-04, U2, U3, and U4 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -81,6 +81,9 @@ Tests: insert, delete, replace, accept, reject, mixed authors, undo, collab. e2e
 ```
 
 ### U4: Find and replace
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U4 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U4.
 Add find and replace to core (opt-out via core.findReplace = false).

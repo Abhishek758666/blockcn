@@ -11,7 +11,7 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | Export | Summary |
 | --- | --- |
 | `createEditorExtensions` | Core extensions, with `core` and `starterKit` overrides. |
-| `CoreOptions` | Which core blocks to include, omit, or configure. |
+| `CoreOptions` | Which core blocks to include, omit, or configure. `findReplace: false` turns find off. |
 | `StarterKitOptions` | StarterKit options deep-merged over the defaults. |
 | `DEFAULT_SHORTCUTS` | Default key for every configurable command. |
 | `formatShortcut` | Renders a shortcut, with Mod as ⌘ or Ctrl. |
@@ -51,6 +51,7 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | Export | Summary |
 | --- | --- |
 | `Editor` | React root: frame, content, chrome, and outline. |
+| `FindReplacePanel` | Find and replace panel. `Editor.Frame` mounts it. |
 | `useEditor` | Creates the editor and reports local document changes. |
 | `DEFAULT_EDITOR_CONTENT` | Starter document with one example of each block and inline mark. |
 | `isLocalDocChange` | Whether a transaction changed the document locally. |

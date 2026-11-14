@@ -1,0 +1,220 @@
+import type { Editor, JSONContent } from "@tiptap/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { columnsExtensions } from "@/components/editor/addons/columns";
+import { tableExtensions } from "@/components/editor/tableExtensions";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createEditor, doc, p, text } from "@/test/editor";
+import { FIND_MATCH_CAP, searchDocument } from "./findMatch";
+import { findPluginKey } from "./findExtension";
+
+const editors: { destroy(): void }[] = [];
+
+afterEach(() => {
+  while (editors.length) editors.pop()?.destroy();
+});
+
+function open(content: JSONContent | string = "<p>Hello world</p>", extensions = createEditorExtensions()) {
+  const editor = createEditor(content, extensions);
+  editors.push(editor);
+  return editor;
+}
+
+const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+
+function press(editor: Editor, key: string, modifiers: { alt?: boolean; shift?: boolean; mod?: boolean } = {}) {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    bubbles: true,
+    cancelable: true,
+    altKey: modifiers.alt,
+    shiftKey: modifiers.shift,
+    metaKey: Boolean(modifiers.mod) && mac,
+    ctrlKey: Boolean(modifiers.mod) && !mac,
+  });
+  return editor.view.someProp("handleKeyDown", (handler) => handler(editor.view, event)) ?? false;
+}
+
+function findState(editor: ReturnType<typeof open>) {
+  const state = findPluginKey.getState(editor.state);
+  if (!state) throw new Error("find is not installed");
+  return state;
+}
+
+const rich: JSONContent = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "hel", marks: [{ type: "bold" }] },
+        { type: "text", text: "lo" },
+      ],
+    },
+    { type: "codeBlock", content: [{ type: "text", text: "const answer" }] },
+    { type: "callout", content: [{ type: "paragraph", content: [{ type: "text", text: "inside callout" }] }] },
+    {
+      type: "table",
+      content: [
+        {
+          type: "tableRow",
+          content: [
+            { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "cellword" }] }] },
+          ],
+        },
+      ],
+    },
+    {
+      type: "columns",
+      content: [
+        { type: "column", content: [{ type: "paragraph", content: [{ type: "text", text: "leftcol" }] }] },
+        { type: "column", content: [{ type: "paragraph", content: [{ type: "text", text: "rightcol" }] }] },
+      ],
+    },
+  ],
+};
+
+describe("find and replace", () => {
+  it("matches ignoring case, and match-case narrows it", () => {
+    const editor = open();
+    editor.commands.openFind();
+    editor.commands.setFindQuery("hello");
+    expect(findState(editor).matches).toHaveLength(1);
+    expect(findState(editor).matches[0]).toMatchObject({ from: 1, to: 6 });
+    editor.commands.setFindOptions({ caseSensitive: true });
+    expect(findState(editor).matches).toHaveLength(0);
+    editor.commands.setFindQuery("Hello");
+    expect(findState(editor).matches).toHaveLength(1);
+  });
+
+  it("matches a whole word and skips a longer word", () => {
+    const editor = open("<p>Hello, HelloWorld</p>");
+    editor.commands.openFind();
+    editor.commands.setFindOptions({ wholeWord: true });
+    editor.commands.setFindQuery("Hello");
+    expect(findState(editor).matches).toHaveLength(1);
+    expect(editor.state.doc.textBetween(findState(editor).matches[0]!.from, findState(editor).matches[0]!.to)).toBe("Hello");
+  });
+
+  it("shows an invalid regular expression and replaces with a group", () => {
+    const editor = open("<p>ab</p>");
+    editor.commands.openFind();
+    editor.commands.setFindOptions({ regex: true });
+    editor.commands.setFindQuery("(");
+    expect(findState(editor).error).toBe("invalid");
+    expect(findState(editor).matches).toHaveLength(0);
+    editor.commands.setFindQuery("(a)(b)");
+    editor.commands.setFindReplacement("$2$1");
+    expect(findState(editor).error).toBeNull();
+    expect(findState(editor).matches[0]?.next).toBe("ba");
+    expect(editor.commands.replaceCurrent()).toBe(true);
+    expect(editor.getText()).toBe("ba");
+  });
+
+  it("finds text split by a mark, and text in code, a callout, a table, and columns", () => {
+    const editor = open(rich, [...createEditorExtensions(), ...tableExtensions, ...columnsExtensions]);
+    editor.commands.openFind();
+    for (const query of ["hello", "answer", "callout", "cellword", "leftcol"]) {
+      editor.commands.setFindQuery(query);
+      expect(findState(editor).matches.length, query).toBeGreaterThan(0);
+    }
+  });
+
+  it("replaces every match in one undo step", () => {
+    const editor = open("<p>aaa</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("a");
+    editor.commands.setFindReplacement("b");
+    expect(findState(editor).matches).toHaveLength(3);
+    expect(editor.commands.replaceAll()).toBe(true);
+    expect(editor.getText()).toBe("bbb");
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.getText()).toBe("aaa");
+  });
+
+  it("refuses to replace when the editor is read-only or locked", () => {
+    const editor = open();
+    editor.setEditable(false);
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("Hello");
+    editor.commands.setFindReplacement("Goodbye");
+    expect(editor.commands.replaceCurrent()).toBe(false);
+    expect(editor.commands.replaceAll()).toBe(false);
+    expect(editor.getText()).toBe("Hello world");
+    editor.setEditable(true);
+    editor.commands.lockEditor("test");
+    expect(editor.commands.replaceCurrent()).toBe(false);
+    expect(editor.getText()).toBe("Hello world");
+  });
+
+  it("leaves find out when core.findReplace is false", () => {
+    const editor = open(doc(p(text("Hello"))), createEditorExtensions({ core: { findReplace: false } }));
+    expect(editor.extensionManager.extensions.some((item) => item.name === "findReplace")).toBe(false);
+    expect(press(editor, "f", { mod: true })).toBe(false);
+  });
+
+  it("opens from Mod-F and Mod-H, and a shortcut override replaces the default", () => {
+    const editor = open();
+    expect(press(editor, "f", { mod: true })).toBe(true);
+    expect(findState(editor).open).toBe(true);
+    expect(findState(editor).showReplace).toBe(false);
+    expect(press(editor, "f", { mod: true, alt: true })).toBe(true);
+    expect(findState(editor).showReplace).toBe(true);
+    expect(press(editor, "h", { mod: true })).toBe(true);
+    const rebound = open("<p>Hello</p>", createEditorExtensions({ shortcuts: { find: "Mod-Shift-f", replace: false } }));
+    expect(press(rebound, "f", { mod: true })).toBe(false);
+    expect(press(rebound, "h", { mod: true })).toBe(false);
+    expect(press(rebound, "f", { mod: true, shift: true })).toBe(true);
+    expect(findState(rebound).open).toBe(true);
+  });
+
+  it("restores the caret when the panel closes", () => {
+    const editor = open();
+    editor.commands.setTextSelection(3);
+    editor.commands.openFind();
+    editor.commands.setFindQuery("world");
+    expect(editor.state.selection.from).not.toBe(3);
+    editor.commands.closeFind();
+    expect(findState(editor).open).toBe(false);
+    expect(editor.state.selection.from).toBe(3);
+    expect(editor.state.selection.empty).toBe(true);
+  });
+
+  it("moves to the next match and wraps", () => {
+    const editor = open("<p>aa</p>");
+    editor.commands.openFind();
+    editor.commands.setFindQuery("a");
+    expect(findState(editor).index).toBe(0);
+    editor.commands.findNext();
+    expect(findState(editor).index).toBe(1);
+    editor.commands.findNext();
+    expect(findState(editor).index).toBe(0);
+    editor.commands.findPrevious();
+    expect(findState(editor).index).toBe(1);
+  });
+
+  it("caps the number of matches", () => {
+    const editor = open("<p>aaa</p>");
+    const scan = searchDocument(editor.state.doc, {
+      query: "a",
+      replacement: "",
+      caseSensitive: false,
+      wholeWord: false,
+      regex: false,
+    }, 2);
+    expect(scan.capped).toBe(true);
+    expect(scan.matches).toHaveLength(2);
+    expect(FIND_MATCH_CAP).toBe(1000);
+  });
+
+  it("rescans after an edit once the debounce has passed", async () => {
+    const editor = open();
+    editor.commands.openFind();
+    editor.commands.setFindQuery("Hello");
+    expect(findState(editor).matches).toHaveLength(1);
+    editor.commands.insertContentAt(1, "x");
+    expect(editor.getText()).toBe("xHello world");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(findState(editor).matches).toHaveLength(1);
+    expect(editor.state.doc.textBetween(findState(editor).matches[0]!.from, findState(editor).matches[0]!.to)).toBe("Hello");
+  });
+});

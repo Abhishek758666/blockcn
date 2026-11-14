@@ -525,6 +525,25 @@ export const defaultMessages = {
     byAuthor: "{action} by {name}",
   },
 
+  find: {
+    title: "Find",
+    find: "Find",
+    replace: "Replace",
+    replaceAll: "Replace all",
+    previous: "Previous match",
+    next: "Next match",
+    close: "Close find",
+    matchCase: "Match case",
+    wholeWord: "Whole word",
+    regex: "Regular expression",
+    /** `{current}` and `{count}` are match numbers. */
+    count: "{current} of {count}",
+    /** Shown when the search stopped at its match cap. */
+    countMore: "{current} of {count}+",
+    noMatches: "No matches",
+    invalid: "Invalid regular expression",
+  },
+
   notices: {
     dismiss: "Dismiss",
   },

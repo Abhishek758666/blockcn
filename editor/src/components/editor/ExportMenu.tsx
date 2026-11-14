@@ -3,7 +3,7 @@ import { useEditorContext } from "../../editor-core/context";
 import { useMessages } from "../../editor-core/i18n/context";
 import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
-import { Check, Copy, Download, FileCode, FileText, FileUp } from "lucide-react";
+import { Check, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
 import { Button, buttonVariants } from "./ui/button";
 import {
   Dialog,
@@ -90,6 +90,20 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
               <FileText />
               {messages.markdown}
             </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pending !== null}
+              onSelect={() => void exportAs("docx")}
+            >
+              <FileType />
+              {messages.word}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pending !== null}
+              onSelect={() => void exportAs("pdf")}
+            >
+              <Printer />
+              {messages.pdf}
+            </DropdownMenuItem>
             {hooks?.formats?.map((format) => (
               <DropdownMenuItem
                 key={format.id}
@@ -106,7 +120,7 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
       <input
         ref={fileInput}
         type="file"
-        accept=".md,.markdown,.html,.htm,text/markdown,text/html"
+        accept=".md,.markdown,.html,.htm,.docx,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         className="hidden"
         aria-label={messages.importLabel}
         onChange={(event) => {
@@ -154,5 +168,5 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
   );
 }
 
-/** File menu: import Markdown or HTML, and export the document. */
+/** File menu: import Markdown, HTML, or Word, and export or print the document. */
 export const ExportMenu = FileMenu;

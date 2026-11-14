@@ -17,6 +17,20 @@ export interface ExportHtmlCtx {
 
 export type NodeSerializer<Ctx> = {
   html: (node: JSONContent, ctx: Ctx) => string;
+  /**
+   * Optional Word serializer. Load `docx` inside the function
+   * (`await import("docx")`), not as a top-level import, so the library
+   * stays out of the editor's first load. Return the `docx` block objects
+   * (`Paragraph`, `Table`).
+   */
+  docx?: (
+    node: JSONContent,
+    ctx: {
+      level: number;
+      renderBlocks: (nodes: JSONContent[]) => Promise<unknown[]>;
+      renderInline: (nodes: JSONContent[] | undefined) => unknown[];
+    },
+  ) => unknown[] | Promise<unknown[]>;
 };
 
 /** HTML serializers keyed by node name. One map belongs to one editor. */

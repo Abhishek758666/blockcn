@@ -13,7 +13,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U3 | Suggestion mode (tracked changes) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U1 | XL |
 | U4 | Find and replace — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
 | U5 | Word and character count — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | S |
-| U6 | DOCX + PDF export, DOCX import | A4 (done) | L |
+| U6 | DOCX + PDF export, DOCX import — **done 2026-11-14** (see `FIX_PROGRESS.md`) | A4 (done) | L |
 | U7 | Import UI with report | U6 | M |
 | U8+ | Emoji picker extras (skin tones, recents, categories, custom sets) | U8 | S |
 | U9 | Link previews and SSRF-safe unfurl endpoint | — | M |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U1, U2, then U6. U1 was built early, on 2026-11-04, U2, U3, U4, and U5 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U7, then U10. U1 was built early, on 2026-11-04, U2, U3, U4, U5, and U6 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -107,6 +107,9 @@ Tests: words across blocks, CJK, limit enforcement on paste, selection stats.
 ```
 
 ### U6: DOCX and PDF export, DOCX import
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U6 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U6. Do it after A4.
 Add DOCX export (lazy-load the `docx` library) through the per-editor serializer registry: each node gets an optional `docx` serializer; core blocks, tables, lists (nested numbering), code, callouts, images (embedded), math (as image or OMML if feasible; document the choice), and headings map to Word styles.

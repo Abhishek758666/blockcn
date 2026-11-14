@@ -229,14 +229,23 @@ KaTeX is about 90 kB gzipped. The math node views call `loadKatex()` from `lib/l
 
 ## Export
 
-`<ExportMenu />` (from `export-menu`) opens a file menu inside `Editor`. **Import…** reads a `.md` or `.html` file into the document. **HTML** previews a standalone file, and **Markdown** downloads `.md`. When the Excalidraw addon is registered, drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file contents.
+`<ExportMenu />` (from `export-menu`) opens a file menu inside `Editor`. **Import…** reads a `.md`, `.html`, or `.docx` file into the document. **HTML** previews a standalone file, **Markdown** downloads `.md`, and **Word** downloads `.docx`. **PDF** opens the browser print dialog on that same HTML, so you can save a PDF there. `docx` and `mammoth` load the first time you export or import Word, not with the editor.
+
+Word headings use Heading 1–6. Nested lists keep their numbering level. Tables, code, callouts, and images are included, and an image is embedded when it is a PNG, JPEG, GIF, or BMP. Math is one Office Math run of the LaTeX source, not a drawn equation and not a picture: building the fraction tree or a PNG would pull KaTeX into the Word download. Columns are written one after another, because a column layout in Word is a property of the page. A tag Word's HTML has no block for becomes an unsupported block. The original JSON is not stored on that block.
+
+PDF does not use a PDF library. pdfmake and jsPDF are hundreds of kilobytes even when loaded later, and the print dialog already paginates. The printed page is the exported HTML in a hidden frame, so the editor's menus are not on it. Headings stay with the following paragraph, and images, tables, code, and quotes do not split across a page.
+
+When the Excalidraw addon is registered, drawings become embedded PNGs. Pass `hooks.formats` to add another download format, and `hooks.onExport` to observe the file. A Word export leaves `content` empty and sets `bytes`.
 
 To change the filename, serialization or download, pass `hooks`:
 
 ```tsx
 <ExportMenu
   hooks={{
-    getFilename: (title, format) => `${title || "untitled"}.${format === "markdown" ? "md" : "html"}`,
+    getFilename: (title, format) => {
+      const ext = format === "markdown" ? "md" : format === "docx" ? "docx" : "html";
+      return `${title || "untitled"}.${ext}`;
+    },
   }}
 />
 ```

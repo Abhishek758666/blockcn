@@ -107,6 +107,7 @@ exports[`serialize: snapshots > wraps the body in a standalone HTML document 1`]
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A &lt;b&gt; title</title>
+<style>@media print{@page{margin:2cm}body{max-width:none;padding:0}h1,h2,h3,h4,h5,h6{break-after:avoid}img,table,pre,blockquote,figure{break-inside:avoid}tr{break-inside:avoid}}</style>
 </head>
 <body style="font-family:ui-sans-serif,system-ui,sans-serif;color:#111827;line-height:1.65;max-width:720px;margin:0 auto;padding:40px 24px;background:#ffffff">
 <p style="margin:0 0 16px;text-align:start">hi</p>

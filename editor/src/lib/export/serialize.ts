@@ -8,6 +8,7 @@ import { mentionColor, mentionExportStyle } from "../mentionColor";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
 import { safeUrl } from "../mediaUrl";
 import { CSS, attrNumber, attrString, escapeHtml, tag, withAlign } from "./html";
+import { PRINT_DOCUMENT_CSS } from "./docx/printDocument";
 
 export { CSS, attrNumber, attrString, escapeHtml, figure, mediaBoxStyle, tag, withAlign } from "./html";
 
@@ -430,6 +431,7 @@ export function serializeHtmlDocument(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
+<style>${PRINT_DOCUMENT_CSS}</style>
 </head>
 <body style="${CSS.body}">
 ${body}

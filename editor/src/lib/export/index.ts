@@ -27,6 +27,8 @@ export type ExportResult = {
   format: string;
   filename: string;
   content: string;
+  /** Set for a Word download. `content` stays empty because the file is binary. */
+  bytes?: Uint8Array;
   doc: JSONContent;
 };
 
@@ -37,7 +39,10 @@ export type HtmlPreview = {
 };
 
 export function downloadText(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  downloadBlob(filename, new Blob([content], { type: `${mime};charset=utf-8` }));
+}
+
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

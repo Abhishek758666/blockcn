@@ -492,7 +492,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     },
     {
@@ -823,7 +823,7 @@
       "name": "export-menu",
       "type": "registry:component",
       "title": "Export Menu",
-      "description": "HTML/Markdown export UI plus the underlying serializer (Tiptap JSON -> HTML/Markdown). Addon nodes register their own serializers and drawing export; this item does not import media or Excalidraw.",
+      "description": "File menu for HTML, Markdown, and Word export, PDF via the browser print dialog, and Markdown, HTML, and Word import. The serializer turns Tiptap JSON into HTML or Markdown. Word and the Word importer load on first use. Addon nodes register their own serializers and drawing export; this item does not import media or Excalidraw.",
       "files": [
         {
           "path": "src/components/editor/ExportMenu.tsx",
@@ -849,6 +849,26 @@
           "path": "src/lib/export/import.ts",
           "type": "registry:lib",
           "target": "src/lib/export/import.ts"
+        },
+        {
+          "path": "src/lib/export/docx/exportDocx.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/exportDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/importDocx.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/importDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/serializeDocx.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/serializeDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/printDocument.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/printDocument.ts"
         }
       ],
       "registryDependencies": [
@@ -859,10 +879,12 @@
         "@tiptap/core@3.29.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "docx@9.15.3",
+        "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {

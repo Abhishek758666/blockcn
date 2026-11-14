@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import {
   buildHtmlPreview,
+  downloadBlob,
   downloadText,
   exportMarkdown,
   type ExportFormat,
@@ -10,6 +11,7 @@ import {
 } from "../../lib/export";
 import { collectDrawingDataUrls, exportRegistryOf, prepareExportDoc } from "../../lib/export/registry";
 import { importDocumentFile } from "../../lib/export/import";
+import { printHtmlDocument } from "../../lib/export/docx/printDocument";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
 import { editorDirection } from "../../editor-core/direction";
 
@@ -53,6 +55,28 @@ export function useExport(
           setHtmlPreview(await buildHtmlPreview(json, options, editor.schema, editorDirection(editor), editor));
           return;
         }
+        if (format === "docx") {
+          const { exportDocxDocument } = await import("../../lib/export/docx/exportDocx");
+          const result = await exportDocxDocument(json, {
+            serializers: exportRegistryOf(editor)?.serializers,
+            rtl: editorDirection(editor) === "rtl",
+          });
+          const filename = options.getFilename ? options.getFilename(documentTitle(json), "docx") : result.filename;
+          options.onExport?.({ format: "docx", filename, content: "", bytes: result.bytes, doc: json });
+          downloadBlob(filename, new Blob([result.bytes.slice()], { type: result.mime }));
+          return;
+        }
+        if (format === "pdf") {
+          const preview = await buildHtmlPreview(json, options, editor.schema, editorDirection(editor), editor);
+          options.onExport?.({
+            format: "pdf",
+            filename: preview.filename.replace(/\.html$/, ".pdf"),
+            content: preview.content,
+            doc: json,
+          });
+          printHtmlDocument(preview.content);
+          return;
+        }
         await exportMarkdown(json, options, editor);
       } catch (error) {
         console.error("Export failed", error);
@@ -74,8 +98,23 @@ export function useExport(
 
   const importFile = useCallback(
     async (file: File) => {
-      if (!editor) return;
-      importDocumentFile(editor, file, await file.text());
+      if (!editor || pendingRef.current) return;
+      const docx = file.name.toLowerCase().endsWith(".docx") || file.type.includes("wordprocessingml");
+      if (!docx) {
+        importDocumentFile(editor, file, await file.text());
+        return;
+      }
+      pendingRef.current = true;
+      setPending("docx");
+      try {
+        const { importDocxFile } = await import("../../lib/export/docx/importDocx");
+        await importDocxFile(editor, file);
+      } catch (error) {
+        console.error("Import failed", error);
+      } finally {
+        pendingRef.current = false;
+        setPending(null);
+      }
     },
     [editor],
   );

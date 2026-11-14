@@ -12,7 +12,7 @@ export {
   FindReplacePanel,
 } from "./components/editor/FindReplacePanel";
 export {
-  /** Menu that downloads the document as HTML or Markdown. @category export-menu */
+  /** Menu that imports Markdown, HTML, or Word, and downloads HTML, Markdown, or Word, or prints a PDF. @category export-menu */
   ExportMenu,
 } from "./components/editor/ExportMenu";
 export {

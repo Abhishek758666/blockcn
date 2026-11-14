@@ -51,6 +51,7 @@ import { resolveCore, type CoreOptions, type ResolvedCore } from "./coreOptions"
 import { starterKitOptions } from "./starterKitConfig";
 import { BlockError, type BlockErrorHandler } from "../view/blockError";
 import { FindReplace } from "../find/findExtension";
+import { DocumentStatsExtension, parseLimit } from "../stats/documentStatsExtension";
 
 export type { CoreOptions } from "./coreOptions";
 export type { StarterKitOptions } from "@tiptap/starter-kit";
@@ -131,6 +132,9 @@ function coreExtensions({
     ...when(menuLevels.some((level) => level >= 4), HeadingMenu.configure({ levels: menuLevels })),
     // Before EditorLock so Mod-F still opens find while the editor is locked.
     ...when(resolved.findReplace, FindReplace.configure({ shortcuts })),
+    ...(resolved.documentStats
+      ? [DocumentStatsExtension.configure({ limit: parseLimit(resolved.documentStats.limit) })]
+      : []),
     EditorLock,
     UrlSafety,
     I18n.configure({ messages }),

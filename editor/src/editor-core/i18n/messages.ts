@@ -544,6 +544,19 @@ export const defaultMessages = {
     invalid: "Invalid regular expression",
   },
 
+  stats: {
+    /** `{count}` is the number of words. */
+    words: "{count} words",
+    /** `{count}` is the number of characters. */
+    characters: "{count} characters",
+    /** `{count}` is minutes, rounded up, at 200 words per minute. */
+    readingTime: "{count} min read",
+    /** `{count}` is characters or words still allowed. */
+    remaining: "{count} remaining",
+    /** `{count}` is the number of words in the selection. */
+    selection: "{count} words selected",
+  },
+
   notices: {
     dismiss: "Dismiss",
   },

@@ -7,6 +7,7 @@ import { OutlineNav } from "./OutlineNav";
 import { BlockAnnouncer } from "./BlockAnnouncer";
 import { MarkdownPasteNotice } from "./MarkdownPasteNotice";
 import { FindReplacePanel } from "./FindReplacePanel";
+import { DocumentStats } from "./DocumentStats";
 import { EditorContext, useEditorContext } from "../../editor-core/context";
 import { MessagesContext } from "../../editor-core/i18n/context";
 import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
@@ -184,6 +185,7 @@ export const Editor = Object.assign(EditorRoot, {
   SideMenu,
   FormattingToolbar,
   Outline: EditorOutline,
+  Stats: DocumentStats,
   Chrome: EditorChrome,
   Default: EditorDefault,
 });

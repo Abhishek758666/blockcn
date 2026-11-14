@@ -40,11 +40,17 @@ export {
 export {
   /** Core extensions, with `core` and `starterKit` overrides. @category editor-core */
   createEditorExtensions,
-  /** Which core blocks to include, omit, or configure. `findReplace: false` turns find off. @category editor-core */
+  /** Which core blocks to include, omit, or configure. `findReplace: false` turns find off. `documentStats: false` turns word count off. @category editor-core */
   type CoreOptions,
   /** StarterKit options deep-merged over the defaults. @category editor-core */
   type StarterKitOptions,
 } from "./editor-core/schema/extensions";
+export {
+  /** Word count, character count, and reading time for the document and the selection. @category editor-core */
+  useDocumentStats,
+  /** Words, characters, blocks, reading time, remaining room, and the selection. @category editor-core */
+  type DocumentStats,
+} from "./editor-core/stats/useDocumentStats";
 export {
   /** Default key for every configurable command. @category editor-core */
   DEFAULT_SHORTCUTS,

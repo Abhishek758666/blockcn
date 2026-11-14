@@ -11,8 +11,10 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | Export | Summary |
 | --- | --- |
 | `createEditorExtensions` | Core extensions, with `core` and `starterKit` overrides. |
-| `CoreOptions` | Which core blocks to include, omit, or configure. `findReplace: false` turns find off. |
+| `CoreOptions` | Which core blocks to include, omit, or configure. `findReplace: false` turns find off. `documentStats: false` turns word count off. |
 | `StarterKitOptions` | StarterKit options deep-merged over the defaults. |
+| `useDocumentStats` | Word count, character count, and reading time for the document and the selection. |
+| `DocumentStats` | Words, characters, blocks, reading time, remaining room, and the selection. |
 | `DEFAULT_SHORTCUTS` | Default key for every configurable command. |
 | `formatShortcut` | Renders a shortcut, with Mod as ⌘ or Ctrl. |
 | `BlockcnCommandId` | Id of a command in `DEFAULT_SHORTCUTS`. |

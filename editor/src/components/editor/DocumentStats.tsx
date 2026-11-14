@@ -1,0 +1,25 @@
+import { useEditorContext } from "../../editor-core/context";
+import { useMessages } from "../../editor-core/i18n/context";
+import { format } from "../../editor-core/i18n/messages";
+import { useDocumentStats } from "../../editor-core/stats/useDocumentStats";
+import { cn } from "@/lib/utils";
+
+/** Optional footer: words, characters, reading time, and the selection when there is one. */
+export function DocumentStats({ className }: { className?: string }) {
+  const editor = useEditorContext();
+  const stats = useDocumentStats(editor);
+  const messages = useMessages();
+  if (!stats) return null;
+  return (
+    <p
+      data-blockcn-stats=""
+      className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground", className)}
+    >
+      <span>{format(messages.stats.words, { count: stats.words })}</span>
+      <span>{format(messages.stats.characters, { count: stats.characters })}</span>
+      <span>{format(messages.stats.readingTime, { count: stats.readingTimeMinutes })}</span>
+      {stats.remaining != null ? <span>{format(messages.stats.remaining, { count: stats.remaining })}</span> : null}
+      {stats.selection ? <span>{format(messages.stats.selection, { count: stats.selection.words })}</span> : null}
+    </p>
+  );
+}

@@ -20,6 +20,11 @@ export interface CoreOptions {
   orderedList?: false | Record<string, never>;
   /** `false` leaves out find and replace. Omit it to install both. */
   findReplace?: false;
+  /**
+   * `false` leaves out word and character counts. `limit` refuses typing and
+   * paste that would grow past a character count or a word count.
+   */
+  documentStats?: false | { limit?: { characters: number } | { words: number } };
 }
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -47,6 +52,7 @@ export interface ResolvedCore {
   bulletList: boolean;
   orderedList: boolean;
   findReplace: boolean;
+  documentStats: false | { limit?: { characters: number } | { words: number } };
   /** StarterKit option objects for keys the caller configured. `false` removes the extension. */
   starter: {
     blockquote?: false | Record<string, never>;
@@ -115,6 +121,7 @@ export function resolveCore(core: CoreOptions = {}): ResolvedCore {
     bulletList,
     orderedList,
     findReplace: core.findReplace !== false,
+    documentStats: core.documentStats === false ? false : { limit: core.documentStats?.limit },
     starter: {
       blockquote: starterValue(core.blockquote),
       horizontalRule: starterValue(core.horizontalRule),

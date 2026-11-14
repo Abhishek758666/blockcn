@@ -12,7 +12,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U2 | Version history — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | L |
 | U3 | Suggestion mode (tracked changes) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U1 | XL |
 | U4 | Find and replace — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
-| U5 | Word and character count | — | S |
+| U5 | Word and character count — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | S |
 | U6 | DOCX + PDF export, DOCX import | A4 (done) | L |
 | U7 | Import UI with report | U6 | M |
 | U8+ | Emoji picker extras (skin tones, recents, categories, custom sets) | U8 | S |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U5, U1, U2, then U6. U1 was built early, on 2026-11-04, U2, U3, and U4 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U1, U2, then U6. U1 was built early, on 2026-11-04, U2, U3, U4, and U5 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -95,6 +95,9 @@ Tests: each option, regex errors shown inline, collapsed toggle, replace-all und
 ```
 
 ### U5: Word and character count
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U5 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U5.
 Add document statistics: wire @tiptap/extension-character-count (or an equivalent on the changed range), expose useDocumentStats(editor) → { words, characters, charactersNoSpaces, blocks, readingTimeMinutes } and selection stats when there is a selection. Add `limit` support (characters or words) that blocks input beyond the limit and exposes `remaining`.

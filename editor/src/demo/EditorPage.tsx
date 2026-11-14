@@ -64,6 +64,7 @@ export function EditorPage({
               </Editor.Chrome>
             </Editor.Frame>
             <Editor.Outline />
+            <Editor.Stats className="mt-3" />
           </div>
           {comments ? (
             <>

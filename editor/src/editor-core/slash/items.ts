@@ -21,6 +21,7 @@ import {
 import { getTopLevelBlockAt } from "../commands/blockCommands";
 import { coreBlockAvailable } from "../schema/coreAvailability";
 import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
+import { rankByScore, slashFieldScore } from "./slashScore";
 
 /** Any category id. Built-in ids are the `SLASH_CATEGORY_*` constants. */
 export type SlashCategoryId = string;
@@ -45,6 +46,10 @@ export interface SlashItem {
   label: string;
   description: string;
   keywords: string[];
+  /** Extra search text that is not shown in the row. */
+  aliases?: string[];
+  /** Markdown shortcut shown at the end of the row, such as `#` or `-`. */
+  shortcut?: string;
   icon: LucideIcon;
   category: SlashCategoryId;
   /**
@@ -170,6 +175,21 @@ function wrapCurrentBlock(
     .run();
 }
 
+const SLASH_SHORTCUTS: Partial<Record<CoreBlockType, string>> = {
+  heading1: "#",
+  heading2: "##",
+  heading3: "###",
+  heading4: "####",
+  heading5: "#####",
+  heading6: "######",
+  bulletList: "-",
+  orderedList: "1.",
+  blockquote: ">",
+  codeBlock: "```",
+  taskList: "[]",
+  horizontalRule: "---",
+};
+
 export function blockItem(
   type: CoreBlockType,
   icon: LucideIcon,
@@ -183,6 +203,7 @@ export function blockItem(
     label: overrides?.label ?? meta.label,
     description: overrides?.description ?? meta.description,
     keywords: overrides?.keywords ?? meta.keywords,
+    shortcut: SLASH_SHORTCUTS[type],
     icon,
     category,
     command: blockCommands[type],
@@ -344,10 +365,8 @@ export function normalizeSearchText(value: string): string {
   return value.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
 }
 
-function matchesQuery(item: SlashItem, query: string) {
-  return [item.label, item.description, item.id, ...item.keywords].some((value) =>
-    normalizeSearchText(value).includes(query),
-  );
+function slashFields(item: SlashItem): string[] {
+  return [item.label, item.description, item.id, ...item.keywords, ...(item.aliases ?? [])];
 }
 
 export function filterSlashCategories(
@@ -357,10 +376,19 @@ export function filterSlashCategories(
   const q = normalizeSearchText(query.trim());
   if (!q) return categories;
 
-  return categories
-    .map((category) => ({
+  const scored = categories.map((category) => ({
+    category,
+    rows: category.items.map((item, index) => ({ item, index, score: slashFieldScore(slashFields(item), q) })),
+  }));
+  const strong = scored.some((entry) => entry.rows.some((row) => row.score >= 200));
+  return scored
+    .map(({ category, rows }) => ({
       ...category,
-      items: category.items.filter((item) => matchesQuery(item, q)),
+      items: rankByScore(
+        rows.filter((row) => row.score > 0 && (!strong || row.score >= 200)).map((row) => row.item),
+        q,
+        slashFields,
+      ),
     }))
     .filter((category) => category.items.length > 0);
 }

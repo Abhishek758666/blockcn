@@ -4,6 +4,7 @@ import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tipta
 import { ImageIcon } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { LazyMount } from "../../editor-core/view/LazyMount";
+import { imageFrameStyle } from "../../lib/export/html";
 
 const MIN_WIDTH = 80;
 
@@ -34,6 +35,8 @@ export function ImageBlockView({
   const align = (node.attrs.align as ImageAlign | null) ?? "center";
   const background = (node.attrs.background as string | null) ?? null;
   const caption = (node.attrs.caption as string | null) ?? "";
+  const rotate = Number(node.attrs.rotate) || 0;
+  const frame = imageFrameStyle(node.attrs as Record<string, unknown>);
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -142,6 +145,7 @@ export function ImageBlockView({
               className="block h-auto max-w-full rounded-md"
               style={{
                 width: displayWidth ?? "auto",
+                ...frame,
               }}
               onError={() => setLoadError(true)}
               onLoad={() => setLoadError(false)}
@@ -171,6 +175,39 @@ export function ImageBlockView({
             />
           ) : caption ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">{caption}</p>
+          ) : null}
+
+          {editable && selected ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1" contentEditable={false}>
+              <button
+                type="button"
+                aria-label={messages.media.rotate}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => updateAttributes({ rotate: (rotate + 90) % 360 })}
+              >
+                {messages.media.rotate}
+              </button>
+              {(
+                [
+                  ["cropX", messages.media.cropStart],
+                  ["cropY", messages.media.cropTop],
+                  ["cropWidth", messages.media.cropWidth],
+                  ["cropHeight", messages.media.cropHeight],
+                ] as const
+              ).map(([key, label]) => (
+                <input
+                  key={key}
+                  type="number"
+                  className="w-14"
+                  aria-label={label}
+                  value={typeof node.attrs[key] === "number" ? String(node.attrs[key]) : ""}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    updateAttributes({ [key]: value === "" ? null : Number(value) });
+                  }}
+                />
+              ))}
+            </div>
           ) : null}
 
           {editable && selected && (

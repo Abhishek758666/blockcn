@@ -62,12 +62,48 @@ export function withAlign(style: string, node: JSONContent): string {
 
 const MEDIA_MARGIN = { left: "0 auto 0 0", center: "0 auto", right: "0 0 0 auto" } as const;
 
+function percent(value: number | null, fallback: number): number {
+  if (value == null || Number.isNaN(value)) return fallback;
+  return Math.min(100, Math.max(0, value));
+}
+
+/** Non-destructive crop and rotation. Empty when the image is uncropped and unrotated. */
+export function imageFrameCss(node: JSONContent): string {
+  const rotate = attrNumber(node, "rotate") ?? 0;
+  const cropX = attrNumber(node, "cropX");
+  const cropY = attrNumber(node, "cropY");
+  const cropWidth = attrNumber(node, "cropWidth");
+  const cropHeight = attrNumber(node, "cropHeight");
+  const parts: string[] = [];
+  if (rotate) parts.push(`transform:rotate(${Math.round(rotate)}deg)`);
+  if (cropWidth != null && cropHeight != null && cropWidth > 0 && cropHeight > 0) {
+    const x = percent(cropX, 0);
+    const y = percent(cropY, 0);
+    const right = percent(100 - x - cropWidth, 0);
+    const bottom = percent(100 - y - cropHeight, 0);
+    parts.push(`clip-path:inset(${percent(y, 0)}% ${right}% ${bottom}% ${percent(x, 0)}%)`);
+  }
+  return parts.join(";");
+}
+
+/** The crop and rotate declarations as separate style fields, for the live image view. */
+export function imageFrameStyle(attrs: Record<string, unknown>): { transform?: string; clipPath?: string } {
+  const style: { transform?: string; clipPath?: string } = {};
+  for (const part of imageFrameCss({ attrs }).split(";")) {
+    const [key, value] = part.split(":");
+    if (key === "transform" && value) style.transform = value;
+    if (key === "clip-path" && value) style.clipPath = value;
+  }
+  return style;
+}
+
 export function mediaBoxStyle(node: JSONContent, base: string): string {
   const align = attrString(node, "align");
   const margin = MEDIA_MARGIN[align === "left" || align === "right" ? align : "center"];
   const width = attrNumber(node, "width");
   const widthStyle = width && width > 0 ? `;width:${Math.round(width)}px` : "";
-  return `${base};margin:${margin}${widthStyle}`;
+  const frame = imageFrameCss(node);
+  return `${base};margin:${margin}${widthStyle}${frame ? `;${frame}` : ""}`;
 }
 
 export function figure(inner: string, caption: string | null): string {

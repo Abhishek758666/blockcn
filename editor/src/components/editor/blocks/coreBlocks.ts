@@ -224,7 +224,7 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
 
 export const calloutExtension = Callout.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(withBlockBoundary(CalloutView));
+    return ReactNodeViewRenderer(withBlockBoundary(CalloutView), { selectedOnTextSelection: true });
   },
 });
 

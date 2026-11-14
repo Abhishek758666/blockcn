@@ -184,10 +184,15 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
                               <span className="truncate text-sm font-medium leading-none">
                                 {item.label}
                               </span>
-                              <span className="truncate text-xs text-muted-foreground">
-                                {item.description}
-                              </span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {item.description}
                             </span>
+                          </span>
+                          {item.shortcut ? (
+                            <kbd className="ms-auto shrink-0 text-xs text-muted-foreground" translate="no">
+                              {item.shortcut}
+                            </kbd>
+                          ) : null}
                           </>
                         )}
                       </CommandItem>

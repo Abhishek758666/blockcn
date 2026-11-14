@@ -22,9 +22,9 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U12+ | Long-press drag on touch — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U12 | M |
 | U14 | Table upgrades (resize, reorder, sort, sticky header) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
 | U15 | Code block upgrades (line numbers, filename, wrap, highlight lines) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | S |
-| U16 | Callout upgrades (types, icon picker, admonitions) | U8 | S |
-| U17 | Media upgrades (captions, crop, gallery, paste modes) | — | M |
-| U18 | Slash menu upgrades (fuzzy, recents, aliases) | — | S |
+| U16 | Callout upgrades (types, icon picker, admonitions) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | U8 | S |
+| U17 | Media upgrades (captions, crop, gallery, paste modes) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
+| U18 | Slash menu upgrades (fuzzy, recents, aliases) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | S |
 | U20 | Presence UI (avatars, follow mode) | — | M |
 | U21 | Offline support and sync status | — | M |
 | D1 | AI writing features (autocomplete, summarize, grammar) | (U1 for AI in comments) | L |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U16. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U20. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, and U18 on 2026-11-15, at the owner's request.
 
 ---
 
@@ -201,6 +201,9 @@ Tests per attr, export, indent, a11y.
 ```
 
 ### U16: Callout upgrades
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the U16 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U16.
 Add callout types (info, warning, success, danger, note, custom) with colours from the --blockcn-* tokens (A11), an icon picker (U8's emoji picker plus lucide icons), and a "Turn into callout type" control. Export maps types to GitHub-style admonitions in Markdown (> [!NOTE]) and classes in HTML; Markdown paste parses those admonitions back.
@@ -208,6 +211,9 @@ Tests: types, picker, export/paste round-trip.
 ```
 
 ### U17: Media upgrades
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the U17 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U17.
 Add to the media add-on: image caption (editable inline, exported as figcaption), crop/rotate (non-destructive attrs, applied via CSS and on export), image gallery block (grid of images, reorder, lightbox), and an option `pasteImagesAs: "upload" | "dataUrl" | "objectUrl"` with size limits for data URLs.
@@ -215,6 +221,9 @@ Tests: caption round-trip, crop attrs in export, gallery reorder and undo, paste
 ```
 
 ### U18: Slash menu upgrades
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the U18 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U18.
 Add fuzzy scoring (subsequence + word-start bonus) on top of normalizeSearchText, "Recently used" section (per user, localStorage in try/catch, opt-out), aliases per item, and a keyboard hint column showing markdown shortcuts. Keep results stable for the same query.

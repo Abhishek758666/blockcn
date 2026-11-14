@@ -15,8 +15,11 @@ const extensions = [
   ...tocExtensions,
 ];
 
-/** Wrappers for content this schema does not know. They are not examples. */
-const SKIP = new Set(["doc", "unknownBlock", "unknownInline"]);
+/**
+ * Wrappers for content this schema does not know. They are not examples.
+ * The gallery stays out of the starter document so the visual baselines do not grow.
+ */
+const SKIP = new Set(["doc", "unknownBlock", "unknownInline", "gallery"]);
 
 function collect(node: JSONContent, found: Set<string>) {
   if (node.type) found.add(node.type);

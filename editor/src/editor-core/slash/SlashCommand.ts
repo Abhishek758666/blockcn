@@ -11,6 +11,7 @@ import {
 } from "../../components/editor/SlashMenu";
 import {
   availableSlashCategories,
+  filterSlashCategories,
   filterSlashItems,
   localizeSlashCategories,
   mergeSlashCategories,
@@ -20,6 +21,7 @@ import {
 import { getMessages } from "../i18n/I18n";
 import { editorDirection } from "../direction";
 import { acceptSlashItem } from "../hooks/blockHooks";
+import { readSlashRecents, rememberSlashItem, withSlashRecents } from "./slashRecent";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -50,16 +52,22 @@ export function slashItems(editor: Editor, query: string): SlashItem[] {
   const storage = editor.storage.slashCommand;
   const extension = editor.extensionManager.extensions.find((item) => item.name === "slashCommand");
   const configured = (extension?.options.categories ?? []) as SlashCategory[];
-  const categories = availableSlashCategories(
-    localizeSlashCategories(mergeSlashCategories([configured, storage?.extraCategories ?? []]), getMessages(editor)),
+  const messages = getMessages(editor);
+  let categories = availableSlashCategories(
+    localizeSlashCategories(mergeSlashCategories([configured, storage?.extraCategories ?? []]), messages),
     editor,
   );
+  if (!query.trim() && extension?.options.recent !== false) {
+    categories = withSlashRecents(categories, readSlashRecents(), messages.slash.categories.recent ?? "Recently used");
+  }
   const found = filterSlashItems(categories, query);
   return storage?.filterItems?.(found, query, editor) ?? found;
 }
 
 export interface SlashCommandOptions {
   categories: SlashCategory[];
+  /** `false` hides the Recently used section and does not write localStorage. */
+  recent?: boolean;
   suggestion: Omit<SuggestionOptions, "editor" | "items" | "render">;
 }
 
@@ -73,6 +81,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
   addOptions() {
     return {
       categories: [],
+      recent: true,
       suggestion: {
         char: "/",
         startOfLine: false,
@@ -107,14 +116,20 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
-    const categories = () =>
-      availableSlashCategories(
+    const categories = (query: string) => {
+      const messages = getMessages(editor);
+      let list = availableSlashCategories(
         localizeSlashCategories(
           mergeSlashCategories([this.options.categories, this.storage.extraCategories]),
-          getMessages(editor),
+          messages,
         ),
         editor,
       );
+      if (!query.trim() && this.options.recent !== false) {
+        list = withSlashRecents(list, readSlashRecents(), messages.slash.categories.recent ?? "Recently used");
+      }
+      return filterSlashCategories(list, query);
+    };
 
     return [
       Suggestion({
@@ -137,15 +152,17 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
               component = new ReactRenderer(SlashMenu, {
                 editor: props.editor,
                 props: {
-                  categories: categories(),
+                  categories: categories(props.query),
                   noResults: getMessages(editor).slash.noResults,
                   emptyState: editor.storage.slashCommand?.emptyState,
                   renderItem: editor.storage.slashCommand?.renderItem,
                   listLabel: getMessages(editor).slash.listLabel,
                   editor,
                   items: props.items,
-                  command: (item: (typeof props.items)[number]) =>
-                    acceptSlashItem(editor, item, () => props.command(item)),
+                  command: (item: (typeof props.items)[number]) => {
+                    if (this.options.recent !== false) rememberSlashItem(item.id);
+                    acceptSlashItem(editor, item, () => props.command(item));
+                  },
                 },
               });
               anchor.appendChild(component.element);
@@ -155,14 +172,16 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
             },
             onUpdate: (props) => {
               component.updateProps({
-                categories: categories(),
+                categories: categories(props.query),
                 noResults: getMessages(editor).slash.noResults,
                 emptyState: editor.storage.slashCommand?.emptyState,
                 renderItem: editor.storage.slashCommand?.renderItem,
                 listLabel: getMessages(editor).slash.listLabel,
                 items: props.items,
-                command: (item: (typeof props.items)[number]) =>
-                  acceptSlashItem(editor, item, () => props.command(item)),
+                command: (item: (typeof props.items)[number]) => {
+                  if (this.options.recent !== false) rememberSlashItem(item.id);
+                  acceptSlashItem(editor, item, () => props.command(item));
+                },
               });
               const rect = props.clientRect?.();
               if (rect && anchor) position(anchor, rect);

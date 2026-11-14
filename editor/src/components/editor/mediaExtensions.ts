@@ -20,6 +20,23 @@ import {
   type MediaUploadOptions,
 } from "./mediaUpload";
 import { EmbedFrame } from "./embedFrame";
+import { Gallery } from "./gallery";
+import { GalleryView } from "./GalleryView";
+
+function numberAttr(name: string) {
+  return {
+    default: null as number | null,
+    parseHTML: (element: HTMLElement) => {
+      const value = Number(element.getAttribute(`data-${name}`));
+      return Number.isFinite(value) ? value : null;
+    },
+    renderHTML: (attributes: Record<string, unknown>) => {
+      const key = name === "crop-x" ? "cropX" : name === "crop-y" ? "cropY" : name === "crop-width" ? "cropWidth" : "cropHeight";
+      const value = attributes[key];
+      return typeof value === "number" ? { [`data-${name}`]: String(value) } : {};
+    },
+  };
+}
 
 const ImageBlock = Image.extend({
   addStorage() {
@@ -54,6 +71,15 @@ const ImageBlock = Image.extend({
         renderHTML: (attributes) =>
           attributes.caption ? { "data-caption": attributes.caption } : {},
       },
+      rotate: {
+        default: 0,
+        parseHTML: (element) => Number(element.getAttribute("data-rotate")) || 0,
+        renderHTML: (attributes) => (attributes.rotate ? { "data-rotate": String(attributes.rotate) } : {}),
+      },
+      cropX: numberAttr("crop-x"),
+      cropY: numberAttr("crop-y"),
+      cropWidth: numberAttr("crop-width"),
+      cropHeight: numberAttr("crop-height"),
       ...uploadAttributes,
     };
   },
@@ -113,6 +139,11 @@ export type MediaExtensionsOptions = MediaUploadOptions & {
 export function createMediaExtensions({ embedAllowlist = [], ...upload }: MediaExtensionsOptions = {}) {
   return [
     ImageBlock,
+    Gallery.extend({
+      addNodeView() {
+        return ReactNodeViewRenderer(withBlockBoundary(GalleryView), { as: "div" });
+      },
+    }),
     VideoBlockViewExt,
     AudioBlockViewExt,
     FileBlockViewExt,

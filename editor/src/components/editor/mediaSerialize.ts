@@ -53,6 +53,19 @@ export const mediaSerializers: SerializerMap = {
       return tag("p", CSS.p, src ? tag("a", CSS.a, label, ` href="${escapeHtml(src)}"`) : label);
     },
   },
+  gallery: {
+    html: (node) => {
+      const images = Array.isArray(node.attrs?.images) ? node.attrs.images : [];
+      const cells = images.flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const src = safeUrl("src" in entry && typeof entry.src === "string" ? entry.src : null);
+        if (!src) return [];
+        const alt = escapeHtml("alt" in entry && typeof entry.alt === "string" ? entry.alt : "");
+        return [`<figure style="margin:0"><img src="${escapeHtml(src)}" alt="${alt}" style="max-width:100%;height:auto;display:block"></figure>`];
+      });
+      return `<div class="gallery" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cells.join("")}</div>`;
+    },
+  },
   embedFrame: {
     html: (node) => {
       const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";

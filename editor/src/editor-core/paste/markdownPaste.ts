@@ -3,6 +3,7 @@ import { Fragment, Slice, type Schema } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
 import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../markdown/manager";
 import { Plugin, type Transaction } from "@tiptap/pm/state";
+import { calloutsFromAdmonitions } from "../schema/calloutAdmonition";
 import { isEditorLocked } from "../lock/EditorLock";
 
 /** How plain-text Markdown pastes are handled. `"auto"` converts only strong matches. */
@@ -34,6 +35,7 @@ const PROMPT_MS = 8000;
 
 const HEADING = /^#{1,6}[ \t]+\S/;
 const BLOCKQUOTE = /^>[ \t]+\S/;
+const ADMONITION = /^>[ \t]+\[!(?:NOTE|TIP|INFO|IMPORTANT|SUCCESS|WARNING|CAUTION|DANGER)\]/i;
 const HR = /^(?:-{3,}|\*{3,}|_{3,})[ \t]*$/;
 const TASK = /^[ \t]*[-*+][ \t]+\[[ xX]\][ \t]+\S/;
 const LIST = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\S/;
@@ -150,7 +152,7 @@ function commentedCode(sample: string, kinds: Set<string>): boolean {
 export function classifyMarkdownPaste(text: string): MarkdownPasteClass {
   const sample = normalizeNewlines(text).trim();
   if (sample.length < 2) return "plain";
-  if (hasClosingFence(sample) || hasGfmTable(sample)) return "markdown";
+  if (hasClosingFence(sample) || hasGfmTable(sample) || hasAdmonition(sample)) return "markdown";
   const kinds = signalKinds(sample);
   if (kinds.size >= 3) return "markdown";
   if (looksLikeCode(sample) || commentedCode(sample, kinds)) return "plain";
@@ -162,6 +164,10 @@ export function classifyMarkdownPaste(text: string): MarkdownPasteClass {
  * True when plain text is clearly Markdown (see `classifyMarkdownPaste`).
  * Kept so callers that only need the auto-convert decision stay simple.
  */
+function hasAdmonition(sample: string): boolean {
+  return sample.split("\n").some((line) => ADMONITION.test(line));
+}
+
 export function looksLikeMarkdown(text: string): boolean {
   return classifyMarkdownPaste(text) === "markdown";
 }
@@ -248,7 +254,8 @@ function keepKnownNodes(node: JSONContent, schema: Schema): JSONContent[] {
 }
 
 function applyMarkdown(editor: Editor, text: string, range?: { from: number; to: number }): boolean {
-  const json = parseMarkdown(editor.extensionManager.extensions, normalizeNewlines(text));
+  const parsed = parseMarkdown(editor.extensionManager.extensions, normalizeNewlines(text));
+  const json = parsed ? calloutsFromAdmonitions(parsed) : null;
   if (!json || editor.isDestroyed) return false;
   const prepared = json.type === "doc" ? (json.content ?? []).flatMap((node) => keepKnownNodes(node, editor.schema)) : json;
   const content = prepared;

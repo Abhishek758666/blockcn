@@ -4,6 +4,9 @@
 
 ### Added
 
+- A callout has a type: info, warning, success, danger, note, or custom. Choosing a preset sets a lucide icon and a colour from the existing highlight tokens. Those controls show while the caret is in the callout. Markdown export writes a GitHub admonition (`> [!WARNING]`), and pasting one turns it back into a callout. HTML adds `class="callout-warning"` and `data-type`. A callout with no type stays the emoji quote. See [Blocks and export](/docs/blocks).
+- An image can be rotated and cropped without changing its source. The crop is a percentage rectangle, drawn with `clip-path`, and the rotation is a CSS transform, including in the HTML export. The caption was already a figcaption. Gallery is a grid of images with reorder (one undo step) and a lightbox. A `blob:` source shows in the editor and is omitted from export. `pasteImagesAs` is `"upload"` (the current placeholder path), `"dataUrl"`, or `"objectUrl"`. A data URL over 1 MB is skipped. See [Blocks and export](/docs/blocks).
+- The slash menu ranks matches inside each category: an exact field, then a word start, then a substring, then a subsequence of at least two characters. Ties stay in the original order. An empty query shows Recently used (up to five, in `localStorage`). `recent: false` on the slash command hides that group. An item can set `aliases` (searched, not shown) and `shortcut` (a markdown hint, not searched). See [Blocks and export](/docs/blocks).
 - Tables can be sorted by the current column, and rows and columns can be moved from the toolbar or by dragging a handle. A "+" on the table adds a row or a column. The header row stays put while the table scrolls. Column widths are stored on the cells and included in the HTML export. In a right-to-left document, dragging a column's inline end resizes that column. See [Blocks and export](/docs/blocks).
 - A code block can store a filename, line numbers, wrapped lines, and highlighted lines (`2, 4-6`). Tab and Shift-Tab indent the code. Escape, then Tab, leaves the block. HTML keeps the filename and the highlighted lines, and Markdown writes a fence with `title="x.ts"` and `{2,4-6}`. See [Blocks and export](/docs/blocks).
 - Page links (`pages` registry item). `pages({ fetchPages, createPage, onNavigate })` adds an inline page mention and a page link block. Type `[[` or use the slash menu. The list shows titles from `fetchPages`. A title that is not already a page can be created when `createPage` is set. The app owns the page tree and where a click goes. The title and icon are stored on the node, so a static render still shows them, and they refresh once when the editor loads. A page the search does not return is marked missing and keeps its last title. A failed search leaves the cache. See [Blocks and export](/docs/blocks).
@@ -74,6 +77,10 @@
 - editor-core 0.1.7: link-preview and footnote strings in the message catalog.
 - editor-core 0.1.8: page-link strings, and a long-press drag controller for the touch handle.
 - editor-shell 0.1.3: long-press dragging on the touch block handle.
+- editor-core 0.1.10: callout types and admonition paste, slash ranking, recents, aliases, and shortcut hints, image crop and rotation CSS, and their strings.
+- editor-shell 0.1.5: callout type colours.
+- media-blocks 0.1.2: image crop and rotation, the gallery block, and `pasteImagesAs`.
+- export-menu 0.1.5: a callout type class on the exported aside.
 - editor-core 0.1.9: code-block filename, line numbers, wrapping, and highlighted lines, and their strings.
 - editor-shell 0.1.4: sticky table headers, table drag handles, and code-block line numbers.
 - table-toolbar 0.1.1: sort, reorder, and add-row or add-column controls.

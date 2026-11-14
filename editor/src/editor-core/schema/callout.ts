@@ -1,5 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { JSONContent } from "@tiptap/react";
+import { admonitionLabel } from "./calloutAdmonition";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -21,6 +22,16 @@ export const Callout = Node.create({
     return {
       emoji: { default: "💡" },
       color: { default: "yellow" },
+      type: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-type") || null,
+        renderHTML: (attributes) => (attributes.type ? { "data-type": attributes.type } : {}),
+      },
+      icon: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-icon") || null,
+        renderHTML: (attributes) => (attributes.icon ? { "data-icon": attributes.icon } : {}),
+      },
     };
   },
 
@@ -44,10 +55,10 @@ export const Callout = Node.create({
   renderMarkdown(node, helpers) {
     const emoji = typeof node.attrs?.emoji === "string" ? node.attrs.emoji : "💡";
     const body = helpers.renderChildren(node.content ?? [], "\n\n");
-    return body
-      .split("\n")
-      .map((line, index) => (index === 0 ? `> ${emoji} ${line}` : `> ${line}`))
-      .join("\n");
+    const label = admonitionLabel(node.attrs?.type);
+    const lines = body.split("\n");
+    if (label) return [`> [!${label}]`, ...lines.map((line) => `> ${line}`)].join("\n");
+    return lines.map((line, index) => (index === 0 ? `> ${emoji} ${line}` : `> ${line}`)).join("\n");
   },
 });
 

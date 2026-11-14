@@ -160,6 +160,36 @@ describe("P5: axe on the demo", () => {
     expect(await seriousViolations()).toEqual([]);
   });
 
+  it("with a callout's type and icon controls", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: editorExtensions,
+        content: {
+          type: "doc",
+          content: [{ type: "callout", content: [{ type: "paragraph", content: [{ type: "text", text: "Note" }] }] }],
+        },
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <main>
+          <EditorContent editor={instance} />
+        </main>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(3);
+    });
+    await screen.findByRole("combobox", { name: "Callout type" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
   it("with the slash menu open", async () => {
     const editor = await mount();
     act(() => {

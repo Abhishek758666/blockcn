@@ -481,6 +481,26 @@
           "path": "src/editor-core/stats/useDocumentStats.ts",
           "type": "registry:lib",
           "target": "src/editor-core/stats/useDocumentStats.ts"
+        },
+        {
+          "path": "src/editor-core/schema/calloutTypes.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/calloutTypes.ts"
+        },
+        {
+          "path": "src/editor-core/schema/calloutAdmonition.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/calloutAdmonition.ts"
+        },
+        {
+          "path": "src/editor-core/slash/slashScore.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/slashScore.ts"
+        },
+        {
+          "path": "src/editor-core/slash/slashRecent.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/slashRecent.ts"
         }
       ],
       "registryDependencies": [
@@ -512,7 +532,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.9"
+        "version": "0.1.10"
       }
     },
     {
@@ -617,7 +637,7 @@
         "radix-ui@1.6.6"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     },
     {
@@ -730,6 +750,21 @@
           "path": "src/lib/mediaUpload.ts",
           "type": "registry:lib",
           "target": "src/lib/mediaUpload.ts"
+        },
+        {
+          "path": "src/components/editor/gallery.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/gallery.ts"
+        },
+        {
+          "path": "src/components/editor/GalleryView.tsx",
+          "type": "registry:lib",
+          "target": "src/components/editor/GalleryView.tsx"
+        },
+        {
+          "path": "src/components/editor/pasteImages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pasteImages.ts"
         }
       ],
       "registryDependencies": [
@@ -744,7 +779,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {
@@ -934,7 +969,7 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     },
     {

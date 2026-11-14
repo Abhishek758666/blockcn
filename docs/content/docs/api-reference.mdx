@@ -369,6 +369,16 @@ import { createUploadFile } from "@/lib/mediaUpload";
       default: 'CollaborationCaret awareness',
       description: 'Whether a collaborator who started an upload is still connected. Their placeholder becomes an empty block once they leave, or after 10 minutes.',
     },
+    pasteImagesAs: {
+      type: '"upload" | "dataUrl" | "objectUrl"',
+      default: '"upload"',
+      description: 'How a pasted image file is inserted. upload keeps the placeholder and uploadFile path. dataUrl and objectUrl insert an image node directly. A data URL larger than dataUrlMaxBytes is skipped.',
+    },
+    dataUrlMaxBytes: {
+      type: 'number',
+      default: '1000000',
+      description: 'Largest image, in bytes, that pasteImagesAs: "dataUrl" will insert. Larger files are skipped.',
+    },
   }}
 />
 
@@ -382,7 +392,10 @@ New block attributes:
 | --- | --- | --- |
 | `image` | `width` | Pixel width from the resize handles. `null` is natural size. |
 | `image` | `align` | `"left"`, `"center"` (default) or `"right"`. |
-| `image` | `caption` | Caption text, or `null`. |
+| `image` | `caption` | Caption text, or `null`. Exported as a figcaption. |
+| `image` | `rotate` | Degrees, applied with `transform: rotate()`. `0` is the default. |
+| `image` | `cropX`, `cropY`, `cropWidth`, `cropHeight` | Crop rectangle as percentages. Exported as `clip-path: inset()`. The source URL is unchanged. |
+| `gallery` | `images` | `{ src, alt }[]`. Reorder is one undo step. A `blob:` source shows in the editor and is omitted from export. |
 | `fileBlock` | `size`, `mimeType` | Filled in from the upload result. |
 | `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started (moved forward at most once a minute while it makes progress, and on Retry). Only one block holds an upload: duplicating, copying and pasting give the copy an empty block, and deleting the original aborts the upload. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
 
@@ -423,7 +436,7 @@ import { AskAI } from "@/components/editor/ai/AskAI";
 
 `AskAIAction` is `{ id, label, icon, group, needsSelection, params?, rewrites? }`. `needsSelection` chooses the selection menu or the generate menu. `params` expands one action into a row per choice (tone, language). `rewrites: false` inserts the result below the selection; otherwise a selection action replaces it.
 
-Built-in slash category ids are `SLASH_CATEGORY_BASIC`, `SLASH_CATEGORY_MEDIA`, `SLASH_CATEGORY_ADVANCED`, and `SLASH_CATEGORY_AI` (`"basic"`, `"media"`, `"advanced"`, `"ai"`). Any other string is a valid category id.
+Built-in slash category ids are `SLASH_CATEGORY_BASIC`, `SLASH_CATEGORY_MEDIA`, `SLASH_CATEGORY_ADVANCED`, and `SLASH_CATEGORY_AI` (`"basic"`, `"media"`, `"advanced"`, `"ai"`). Any other string is a valid category id. A query ranks matches inside each category (exact, then word start, then a substring, then a subsequence of at least two characters) and keeps ties in the original order. An empty query shows Recently used first (`localStorage` key `blockcn-slash-recent`, five items). `SlashCommand` option `recent: false` hides that group and does not write storage. An item can set `aliases` (searched, not shown) and `shortcut` (shown, not searched).
 
 The extension also adds these commands:
 

@@ -1,4 +1,4 @@
-import { AppWindow, AudioLines, File, Image as ImageIcon, Link2, Video } from "lucide-react";
+import { AppWindow, AudioLines, File, Image as ImageIcon, Images, Link2, Video } from "lucide-react";
 import {
   SLASH_CATEGORY_MEDIA,
   SLASH_CATEGORY_ORDER,
@@ -9,7 +9,7 @@ import {
 
 function mediaItem(
   id: string,
-  nodeType: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock" | "embedFrame",
+  nodeType: "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock" | "embedFrame" | "gallery",
   overrides: Pick<SlashItem, "label" | "description" | "keywords" | "icon">,
 ): SlashItem {
   return {
@@ -33,6 +33,12 @@ export const MEDIA_SLASH_CATEGORY: SlashCategory = {
       description: "Embed an image from a URL",
       keywords: ["image", "picture", "img", "media"],
       icon: ImageIcon,
+    }),
+    mediaItem("gallery", "gallery", {
+      label: "Gallery",
+      description: "A grid of images",
+      keywords: ["gallery", "album", "grid", "photos"],
+      icon: Images,
     }),
     mediaItem("video", "videoBlock", {
       label: "Video",

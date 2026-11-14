@@ -64,6 +64,7 @@ export const defaultMessages = {
       mention: { label: "Mention", description: "Mention someone with @" },
       emoji: { label: "Emoji", description: "Insert an emoji with :" },
       tocBlock: { label: "Table of contents", description: "A list of headings in this page" },
+      footnote: { label: "Footnote", description: "A note at the end of the page" },
       "ask-ai": { label: "Ask AI", description: "Write, brainstorm, or continue with AI" },
     } as Record<string, { label?: string; description?: string; keywords?: string[] }>,
   },
@@ -597,6 +598,22 @@ export const defaultMessages = {
     /** Announced when an ambiguous paste is kept as plain text. */
     ambiguous: "Pasted as plain text. Paste as Markdown.",
     asMarkdown: "Paste as Markdown",
+  },
+
+  linkPreview: {
+    /** Accessible name of the menu shown after a URL is pasted. */
+    menu: "Link preview",
+    link: "Link",
+    mention: "Mention",
+    bookmark: "Bookmark",
+    embed: "Embed",
+  },
+
+  footnotes: {
+    /** `{n}` is the note's number. Accessible name of a reference. */
+    note: "Footnote {n}",
+    /** Returns from the note to its reference. */
+    back: "Back to reference",
   },
 };
 

@@ -325,6 +325,8 @@ const fr: PartialMessages = {
 | Columns | `columnsExtensions` or `createColumnsExtensions({ min, max, resizable })` from `addons/columns` | `COLUMNS_SLASH_CATEGORY` | resize handles on the block |
 | Mentions and emoji | `createMentionExtensions({ fetchMentions, renderItem?, trigger? })` from `addons/mentions`. `fetchMentions` is required. `emoji({ data, recent })` replaces the emoji set for one editor | `MENTION_SLASH_CATEGORY` or `mentionSlashCategory(trigger)` | `@` and `:` suggestion lists. The `:` list and the callout grid have categories, skin tones, and recents |
 | Table of contents | `tocExtensions` or `createTocExtensions({ levels })` from `addons/toc` | `TOC_SLASH_CATEGORY` | the block lists headings from `collectOutline`, or from `levels` when set |
+| Link preview | `createLinkPreviewExtensions({ fetchMetadata })` from `linkPreview/linkPreview` | none | a menu after a lone URL is pasted. Embed is shown when the host is on the media allowlist |
+| Footnotes | `createFootnoteExtensions({ shortcut })` from `footnotes/footnotes` | `FOOTNOTE_SLASH_CATEGORY` | `shortcut` defaults to `Mod-Alt-n`. `Mod-Alt-f` is find and replace |
 | Versions | `createVersionExtensions({ storage, getCurrentUser, intervalMs?, maxVersions? })` from `versions/versionExtension` | none | `<HistoryPanel />` from `versions/HistoryPanel`. See [Version history](/docs/versions). |
 | Suggestions | `createSuggestionExtensions({ getCurrentUser, mode? })` from `suggestions/suggestionExtension` | none | `<SuggestionModeToggle />` and `<SuggestionCards />`. The comments sidebar shows the cards when both add-ons are installed. See [Suggestions](/docs/suggestions). |
 

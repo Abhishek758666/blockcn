@@ -227,6 +227,18 @@ Callouts (emoji and colour), toggles (open state is stored on the block) and syn
 
 KaTeX is about 90 kB gzipped. The math node views call `loadKatex()` from `lib/lazyKatex.ts`, which shows the plain LaTeX and loads KaTeX (and its stylesheet) the first time a math node renders. No bundler alias is required, so a registry install splits it the same way. Code blocks register plaintext up front. The rest of lowlight's `common` set (JavaScript, TypeScript, JSON, CSS, HTML/XML, Bash, Python, Markdown, C, C++, Go, Rust, and more, with aliases like `yml` and `c++`) loads the first time a block uses one, each as its own small chunk.
 
+## Link previews
+
+`linkPreview({ fetchMetadata })` watches for a paste that is only an http(s) URL. A menu offers **Link**, **Mention**, **Bookmark**, and **Embed** when `media({ embedAllowlist })` allows that host. Mention is an inline chip. Bookmark is a card with the title, description, and image. The editor does not fetch the page. `fetchMetadata` does, and a failure falls back to the hostname. Escape inserts a plain link. Typing before you choose drops the URL.
+
+The example server's `GET /api/unfurl?url=` reads Open Graph, then Twitter tags, then the document title. It allows only `http:` and `https:`, resolves DNS, and refuses a private, loopback, link-local, or metadata address, including one reached by a redirect. The body is capped, the request times out, and the content type must be HTML. A read, write, or upload token is required unless `COLLAB_ALLOW_ANONYMOUS=true`. A successful read is cached. Point the demo at it with `VITE_UNFURL_URL`. Without that, the demo uses the hostname as the title.
+
+## Footnotes
+
+`footnotes()` adds a reference and a note at the end of the document. The number follows document order and is not stored, so moving a reference renumbers the note. Deleting a reference deletes the note, and one undo brings both back. The slash menu inserts one. The shortcut is Mod-Alt-N, because Mod-Alt-F is find and replace. Pass `shortcut: false` or another binding to change it. Click the number to jump to the note, and the number on the note to jump back.
+
+HTML export writes `<sup id="fnref-1">` and `<aside id="fn-1">`. Markdown writes `[^1]` and a definition. Word writes a real footnote. The Word note is plain text.
+
 ## Export
 
 `<ExportMenu />` (from `export-menu`) opens a file menu inside `Editor`. **Import…** reads a `.md`, `.html`, or `.docx` file, and **Paste** reads HTML from the clipboard, or plain text as Markdown. Neither changes the document until you confirm. The dialog counts top-level blocks, unsupported blocks that were kept, and images that need re-upload (a data URL, a blob URL, or an http(s) URL). **Replace document** and **Insert at cursor** are each one undo step. When the media add-on can upload, those images go through it first; a failed fetch or upload keeps the original source. **HTML** previews a standalone file, **Markdown** downloads `.md`, and **Word** downloads `.docx`. **PDF** opens the browser print dialog on that same HTML, so you can save a PDF there. `docx` and `mammoth` load the first time you export or import Word, not with the editor.

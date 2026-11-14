@@ -502,7 +502,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.6"
+        "version": "0.1.7"
       }
     },
     {
@@ -904,7 +904,7 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1379,6 +1379,100 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
+      "name": "link-preview",
+      "type": "registry:component",
+      "title": "Link previews",
+      "description": "When a lone URL is pasted, a menu offers a link, an inline mention chip, a bookmark card, or an embed when the host is on the media allowlist. linkPreview({ fetchMetadata }) uses the app's metadata. The example server exposes GET /api/unfurl with SSRF checks.",
+      "files": [
+        {
+          "path": "src/components/editor/linkPreview/metadata.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/metadata.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/nodes.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/linkPreview/nodes.tsx"
+        },
+        {
+          "path": "src/components/editor/linkPreview/prompt.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/prompt.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/serialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/serialize.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/linkPreview.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/linkPreview.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/LinkPreviewMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/linkPreview/LinkPreviewMenu.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
+      "name": "footnotes",
+      "type": "registry:component",
+      "title": "Footnotes",
+      "description": "An inline footnote reference, numbered in document order, and a note at the end of the document. Insert with the slash menu or Mod-Alt-N (Mod-Alt-F is find and replace). HTML export uses anchors, Markdown uses [^1], and Word uses a real footnote.",
+      "files": [
+        {
+          "path": "src/components/editor/footnotes/numbering.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/footnotes/numbering.ts"
+        },
+        {
+          "path": "src/components/editor/footnotes/nodes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/footnotes/nodes.ts"
+        },
+        {
+          "path": "src/components/editor/footnotes/views.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/footnotes/views.tsx"
+        },
+        {
+          "path": "src/components/editor/footnotes/serialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/footnotes/serialize.ts"
+        },
+        {
+          "path": "src/components/editor/footnotes/footnotes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/footnotes/footnotes.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@1.26.0"
       ],
       "meta": {
         "version": "0.1.0"

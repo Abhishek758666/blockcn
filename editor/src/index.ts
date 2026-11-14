@@ -128,6 +128,14 @@ export {
   versions,
   /** Suggestion mode. Pass `chrome: false` to mount `SuggestionModeToggle` yourself. @category suggestions */
   suggestions,
+  /** Paste menu for a lone URL. The app fetches metadata. @category link-preview */
+  linkPreview,
+  /** Options for `linkPreview()`. @category link-preview */
+  type LinkPreviewOptions,
+  /** Footnote references and a list at the end of the document. @category footnotes */
+  footnotes,
+  /** Options for `footnotes()`. @category footnotes */
+  type FootnoteOptions,
   /** Options for the Ask AI add-on. @category ai-menu */
   type AiOptions,
   /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */

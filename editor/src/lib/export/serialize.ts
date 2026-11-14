@@ -130,9 +130,13 @@ function wrapHtmlMark(html: string, mark: Mark, schema?: Schema): string {
   }
 }
 
-export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema): string {
+export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema, ctx?: SerializeCtx): string {
   return (nodes ?? [])
     .map((node) => {
+      if (ctx && node.type) {
+        const registered = serializerFor<SerializeCtx>(node.type, ctx.registry)?.html;
+        if (registered) return registered(node, ctx);
+      }
       if (node.type === "hardBreak") return "<br>";
       if (node.type === "mention") {
         const label = attrString(node, "label") ?? attrString(node, "id") ?? "";
@@ -146,7 +150,7 @@ export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: S
       if (node.type !== "text") {
         const fromSchema = nodeHtmlFromSchema(schema, node);
         if (fromSchema) return fromSchema;
-        return serializeInlineHtml(node.content, schema);
+        return serializeInlineHtml(node.content, schema, ctx);
       }
       let html = escapeHtml(node.text ?? "");
       for (const mark of node.marks ?? []) html = wrapHtmlMark(html, mark, schema);
@@ -169,7 +173,7 @@ function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
   const html = inner
     .map((child) => {
       if (child.type === "paragraph") {
-        const text = serializeInlineHtml(child.content, ctx.schema);
+        const text = serializeInlineHtml(child.content, ctx.schema, ctx);
         return separateParagraphs ? tag("p", "margin:0 0 8px", text || "<br>") : text;
       }
       return serializeBlockHtml(child, ctx);
@@ -187,13 +191,13 @@ function serializeListItemHtml(item: JSONContent, ctx: SerializeCtx): string {
 const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string> = {
   doc: (node, ctx) => serializeBlocksHtml(node.content, ctx),
   paragraph: (node, ctx) => {
-    const inner = serializeInlineHtml(node.content, ctx.schema);
+    const inner = serializeInlineHtml(node.content, ctx.schema, ctx);
     return tag("p", withAlign(CSS.p, node), inner || "<br>");
   },
   heading: (node, ctx) => {
     const level = Math.min(Math.max(attrNumber(node, "level") ?? 1, 1), 6);
     const heading = CSS[`h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6"];
-    return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema));
+    return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema, ctx));
   },
   blockquote: (node, ctx) => tag("blockquote", withAlign(CSS.blockquote, node), serializeBlocksHtml(node.content, ctx)),
   codeBlock: (node) => {

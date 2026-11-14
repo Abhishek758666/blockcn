@@ -27,6 +27,15 @@ import { createVersionExtensions, type VersionsOptions } from "./versions/versio
 import { SuggestionModeToggle } from "./suggestions/SuggestionModeToggle";
 import { createSuggestionExtensions, type SuggestionsOptions } from "./suggestions/suggestionExtension";
 import { tocSerializers } from "./addons/tocSerialize";
+import { createLinkPreviewExtensions, type LinkPreviewOptions } from "./linkPreview/linkPreview";
+import { LinkPreviewMenu } from "./linkPreview/LinkPreviewMenu";
+import { linkPreviewSerializers } from "./linkPreview/serialize";
+import {
+  createFootnoteExtensions,
+  FOOTNOTE_SLASH_CATEGORY,
+  type FootnoteOptions,
+} from "./footnotes/footnotes";
+import { footnoteSerializers } from "./footnotes/serialize";
 import { AskAI } from "./ai/AskAI";
 import { aiSlashItems } from "./ai/aiSlashItems";
 import type { AskAIAction } from "./ai/actions";
@@ -217,5 +226,33 @@ export function suggestions(options: SuggestionsAddonOptions): BlockcnAddon<Reac
     id: "suggestions",
     extensions: createSuggestionExtensions(rest),
     chrome: chrome ? createElement(SuggestionModeToggle) : undefined,
+  });
+}
+
+export type { LinkPreviewOptions };
+
+/** Paste menu for a lone URL. `fetchMetadata` is the app's unfurl function. */
+export function linkPreview(options: LinkPreviewOptions = {}): BlockcnAddon<ReactNode> {
+  return addon({
+    id: "linkPreview",
+    extensions: createLinkPreviewExtensions(options),
+    chrome: createElement(LinkPreviewMenu),
+    serializers: linkPreviewSerializers,
+  });
+}
+
+export type { FootnoteOptions };
+
+/**
+ * Footnote references and a list at the end of the document.
+ * Pass `slash: false` to leave the slash menu unchanged.
+ */
+export function footnotes(options: FootnoteOptions & { slash?: boolean } = {}): BlockcnAddon<ReactNode> {
+  const { slash = true, ...rest } = options;
+  return addon({
+    id: "footnotes",
+    extensions: createFootnoteExtensions(rest),
+    slash: slash ? FOOTNOTE_SLASH_CATEGORY : undefined,
+    serializers: footnoteSerializers,
   });
 }

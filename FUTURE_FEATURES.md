@@ -16,8 +16,8 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U6 | DOCX + PDF export, DOCX import — **done 2026-11-14** (see `FIX_PROGRESS.md`) | A4 (done) | L |
 | U7 | Import UI with report — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U6 | M |
 | U8+ | Emoji picker extras (skin tones, recents, categories, custom sets) — **done 2026-11-14** (see `FIX_PROGRESS.md`) | U8 | S |
-| U9 | Link previews and SSRF-safe unfurl endpoint | — | M |
-| U10 | Footnotes | (U6 for DOCX) | M |
+| U9 | Link previews and SSRF-safe unfurl endpoint — **done 2026-11-14** (see `FIX_PROGRESS.md`) | — | M |
+| U10 | Footnotes — **done 2026-11-14** (see `FIX_PROGRESS.md`) | (U6 for DOCX) | M |
 | U11 | Page links and sub-documents | — | M |
 | U12+ | Long-press drag on touch | U12 | M |
 | U14 | Table upgrades (resize, reorder, sort, sticky header) | — | M |
@@ -32,7 +32,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U10. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, and U8+ on 2026-11-14, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: U11. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, and U10 on 2026-11-14, at the owner's request.
 
 ---
 
@@ -140,6 +140,9 @@ Tests: skin tone persisted, recents order, categories, custom data set, a11y; ma
 ```
 
 ### U9: Link previews and unfurling
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U9 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U9.
 When a lone URL is pasted, show a small menu: "Link", "Mention" (inline chip with favicon + title), "Bookmark" (card block with title, description, image), "Embed" (when the host is allowlisted by media({ embedAllowlist })).
@@ -148,6 +151,9 @@ Tests: server SSRF cases (127.0.0.1, ::1, 169.254.169.254, DNS rebinding via red
 ```
 
 ### U10: Footnotes
+
+Done 2026-11-14 on `fix/round-6`. Deviations from this prompt are in the U10 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U10.
 Add a footnotes add-on: an inline footnote reference node (auto-numbered in document order) and a footnotes list rendered at the end of the document. Insert via slash and Mod-Alt-F (configurable, avoid clashing with U4). Clicking a reference jumps to the note and back. Numbering updates on move/delete/undo. Export to HTML (anchors), Markdown ([^1]) and DOCX (real footnotes, if U6 is done).

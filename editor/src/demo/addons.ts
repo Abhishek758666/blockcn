@@ -5,6 +5,8 @@ import {
   columns,
   comments,
   excalidraw,
+  footnotes,
+  linkPreview,
   versions,
   suggestions,
   math,
@@ -37,6 +39,22 @@ function viteEnv(key: string): string | undefined {
 
 const UPLOAD_URL = viteEnv("VITE_UPLOAD_URL");
 const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
+const UNFURL_URL = viteEnv("VITE_UNFURL_URL");
+
+/** Hostname as the title, unless `VITE_UNFURL_URL` points at `GET /api/unfurl`. */
+async function demoFetchMetadata(url: string) {
+  if (!UNFURL_URL) {
+    try {
+      return { title: new URL(url).hostname.replace(/^www\./, "") };
+    } catch {
+      return { title: url };
+    }
+  }
+  const headers: Record<string, string> = UPLOAD_TOKEN ? { Authorization: `Bearer ${UPLOAD_TOKEN}` } : {};
+  const response = await fetch(`${UNFURL_URL}?url=${encodeURIComponent(url)}`, { headers });
+  if (!response.ok) throw new Error("unfurl");
+  return response.json() as Promise<{ title?: string; description?: string; image?: string; favicon?: string }>;
+}
 
 /** The collaboration caret's name and colour in a room, else a local "You". */
 export function demoCommentUser(editor: Editor) {
@@ -76,5 +94,8 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
     }),
     suggestions({ getCurrentUser: demoCommentUser, chrome: false }),
   ];
-  return enabled ? all.filter((addon) => enabled.has(addon.id)) : all;
+  const selected = enabled ? all.filter((addon) => enabled.has(addon.id)) : all;
+  // Always on, and not a demo-bar toggle: the paste menu and the footnote
+  // shortcut stay available, and the slash-menu screenshot does not grow.
+  return [...selected, linkPreview({ fetchMetadata: demoFetchMetadata }), footnotes({ slash: false })];
 }

@@ -4,7 +4,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import { NOT_AN_EDIT_META } from "../../../editor-core/changeMeta";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { diffDocuments } from "./versionDiff";
-import { captureVersionData, collaborationAwareness, versionToJSON } from "./versionSnapshot";
+import { captureVersionData, collaborationAwareness, collaborationExtension, versionToJSON } from "./versionSnapshot";
 import {
   DEFAULT_VERSION_INTERVAL_MS,
   type DiffPart,
@@ -93,6 +93,7 @@ export function createVersionsHandle(editor: Editor, options: VersionsOptions): 
   let saving = false;
   let stopped = false;
   let initialTimer = 0;
+  let cancelInitial = () => {};
   let timer = 0;
   const authors = new Map<string, VersionAuthor>();
 
@@ -200,10 +201,31 @@ export function createVersionsHandle(editor: Editor, options: VersionsOptions): 
     start() {
       void refresh().catch(fail);
       if (options.snapshotOnCreate !== false) {
-        initialTimer = window.setTimeout(() => {
+        const take = () => {
           if (!isAutoLeader(editor)) return;
           void saveNow(false).catch(fail);
-        }, 0);
+        };
+        const provider = collaborationExtension(editor)?.options.provider as
+          | {
+              isSynced?: boolean;
+              synced?: boolean;
+              on?: (event: string, listener: (payload: { state: boolean }) => void) => void;
+              off?: (event: string, listener: (payload: { state: boolean }) => void) => void;
+            }
+          | null
+          | undefined;
+        if (provider?.on && !provider.isSynced && !provider.synced) {
+          const onSynced = (payload: { state: boolean }) => {
+            if (!payload?.state) return;
+            provider.off?.("synced", onSynced);
+            take();
+          };
+          provider.on("synced", onSynced);
+          cancelInitial = () => provider.off?.("synced", onSynced);
+        } else {
+          initialTimer = window.setTimeout(take, 0);
+          cancelInitial = () => window.clearTimeout(initialTimer);
+        }
       }
       const interval = options.intervalMs ?? DEFAULT_VERSION_INTERVAL_MS;
       if (interval > 0) {
@@ -219,6 +241,7 @@ export function createVersionsHandle(editor: Editor, options: VersionsOptions): 
     },
     stop() {
       stopped = true;
+      cancelInitial();
       window.clearTimeout(initialTimer);
       window.clearInterval(timer);
       listeners.clear();

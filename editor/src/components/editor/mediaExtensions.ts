@@ -22,6 +22,7 @@ import {
 import { EmbedFrame } from "./embedFrame";
 import { Gallery } from "./gallery";
 import { GalleryView } from "./GalleryView";
+import { markdownDestination, markdownLabel } from "../../lib/mediaUrl";
 
 function numberAttr(name: string) {
   return {
@@ -86,12 +87,13 @@ const ImageBlock = Image.extend({
   renderMarkdown(node) {
     const src = node.attrs?.src;
     if (typeof src !== "string" || !src) return "";
-    const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
+    const alt = typeof node.attrs?.alt === "string" ? markdownLabel(node.attrs.alt) : "";
+    const dest = markdownDestination(src);
     const title = node.attrs?.title || node.attrs?.caption;
     if (typeof title === "string" && title) {
-      return `![${alt}](${src} "${title.replace(/(["\\])/g, "\\$1")}")`;
+      return `![${alt}](${dest} "${title.replace(/(["\\])/g, "\\$1")}")`;
     }
-    return `![${alt}](${src})`;
+    return `![${alt}](${dest})`;
   },
   addNodeView() {
     return ReactNodeViewRenderer(withBlockBoundary(ImageBlockView));

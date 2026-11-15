@@ -46,4 +46,6 @@ export interface CommentStore {
   setStatus(threadId: string, status: CommentThreadStatus): void;
   deleteThread(threadId: string): void;
   subscribe(listener: () => void): () => void;
+  /** Drops observers this store registered. Stores the app created can omit it. */
+  destroy?(): void;
 }

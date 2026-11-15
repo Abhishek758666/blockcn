@@ -239,6 +239,7 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
         const current = findPluginKey.getState(state);
         const match = current?.matches[current.index];
         if (!current?.open || !match || current.error || !canReplace(state, editor)) return false;
+        if (state.doc.textBetween(match.from, match.to) !== match.text) return false;
         if (!dispatch) return true;
         const tr = state.tr.insertText(match.next, match.from, match.to);
         const next = withScan(current, tr.doc, { index: current.index });
@@ -250,14 +251,17 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
       },
       replaceAll: () => ({ editor, state, dispatch }) => {
         const current = findPluginKey.getState(state);
-        if (!current?.open || !current.matches.length || current.error || !canReplace(state, editor)) return false;
+        if (!current?.open || current.error || !canReplace(state, editor)) return false;
+        const hits = searchDocument(state.doc, queryOf(current), Number.POSITIVE_INFINITY);
+        if (!hits.matches.length || hits.error) return false;
         if (!dispatch) return true;
         const tr = state.tr;
-        for (const match of [...current.matches].sort((a, b) => b.from - a.from)) {
+        for (const match of [...hits.matches].sort((a, b) => b.from - a.from)) {
           tr.insertText(match.next, match.from, match.to);
         }
-        const cleared = { ...current, matches: [], index: 0, capped: false, decorations: DecorationSet.empty };
-        tr.setMeta(FIND_META, cleared);
+        const scan = searchDocument(tr.doc, queryOf(current));
+        const next = { ...current, matches: scan.matches, index: 0, error: scan.error, capped: scan.capped };
+        tr.setMeta(FIND_META, { ...next, decorations: decorate(tr.doc, next) });
         dispatch(tr);
         return true;
       },

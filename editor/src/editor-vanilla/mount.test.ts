@@ -40,3 +40,14 @@ describe("mountBlockcnEditor", () => {
     expect(host.querySelectorAll("button")).toHaveLength(5);
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", B5).
+describe("audit 2026-11-15: vanilla mount", () => {
+  it("B5 destroying a replaced mount leaves the newer mount attached", () => {
+    const first = open();
+    const second = mountBlockcnEditor(first.host, { content: "<p>Second</p>" });
+    first.destroy();
+    expect(first.host.contains(second.editor.view.dom)).toBe(true);
+    second.destroy();
+  });
+});

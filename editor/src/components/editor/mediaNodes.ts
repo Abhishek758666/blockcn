@@ -2,6 +2,7 @@ import { mergeAttributes, type JSONContent } from "@tiptap/core";
 import { defineBlockcnNode } from "../../editor-core/schema/blockcnNode";
 import { uploadAttributes } from "./mediaUpload";
 import { formatFileSize } from "../../lib/mediaUpload";
+import { markdownDestination, markdownLabel } from "../../lib/mediaUrl";
 
 /** Markdown link for a media block. Empty when there is no src (upload placeholder). */
 function markdownMediaLink(node: JSONContent, extra = ""): string {
@@ -9,7 +10,7 @@ function markdownMediaLink(node: JSONContent, extra = ""): string {
   if (typeof src !== "string" || !src) return "";
   const name = node.attrs?.name;
   const label = typeof name === "string" && name ? name : src;
-  return `[${label}](${src})${extra}`;
+  return `[${markdownLabel(label)}](${markdownDestination(src)})${extra}`;
 }
 
 const mediaAttributes = {

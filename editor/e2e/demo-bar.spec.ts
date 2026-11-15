@@ -21,26 +21,27 @@ test("every demo toggle renders without console errors", async ({ page }) => {
   await page.goto("/");
   await expect(editor(page)).toContainText("Node gallery");
 
-  const rtl = page.getByRole("button", { name: "RTL", exact: true });
+  const settings = page.getByRole("group", { name: "Demo settings" });
+  const rtl = settings.getByRole("button", { name: "RTL", exact: true });
   await rtl.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/dir=rtl/);
   await expect(page.locator("[data-editor-frame]")).toHaveAttribute("dir", "rtl");
 
-  await page.getByRole("button", { name: "Deutsch" }).click();
+  await settings.getByRole("button", { name: "Deutsch" }).click();
   await expect(editor(page)).toHaveAttribute("aria-label", "Texteditor");
 
   for (const name of ["Media", "Whiteboard", "AI", "Columns", "Math", "Mentions", "Contents", "Comments", "Versions", "Suggestions", "Table"]) {
-    const button = page.getByRole("button", { name, exact: true });
+    const button = settings.getByRole("button", { name, exact: true });
     await button.click();
     await expect(editor(page)).toContainText("Node gallery");
     await expect(button).toHaveAttribute("aria-pressed", "false");
   }
 
-  await page.getByRole("button", { name: "Read-only" }).click();
+  await settings.getByRole("button", { name: "Read-only" }).click();
   await expect(editor(page)).toHaveAttribute("contenteditable", "false");
 
-  await page.getByRole("button", { name: "Collaborate" }).click();
+  await settings.getByRole("button", { name: "Collaborate" }).click();
   await expect(page).toHaveURL(/room=/);
   await expect(editor(page)).toBeVisible();
   await expect(page.getByText(/Room:/)).toBeVisible();

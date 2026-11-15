@@ -1,7 +1,7 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
-import { safeUrl } from "../../../lib/mediaUrl";
+import { markdownDestination, markdownLabel, safeUrl } from "../../../lib/mediaUrl";
 
 function stringAttr(name: string) {
   return {
@@ -34,7 +34,7 @@ export const LinkMention = Node.create({
   renderMarkdown(node) {
     const title = String(node.attrs?.title || node.attrs?.url || "");
     const url = String(node.attrs?.url || "");
-    return `[${title}](${url})`;
+    return `[${markdownLabel(title)}](${markdownDestination(url)})`;
   },
 
   addNodeView() {
@@ -88,7 +88,8 @@ export const Bookmark = Node.create({
     const title = String(node.attrs?.title || node.attrs?.url || "");
     const url = String(node.attrs?.url || "");
     const description = String(node.attrs?.description || "");
-    return description ? `[${title}](${url})\n\n${description}` : `[${title}](${url})`;
+    const link = `[${markdownLabel(title)}](${markdownDestination(url)})`;
+    return description ? `${link}\n\n${description}` : link;
   },
 
   addNodeView() {

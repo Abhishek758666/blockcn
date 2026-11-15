@@ -1,5 +1,5 @@
 import { Node, mergeAttributes } from "@tiptap/core";
-import { safeUrl } from "../../lib/mediaUrl";
+import { markdownDestination, markdownLabel, safeUrl } from "../../lib/mediaUrl";
 
 export interface GalleryImage {
   src: string;
@@ -82,5 +82,5 @@ export const Gallery = Node.create({
 });
 
 export function galleryMarkdown(images: GalleryImage[]): string {
-  return images.map((image) => `![${image.alt}](${image.src})`).join("\n");
+  return images.map((image) => `![${markdownLabel(image.alt)}](${markdownDestination(image.src)})`).join("\n");
 }

@@ -148,10 +148,14 @@ export function useCollaboration({
     let closed = false;
     let offlineStore: { destroy: () => Promise<void> } | null = null;
     if (offline) {
-      void attachOfflineStore(doc, room).then((store) => {
-        if (closed) void store.destroy();
-        else offlineStore = store;
-      });
+      void attachOfflineStore(doc, room)
+        .then((store) => {
+          if (closed) void store.destroy();
+          else offlineStore = store;
+        })
+        .catch(() => {
+          // The IndexedDB chunk failed to load. Editing continues without a local copy.
+        });
     }
     let refreshes = 0;
     const provider: HocuspocusProvider = new HocuspocusProvider({
@@ -186,6 +190,7 @@ export function useCollaboration({
     });
 
     setSession({ doc, provider });
+    setStatus(WebSocketStatus.Connecting);
     setSynced(false);
     setEverConnected(false);
     setReadOnly(false);

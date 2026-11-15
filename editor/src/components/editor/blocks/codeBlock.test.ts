@@ -70,3 +70,20 @@ describe("code block upgrades", () => {
     expect(code().content?.[0]?.text).toBe("alpha");
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", B3–B4).
+describe("audit 2026-11-15: code block indent", () => {
+  it("B3 Shift-Tab on a whitespace-only selection does not throw", () => {
+    editor = createEditor(doc({ type: "codeBlock", content: [text("  x")] }));
+    editor.commands.setTextSelection({ from: 1, to: 3 });
+    expect(() => press("Tab", true)).not.toThrow();
+    expect(code().content?.[0]?.text).toBe("x");
+  });
+
+  it("B4 Tab with a partial multi-line selection indents from line starts", () => {
+    editor = createEditor(doc({ type: "codeBlock", content: [text("abc\ndef")] }));
+    editor.commands.setTextSelection({ from: 2, to: 6 });
+    press("Tab");
+    expect(code().content?.[0]?.text).toBe("  abc\n  def");
+  });
+});

@@ -1,5 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { DOMParser as ProseMirrorDOMParser } from "@tiptap/pm/model";
+import { safeUrl } from "../../mediaUrl";
 
 /**
  * Tags the schema already understands. Anything else becomes an unsupported
@@ -87,6 +88,11 @@ function takeDataImages(body: HTMLElement): ImportedImage[] {
   for (const img of [...body.querySelectorAll("img")]) {
     const src = img.getAttribute("src") ?? "";
     if (!src.startsWith("data:")) continue;
+    // data:text/html and SVG are not images. Drop them before they can be re-uploaded.
+    if (safeUrl(src) === null) {
+      img.remove();
+      continue;
+    }
     const alt = img.getAttribute("alt") ?? "";
     const holder = body.ownerDocument.createElement("p");
     holder.textContent = `blockcn-import-image-${images.length}`;
@@ -128,7 +134,7 @@ function restoreImages(node: JSONContent, images: ImportedImage[]) {
     const token = child.content?.length === 1 ? child.content[0]?.text : undefined;
     const match = typeof token === "string" ? /^blockcn-import-image-(\d+)$/.exec(token) : null;
     const image = match ? images[Number(match[1])] : undefined;
-    if (image?.src && (child.type === "paragraph" || child.type === "heading")) {
+    if (image?.src && safeUrl(image.src) && (child.type === "paragraph" || child.type === "heading")) {
       return { type: "image", attrs: { src: image.src, alt: image.alt || null } };
     }
     restoreImages(child, images);
@@ -140,11 +146,15 @@ function restoreImages(node: JSONContent, images: ImportedImage[]) {
  * Parses HTML with the schema's DOM parser, the same path as paste, so a
  * `<tbody>` does not fail the strict HTML check. Does not change the document.
  */
+/** Parses HTML in a document that is not the page, so markup cannot run there. */
+function parseHtml(html: string): Document {
+  return new DOMParser().parseFromString(html, "text/html");
+}
+
 export function htmlToDocument(editor: Editor, html: string): JSONContent {
   const prepared = prepareWordHtml(html);
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = prepared.html;
-  const json = ProseMirrorDOMParser.fromSchema(editor.schema).parse(wrapper).toJSON() as JSONContent;
+  const body = parseHtml(prepared.html).body;
+  const json = ProseMirrorDOMParser.fromSchema(editor.schema).parse(body).toJSON() as JSONContent;
   restoreImages(json, prepared.images);
   return json;
 }

@@ -1,6 +1,7 @@
 import { Mark, mergeAttributes, type Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import type { ShortcutBinding } from "../../../editor-core/commands/shortcuts";
+import { flushDomSelection } from "../../../editor-core/view/flushSelection";
 import { shortcutKeys } from "../../../editor-core/commands/shortcuts";
 import { createMemoryCommentStore, createYjsCommentStore, type YDocLike } from "./commentStore";
 import type { CommentAuthor, CommentStore, CommentThread } from "./commentTypes";
@@ -173,8 +174,13 @@ export const CommentMark = Mark.create<CommentsOptions, CommentsStorage>({
     if (!this.options.getCurrentUser) warnMissingUser();
     const editor = this.editor;
     // Subscribed now, not in onCreate: Tiptap emits create a tick later and a change in between would be missed.
-    const unsubscribe = this.storage.store.subscribe(() => dispatchCommentMeta(editor, { type: "refresh" }));
-    editor.on("destroy", unsubscribe);
+    const store = this.storage.store;
+    const owned = typeof storage !== "function" && storage == null;
+    const unsubscribe = store.subscribe(() => dispatchCommentMeta(editor, { type: "refresh" }));
+    editor.on("destroy", () => {
+      unsubscribe();
+      if (owned) store.destroy?.();
+    });
   },
 
   onCreate() {
@@ -188,7 +194,15 @@ export const CommentMark = Mark.create<CommentsOptions, CommentsStorage>({
 
   addKeyboardShortcuts() {
     const keys = shortcutKeys(this.options.shortcut ?? "Mod-Alt-m");
-    return Object.fromEntries(keys.map((key) => [key, () => this.editor.commands.startComment()]));
+    return Object.fromEntries(
+      keys.map((key) => [
+        key,
+        () => {
+          flushDomSelection(this.editor.view);
+          return this.editor.commands.startComment();
+        },
+      ]),
+    );
   },
 
   addCommands() {

@@ -12,6 +12,7 @@ test("a code block shows line numbers, and Escape then Tab does not indent", asy
   await page.getByRole("button", { name: "Line numbers" }).click();
   await expect(block.locator(".code-gutter")).toContainText("1");
   await page.keyboard.press("Home");
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
   await page.keyboard.press("Tab");
   await expect(block.locator("pre")).toContainText("alpha");
   const indented = (await block.locator("pre").innerText()).replace(/\s+$/, "");

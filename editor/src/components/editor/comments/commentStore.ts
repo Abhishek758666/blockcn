@@ -79,6 +79,7 @@ export interface YMapLike {
   delete(key: string): void;
   forEach(callback: (value: unknown, key: string) => void): void;
   observeDeep(callback: () => void): void;
+  unobserveDeep(callback: () => void): void;
 }
 
 /** The parts of a `Y.Doc` this store uses. A real `Y.Doc` fits. */
@@ -145,10 +146,11 @@ export function createYjsCommentStore(doc: YDocLike, name = "blockcn-comments"):
     snapshot = next.sort(byCreated);
   };
   refresh();
-  root.observeDeep(() => {
+  const onDeep = () => {
     refresh();
     listeners.emit();
-  });
+  };
+  root.observeDeep(onDeep);
   const threadMap = (threadId: string) => root.get(threadId) as YMapLike | undefined;
   const commentsOf = (threadId: string) => threadMap(threadId)?.get("comments") as YMapLike | undefined;
   const writeComment = (target: YMapLike, comment: CommentEntry) => {
@@ -200,5 +202,8 @@ export function createYjsCommentStore(doc: YDocLike, name = "blockcn-comments"):
       root.delete(threadId);
     },
     subscribe: (listener) => listeners.add(listener),
+    destroy() {
+      root.unobserveDeep(onDeep);
+    },
   };
 }

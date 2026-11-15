@@ -149,3 +149,32 @@ describe("import preview", () => {
     expect(await clipboardImportSource()).toBeNull();
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", S1–S2).
+describe("audit 2026-11-15: import safety", () => {
+  it("S1 never parses imported HTML through innerHTML on the live document", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML")!;
+    const live: string[] = [];
+    vi.spyOn(Element.prototype, "innerHTML", "set").mockImplementation(function (this: Element, value: string) {
+      if (this.ownerDocument === document) live.push(value);
+      descriptor.set!.call(this, value);
+    });
+    await previewImport(editor(), { kind: "html", text: `<p>a<img src="x" onerror="alert(1)">b</p>` });
+    expect(live.filter((html) => /onerror/i.test(html))).toEqual([]);
+  });
+
+  it("S2 does not upload a non-image data: URL found in imported HTML", async () => {
+    const uploadFile = vi.fn(async () => ({ url: "https://cdn.example/x" }));
+    const instance = createEditor(doc(p(text("Keep"))), [
+      ...fullSchemaExtensions.filter((extension) => extension.name !== "mediaUpload"),
+      MediaUpload.configure({ uploadFile }),
+    ]);
+    editors.push(instance);
+    const report = await previewImport(instance, {
+      kind: "html",
+      text: `<p><img src="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=="></p>`,
+    });
+    await applyImport(instance, report.doc, "replace");
+    expect(uploadFile).not.toHaveBeenCalled();
+  });
+});

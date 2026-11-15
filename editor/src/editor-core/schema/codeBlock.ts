@@ -1,8 +1,9 @@
-import { findChildren } from "@tiptap/core";
+import { findChildren, type Editor } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { flushDomSelection } from "../view/flushSelection";
 import { blockcnStorage } from "./blockcnNode";
 import { lowlight } from "../../components/editor/blocks/codeLanguages";
 
@@ -202,18 +203,22 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
       },
       Tab: () => {
         if (!this.editor.isActive(this.name)) return false;
+        flushDomSelection(this.editor.view);
         if (this.storage.exitOnTab) {
           this.storage.exitOnTab = false;
           return false;
         }
+        if (!this.editor.state.selection.empty) return indentCodeLines(this.editor, this.options.tabSize ?? 2, false);
         return parent.Tab?.({ editor: this.editor }) ?? false;
       },
       "Shift-Tab": () => {
         if (!this.editor.isActive(this.name)) return false;
+        flushDomSelection(this.editor.view);
         if (this.storage.exitOnTab) {
           this.storage.exitOnTab = false;
           return false;
         }
+        if (!this.editor.state.selection.empty) return indentCodeLines(this.editor, this.options.tabSize ?? 2, true);
         return parent["Shift-Tab"]?.({ editor: this.editor }) ?? false;
       },
     };
@@ -224,6 +229,55 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
   enableTabIndentation: true,
   tabSize: 2,
 });
+
+function lineIndex(lines: string[], offset: number): number {
+  let cursor = 0;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (offset <= cursor + lines[index]!.length) return index;
+    cursor += lines[index]!.length + 1;
+  }
+  return Math.max(0, lines.length - 1);
+}
+
+/** Indents every line the selection touches, from the start of the line. */
+function indentCodeLines(editor: Editor, tabSize: number, out: boolean): boolean {
+  const { selection } = editor.state;
+  if (selection.empty || selection.$from.parent.type.name !== "codeBlock") return false;
+  return editor.commands.command(({ tr, state }) => {
+    const { $from, $to } = state.selection;
+    const start = $from.start();
+    const text = state.doc.textBetween(start, $from.end(), "\n", "\n");
+    const lines = text.split("\n");
+    const first = lineIndex(lines, $from.pos - start);
+    const last = lineIndex(lines, Math.max($from.pos - start, $to.pos - start - 1));
+    let cursor = 0;
+    let from = 0;
+    let to = text.length;
+    for (let index = 0; index < lines.length; index += 1) {
+      if (index === first) from = cursor;
+      const lineEnd = cursor + lines[index]!.length;
+      if (index === last) {
+        to = lineEnd;
+        break;
+      }
+      cursor = lineEnd + 1;
+    }
+    const indent = " ".repeat(tabSize);
+    const next = lines
+      .slice(first, last + 1)
+      .map((line) => {
+        if (!out) return indent + line;
+        const leading = /^ */.exec(line)?.[0].length ?? 0;
+        return line.slice(Math.min(leading, tabSize));
+      })
+      .join("\n");
+    const fromPos = start + from;
+    const toPos = start + to;
+    if (!next) tr.delete(fromPos, toPos);
+    else tr.replaceWith(fromPos, toPos, state.schema.text(next));
+    return true;
+  });
+}
 
 /** Same block, plus a node view (the React app passes its renderer). */
 export function codeBlockWithView(nodeView: () => unknown) {

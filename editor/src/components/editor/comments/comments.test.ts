@@ -312,3 +312,17 @@ describe("stores", () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", C2).
+describe("audit 2026-11-15: comment threads", () => {
+  it("C2 undo after deleting an unanchored thread does not bring back an orphan mark", () => {
+    const { editor, store } = setup();
+    const { id } = createCommentThread(editor, "x", find(editor, "brave"))!;
+    const range = find(editor, "brave ");
+    editor.chain().setTextSelection(range).deleteSelection().run();
+    expect(threadIdsInDoc(editor.state.doc)).not.toContain(id);
+    expect(deleteThread(editor, id)).toBe(true);
+    editor.commands.undo();
+    for (const threadId of threadIdsInDoc(editor.state.doc)) expect(store.get(threadId)).toBeDefined();
+  });
+});

@@ -218,3 +218,43 @@ describe("find and replace", () => {
     expect(editor.state.doc.textBetween(findState(editor).matches[0]!.from, findState(editor).matches[0]!.to)).toBe("Hello");
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", F1–F4).
+describe("audit 2026-11-15: find and replace", () => {
+  it("F1 does not match across a hard break, so Replace All cannot delete it", () => {
+    const editor = open("<p>foo<br>bar</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("foobar");
+    editor.commands.setFindReplacement("X");
+    editor.commands.replaceAll();
+    expect(editor.getJSON().content?.[0]?.content?.some((node) => node.type === "hardBreak")).toBe(true);
+  });
+
+  it("F2 Replace All replaces every occurrence past the match cap", () => {
+    const editor = open(`<p>${"a ".repeat(FIND_MATCH_CAP + 500)}</p>`);
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("a");
+    editor.commands.setFindReplacement("b");
+    editor.commands.replaceAll();
+    expect(editor.getText()).not.toContain("a");
+  });
+
+  it("F3 Replace All skips a match whose text changed since the last scan", () => {
+    const editor = open("<p>hello world</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("hello");
+    editor.commands.setFindReplacement("bye");
+    editor.commands.insertContentAt(3, "ZZ");
+    editor.commands.replaceAll();
+    expect(editor.getText()).toBe("heZZllo world");
+  });
+
+  it("F4 $$ in a regex replacement inserts one dollar", () => {
+    const editor = open("<p>5</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindOptions({ regex: true });
+    editor.commands.setFindQuery("(\\d)");
+    editor.commands.setFindReplacement("$$$1");
+    expect(findState(editor).matches[0]?.next).toBe("$5");
+  });
+});

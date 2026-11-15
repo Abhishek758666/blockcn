@@ -42,7 +42,22 @@ export function createCollaborationExtensions(
         ]),
     // The provider also gives the columns addon awareness (who repairs shared layouts).
     Collaboration.configure({ document: session.doc, provider: session.provider }),
-    CollaborationCaret.configure({ provider: session.provider, user }),
+    CollaborationCaret.configure({
+      provider: session.provider,
+      user,
+      render: (person) => {
+        const cursor = document.createElement("span");
+        cursor.classList.add("collaboration-carets__caret");
+        cursor.setAttribute("style", `border-color: ${person.color}`);
+        const label = document.createElement("div");
+        label.classList.add("collaboration-carets__label");
+        label.setAttribute("style", `background-color: ${person.color}`);
+        if ("clientId" in person && person.clientId != null) label.setAttribute("data-client-id", String(person.clientId));
+        label.textContent = String(person.name ?? "");
+        cursor.append(label);
+        return cursor;
+      },
+    }),
   ];
 }
 

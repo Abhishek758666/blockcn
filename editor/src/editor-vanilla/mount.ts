@@ -19,6 +19,8 @@ export interface MountedEditor {
   destroy: () => void;
 }
 
+const currentMount = new WeakMap<HTMLElement, object>();
+
 interface ToolbarButton {
   label: string;
   run: () => void;
@@ -30,6 +32,8 @@ interface ToolbarButton {
  * No React. Call `destroy` to remove it.
  */
 export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEditorOptions = {}): MountedEditor {
+  const token = {};
+  currentMount.set(element, token);
   element.classList.add("blockcn-vanilla");
   const toolbar = document.createElement("div");
   toolbar.className = "blockcn-vanilla-toolbar";
@@ -132,6 +136,8 @@ export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEd
     destroy() {
       editor.off("transaction", onTransaction);
       editor.destroy();
+      if (currentMount.get(element) !== token) return;
+      currentMount.delete(element);
       element.replaceChildren();
       element.classList.remove("blockcn-vanilla");
     },

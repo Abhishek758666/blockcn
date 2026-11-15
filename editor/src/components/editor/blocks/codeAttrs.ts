@@ -21,11 +21,16 @@ export function parseHighlightLines(spec: string | null | undefined, count: numb
   return lines;
 }
 
+/** Drops characters that would close the fence or inject a line into the code body. */
+function fenceField(value: string): string {
+  return value.replace(/[`\r\n]/g, "");
+}
+
 /** The info string after a Markdown fence: language, title, and highlighted lines. */
 export function codeFenceInfo(language: string, filename: string | null, highlight: string | null): string {
-  const title = filename ? ` title="${filename.replace(/["\n\r]/g, "")}"` : "";
+  const title = filename ? ` title="${fenceField(filename).replace(/"/g, "")}"` : "";
   const marks = highlight ? ` {${highlight.replace(/\s+/g, "")}}` : "";
-  return `${language}${title}${marks}`;
+  return `${fenceField(language)}${title}${marks}`;
 }
 
 export function cleanFilename(value: string): string | null {

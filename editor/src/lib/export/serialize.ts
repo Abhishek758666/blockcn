@@ -6,7 +6,7 @@ import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { resolvePaletteColor } from "../colorPalette";
 import { mentionColor, mentionExportStyle } from "../mentionColor";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
-import { safeUrl } from "../mediaUrl";
+import { encodeMarkdownLinks, safeUrl } from "../mediaUrl";
 import { CSS, attrNumber, attrString, escapeHtml, tag, withAlign } from "./html";
 import { codeFenceInfo } from "../../components/editor/blocks/codeAttrs";
 import { PRINT_DOCUMENT_CSS } from "./docx/printDocument";
@@ -350,7 +350,7 @@ export function serializeMarkdown(
 ): string {
   if (!editor) return `${nodeText(doc).trim()}\n`;
   const manager = markdownManager(editor);
-  const prepared = withDrawingSources(sanitizeExportUrls(doc), drawings);
+  const prepared = encodeMarkdownLinks(withDrawingSources(sanitizeExportUrls(doc), drawings));
   const original = manager.renderNodeToMarkdown;
   // Inline code: the backtick run must be longer than any run inside the code
   // (CommonMark), with a space of padding when the code starts or ends with one.
@@ -385,7 +385,8 @@ export function serializeMarkdown(
     const aligned = (rendered: string | null | undefined) => {
       const value = rendered ?? "";
       const align = typeof node?.attrs?.textAlign === "string" ? node.attrs.textAlign : "";
-      if (!align || align === "start") return value;
+      // Only the schema's alignments. Anything else is attacker-controlled text.
+      if (!/^(?:end|left|right|center|justify)$/.test(align)) return value;
       return `<div style="text-align:${align}">\n\n${value.trim()}\n\n</div>\n`;
     };
     // A fence longer than any backtick run in the code, so ``` inside doesn't close it.

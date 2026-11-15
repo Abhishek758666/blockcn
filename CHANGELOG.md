@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- HTML and Word import parse markup in a detached document, so an `onerror` handler in the file does not run. A `data:` image is re-uploaded only when it is a PNG, JPEG, GIF, or WebP. Embeds are https, matching the allowlist comment.
+- Markdown export writes an alignment wrapper only for `end`, `left`, `right`, `center`, or `justify`. Link and image destinations percent-encode spaces and the characters that would close the link. A code fence drops backticks and newlines from the language and the filename.
+- Moving or sorting a table leaves the caret in the destination cell. A header column is not treated as a header row, so the first data row is sorted.
+- Find does not match across a line break or a mention. Replace all continues past the 1000-match panel cap and does not overwrite a match whose text changed. `$$` in a regex replacement inserts one `$`.
+- Autosave keeps the last edit when the hook unmounts during a save. Undoing the deletion of a comment thread does not restore a mark for a thread that is gone. The comment shortcut uses the selection after Shift+Arrow. Following a collaborator uses their client id when two people share a name, and the first version waits until the room has synced.
+
 ### Added
 
 - A starter add-on in `templates/addon` (a banner node, a slash item, a toolbar button, a serializer, a test, and a registry entry) and a [Publishing an add-on](/docs/publishing) page. [Registry](/docs/registry) lists every first-party item and its install command, generated from `editor/registry.json`.

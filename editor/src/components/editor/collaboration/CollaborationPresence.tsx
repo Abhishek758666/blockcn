@@ -106,13 +106,20 @@ export function CollaborationPresence({
   }, [session, now]);
 
   useEffect(() => {
+    if (now != null) return;
+    const delay = Math.min(Math.max(idleAfterMs, 1_000), 30_000);
+    const timer = window.setInterval(() => setClock(Date.now()), delay);
+    return () => window.clearInterval(timer);
+  }, [now, idleAfterMs]);
+
+  useEffect(() => {
     if (following == null) return;
     const user = users.find((entry) => entry.clientId === following && !entry.isSelf);
     if (!user) {
       setFollowing(null);
       return;
     }
-    if (editor) scrollCaretIntoView(editor.view.dom, user.name);
+    if (editor) scrollCaretIntoView(editor.view.dom, user);
     const stop = (event: KeyboardEvent) => {
       const inEditor = editor ? editor.view.dom.contains(event.target as Node) : false;
       if (event.key === "Escape" || (inEditor && shouldStopFollow(event.key))) setFollowing(null);
@@ -178,7 +185,7 @@ export function CollaborationPresence({
               onClick={() => {
                 const next = nextFollow(following, user.clientId);
                 setFollowing(next);
-                if (next != null && editor) scrollCaretIntoView(editor.view.dom, user.name);
+                if (next != null && editor) scrollCaretIntoView(editor.view.dom, user);
               }}
             >
               {user.name.charAt(0).toUpperCase()}

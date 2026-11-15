@@ -49,9 +49,8 @@ export function normalizeClipboardHtml(html: string): string {
 export function applyClipboardHtml(editor: Editor, html: string) {
   const transform = editor.view.someProp("transformPastedHTML");
   const next = typeof transform === "function" ? transform(html, editor.view) : html;
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = typeof next === "string" ? next : html;
-  const node = ProseMirrorDOMParser.fromSchema(editor.schema).parse(wrapper);
+  const parsed = new DOMParser().parseFromString(typeof next === "string" ? next : html, "text/html");
+  const node = ProseMirrorDOMParser.fromSchema(editor.schema).parse(parsed.body);
   editor.commands.setContent(node.toJSON());
   editor.state.doc.check();
   return editor.getJSON();

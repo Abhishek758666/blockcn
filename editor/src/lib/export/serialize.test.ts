@@ -625,3 +625,36 @@ describe("R15: HTML export keeps direction and alignment", () => {
     expect(preview.content).toContain('dir="rtl"');
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", E1–E3).
+describe("audit 2026-11-15: Markdown export escaping", () => {
+  it("E1 escapes textAlign in the Markdown alignment wrapper", () => {
+    const out = md(
+      doc({ type: "paragraph", attrs: { textAlign: 'center"><img src=x onerror=alert(1)><div x="' }, content: [text("hi")] }),
+    );
+    expect(out).not.toContain("<img");
+  });
+
+  it("E2 keeps a link destination containing `)` inside one link", () => {
+    const out = md(doc(p(text("t", [{ type: "link", attrs: { href: "https://x.com) [y](javascript:alert(1)" } }]))));
+    expect(out).not.toContain("](javascript:");
+  });
+
+  it("E2 keeps a link destination containing a space as a link", () => {
+    const out = md(doc(p(text("t", [{ type: "link", attrs: { href: "https://a.com/a b" } }]))));
+    expect(out).not.toContain("(https://a.com/a b)");
+  });
+
+  it("E3 keeps a backtick in the code filename from breaking the fence", () => {
+    const out = md(
+      doc({ type: "codeBlock", attrs: { language: "js", filename: "a`b.js" }, content: [text("<img src=x onerror=alert(1)>")] }),
+    );
+    const opener = out.split("\n").find((line) => line.startsWith("```")) ?? "";
+    expect(opener.slice(3)).not.toContain("`");
+  });
+
+  it("E3 keeps a newline in the code language out of the code body", () => {
+    const out = md(doc({ type: "codeBlock", attrs: { language: "js\n<b>injected</b>" }, content: [text("x")] }));
+    expect(out.split("\n")[1]).toBe("x");
+  });
+});

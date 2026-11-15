@@ -1,3 +1,5 @@
+import type { JSONContent } from "@tiptap/core";
+
 export type VideoEmbed =
   | { kind: "youtube"; embedSrc: string }
   | { kind: "vimeo"; embedSrc: string }
@@ -262,7 +264,9 @@ export function allowedEmbedSrc(url: string, allowlist: readonly string[]): stri
   if (!safe) return null;
   let host = "";
   try {
-    host = new URL(safe).hostname.replace(/^www\./, "").toLowerCase();
+    const parsed = new URL(safe);
+    if (parsed.protocol !== "https:") return null;
+    host = parsed.hostname.replace(/^www\./, "").toLowerCase();
   } catch {
     return null;
   }
@@ -271,6 +275,36 @@ export function allowedEmbedSrc(url: string, allowlist: readonly string[]): stri
     return host === normalized || host.endsWith(`.${normalized}`);
   });
   return permitted ? safe : null;
+}
+
+/** Percent-encodes characters that would end a CommonMark destination early. */
+export function markdownDestination(url: string): string {
+  let out = "";
+  for (const char of url) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code <= 0x20 || "()[]<>\"\\`".includes(char)) out += encodeURIComponent(char);
+    else out += char;
+  }
+  return out;
+}
+
+/** Escapes brackets and backslashes so they cannot close a link or image label. */
+export function markdownLabel(label: string): string {
+  return label.replace(/[\\[\]]/g, (char) => `\\${char}`);
+}
+
+/** Encodes link-mark destinations before Markdown export. */
+export function encodeMarkdownLinks(node: JSONContent): JSONContent {
+  const next: JSONContent = { ...node };
+  if (node.marks?.some((mark) => mark.type === "link" && typeof mark.attrs?.href === "string")) {
+    next.marks = node.marks.map((mark) => {
+      const href = mark.attrs?.href;
+      if (mark.type !== "link" || typeof href !== "string") return mark;
+      return { ...mark, attrs: { ...mark.attrs, href: markdownDestination(href) } };
+    });
+  }
+  if (node.content) next.content = node.content.map(encodeMarkdownLinks);
+  return next;
 }
 
 /** True for a PDF upload or a URL/name that ends in `.pdf`. */

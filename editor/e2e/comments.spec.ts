@@ -38,6 +38,7 @@ test("select text, comment, reply, and resolve", async ({ page }) => {
 test("the keyboard shortcut opens the composer and Escape returns to the text", async ({ page }) => {
   await typeSentence(page);
   for (let step = 0; step < "Friday".length; step += 1) await page.keyboard.press("Shift+ArrowLeft");
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe("Friday");
   await page.keyboard.press("ControlOrMeta+Alt+m");
   const composer = popover(page).getByRole("combobox", { name: "New comment" });
   await expect(composer).toBeFocused();

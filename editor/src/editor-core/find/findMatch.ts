@@ -14,6 +14,8 @@ export interface FindQuery {
 export interface FindHit {
   from: number;
   to: number;
+  /** The text that was matched, so a later replace can see that it changed. */
+  text: string;
   /** Text that replaces this hit. Equals `replacement`, or the regex substitution. */
   next: string;
 }
@@ -31,7 +33,8 @@ function escapeRegExp(value: string): string {
 }
 
 function substitute(match: RegExpExecArray, replacement: string): string {
-  return replacement.replace(/\$(\d+|&)/g, (full, token: string) => {
+  return replacement.replace(/\$(\$|&|\d+)/g, (full, token: string) => {
+    if (token === "$") return "$";
     if (token === "&") return match[0];
     return match[Number(token)] ?? full;
   });
@@ -71,35 +74,53 @@ export function searchDocument(doc: PMNode, query: FindQuery, cap = FIND_MATCH_C
   doc.descendants((node, pos) => {
     if (capped) return false;
     if (!node.isTextblock) return true;
-    const positions: number[] = [];
-    let text = "";
+    const runs: { text: string; positions: number[] }[] = [];
+    let run: { text: string; positions: number[] } | null = null;
+    const flush = () => {
+      if (run?.text) runs.push(run);
+      run = null;
+    };
     node.descendants((child, offset) => {
-      if (!child.isText || !child.text) return;
-      const start = pos + 1 + offset;
-      text += child.text;
-      for (let index = 0; index < child.text.length; index += 1) positions.push(start + index);
+      if (child.isText && child.text) {
+        run ??= { text: "", positions: [] };
+        const start = pos + 1 + offset;
+        run.text += child.text;
+        for (let index = 0; index < child.text.length; index += 1) run.positions.push(start + index);
+        return false;
+      }
+      // A hard break or an inline atom ends the run, so a match cannot delete it.
+      if (child.isLeaf) {
+        flush();
+        return false;
+      }
+      return true;
     });
-    re.lastIndex = 0;
-    let found = re.exec(text);
-    while (found) {
-      if (found[0].length === 0) {
-        re.lastIndex += 1;
-      } else {
-        const from = positions[found.index];
-        const last = positions[found.index + found[0].length - 1];
-        if (from !== undefined && last !== undefined) {
-          matches.push({
-            from,
-            to: last + 1,
-            next: query.regex ? substitute(found, query.replacement) : query.replacement,
-          });
-          if (matches.length >= cap) {
-            capped = true;
-            break;
+    flush();
+    for (const piece of runs) {
+      re.lastIndex = 0;
+      let found = re.exec(piece.text);
+      while (found) {
+        if (found[0].length === 0) {
+          re.lastIndex += 1;
+        } else {
+          const from = piece.positions[found.index];
+          const last = piece.positions[found.index + found[0].length - 1];
+          if (from !== undefined && last !== undefined) {
+            matches.push({
+              from,
+              to: last + 1,
+              text: found[0],
+              next: query.regex ? substitute(found, query.replacement) : query.replacement,
+            });
+            if (matches.length >= cap) {
+              capped = true;
+              break;
+            }
           }
         }
+        found = re.exec(piece.text);
       }
-      found = re.exec(text);
+      if (capped) break;
     }
     return false;
   });

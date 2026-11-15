@@ -86,9 +86,15 @@ export function blockNameAtCursor(doc: Y.Doc, cursor: AwarenessCursor | null): s
   return name;
 }
 
-export function scrollCaretIntoView(root: ParentNode, name: string): boolean {
+/** Scrolls to the caret for this client. A name match is only the fallback when the caret has no id. */
+export function scrollCaretIntoView(root: ParentNode, user: { clientId: number; name: string }): boolean {
+  const byId = root.querySelector(`.collaboration-carets__label[data-client-id="${user.clientId}"]`);
+  if (byId instanceof HTMLElement) {
+    byId.scrollIntoView({ block: "nearest" });
+    return true;
+  }
   for (const label of root.querySelectorAll(".collaboration-carets__label")) {
-    if (label.textContent === name && label instanceof HTMLElement) {
+    if (label.textContent === user.name && label instanceof HTMLElement) {
       label.scrollIntoView({ block: "nearest" });
       return true;
     }

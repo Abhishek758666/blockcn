@@ -1,5 +1,6 @@
 import type { Mark, Node as PMNode, MarkType } from "@tiptap/pm/model";
 import { Fragment, Slice } from "@tiptap/pm/model";
+import { isHistoryTransaction } from "@tiptap/pm/history";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { AddMarkStep, RemoveMarkStep } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
@@ -211,6 +212,28 @@ export function createCommentPlugin(getStore: () => CommentStore | null, markTyp
         }
         return { activeThreadId, activeSource, composing, decorations };
       },
+    },
+    appendTransaction(transactions, _oldState, newState) {
+      if (!transactions.some((tr) => tr.docChanged && isHistoryTransaction(tr))) return null;
+      const store = getStore();
+      const type = markType();
+      if (!store || !type) return null;
+      const tr = newState.tr;
+      let changed = false;
+      newState.doc.descendants((node, pos) => {
+        if (!node.isText) return;
+        for (const mark of node.marks) {
+          if (mark.type !== type) continue;
+          const id = threadIdOf(mark);
+          if (id && !store.get(id)) {
+            tr.removeMark(pos, pos + node.nodeSize, mark);
+            changed = true;
+          }
+        }
+      });
+      if (!changed) return null;
+      tr.setMeta("addToHistory", false);
+      return tr;
     },
     props: {
       decorations: (state) => commentPluginKey.getState(state)?.decorations,

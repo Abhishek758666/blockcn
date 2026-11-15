@@ -167,3 +167,28 @@ describe("table upgrades", () => {
     right.destroy();
   });
 });
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", B1–B2).
+describe("audit 2026-11-15: table ops", () => {
+  it("B1 keeps the caret in the moved row so Move down can repeat", () => {
+    editor = createEditor(doc(p(text("before")), p(text("after"))));
+    editor.commands.setTextSelection(1);
+    editor.commands.insertTable({ rows: 3, cols: 1, withHeaderRow: false });
+    fill(["a", "b", "c"]);
+    editor.commands.setTextSelection(cellPositions()[1]! + 2);
+    expect(editor.commands.nudgeTableRow(1)).toBe(true);
+    expect(grid().map((row) => row[0])).toEqual(["a", "c", "b"]);
+    expect(editor.isActive("table")).toBe(true);
+  });
+
+  it("B2 sorts the first row when the table has a header column but no header row", () => {
+    editor = createEditor(doc(p()));
+    editor.commands.insertTable({ rows: 3, cols: 2, withHeaderRow: false });
+    editor.commands.setTextSelection(cellPositions()[0]! + 2);
+    editor.commands.toggleHeaderColumn();
+    fill(["r1", "c", "r2", "a", "r3", "b"]);
+    editor.commands.setTextSelection(cellPositions()[1]! + 2);
+    expect(editor.commands.sortTableColumn("asc")).toBe(true);
+    expect(grid().map((row) => row[1])).toEqual(["a", "b", "c"]);
+  });
+});

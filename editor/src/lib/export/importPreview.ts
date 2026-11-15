@@ -1,6 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../../editor-core/markdown/manager";
+import { safeUrl } from "../mediaUrl";
 import { htmlToDocument } from "./docx/htmlImport";
 
 export interface ImportReport {
@@ -52,7 +53,7 @@ export function countImport(doc: JSONContent): Pick<ImportReport, "blocks" | "un
   let images = 0;
   const walk = (node: JSONContent) => {
     if (node.type === "unknownBlock" || node.type === "unknownInline") unknown += 1;
-    if (node.type === "image" && REUPLOAD.test(String(node.attrs?.src ?? ""))) images += 1;
+    if (node.type === "image" && reuploadable(String(node.attrs?.src ?? ""))) images += 1;
     node.content?.forEach(walk);
   };
   doc.content?.forEach(walk);
@@ -121,7 +122,7 @@ async function rewriteImages(editor: Editor, doc: JSONContent): Promise<JSONCont
   const tasks: Promise<void>[] = [];
   const walk = (node: JSONContent) => {
     const src = node.type === "image" ? String(node.attrs?.src ?? "") : "";
-    if (src && REUPLOAD.test(src) && node.attrs) {
+    if (src && reuploadable(src) && node.attrs) {
       const pending = cache.get(src) ?? uploadSrc(uploader, src);
       cache.set(src, pending);
       const attrs = node.attrs;
@@ -136,6 +137,13 @@ async function rewriteImages(editor: Editor, doc: JSONContent): Promise<JSONCont
   walk(clone);
   await Promise.all(tasks);
   return clone;
+}
+
+/** data: URLs are re-uploaded only when they are a safe image. http(s) and blob: stay. */
+function reuploadable(src: string): boolean {
+  if (!REUPLOAD.test(src)) return false;
+  if (/^data:/i.test(src)) return safeUrl(src) !== null;
+  return true;
 }
 
 async function uploadSrc(uploader: ImportedUploader, src: string): Promise<string | null> {

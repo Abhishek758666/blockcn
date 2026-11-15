@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Editor } from "@tiptap/core";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import {
   EMOJI_CATEGORIES,
   EMOJI_ITEMS,

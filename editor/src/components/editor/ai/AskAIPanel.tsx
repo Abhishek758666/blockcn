@@ -50,8 +50,8 @@ import type {
 import { collectAskAIContext, type AskAIContextOptions } from "./documentContext";
 import { writingAllowed } from "./writingAllowed";
 import { useTypewriter } from "./useTypewriter";
-import { useMessages } from "../../../editor-core/i18n/context";
-import { useDirection } from "../../../editor-core/direction";
+import { useMessages } from "../../../components/editor/messagesContext";
+import { useDirection } from "../useDirection";
 import "./ai.css";
 
 export interface AskAIPanelProps {

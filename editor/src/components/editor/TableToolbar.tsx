@@ -1,10 +1,10 @@
 /* oxlint-disable react/only-export-components -- compound component */
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { EditorContext, useEditorContext } from "../../components/editor/editorContext";
 import {
   ArrowDown,
   ArrowDownAZ,

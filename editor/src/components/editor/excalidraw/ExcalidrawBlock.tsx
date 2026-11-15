@@ -1,4 +1,4 @@
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import {
   createContext,
   lazy,
@@ -11,7 +11,7 @@ import {
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import type { ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { cn } from "@/lib/utils";
-import { LazyMount } from "../../../editor-core/view/LazyMount";
+import { LazyMount } from "../../../components/editor/LazyMount";
 import {
   ALIGN_CLASS,
   useExcalidrawBlock,

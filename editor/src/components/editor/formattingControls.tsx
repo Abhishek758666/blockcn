@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseE
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import type { LucideIcon } from "lucide-react";
+import { BlockIconView } from "./coreIcons";
 import {
   AlignCenter,
   AlignLeft,
@@ -25,12 +26,13 @@ import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { normalizeLinkHref } from "../../lib/mediaUrl";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
-import { useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useEditorContext } from "../../components/editor/editorContext";
+import { useMessages } from "../../components/editor/messagesContext";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
 import { CommentButton } from "./formattingComment";
-import { useDirection, type TextDirection } from "../../editor-core/direction";
+import type { TextDirection } from "../../editor-core/direction";
+import { useDirection } from "./useDirection";
 import { getTopLevelBlockAt } from "../../editor-core/commands/blockCommands";
 import { DEFAULT_SHORTCUTS, formatShortcut, type BlockcnCommandId } from "../../editor-core/commands/shortcuts";
 import { defaultSideMenuItems } from "./sideMenuItems";
@@ -423,9 +425,7 @@ export function TurnIntoButton() {
         aria-label={messages.turnInto.title}
         onCloseAutoFocus={focusEditorOnClose(editor)}
       >
-        {entries.map((item) => {
-          const Icon = item.icon;
-          return (
+        {entries.map((item) => (
             <Button
               key={item.id}
               variant="ghost"
@@ -436,11 +436,10 @@ export function TurnIntoButton() {
                 if (block) item.onSelect?.(editor, block);
               }}
             >
-              {Icon ? <Icon className="size-4" /> : null}
+              <BlockIconView icon={item.icon} className="size-4" />
               {item.localize?.(messages) ?? item.label}
             </Button>
-          );
-        })}
+          ))}
       </PopoverContent>
     </Popover>
   );

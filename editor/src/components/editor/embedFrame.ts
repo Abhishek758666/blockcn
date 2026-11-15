@@ -1,6 +1,6 @@
 import { mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { withBlockBoundary } from "../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../components/editor/blockErrorBoundary";
 import { defineBlockcnNode } from "../../editor-core/schema/blockcnNode";
 import { EmbedFrameView } from "./EmbedFrameView";
 

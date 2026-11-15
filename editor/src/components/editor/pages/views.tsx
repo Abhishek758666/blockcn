@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
 import { safeUrl } from "../../../lib/mediaUrl";
 

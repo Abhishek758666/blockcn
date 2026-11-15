@@ -100,6 +100,8 @@ Preset options sit under the options passed to the hook: defaults, then the pres
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 ```
 
+This builds the schema without React. The slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` from the React preset passes both. Pages without React use `mountBlockcnEditor(element)` from `editor-vanilla`.
+
 <TypeTable
   type={{
     slashCategories: {
@@ -197,7 +199,7 @@ import { Editor } from "@/components/editor/Editor";
 | `ExportMenu` | `editor?`, `hooks?: ExportHandlers` | From `export-menu`. File menu: import `.md`, `.html`, `.docx`, or a paste, after a report (replace or insert, one undo step). Export HTML, Markdown, or Word, or print a PDF. Word and the importer load on first use. Uses the surrounding `Editor` when `editor` is omitted. |
 | `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
 
-`useEditorContext(editor?)` from `@/editor-core/context` returns the editor you pass, or the one from `Editor`. `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
+`useEditorContext(editor?)` returns the editor you pass, or the one from `Editor`. `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
 
 ### Custom toolbar
 

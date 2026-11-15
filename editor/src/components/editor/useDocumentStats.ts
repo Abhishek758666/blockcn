@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { documentStatsKey, type DocumentStats } from "./documentStatsExtension";
+import { documentStatsKey, type DocumentStats } from "../../editor-core/stats/documentStatsExtension";
 
 export type { DocumentStats };
 

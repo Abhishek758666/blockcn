@@ -1,6 +1,6 @@
 import { columnsExport } from "./columnsSerialize";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
@@ -13,11 +13,11 @@ import {
   useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
-import { withBlockBoundary } from "../../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
 import { Columns2 } from "lucide-react";
 import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
 import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
-import { useDirection } from "../../../editor-core/direction";
+import { useDirection } from "../useDirection";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,

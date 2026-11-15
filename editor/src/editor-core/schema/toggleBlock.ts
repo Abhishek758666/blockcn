@@ -1,6 +1,5 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Node, mergeAttributes, type JSONContent } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
-import type { JSONContent } from "@tiptap/react";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

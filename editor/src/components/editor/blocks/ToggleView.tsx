@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ChevronRight } from "lucide-react";
 import { TOGGLE_OPEN_META } from "../../../editor-core/schema/toggleBlock";

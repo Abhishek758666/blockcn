@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMediaExtensions } from "@/components/editor/mediaExtensions";
 import { UPLOAD_HEARTBEAT_MS, getUploadManager, insertMediaFiles } from "@/components/editor/mediaUpload";
 import { duplicateBlock } from "@/editor-core/commands/blockCommands";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createUploadFile, type UploadFileFn, type UploadFileOptions, type UploadFileResult } from "@/lib/mediaUpload";
 import { createEditor, doc, p, text } from "@/test/editor";
 

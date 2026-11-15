@@ -1,26 +1,9 @@
-import { Extension, type Editor } from "@tiptap/core";
+import { Component, Fragment, type ComponentType, type ReactNode } from "react";
+import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { Component, Fragment, type ComponentType, type ReactNode } from "react";
-import { getMessages } from "../i18n/I18n";
-
-/** Called when a React node view throws. The node's document data is left as it was. */
-export type BlockErrorHandler = (error: Error, node: PMNode) => void;
-
-export const BlockError = Extension.create<{ onBlockError?: BlockErrorHandler }>({
-  name: "blockError",
-  addOptions() {
-    return { onBlockError: undefined };
-  },
-});
-
-function reportBlockError(editor: Editor, error: unknown, node: PMNode): Error {
-  const caught = error instanceof Error ? error : new Error(String(error));
-  const extension = editor.extensionManager.extensions.find((item) => item.name === "blockError");
-  const handler = extension?.options.onBlockError as BlockErrorHandler | undefined;
-  handler?.(caught, node);
-  return caught;
-}
+import { reportBlockError } from "../../editor-core/view/blockError";
+import { getMessages } from "../../editor-core/i18n/I18n";
 
 type BoundaryProps = { editor: Editor; node: PMNode; children: ReactNode };
 type BoundaryState = { error: Error | null; attempt: number };
@@ -55,10 +38,7 @@ class BlockErrorBoundary extends Component<BoundaryProps, BoundaryState> {
     }
     const messages = getMessages(this.props.editor).blockError;
     return (
-      <NodeViewWrapper
-        className="block-error my-1 rounded-md border border-border p-2 text-sm"
-        data-block-error=""
-      >
+      <NodeViewWrapper className="block-error my-1 rounded-md border border-border p-2 text-sm" data-block-error="">
         <p>{messages.failed}</p>
         <div className="mt-2 flex gap-2">
           <button type="button" className={buttonClass} onClick={this.retry}>

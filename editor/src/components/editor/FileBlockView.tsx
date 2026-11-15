@@ -1,10 +1,10 @@
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { fileNameFromUrl, isPdfFile, safeUrl } from "../../lib/mediaUrl";
 import { formatFileSize } from "../../lib/mediaUpload";
-import { LazyMount } from "../../editor-core/view/LazyMount";
+import { LazyMount } from "../../components/editor/LazyMount";
 
 type MediaAlign = "left" | "center" | "right";
 

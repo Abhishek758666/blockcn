@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "lucide-react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { CALLOUT_COLORS } from "../../../editor-core/schema/callout";
 import {
   CALLOUT_ICONS,

@@ -1,4 +1,5 @@
 import type { Editor, JSONContent } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../../editor-core/markdown/manager";
 import { htmlToDocument } from "./docx/htmlImport";
 
@@ -97,8 +98,12 @@ export async function clipboardImportSource(): Promise<ImportSource | null> {
 export async function applyImport(editor: Editor, doc: JSONContent, mode: ImportMode): Promise<void> {
   const next = await rewriteImages(editor, doc);
   if (editor.isDestroyed) return;
-  if (mode === "replace") editor.commands.setContent(next);
-  else editor.chain().focus().insertContent(next.content ?? []).run();
+  const chain = editor.chain().command(({ tr }) => {
+    closeHistory(tr);
+    return true;
+  });
+  if (mode === "replace") chain.setContent(next).run();
+  else chain.focus().insertContent(next.content ?? []).run();
 }
 
 function uploaderFor(editor: Editor): ImportedUploader | null {

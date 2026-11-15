@@ -1,6 +1,6 @@
 import { useEditorState } from "@tiptap/react";
-import { useEditorContext } from "../../../editor-core/context";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useEditorContext } from "../../../components/editor/editorContext";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { suggestionMode, suggestionsOf } from "./suggestionExtension";
 import type { SuggestionMode } from "./suggestionTypes";
 import { cn } from "@/lib/utils";

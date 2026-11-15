@@ -10,6 +10,7 @@ import {
 } from "./ui/command";
 import { ScrollArea } from "./ui/scroll-area";
 import type { SlashCategory, SlashItem } from "../../editor-core/slash/items";
+import { BlockIconView } from "./coreIcons";
 
 export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
@@ -164,7 +165,6 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
                 <CommandGroup heading={category.title}>
                   {category.items.map((item) => {
                     const index = runningIndex++;
-                    const Icon = item.icon;
                     return (
                       <CommandItem
                         key={item.id}
@@ -178,7 +178,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
                         ) : (
                           <>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-xs">
-                              <Icon className="size-4" />
+                              <BlockIconView icon={item.icon} className="size-4" />
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                               <span className="truncate text-sm font-medium leading-none">

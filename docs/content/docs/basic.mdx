@@ -11,6 +11,8 @@ The editor is split into two parts:
 
 Keeping them apart lets you change the extensions or the starting document without rewriting the UI.
 
+`createEditorExtensions()` is the document schema without React. The React slash menu and the code, callout, and toggle views come from `createBlockcnEditor`. A page that cannot use React calls `mountBlockcnEditor(element)` instead: a DOM toolbar (bold, italic, heading, list, quote) and a DOM slash menu. See [installation](/docs/installation).
+
 ## The component
 
 ```tsx title="src/components/block-editor.tsx"
@@ -18,9 +20,9 @@ Keeping them apart lets you change the extensions or the starting document witho
 
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
 
-const extensions = createEditorExtensions();
+const { extensions } = createBlockcnEditor({ preset: "core" });
 
 export function BlockEditor() {
   const editor = useEditor({ extensions });

@@ -1,6 +1,5 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { Pilcrow } from "lucide-react";
 import { createEditorExtensions } from "../schema/extensions";
 import { slashItems } from "./SlashCommand";
 
@@ -29,7 +28,7 @@ describe("slash menu runtime", () => {
           label: "Note",
           description: "A short aside",
           keywords: ["note"],
-          icon: Pilcrow,
+          icon: "paragraph",
           category: "notes",
           command: () => {},
         },

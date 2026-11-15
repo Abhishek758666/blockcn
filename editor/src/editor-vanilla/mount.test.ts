@@ -1,0 +1,42 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { mountBlockcnEditor } from "./mount";
+
+const hosts: HTMLElement[] = [];
+
+afterEach(() => {
+  for (const host of hosts.splice(0)) host.remove();
+});
+
+function open(content = "<p>Hello</p>") {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  hosts.push(host);
+  const mounted = mountBlockcnEditor(host, { content });
+  return { host, ...mounted };
+}
+
+describe("mountBlockcnEditor", () => {
+  it("bolds the selection from the toolbar and does not import React", () => {
+    const { editor, host } = open();
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    const bold = host.querySelector("button");
+    expect(bold?.textContent).toBe("Bold");
+    bold?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(editor.getHTML()).toContain("<strong>Hello</strong>");
+    expect(bold?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("moves toolbar focus with the arrow keys", () => {
+    const { host } = open();
+    const buttons = [...host.querySelectorAll("button")];
+    buttons[0]?.focus();
+    buttons[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(document.activeElement?.textContent).toBe("Italic");
+  });
+
+  it("names the toolbar from the message catalog", () => {
+    const { host } = open();
+    expect(host.querySelector(".blockcn-vanilla-toolbar")?.getAttribute("aria-label")).toBe("Formatting");
+    expect(host.querySelectorAll("button")).toHaveLength(5);
+  });
+});

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ImageIcon } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
-import { LazyMount } from "../../editor-core/view/LazyMount";
+import { LazyMount } from "../../components/editor/LazyMount";
 import { imageFrameStyle } from "../../lib/export/html";
 
 const MIN_WIDTH = 80;

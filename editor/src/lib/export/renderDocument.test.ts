@@ -1,6 +1,6 @@
 import { generateHTML } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { renderDocument } from "./serialize";
 
 const doc = {

@@ -1,7 +1,7 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { allowedEmbedSrc } from "../../lib/mediaUrl";
-import { LazyMount } from "../../editor-core/view/LazyMount";
+import { LazyMount } from "../../components/editor/LazyMount";
 
 /** Iframe for a URL on the add-on's domain allowlist. Anything else stays text. */
 export function EmbedFrameView({ node, editor }: ReactNodeViewProps) {

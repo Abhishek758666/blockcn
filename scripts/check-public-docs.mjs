@@ -13,6 +13,7 @@ const pagePath = path.join(root, "docs/content/docs/public-api.mdx");
 export const CATEGORIES = [
   "editor-core",
   "editor-shell",
+  "editor-vanilla",
   "media-blocks",
   "excalidraw-block",
   "table-toolbar",

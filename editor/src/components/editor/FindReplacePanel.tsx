@@ -1,8 +1,8 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useEditorState } from "@tiptap/react";
-import { useEditorContext } from "../../editor-core/context";
+import { useEditorContext } from "../../components/editor/editorContext";
 import { findPluginKey } from "../../editor-core/find/findExtension";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { cn } from "@/lib/utils";

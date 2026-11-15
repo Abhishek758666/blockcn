@@ -7,6 +7,7 @@ import { useEditorState } from "@tiptap/react";
 
 const DragHandle = lazy(() => import("@tiptap/extension-drag-handle-react"));
 import { GripVertical, Plus } from "lucide-react";
+import { BlockIconView } from "./coreIcons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,10 +26,11 @@ import {
 } from "../../editor-core/commands/blockCommands";
 import { insertParagraphAndOpenSlash } from "../../editor-core/commands/editorCommands";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
-import { EditorContext, useEditorContext } from "../../editor-core/context";
+import { EditorContext, useEditorContext } from "../../components/editor/editorContext";
 import { DEFAULT_SHORTCUTS, formatShortcut } from "../../editor-core/commands/shortcuts";
-import { useMessages } from "../../editor-core/i18n/context";
-import { useDirection, type TextDirection } from "../../editor-core/direction";
+import { useMessages } from "../../components/editor/messagesContext";
+import type { TextDirection } from "../../editor-core/direction";
+import { useDirection } from "./useDirection";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import {
   defaultSideMenuItems,
@@ -136,7 +138,6 @@ function SideMenuEntries({
     if (custom !== undefined) {
       return <Fragment key={item.id}>{custom}</Fragment>;
     }
-    const Icon = item.icon;
     const label = item.localize?.(messages) ?? item.label;
     const binding = item.shortcutId
       ? (editor.storage.editorCommands?.shortcuts?.[item.shortcutId] ?? DEFAULT_SHORTCUTS[item.shortcutId])
@@ -159,7 +160,7 @@ function SideMenuEntries({
             aria-current={item.isActive?.(editor) ? "true" : undefined}
             onClick={() => block && item.onSelect?.(editor, block)}
           >
-            {Icon ? <Icon /> : null}
+            <BlockIconView icon={item.icon} />
             {label}
             {shortcut ? (
               <span className="ms-auto text-xs text-muted-foreground" data-i18n-ignore="" translate="no">

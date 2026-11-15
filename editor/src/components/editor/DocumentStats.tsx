@@ -1,7 +1,7 @@
-import { useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useEditorContext } from "../../components/editor/editorContext";
+import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
-import { useDocumentStats } from "../../editor-core/stats/useDocumentStats";
+import { useDocumentStats } from "../../components/editor/useDocumentStats";
 import { cn } from "@/lib/utils";
 
 /** Optional footer: words, characters, reading time, and the selection when there is one. */

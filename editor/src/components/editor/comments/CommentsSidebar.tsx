@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import { useEditorContext } from "../../../editor-core/context";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useEditorContext } from "../../../components/editor/editorContext";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
 import { CommentBody, CommentThreadView } from "./CommentThreadView";
 import { threadRange } from "./commentPlugin";

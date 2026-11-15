@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { highlightWhenLoaded } from "./codeLanguages";
 import { cleanFilename, cleanHighlight, parseHighlightLines } from "./codeAttrs";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Check, Copy, Hash, WrapText } from "lucide-react";
 import { CODE_LANGUAGES } from "./languages";

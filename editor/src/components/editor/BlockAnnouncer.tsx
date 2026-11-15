@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Transaction } from "@tiptap/pm/state";
-import { useEditorContext } from "../../editor-core/context";
+import { useEditorContext } from "../../components/editor/editorContext";
 import { ANNOUNCE_META } from "../../editor-core/a11y/announce";
 
 /**

@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, "components/editor/editor.css"), "utf8");

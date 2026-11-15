@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useEditorContext } from "../../../editor-core/context";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useEditorContext } from "../../../components/editor/editorContext";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { chooseLinkPreview, dismissLinkPreview, embeddable, linkPrompt, subscribeLinkPrompt, type LinkPreviewChoice } from "./prompt";
 
 const CHOICES: LinkPreviewChoice[] = ["link", "mention", "bookmark", "embed"];

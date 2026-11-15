@@ -2,8 +2,8 @@ import type { MouseEvent } from "react";
 import { useEditorState } from "@tiptap/react";
 import { MessageSquarePlus } from "lucide-react";
 import { Toggle } from "./ui/toggle";
-import { useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useEditorContext } from "../../components/editor/editorContext";
+import { useMessages } from "../../components/editor/messagesContext";
 
 function keepSelection(event: MouseEvent) {
   event.preventDefault();

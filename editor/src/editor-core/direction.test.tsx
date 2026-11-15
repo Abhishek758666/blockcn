@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { useDirection } from "@/editor-core/direction";
+import { useDirection } from "@/components/editor/useDirection";
 import { createEditor, doc, p } from "@/test/editor";
 
 afterEach(() => {

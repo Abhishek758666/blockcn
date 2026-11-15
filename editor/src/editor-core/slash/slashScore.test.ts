@@ -7,7 +7,6 @@ import {
   type SlashItem,
 } from "@/editor-core/slash/items";
 import { rememberSlashItem, readSlashRecents, withSlashRecents } from "@/editor-core/slash/slashRecent";
-import { Pilcrow } from "lucide-react";
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
 
@@ -18,7 +17,7 @@ function item(id: string, overrides: Partial<SlashItem> = {}): SlashItem {
     label: id,
     description: "",
     keywords: [],
-    icon: Pilcrow,
+    icon: "paragraph",
     category: "basic",
     command: () => {},
     ...overrides,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { AudioLines } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";

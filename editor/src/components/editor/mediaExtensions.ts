@@ -1,7 +1,7 @@
 import { mediaExport } from "./mediaSerialize";
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { withBlockBoundary } from "../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../components/editor/blockErrorBoundary";
 import { ImageBlockView } from "./ImageBlockView";
 import { VideoBlockView } from "./VideoBlockView";
 import { AudioBlockView } from "./AudioBlockView";

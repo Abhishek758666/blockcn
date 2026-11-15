@@ -1,4 +1,3 @@
-import { Pilcrow } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import {
   CORE_SLASH_CATEGORIES,
@@ -16,7 +15,7 @@ function item(id: string, overrides: Partial<SlashItem> = {}): SlashItem {
     label: id,
     description: "",
     keywords: [],
-    icon: Pilcrow,
+    icon: "paragraph",
     category: "media",
     command: () => {},
     ...overrides,

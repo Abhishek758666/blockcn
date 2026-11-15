@@ -33,7 +33,8 @@ import {
   removeLastColumn,
 } from "@/components/editor/addons/columns";
 import { availableSlashCategories } from "@/editor-core/slash/items";
-import { createEditorExtensions, editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor } from "@/test/editor";
 
 const extensions = [...editorExtensions, ...columnsExtensions];

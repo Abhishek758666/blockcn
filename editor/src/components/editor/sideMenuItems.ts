@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import { Link2, ArrowDown, ArrowUp } from "lucide-react";
 import type { Editor } from "@tiptap/core";
-import type { LucideIcon } from "lucide-react";
+import type { BlockIcon } from "../../editor-core/icon";
 import { announceTurnedInto, stampAnnouncement } from "../../editor-core/a11y/announce";
 import { getMessages } from "../../editor-core/i18n/I18n";
 import type { Messages } from "../../editor-core/i18n/messages";
@@ -35,7 +35,7 @@ import {
 export interface SideMenuItem {
   id: string;
   label: string;
-  icon?: LucideIcon;
+  icon?: BlockIcon;
   variant?: "default" | "destructive";
   /** Draw a separator before this item when it is not the first visible item. */
   separatorBefore?: boolean;

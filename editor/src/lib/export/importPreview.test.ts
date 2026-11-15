@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_EDITOR_CONTENT } from "@/editor-core/schema/demoContent";
 import { MediaUpload } from "@/components/editor/mediaUpload";
 import { createEditor, doc, fullSchemaExtensions, h, p, text } from "../../test/editor";
 import { exportDocxDocument } from "./docx/exportDocx";
@@ -62,6 +63,19 @@ describe("import preview", () => {
     instance.commands.undo();
     expect(instance.getText()).toContain("Keep");
     expect(instance.getText()).not.toContain("Title");
+  });
+
+  it("does not undo the edits made just before a replace", async () => {
+    const instance = createEditor(DEFAULT_EDITOR_CONTENT);
+    editors.push(instance);
+    instance.commands.selectAll();
+    instance.commands.deleteSelection();
+    instance.commands.insertContent("Keep me");
+    const report = await previewImport(instance, { kind: "markdown", text: "# Imported\n\nHello" });
+    await applyImport(instance, report.doc, "replace");
+    expect(instance.commands.undo()).toBe(true);
+    expect(instance.getText()).toContain("Keep me");
+    expect(instance.getText()).not.toContain("Node gallery");
   });
 
   it("inserts at the cursor in one undo step", async () => {

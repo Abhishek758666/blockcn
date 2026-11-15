@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, expect, it } from "vitest";
-import { EditorContext } from "../../../editor-core/context";
+import { EditorContext } from "../../../components/editor/editorContext";
 import { createEditorExtensions } from "../../../editor-core/schema/extensions";
 import { createEditor } from "../../../test/editor";
 import { LinkPreviewMenu } from "./LinkPreviewMenu";

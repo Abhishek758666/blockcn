@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { AlertCircle, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { getUploadManager, type UploadNotice } from "./mediaUpload";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
 
 const EMPTY: UploadNotice[] = [];

@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import type { Editor } from "@tiptap/core";
 import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
-import { useEditorContext } from "../../../editor-core/context";
-import { useMessages } from "../../../editor-core/i18n/context";
-import { useDirection } from "../../../editor-core/direction";
+import { useEditorContext } from "../../../components/editor/editorContext";
+import { useMessages } from "../../../components/editor/messagesContext";
+import { useDirection } from "../useDirection";
 import { CommentComposer } from "./CommentComposer";
 import { CommentThreadView } from "./CommentThreadView";
 import { createCommentThread } from "./commentActions";

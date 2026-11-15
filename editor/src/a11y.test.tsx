@@ -19,7 +19,8 @@ import { EditorContent } from "@tiptap/react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { TableToolbar } from "@/components/editor/TableToolbar";
 import { tableExtensions } from "@/components/editor/tableExtensions";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
+import { mountBlockcnEditor } from "@/editor-vanilla/mount";
 import { useEditor } from "@/components/editor/useEditor";
 import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
 import { AiCommentReply } from "@/components/editor/ai/commentReply";
@@ -31,7 +32,10 @@ import { SyncStatus } from "@/components/editor/collaboration/SyncStatus";
 import { WebSocketStatus } from "@hocuspocus/provider";
 import type { CollaborationSession } from "@/components/editor/collaboration/useCollaboration";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  document.querySelectorAll(".blockcn-vanilla").forEach((node) => node.remove());
+});
 
 function Demo({ onEditor }: { onEditor: (editor: Editor) => void }) {
   const editor = useEditor({ extensions: LOCAL_EXTENSIONS, content: "" });
@@ -237,6 +241,19 @@ describe("P5: axe on the demo", () => {
     await screen.findByRole("button", { name: "Suggest a reply" });
     expect(await seriousViolations()).toEqual([]);
     editor.destroy();
+  });
+
+  it("with the vanilla toolbar", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const mounted = mountBlockcnEditor(host, { content: "<p>Hello</p>" });
+    try {
+      await screen.findByRole("toolbar", { name: "Formatting" });
+      expect(await seriousViolations()).toEqual([]);
+    } finally {
+      mounted.destroy();
+      host.remove();
+    }
   });
 
   it("with the slash menu open", async () => {

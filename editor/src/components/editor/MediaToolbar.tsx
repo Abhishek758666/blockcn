@@ -20,7 +20,7 @@ import {
 } from "./ui/popover";
 import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import { format } from "../../editor-core/i18n/messages";

@@ -6,7 +6,7 @@ import { defaultSideMenuItems, listItemReferenceRect, outermostList, quoteParagr
 import { canMoveBlock, moveMenuBlock } from "@/components/editor/sideMenuItems";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { blockSelection } from "@/editor-core/selection/multiBlock";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createEditor, doc, p, text } from "@/test/editor";
 
 let editor: Editor;

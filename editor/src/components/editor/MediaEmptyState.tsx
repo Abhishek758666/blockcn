@@ -10,7 +10,7 @@ import {
 } from "./ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { format, type Messages } from "../../editor-core/i18n/messages";
 import { acceptForKind, validateUploadFile } from "../../lib/mediaUpload";
 import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";

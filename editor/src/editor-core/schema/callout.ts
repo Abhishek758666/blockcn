@@ -1,5 +1,4 @@
-import { Node, mergeAttributes } from "@tiptap/core";
-import type { JSONContent } from "@tiptap/react";
+import { Node, mergeAttributes, type JSONContent } from "@tiptap/core";
 import { admonitionLabel } from "./calloutAdmonition";
 
 declare module "@tiptap/core" {

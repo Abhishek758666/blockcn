@@ -1,6 +1,6 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { withBlockBoundary } from "../../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
 import { PageLinkView, PageMentionView } from "./views";
 
 function cachedAttrs() {

@@ -8,7 +8,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import axe from "axe-core";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { Editor } from "./Editor";
 
 afterEach(() => cleanup());

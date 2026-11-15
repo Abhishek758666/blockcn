@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { observeLazyMount } from "./lazyMount";
+import { observeLazyMount } from "../../editor-core/view/lazyMount";
 
 export function useLazyMount(target: RefObject<Element | null>): boolean {
   const [mounted, setMounted] = useState(false);

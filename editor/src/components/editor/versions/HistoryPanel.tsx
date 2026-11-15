@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useEditorContext } from "../../../editor-core/context";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useEditorContext } from "../../../components/editor/editorContext";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { documentText } from "./versionDiff";

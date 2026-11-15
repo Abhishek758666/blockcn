@@ -1,7 +1,6 @@
-import { Extension, getMarkRange } from "@tiptap/core";
+import { Extension, getMarkRange, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import type { Editor } from "@tiptap/react";
 import { stampAnnouncement } from "../a11y/announce";
 import { getMessages } from "../i18n/I18n";
 import { mergeTurnIntoItems, type TopLevelBlock, type TurnIntoItem } from "./blockCommands";

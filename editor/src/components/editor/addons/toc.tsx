@@ -1,12 +1,12 @@
 import { tocExport } from "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
-import { withBlockBoundary } from "../../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
 import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import { useMemo, useSyncExternalStore } from "react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import {
   collectOutline,
   getOutlineLevels,

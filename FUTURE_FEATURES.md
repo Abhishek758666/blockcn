@@ -28,11 +28,11 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U20 | Presence UI (avatars, follow mode) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
 | U21 | Offline support and sync status — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
 | D1 | AI writing features (autocomplete, summarize, grammar) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | (U1 for AI in comments) | L |
-| D2 | Framework-agnostic core + `editor-vanilla` registry item | — | XL |
+| D2 | Framework-agnostic core + `editor-vanilla` registry item — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | XL |
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: D2. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, U18, U20, U21, and D1 on 2026-11-15, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: D3. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, U18, U20, U21, D1, and D2 on 2026-11-15, at the owner's request.
 
 ---
 
@@ -267,6 +267,9 @@ Tests: transport stub drives each feature; autocomplete cancels on keystroke; no
 ```
 
 ### D2: Framework-agnostic core
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the D2 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item D2.
 Audit editor-core for React imports and DOM-only assumptions; move React-dependent pieces out so editor-core builds without React. Add a vanilla `mountBlockcnEditor(element, options)` entry that renders the core editor with plain DOM chrome (slash menu, minimal toolbar) for non-React apps, shipped as its own registry item (editor-vanilla) that doesn't depend on editor-shell or React. Spike a Vue wrapper in examples/ (not shipped) to prove the boundary.

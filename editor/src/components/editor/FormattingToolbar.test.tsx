@@ -11,7 +11,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, expect, it } from "vitest";
 import { Italic, Pin } from "lucide-react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 
 afterEach(() => {
   cleanup();

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createEditor, fullSchemaExtensions } from "../../../test/editor";
 import { serializeHtmlBody } from "../../../lib/export/serialize";
 import { createMediaExtensions } from "../mediaExtensions";
-import { editorExtensions } from "../../../editor-core/schema/extensions";
+import { editorExtensions } from "../reactExtensions";
 import { tableExtensions } from "../tableExtensions";
 import { excalidrawExtensions } from "../excalidrawExtensions";
 import { createLinkPreviewExtensions } from "./linkPreview";

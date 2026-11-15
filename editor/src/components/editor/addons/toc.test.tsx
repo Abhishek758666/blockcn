@@ -6,7 +6,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { createTocExtensions, tocExtensions } from "@/components/editor/addons/toc";
 import { writeOutlineLevels } from "@/editor-core/outline/collectOutline";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {

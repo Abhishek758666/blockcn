@@ -8,6 +8,8 @@ import type { CoreOptions } from "./schema/coreOptions";
 import type { ShortcutsOption } from "./commands/shortcuts";
 import type { BlockcnHookOptions } from "./hooks/blockHooks";
 import type { BlockErrorHandler } from "./view/blockError";
+import type { CoreBlockViews } from "./schema/extensions";
+import type { SlashMenuRenderer } from "./slash/slashView";
 import type { StarterKitOptions } from "@tiptap/starter-kit";
 import {
   mergeExportRegistries,
@@ -87,6 +89,10 @@ export interface CreateBlockcnEditorOptions<Chrome = unknown> {
   onDrop?: BlockcnHookOptions["onDrop"];
   onSlashSelect?: BlockcnHookOptions["onSlashSelect"];
   includeRemote?: boolean;
+  /** Slash popup. The React preset passes its menu. Omitted, the core uses its DOM menu. */
+  slashRender?: SlashMenuRenderer;
+  /** Node views for code, callout, and toggle. The React preset passes its views. */
+  blockViews?: CoreBlockViews;
 }
 
 export interface BlockcnEditor<Chrome = unknown> {
@@ -122,6 +128,8 @@ export function createBlockcnEditor<Chrome = unknown>({
   onDrop,
   onSlashSelect,
   includeRemote,
+  slashRender,
+  blockViews,
 }: CreateBlockcnEditorOptions<Chrome> = {}): BlockcnEditor<Chrome> {
   const defaults = preset === "default" && table ? [table] : [];
   const byId = new Map<string, BlockcnAddon<Chrome>>();
@@ -150,6 +158,8 @@ export function createBlockcnEditor<Chrome = unknown>({
         onDrop,
         onSlashSelect,
         includeRemote,
+        slashRender,
+        blockViews,
         exportRegistry: registry,
       }),
       ...installed.flatMap((addon) => addon.extensions),

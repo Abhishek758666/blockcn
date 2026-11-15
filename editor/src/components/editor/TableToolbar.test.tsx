@@ -15,7 +15,7 @@ import { Pin } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TableToolbar } from "@/components/editor/TableToolbar";
 import { tableExtensions } from "@/components/editor/tableExtensions";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 
 afterEach(() => cleanup());
 

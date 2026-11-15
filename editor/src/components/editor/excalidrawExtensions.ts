@@ -1,6 +1,6 @@
 import { excalidrawExport } from "./excalidraw/exportDrawings";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { withBlockBoundary } from "../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../components/editor/blockErrorBoundary";
 import { ExcalidrawBlockView } from "./ExcalidrawBlockView";
 import { createExcalidrawBlockView, useExcalidrawTheme, type ExcalidrawTheme } from "./excalidraw";
 import { ExcalidrawBlockNode } from "./excalidraw/node";

@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "../src/components/editor");
-const FILES = ["editor.css", "collaboration/collaboration.css", "ai/ai.css"];
+const FILES = ["editor.css", "collaboration/collaboration.css", "ai/ai.css", "../../editor-vanilla/vanilla.css"];
 
 describe("P3: editor CSS is direction-agnostic", () => {
   it.each(FILES)("%s uses logical properties for start/end layout", (file) => {

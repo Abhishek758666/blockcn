@@ -17,7 +17,7 @@ import { Editor } from "@/components/editor/Editor";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { useEditor } from "@/components/editor/useEditor";
 import { createMentionExtensions } from "@/components/editor/addons/mentions";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createCommentExtensions, createMemoryCommentStore, type CommentAuthor, type CommentStore } from "./comments";
 import { CommentsLayer } from "./CommentsLayer";
 import { CommentsSidebar } from "./CommentsSidebar";

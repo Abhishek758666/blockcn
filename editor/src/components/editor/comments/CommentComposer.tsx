@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor } from "@tiptap/core";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { mentionColor } from "../../../lib/mentionColor";
 import { commentsOf, type CommentMentionItem, type FetchCommentMentions } from "./commentExtension";
 import { cn } from "@/lib/utils";

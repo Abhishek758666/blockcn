@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useEditorContext } from "../../../editor-core/context";
+import { useEditorContext } from "../../../components/editor/editorContext";
 import type { AskAIPanelProps } from "./AskAIPanel";
 import { loadMarkdownManager } from "../../../editor-core/markdown/manager";
 

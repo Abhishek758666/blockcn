@@ -5,7 +5,8 @@ import { NodeViewWrapper } from "@tiptap/react";
 import { useEffect, type ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { withBlockBoundary, type BlockErrorHandler } from "./blockError";
+import type { BlockErrorHandler } from "./blockError";
+import { withBlockBoundary } from "@/components/editor/blockErrorBoundary";
 
 let shouldThrow = true;
 

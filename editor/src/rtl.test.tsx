@@ -16,7 +16,7 @@ import { Editor } from "@/components/editor/Editor";
 import { sideMenuPlacement } from "@/components/editor/SideMenu";
 import { useEditor } from "@/components/editor/useEditor";
 import { columnsExtensions } from "@/components/editor/addons/columns";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { serializeHtmlBody } from "@/lib/export/serialize";
 
 afterEach(() => {

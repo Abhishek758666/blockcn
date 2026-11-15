@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
-import { useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useEditorContext } from "../../components/editor/editorContext";
+import { useMessages } from "../../components/editor/messagesContext";
 import {
   convertMarkdownPaste,
   dismissMarkdownPaste,

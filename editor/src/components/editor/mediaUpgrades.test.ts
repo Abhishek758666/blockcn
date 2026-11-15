@@ -1,6 +1,6 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { describe, expect, it } from "vitest";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createMediaExtensions } from "@/components/editor/mediaExtensions";
 import { insertDataUrlImages, insertObjectUrlImages } from "@/components/editor/pasteImages";
 import { exportRegistryOf } from "@/lib/export/registry";

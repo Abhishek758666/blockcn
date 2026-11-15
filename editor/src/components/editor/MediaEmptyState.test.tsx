@@ -11,7 +11,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, expect, it } from "vitest";
 import { createMediaExtensions } from "@/components/editor/mediaExtensions";
 import { getUploadManager, insertMediaFiles } from "@/components/editor/mediaUpload";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import type { UploadFileFn } from "@/lib/mediaUpload";
 
 afterEach(() => {

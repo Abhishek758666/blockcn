@@ -54,6 +54,8 @@ import { MediaToolbars } from "./MediaToolbars";
 import { createTableExtensions, type TableOptions } from "./tableExtensions";
 import { TABLE_SLASH_CATEGORY } from "./tableSlashItems";
 import { TableToolbar } from "./TableToolbar";
+import { calloutExtension, codeBlockExtension, toggleExtension } from "./blocks/coreBlocks";
+import { reactSlashMenu } from "./slashReact";
 
 export { defineAddon, type BlockcnAddon };
 export type { ColumnsOptions, ExcalidrawOptions, MathOptions, TableOptions, TocOptions };
@@ -63,6 +65,12 @@ export function createBlockcnEditor(
   options: Omit<CreateBlockcnEditorOptions<ReactNode>, "table"> = {},
 ) {
   return assembleEditor<ReactNode>({
+    slashRender: reactSlashMenu,
+    blockViews: {
+      codeBlock: codeBlockExtension,
+      callout: calloutExtension,
+      toggle: toggleExtension,
+    },
     ...options,
     table: options.preset === "core" ? undefined : table(),
   });

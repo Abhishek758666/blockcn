@@ -1,23 +1,6 @@
 import type { Editor } from "@tiptap/core";
-import type { LucideIcon } from "lucide-react";
+import type { BlockIcon } from "../icon";
 import type { Messages } from "../i18n/messages";
-import {
-  ChevronRight,
-  Code2,
-  Heading1,
-  Lightbulb,
-  Heading2,
-  Heading3,
-  Heading4,
-  Heading5,
-  Heading6,
-  List,
-  ListOrdered,
-  ListTodo,
-  Minus,
-  Pilcrow,
-  Quote,
-} from "lucide-react";
 import { getTopLevelBlockAt } from "../commands/blockCommands";
 import { coreBlockAvailable } from "../schema/coreAvailability";
 import { BLOCK_TYPE_META, type CoreBlockType } from "../schema/types";
@@ -50,7 +33,7 @@ export interface SlashItem {
   aliases?: string[];
   /** Markdown shortcut shown at the end of the row, such as `#` or `-`. */
   shortcut?: string;
-  icon: LucideIcon;
+  icon: BlockIcon;
   category: SlashCategoryId;
   /**
    * Translated label/description/keywords for the current messages. Without
@@ -192,7 +175,7 @@ const SLASH_SHORTCUTS: Partial<Record<CoreBlockType, string>> = {
 
 export function blockItem(
   type: CoreBlockType,
-  icon: LucideIcon,
+  icon: BlockIcon,
   category: SlashCategoryId,
   overrides?: Partial<Pick<SlashItem, "label" | "description" | "keywords">>,
 ): SlashItem {
@@ -211,11 +194,7 @@ export function blockItem(
   };
 }
 
-const EXTRA_HEADING_ICONS: Partial<Record<number, LucideIcon>> = {
-  4: Heading4,
-  5: Heading5,
-  6: Heading6,
-};
+const EXTRA_HEADING_LEVELS = new Set([4, 5, 6]);
 
 /**
  * Adds slash items for heading levels 4–6. The built-in catalog stays at
@@ -227,10 +206,9 @@ export function withHeadingLevels(
   levels: readonly number[],
 ): SlashCategory[] {
   const extras = levels.flatMap((level) => {
-    const icon = EXTRA_HEADING_ICONS[level];
     const id = `heading${level}` as CoreBlockType;
-    if (!icon || !BLOCK_TYPE_META[id]) return [];
-    return [blockItem(id, icon, SLASH_CATEGORY_BASIC)];
+    if (!EXTRA_HEADING_LEVELS.has(level) || !BLOCK_TYPE_META[id]) return [];
+    return [blockItem(id, id, SLASH_CATEGORY_BASIC)];
   });
   if (!extras.length) return categories.map((category) => ({ ...category }));
   return categories.map((category) => {
@@ -249,20 +227,20 @@ export const CORE_SLASH_CATEGORIES: SlashCategory[] = [
     title: "Basic",
     order: SLASH_CATEGORY_ORDER[SLASH_CATEGORY_BASIC],
     items: [
-      blockItem("paragraph", Pilcrow, SLASH_CATEGORY_BASIC),
-      blockItem("heading1", Heading1, SLASH_CATEGORY_BASIC),
-      blockItem("heading2", Heading2, SLASH_CATEGORY_BASIC),
-      blockItem("heading3", Heading3, SLASH_CATEGORY_BASIC),
-      blockItem("bulletList", List, SLASH_CATEGORY_BASIC, { label: "Bullet list" }),
-      blockItem("orderedList", ListOrdered, SLASH_CATEGORY_BASIC, {
+      blockItem("paragraph", "paragraph", SLASH_CATEGORY_BASIC),
+      blockItem("heading1", "heading1", SLASH_CATEGORY_BASIC),
+      blockItem("heading2", "heading2", SLASH_CATEGORY_BASIC),
+      blockItem("heading3", "heading3", SLASH_CATEGORY_BASIC),
+      blockItem("bulletList", "bulletList", SLASH_CATEGORY_BASIC, { label: "Bullet list" }),
+      blockItem("orderedList", "orderedList", SLASH_CATEGORY_BASIC, {
         label: "Numbered list",
       }),
-      blockItem("blockquote", Quote, SLASH_CATEGORY_BASIC, { label: "Quote" }),
-      blockItem("codeBlock", Code2, SLASH_CATEGORY_BASIC, { label: "Code" }),
-      blockItem("callout", Lightbulb, SLASH_CATEGORY_BASIC),
-      blockItem("toggle", ChevronRight, SLASH_CATEGORY_BASIC),
-      blockItem("taskList", ListTodo, SLASH_CATEGORY_BASIC, { label: "To-do list" }),
-      blockItem("horizontalRule", Minus, SLASH_CATEGORY_BASIC, { label: "Separator" }),
+      blockItem("blockquote", "blockquote", SLASH_CATEGORY_BASIC, { label: "Quote" }),
+      blockItem("codeBlock", "codeBlock", SLASH_CATEGORY_BASIC, { label: "Code" }),
+      blockItem("callout", "callout", SLASH_CATEGORY_BASIC),
+      blockItem("toggle", "toggle", SLASH_CATEGORY_BASIC),
+      blockItem("taskList", "taskList", SLASH_CATEGORY_BASIC, { label: "To-do list" }),
+      blockItem("horizontalRule", "horizontalRule", SLASH_CATEGORY_BASIC, { label: "Separator" }),
     ],
   },
 ];

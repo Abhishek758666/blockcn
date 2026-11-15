@@ -1,14 +1,8 @@
 import { Extension, type Editor } from "@tiptap/core";
-import type { ReactNode } from "react";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
-import { ReactRenderer } from "@tiptap/react";
 import { positionPopup as position, setPopupAria } from "../popup";
-import {
-  SlashMenu,
-  type SlashMenuFilter,
-  type SlashMenuHandle,
-  type SlashMenuRenderItem,
-} from "../../components/editor/SlashMenu";
+import { domSlashMenu } from "./domSlashMenu";
+import type { SlashMenuFilter, SlashMenuRenderer, SlashMenuRenderItem, SlashMenuView } from "./slashView";
 import {
   availableSlashCategories,
   filterSlashCategories,
@@ -32,7 +26,7 @@ declare module "@tiptap/core" {
       setSlashMenu: (options: {
         filterItems?: SlashMenuFilter | null;
         renderItem?: SlashMenuRenderItem | null;
-        emptyState?: ReactNode;
+        emptyState?: unknown;
       }) => ReturnType;
     };
   }
@@ -42,7 +36,7 @@ declare module "@tiptap/core" {
       extraCategories: SlashCategory[];
       filterItems?: SlashMenuFilter;
       renderItem?: SlashMenuRenderItem;
-      emptyState?: ReactNode;
+      emptyState?: unknown;
     };
   }
 }
@@ -68,6 +62,8 @@ export interface SlashCommandOptions {
   categories: SlashCategory[];
   /** `false` hides the Recently used section and does not write localStorage. */
   recent?: boolean;
+  /** Popup implementation. The default is a DOM menu, so the core does not import React. */
+  renderMenu?: SlashMenuRenderer | null;
   suggestion: Omit<SuggestionOptions, "editor" | "items" | "render">;
 }
 
@@ -82,6 +78,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
     return {
       categories: [],
       recent: true,
+      renderMenu: null,
       suggestion: {
         char: "/",
         startOfLine: false,
@@ -137,8 +134,10 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
         ...this.options.suggestion,
         items: ({ query }: { query: string }) => slashItems(editor, query),
         render: () => {
-          let component: ReactRenderer<SlashMenuHandle>;
+          let view: SlashMenuView | null = null;
           let anchor: HTMLElement | null = null;
+          const renderer = this.options.renderMenu ?? domSlashMenu;
+          const recent = this.options.recent;
 
           return {
             onStart: (props) => {
@@ -148,41 +147,12 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
               // Outside the editor, so give it the editor's direction (floating-ui's "start" follows it).
               anchor.dir = editorDirection(props.editor);
               document.body.appendChild(anchor);
-
-              component = new ReactRenderer(SlashMenu, {
-                editor: props.editor,
-                props: {
-                  categories: categories(props.query),
-                  noResults: getMessages(editor).slash.noResults,
-                  emptyState: editor.storage.slashCommand?.emptyState,
-                  renderItem: editor.storage.slashCommand?.renderItem,
-                  listLabel: getMessages(editor).slash.listLabel,
-                  editor,
-                  items: props.items,
-                  command: (item: (typeof props.items)[number]) => {
-                    if (this.options.recent !== false) rememberSlashItem(item.id);
-                    acceptSlashItem(editor, item, () => props.command(item));
-                  },
-                },
-              });
-              anchor.appendChild(component.element);
-
+              view = renderer(menuProps(props), anchor);
               const rect = props.clientRect?.();
               if (rect) position(anchor, rect);
             },
             onUpdate: (props) => {
-              component.updateProps({
-                categories: categories(props.query),
-                noResults: getMessages(editor).slash.noResults,
-                emptyState: editor.storage.slashCommand?.emptyState,
-                renderItem: editor.storage.slashCommand?.renderItem,
-                listLabel: getMessages(editor).slash.listLabel,
-                items: props.items,
-                command: (item: (typeof props.items)[number]) => {
-                  if (this.options.recent !== false) rememberSlashItem(item.id);
-                  acceptSlashItem(editor, item, () => props.command(item));
-                },
-              });
+              view?.update(menuProps(props));
               const rect = props.clientRect?.();
               if (rect && anchor) position(anchor, rect);
             },
@@ -192,14 +162,32 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
                 anchor?.remove();
                 return true;
               }
-              return component.ref?.onKeyDown(props.event) ?? false;
+              return view?.onKeyDown(props.event) ?? false;
             },
             onExit: () => {
               setPopupAria(editor, null);
               anchor?.remove();
-              component.destroy();
+              view?.destroy();
+              view = null;
             },
           };
+
+          function menuProps(props: { query: string; items: SlashItem[]; command: (item: SlashItem) => void; editor: Editor }) {
+            return {
+              categories: categories(props.query),
+              noResults: getMessages(editor).slash.noResults,
+              emptyState: editor.storage.slashCommand?.emptyState,
+              renderItem: editor.storage.slashCommand?.renderItem,
+              listLabel: getMessages(editor).slash.listLabel,
+              editor,
+              query: props.query,
+              items: props.items,
+              command: (item: SlashItem) => {
+                if (recent !== false) rememberSlashItem(item.id);
+                acceptSlashItem(editor, item, () => props.command(item));
+              },
+            };
+          }
         },
       }),
     ];

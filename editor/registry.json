@@ -145,7 +145,7 @@
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-light Tiptap/ProseMirror schema, commands, and slash-menu logic for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider), plus the slash-menu popup and the shared editor context. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring \u2014 install those and compose their extensions and slash categories with createEditorExtensions.",
+      "description": "Framework-free Tiptap/ProseMirror schema, commands, and a DOM slash menu for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider). No React. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring — install those and compose their extensions and slash categories with createEditorExtensions. The React slash menu and React node views ship with editor-shell.",
       "files": [
         {
           "path": "src/editor-core/schema/types.ts",
@@ -213,16 +213,6 @@
           "target": "src/editor-core/slash/SlashCommand.ts"
         },
         {
-          "path": "src/components/editor/SlashMenu.tsx",
-          "type": "registry:component",
-          "target": "src/components/editor/SlashMenu.tsx"
-        },
-        {
-          "path": "src/editor-core/context.tsx",
-          "type": "registry:lib",
-          "target": "src/editor-core/context.tsx"
-        },
-        {
           "path": "src/editor-core/lock/EditorLock.ts",
           "type": "registry:lib",
           "target": "src/editor-core/lock/EditorLock.ts"
@@ -241,11 +231,6 @@
           "path": "src/editor-core/i18n/I18n.ts",
           "type": "registry:lib",
           "target": "src/editor-core/i18n/I18n.ts"
-        },
-        {
-          "path": "src/editor-core/i18n/context.tsx",
-          "type": "registry:lib",
-          "target": "src/editor-core/i18n/context.tsx"
         },
         {
           "path": "src/editor-core/direction.ts",
@@ -271,11 +256,6 @@
           "path": "src/editor-core/popup.ts",
           "type": "registry:lib",
           "target": "src/editor-core/popup.ts"
-        },
-        {
-          "path": "src/components/editor/useRovingToolbar.ts",
-          "type": "registry:hook",
-          "target": "src/components/editor/useRovingToolbar.ts"
         },
         {
           "path": "src/lib/mediaUrl.ts",
@@ -363,41 +343,6 @@
           "target": "src/editor-core/schema/toggleBlock.ts"
         },
         {
-          "path": "src/components/editor/blocks/coreBlocks.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/blocks/coreBlocks.ts"
-        },
-        {
-          "path": "src/components/editor/blocks/CalloutView.tsx",
-          "type": "registry:component",
-          "target": "src/components/editor/blocks/CalloutView.tsx"
-        },
-        {
-          "path": "src/components/editor/blocks/EmojiPanel.tsx",
-          "type": "registry:component",
-          "target": "src/components/editor/blocks/EmojiPanel.tsx"
-        },
-        {
-          "path": "src/components/editor/blocks/CodeBlockView.tsx",
-          "type": "registry:component",
-          "target": "src/components/editor/blocks/CodeBlockView.tsx"
-        },
-        {
-          "path": "src/components/editor/blocks/codeAttrs.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/blocks/codeAttrs.ts"
-        },
-        {
-          "path": "src/components/editor/blocks/ToggleView.tsx",
-          "type": "registry:component",
-          "target": "src/components/editor/blocks/ToggleView.tsx"
-        },
-        {
-          "path": "src/components/editor/blocks/languages.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/blocks/languages.ts"
-        },
-        {
           "path": "src/components/editor/blocks/codeLanguages.ts",
           "type": "registry:lib",
           "target": "src/components/editor/blocks/codeLanguages.ts"
@@ -443,16 +388,6 @@
           "target": "src/editor-core/view/lazyMount.ts"
         },
         {
-          "path": "src/editor-core/view/blockError.tsx",
-          "type": "registry:component",
-          "target": "src/editor-core/view/blockError.tsx"
-        },
-        {
-          "path": "src/editor-core/view/LazyMount.tsx",
-          "type": "registry:component",
-          "target": "src/editor-core/view/LazyMount.tsx"
-        },
-        {
           "path": "src/editor-core/find/findMatch.ts",
           "type": "registry:lib",
           "target": "src/editor-core/find/findMatch.ts"
@@ -478,11 +413,6 @@
           "target": "src/editor-core/stats/documentStatsExtension.ts"
         },
         {
-          "path": "src/editor-core/stats/useDocumentStats.ts",
-          "type": "registry:lib",
-          "target": "src/editor-core/stats/useDocumentStats.ts"
-        },
-        {
           "path": "src/editor-core/schema/calloutTypes.ts",
           "type": "registry:lib",
           "target": "src/editor-core/schema/calloutTypes.ts"
@@ -501,6 +431,31 @@
           "path": "src/editor-core/slash/slashRecent.ts",
           "type": "registry:lib",
           "target": "src/editor-core/slash/slashRecent.ts"
+        },
+        {
+          "path": "src/editor-core/icon.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/icon.ts"
+        },
+        {
+          "path": "src/editor-core/slash/slashView.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/slashView.ts"
+        },
+        {
+          "path": "src/editor-core/slash/domSlashMenu.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/domSlashMenu.ts"
+        },
+        {
+          "path": "src/editor-core/schema/codeBlock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/codeBlock.ts"
+        },
+        {
+          "path": "src/editor-core/view/blockError.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/view/blockError.ts"
         }
       ],
       "registryDependencies": [
@@ -508,7 +463,6 @@
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
-        "@tiptap/react@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/starter-kit@3.29.0",
         "@tiptap/extension-task-list@3.29.0",
@@ -523,7 +477,6 @@
         "@tiptap/extension-text-align@3.29.2",
         "@tiptap/suggestion@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@1.26.0",
         "@tiptap/extension-code-block-lowlight@3.29.0",
         "@tiptap/extension-subscript@3.29.0",
         "@tiptap/extension-superscript@3.29.0",
@@ -532,7 +485,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.12"
+        "version": "0.1.13"
       }
     },
     {
@@ -620,6 +573,96 @@
           "path": "src/components/editor/sideMenuItems.ts",
           "type": "registry:lib",
           "target": "src/components/editor/sideMenuItems.ts"
+        },
+        {
+          "path": "src/components/editor/SlashMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/SlashMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/useRovingToolbar.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/useRovingToolbar.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/coreBlocks.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/coreBlocks.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/CalloutView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/CalloutView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/EmojiPanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/EmojiPanel.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/CodeBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/CodeBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/codeAttrs.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/codeAttrs.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/ToggleView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/ToggleView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/languages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/languages.ts"
+        },
+        {
+          "path": "src/components/editor/editorContext.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/editorContext.tsx"
+        },
+        {
+          "path": "src/components/editor/messagesContext.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/messagesContext.tsx"
+        },
+        {
+          "path": "src/components/editor/LazyMount.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/LazyMount.tsx"
+        },
+        {
+          "path": "src/components/editor/useDocumentStats.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/useDocumentStats.ts"
+        },
+        {
+          "path": "src/components/editor/useDirection.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/useDirection.tsx"
+        },
+        {
+          "path": "src/components/editor/blockErrorBoundary.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blockErrorBoundary.tsx"
+        },
+        {
+          "path": "src/components/editor/coreIcons.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/coreIcons.tsx"
+        },
+        {
+          "path": "src/components/editor/slashReact.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/slashReact.tsx"
+        },
+        {
+          "path": "src/components/editor/reactExtensions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/reactExtensions.ts"
         }
       ],
       "registryDependencies": [
@@ -637,7 +680,34 @@
         "radix-ui@1.6.6"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
+      }
+    },
+    {
+      "name": "editor-vanilla",
+      "type": "registry:lib",
+      "title": "Vanilla editor",
+      "description": "mountBlockcnEditor renders the core editor into a DOM element with a plain toolbar and slash menu. No React, and no editor-shell. Depends on editor-core only.",
+      "files": [
+        {
+          "path": "src/editor-vanilla/mount.ts",
+          "type": "registry:lib",
+          "target": "src/editor-vanilla/mount.ts"
+        },
+        {
+          "path": "src/editor-vanilla/vanilla.css",
+          "type": "registry:file",
+          "target": "src/editor-vanilla/vanilla.css"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockycn.vercel.app/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.0"
       }
     },
     {
@@ -769,7 +839,8 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "https://blockycn.vercel.app/r/editor-ui.json"
+        "https://blockycn.vercel.app/r/editor-ui.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/react@3.29.0",
@@ -830,7 +901,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/react@3.29.0",
@@ -882,7 +954,8 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "https://blockycn.vercel.app/r/editor-ui.json"
+        "https://blockycn.vercel.app/r/editor-ui.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/react@3.29.0",
@@ -958,7 +1031,8 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-ui.json",
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -976,7 +1050,7 @@
       "name": "ai-menu",
       "type": "registry:component",
       "title": "Ask AI Menu",
-      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it \u2014 nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only \u2014 point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
@@ -1051,7 +1125,8 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "https://blockycn.vercel.app/r/editor-ui.json"
+        "https://blockycn.vercel.app/r/editor-ui.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1069,7 +1144,7 @@
       "name": "collaboration",
       "type": "registry:component",
       "title": "Real-time Collaboration",
-      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only \u2014 point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
       "files": [
         {
           "path": "src/components/editor/collaboration/useCollaboration.ts",
@@ -1113,7 +1188,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1173,7 +1249,7 @@
       "name": "columns",
       "type": "registry:component",
       "title": "Columns",
-      "description": "A 2\u20134 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "description": "A 2–4 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/columnsSerialize.ts",
@@ -1192,7 +1268,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1255,7 +1332,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1340,7 +1418,8 @@
       ],
       "registryDependencies": [
         "https://blockycn.vercel.app/r/editor-core.json",
-        "https://blockycn.vercel.app/r/editor-ui.json"
+        "https://blockycn.vercel.app/r/editor-ui.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1405,7 +1484,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1479,7 +1559,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1528,7 +1609,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1572,7 +1654,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1627,7 +1710,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockycn.vercel.app/r/editor-core.json"
+        "https://blockycn.vercel.app/r/editor-core.json",
+        "https://blockycn.vercel.app/r/editor-shell.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",

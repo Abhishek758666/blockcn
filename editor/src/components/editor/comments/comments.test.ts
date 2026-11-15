@@ -1,7 +1,7 @@
 import { Editor, type JSONContent } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { loadMarkdownManager } from "@/editor-core/markdown/manager";
 import { serializeHtmlBody, serializeMarkdown } from "@/lib/export/serialize";
 import { prepareExportDoc } from "@/lib/export/registry";

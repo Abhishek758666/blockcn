@@ -38,6 +38,17 @@ export {
   type UseAutosaveResult,
 } from "./components/editor/useAutosave";
 export {
+  /**
+   * Mounts the core editor with a DOM toolbar and slash menu. No React.
+   * @category editor-vanilla
+   */
+  mountBlockcnEditor,
+  /** Content, messages, and the change callback for `mountBlockcnEditor`. @category editor-vanilla */
+  type MountBlockcnEditorOptions,
+  /** The editor `mountBlockcnEditor` returns, plus `destroy`. @category editor-vanilla */
+  type MountedEditor,
+} from "./editor-vanilla/mount";
+export {
   /** Core extensions, with `core` and `starterKit` overrides. @category editor-core */
   createEditorExtensions,
   /** Which core blocks to include, omit, or configure. `findReplace: false` turns find off. `documentStats: false` turns word count off. @category editor-core */
@@ -50,7 +61,7 @@ export {
   useDocumentStats,
   /** Words, characters, blocks, reading time, remaining room, and the selection. @category editor-core */
   type DocumentStats,
-} from "./editor-core/stats/useDocumentStats";
+} from "./components/editor/useDocumentStats";
 export {
   /** Default key for every configurable command. @category editor-core */
   DEFAULT_SHORTCUTS,
@@ -186,7 +197,7 @@ export {
 export {
   /** The merged messages for the surrounding `Editor`. @category editor-core */
   useMessages,
-} from "./editor-core/i18n/context";
+} from "./components/editor/messagesContext";
 export {
   /** Messages for an editor instance, including outside React. @category editor-core */
   getMessages,

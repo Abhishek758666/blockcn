@@ -1,6 +1,6 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
-import { withBlockBoundary } from "../../../editor-core/view/blockError";
+import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
 import { safeUrl } from "../../../lib/mediaUrl";
 
 function stringAttr(name: string) {

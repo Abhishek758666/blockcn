@@ -1,4 +1,4 @@
-import { Extension } from "@tiptap/core";
+import { Extension, type AnyExtension } from "@tiptap/core";
 import { BlockcnExport, type ExportRegistryData } from "../../lib/export/registry";
 import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
@@ -9,6 +9,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { NodeRange } from "@tiptap/extension-node-range";
 import { extraHeadingTurnInto } from "../commands/blockCommands";
 import { SlashCommand } from "../slash/SlashCommand";
+import type { SlashMenuRenderer } from "../slash/slashView";
 import { withHeadingLevels } from "../slash/items";
 import { EditorLock } from "../lock/EditorLock";
 import { UrlSafety } from "./urlSafety";
@@ -42,11 +43,9 @@ import {
   type ContentErrorInfo,
   type DocumentMigration,
 } from "./contentSchema";
-import {
-  calloutExtension,
-  codeBlockExtension,
-  toggleExtension,
-} from "../../components/editor/blocks/coreBlocks";
+import { Callout } from "./callout";
+import { codeBlockExtension } from "./codeBlock";
+import { ToggleBlock } from "./toggleBlock";
 import { resolveCore, type CoreOptions, type ResolvedCore } from "./coreOptions";
 import { starterKitOptions } from "./starterKitConfig";
 import { BlockError, type BlockErrorHandler } from "../view/blockError";
@@ -98,6 +97,7 @@ function coreExtensions({
   starterKit,
   shortcuts = resolveShortcuts(),
   hooks,
+  blockViews,
 }: {
   history?: boolean;
   messages?: PartialMessages;
@@ -110,6 +110,7 @@ function coreExtensions({
   starterKit?: Partial<StarterKitOptions>;
   shortcuts?: ResolvedShortcuts;
   hooks?: BlockcnHookOptions;
+  blockViews?: CoreBlockViews;
 } = {}) {
   const resolved = resolveCore(core);
   const menuLevels = core?.heading && resolved.heading ? resolved.heading.levels : [];
@@ -122,9 +123,9 @@ function coreExtensions({
     UnknownInline,
     ContentSchema.configure({ migrations, onContentError }),
     BlockError.configure({ onBlockError }),
-    ...when(resolved.codeBlock, codeBlockExtension),
-    ...when(resolved.callout, calloutExtension),
-    ...when(resolved.toggle, toggleExtension),
+    ...when(resolved.codeBlock, blockViews?.codeBlock ?? codeBlockExtension),
+    ...when(resolved.callout, blockViews?.callout ?? Callout),
+    ...when(resolved.toggle, blockViews?.toggle ?? ToggleBlock),
     ...when(resolved.subscript, Subscript),
     ...when(resolved.superscript, Superscript),
     EditorCommands.configure({ shortcuts }),
@@ -172,6 +173,13 @@ function coreExtensions({
   ];
 }
 
+/** React (or other) node views that replace the schema defaults. */
+export interface CoreBlockViews {
+  codeBlock?: AnyExtension;
+  callout?: AnyExtension;
+  toggle?: AnyExtension;
+}
+
 /** Heading levels to add to the slash menu. Only when `core.heading` was set, so the default menu stays H1–H3. */
 function slashHeadingLevels(core: CoreOptions | undefined, resolved: ResolvedCore): number[] {
   if (!core?.heading || resolved.heading === false) return [];
@@ -211,6 +219,8 @@ export function createEditorExtensions({
   onDrop,
   onSlashSelect,
   includeRemote,
+  slashRender,
+  blockViews,
 }: {
   slashCategories?: SlashCategory[];
   /** Set to `false` when using the collaboration addon, which brings its own Yjs-aware undo/redo. */
@@ -260,6 +270,10 @@ export function createEditorExtensions({
   onSlashSelect?: BlockcnHookOptions["onSlashSelect"];
   /** Emit block insert, delete, and move events for y-sync transactions too. */
   includeRemote?: boolean;
+  /** Slash popup. Omitted, the core uses its DOM menu. */
+  slashRender?: SlashMenuRenderer;
+  /** Node views for code, callout, and toggle. Omitted, those blocks use their schema HTML. */
+  blockViews?: CoreBlockViews;
 } = {}) {
   const resolved = resolveCore(core);
   const resolvedShortcuts = resolveShortcuts(shortcuts);
@@ -288,12 +302,14 @@ export function createEditorExtensions({
         onSlashSelect,
         includeRemote,
       },
+      blockViews,
     }),
     SlashCommand.configure({
       categories: mergeSlashCategories([
         withHeadingLevels(CORE_SLASH_CATEGORIES, slashHeadingLevels(core, resolved)),
         slashCategories,
       ]),
+      renderMenu: slashRender,
     }),
   ];
 }

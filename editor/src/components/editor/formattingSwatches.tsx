@@ -4,8 +4,8 @@ import { Button } from "./ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Separator as SeparatorRoot } from "./ui/separator";
 import { toggleVariants } from "./ui/toggle";
-import { useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useEditorContext } from "../../components/editor/editorContext";
+import { useMessages } from "../../components/editor/messagesContext";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import {
   HIGHLIGHT_PALETTE,

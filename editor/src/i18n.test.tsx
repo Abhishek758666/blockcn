@@ -291,7 +291,7 @@ describe("R8: Editor.Root without messages", () => {
     const { createEditorExtensions } = await import("@/editor-core/schema/extensions");
     const { getMessages } = await import("@/editor-core/i18n/I18n");
     const { Editor: EditorUI } = await import("@/components/editor/Editor");
-    const { useMessages } = await import("@/editor-core/i18n/context");
+    const { useMessages } = await import("@/components/editor/messagesContext");
     let editor!: Editor;
     const Label = () => <span data-testid="label">{useMessages().editor.label}</span>;
     function App() {

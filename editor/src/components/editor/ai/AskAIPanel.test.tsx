@@ -15,7 +15,7 @@ import { afterEach, expect, it } from "vitest";
 import { AskAIPanel } from "@/components/editor/ai/AskAIPanel";
 import { AskAITruncatedError, type AskAITransport } from "@/components/editor/ai/transport";
 import { AskAI as AskAIExtension } from "@/editor-core/ai/AskAIExtension";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 
 afterEach(() => cleanup());
 

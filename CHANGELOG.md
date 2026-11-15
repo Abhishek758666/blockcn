@@ -4,6 +4,7 @@
 
 ### Added
 
+- `mountBlockcnEditor(element)` mounts the core editor with a DOM toolbar and slash menu and does not use React. `createEditorExtensions()` builds the schema only: the slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` and `useEditor` still pass the React slash menu and the React views. A Vue wrapper in `examples/vue` is not shipped. Replacing or inserting an import is its own undo step even when it follows another edit in the same moment. See [Basic editor](/docs/basic).
 - Ask AI can finish a sentence as ghost text (`ai({ autocomplete: true })`, off unless set): it appears after a pause, Tab inserts it, and Escape dismisses it. Typing cancels the request. **Continue writing** was already in the panel. **Summarize document** writes a summary into a new block. **Fix spelling & grammar** previews the change as a word diff. With comments installed, **Suggest a reply** fills the reply box and does not post until you send it. A read-only or locked editor does not ask. See [Ask AI](/docs/ai).
 - Clicking another person's avatar scrolls to their caret and follows it until you type or press Escape. An avatar fades after five minutes without a caret move. The bar can show who is editing which block. `useSyncStatus` reports connecting, connected, offline, saving, or saved, with the number of updates still waiting. `useCollaboration({ offline: true })` stores the room in IndexedDB and merges those edits when the connection returns. See [Collaboration](/docs/collaboration).
 - A callout has a type: info, warning, success, danger, note, or custom. Choosing a preset sets a lucide icon and a colour from the existing highlight tokens. Those controls show while the caret is in the callout. Markdown export writes a GitHub admonition (`> [!WARNING]`), and pasting one turns it back into a callout. HTML adds `class="callout-warning"` and `data-type`. A callout with no type stays the emoji quote. See [Blocks and export](/docs/blocks).
@@ -79,6 +80,9 @@
 - editor-core 0.1.7: link-preview and footnote strings in the message catalog.
 - editor-core 0.1.8: page-link strings, and a long-press drag controller for the touch handle.
 - editor-shell 0.1.3: long-press dragging on the touch block handle.
+- editor-core 0.1.13: no React. A DOM slash menu, and schema-only code, callout, and toggle blocks.
+- editor-shell 0.1.6: the React slash menu, React node views, and the editor context.
+- editor-vanilla 0.1.0: `mountBlockcnEditor` for a page that does not use React.
 - editor-core 0.1.12: autocomplete hint, summarize-document, and comment-reply suggestion strings, and a word diff for grammar previews.
 - ai-menu 0.1.1: ghost-text autocomplete, summarize document, a grammar diff preview, and suggested comment replies.
 - comments 0.1.2: Suggest a reply on an open thread when Ask AI is installed.

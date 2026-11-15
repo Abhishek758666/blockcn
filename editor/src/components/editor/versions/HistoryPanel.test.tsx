@@ -9,7 +9,7 @@ import { useEffect, useMemo } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import { HistoryPanel } from "./HistoryPanel";
 import { versionsOf } from "./versionExtension";
 import { createVersionExtensions } from "./versionExtension";

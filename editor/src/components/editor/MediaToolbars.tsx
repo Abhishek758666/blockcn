@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { useEditorContext } from "../../editor-core/context";
+import { useEditorContext } from "../../components/editor/editorContext";
 import { MediaToolbar } from "./MediaToolbar";
 import { MediaUploadNotices } from "./MediaUploadNotices";
 

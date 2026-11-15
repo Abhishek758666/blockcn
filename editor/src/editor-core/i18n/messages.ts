@@ -455,6 +455,8 @@ export const defaultMessages = {
     tryAgain: "Try again",
     reject: "Reject",
     failed: "Something went wrong",
+    /** Screen-reader hint on ghost-text autocomplete. */
+    autocompleteHint: "Suggestion. Tab to accept, Escape to dismiss",
     /** Description of the slash items that run a generate action. */
     generateWithAI: "Generate with AI",
     /** A slash item for an action with a param: "Change tone: Casual". */
@@ -472,6 +474,7 @@ export const defaultMessages = {
       "action-items": "Find action items",
       summarize: "Summarize",
       continue: "Continue writing",
+      "summarize-document": "Summarize document",
       brainstorm: "Brainstorm ideas",
       outline: "Outline",
       "blog-post": "Blog post",
@@ -546,6 +549,9 @@ export const defaultMessages = {
     replyPlaceholder: "Reply…",
     submit: "Comment",
     reply: "Reply",
+    suggestReply: "Suggest a reply",
+    suggesting: "Suggesting a reply…",
+    suggestFailed: "Could not suggest a reply",
     cancel: "Cancel",
     save: "Save",
     edit: "Edit",

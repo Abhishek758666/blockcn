@@ -39,6 +39,8 @@ import { footnoteSerializers } from "./footnotes/serialize";
 import { createPageExtensions, PAGE_SLASH_CATEGORY, warnMissingFetchPages, type PagesOptions } from "./pages/pages";
 import { pageSerializers } from "./pages/serialize";
 import { AskAI } from "./ai/AskAI";
+import { AiAutocomplete } from "./ai/autocomplete";
+import { AiCommentReply } from "./ai/commentReply";
 import { aiSlashItems } from "./ai/aiSlashItems";
 import type { AskAIAction } from "./ai/actions";
 import type { AskAITransport } from "./ai/transport";
@@ -108,12 +110,35 @@ export interface AiOptions {
   actions?: readonly AskAIAction[];
   /** Sent on every request as `systemPrompt`. */
   systemPrompt?: string;
+  /**
+   * Ghost-text autocomplete after a pause. Off unless set. `true` uses the
+   * same transport as the panel. Tab accepts, Escape dismisses.
+   */
+  autocomplete?: boolean | { debounceMs?: number };
 }
 
 export function ai(options?: AiOptions): BlockcnAddon<ReactNode> {
+  const autocomplete = options?.autocomplete;
   return addon({
     id: "ai",
-    extensions: [AskAIExtension],
+    extensions: [
+      AskAIExtension,
+      AiCommentReply.configure({
+        transport: options?.transport ?? null,
+        endpoint: options?.endpoint ?? "/api/ai",
+      }),
+      ...(autocomplete
+        ? [
+            AiAutocomplete.configure({
+              transport: options?.transport ?? null,
+              endpoint: options?.endpoint ?? "/api/ai",
+              ...(autocomplete !== true && typeof autocomplete.debounceMs === "number"
+                ? { debounceMs: autocomplete.debounceMs }
+                : {}),
+            }),
+          ]
+        : []),
+    ],
     slash: aiSlashItems(options?.actions),
     chrome: createElement(AskAI, {
       transport: options?.transport,

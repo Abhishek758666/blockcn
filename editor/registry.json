@@ -532,7 +532,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.11"
+        "version": "0.1.12"
       }
     },
     {
@@ -984,6 +984,26 @@
           "target": "src/editor-core/ai/AskAIExtension.ts"
         },
         {
+          "path": "src/editor-core/ai/grammarDiff.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/ai/grammarDiff.ts"
+        },
+        {
+          "path": "src/components/editor/ai/autocomplete.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/autocomplete.ts"
+        },
+        {
+          "path": "src/components/editor/ai/commentReply.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/commentReply.ts"
+        },
+        {
+          "path": "src/components/editor/ai/writingAllowed.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/writingAllowed.ts"
+        },
+        {
           "path": "src/components/editor/ai/actions.ts",
           "type": "registry:lib",
           "target": "src/components/editor/ai/actions.ts"
@@ -1042,7 +1062,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -1329,7 +1349,7 @@
         "lucide-react@1.26.0"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {

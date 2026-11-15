@@ -1,11 +1,12 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { Check, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Pencil, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { useMessages } from "../../../editor-core/i18n/context";
 import { format, type Messages } from "../../../editor-core/i18n/messages";
 import { mentionColor } from "../../../lib/mentionColor";
 import { CommentComposer } from "./CommentComposer";
+import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { deleteComment, editComment, isOwnComment, reopenThread, replyToThread, resolveThread } from "./commentActions";
 import type { CommentEntry, CommentThread } from "./commentTypes";
 import { cn } from "@/lib/utils";
@@ -110,10 +111,23 @@ interface CommentThreadViewProps {
   className?: string;
 }
 
+function replySuggester(editor: Editor): ((thread: CommentThread, signal?: AbortSignal) => Promise<string>) | null {
+  const slot = (editor.storage as { aiCommentReply?: { suggest?: (thread: CommentThread, signal?: AbortSignal) => Promise<string> } })
+    .aiCommentReply;
+  return slot?.suggest ?? null;
+}
+
 /** One thread: its quote, comments, Resolve or Reopen, and a reply box. */
 export function CommentThreadView({ editor, thread, canComment, autoFocus, className }: CommentThreadViewProps) {
   const messages = useMessages(editor).comments;
   const resolved = thread.status === "resolved";
+  const suggest = replySuggester(editor);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestFailed, setSuggestFailed] = useState(false);
+  const canSuggest = Boolean(suggest) && canComment && !resolved && editor.isEditable && !isEditorLocked(editor);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
   return (
     <section
       aria-label={format(messages.threadLabel, { quote: thread.quote })}
@@ -144,12 +158,51 @@ export function CommentThreadView({ editor, thread, canComment, autoFocus, class
           <CommentItem key={comment.id} editor={editor} thread={thread} comment={comment} canComment={canComment} />
         ))}
       </ul>
+      {canSuggest && suggest ? (
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            disabled={suggesting}
+            aria-busy={suggesting || undefined}
+            onClick={() => {
+              setSuggestFailed(false);
+              setSuggesting(true);
+              pending.current?.abort();
+              const controller = new AbortController();
+              pending.current = controller;
+              void suggest(thread, controller.signal)
+                .then((text) => {
+                  if (!controller.signal.aborted && text) setDraft(text);
+                })
+                .catch(() => {
+                  if (!controller.signal.aborted) setSuggestFailed(true);
+                })
+                .finally(() => {
+                  if (!controller.signal.aborted) setSuggesting(false);
+                });
+            }}
+          >
+            <Sparkles />
+            {suggesting ? messages.suggesting : messages.suggestReply}
+          </Button>
+          {suggestFailed ? (
+            <span role="alert" className="text-xs text-destructive">
+              {messages.suggestFailed}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {canComment && !resolved ? (
         <CommentComposer
+          key={draft ?? "reply"}
           editor={editor}
           label={messages.reply}
           placeholder={messages.replyPlaceholder}
           submitLabel={messages.reply}
+          initialBody={draft ?? ""}
           autoFocus={autoFocus}
           onSubmit={(body) => replyToThread(editor, thread.id, body)}
         />

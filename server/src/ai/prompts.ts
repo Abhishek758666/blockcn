@@ -32,6 +32,15 @@ export const SYSTEM_PROMPTS: Record<string, string> = {
   continue:
     "Continue writing naturally from the given text, matching its tone and style." +
     REPLY_WITH_ONLY_THE_RESULT,
+  autocomplete:
+    "Continue the user's text with a short completion of at most one sentence, matching their voice. Reply with only the characters to insert after the cursor, without repeating the text already written." +
+    REPLY_WITH_ONLY_THE_RESULT,
+  "summarize-document":
+    "Summarize the whole document in a few short paragraphs, capturing only the key points." +
+    REPLY_WITH_ONLY_THE_RESULT,
+  "comment-reply":
+    "Draft a brief, helpful reply to the comment thread. The quoted passage is the subject. The existing comments are context. Do not repeat them." +
+    REPLY_WITH_ONLY_THE_RESULT,
   brainstorm:
     "Brainstorm a markdown bullet list of ideas related to the user's prompt.",
   outline:

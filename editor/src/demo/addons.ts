@@ -81,7 +81,11 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
         : undefined,
     }),
     excalidraw(),
-    ai({ endpoint: viteEnv("VITE_AI_URL") }),
+    ai({
+      endpoint: viteEnv("VITE_AI_URL"),
+      autocomplete:
+        typeof window !== "undefined" && new URLSearchParams(window.location.search).has("autocomplete"),
+    }),
     columns(),
     math(),
     mentions({ fetchMentions: demoFetchMentions }),

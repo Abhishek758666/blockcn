@@ -37,6 +37,7 @@ import {
   ASK_AI_ACTIONS,
   actionRewrites,
   groupAskAIActions,
+  textForAction,
   type AskAIAction,
   type AskAIActionId,
 } from "./actions";
@@ -47,6 +48,7 @@ import type {
   HttpTransportOptions,
 } from "./transport";
 import { collectAskAIContext, type AskAIContextOptions } from "./documentContext";
+import { writingAllowed } from "./writingAllowed";
 import { useTypewriter } from "./useTypewriter";
 import { useMessages } from "../../../editor-core/i18n/context";
 import { useDirection } from "../../../editor-core/direction";
@@ -324,11 +326,13 @@ export function AskAIPanel({
   };
 
   const previewTarget = (actionId: string): AskAIPreview => {
+    const diff = actions.find((entry) => entry.id === actionId)?.diff && selectedText ? selectedText : undefined;
     if (mode === "selection" && selectedText) {
       return {
         placement: rewritesSelection(actionId) ? "replace" : "below",
         from,
         to,
+        ...(diff ? { diff } : {}),
       };
     }
     // Generating on an empty line fills that line instead of adding below it.
@@ -342,8 +346,12 @@ export function AskAIPanel({
   };
 
   const runRequest = (base: AskAIRequest) => {
+    if (!writingAllowed(editor)) return;
+    const action = actions.find((entry) => entry.id === base.action);
+    const documentText = editor.state.doc.textBetween(0, editor.state.doc.content.size, "\n\n");
     const request: AskAIRequest = {
       ...base,
+      text: textForAction(action, base.text ?? "", documentText),
       ...(systemPrompt ? { systemPrompt } : {}),
       ...(context === false ? {} : { context: collectAskAIContext(editor.state.doc, from, to, context) }),
     };

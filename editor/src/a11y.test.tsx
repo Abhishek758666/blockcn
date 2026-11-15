@@ -9,7 +9,7 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Editor } from "@tiptap/core";
+import { Editor } from "@tiptap/core";
 import axe from "axe-core";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,6 +22,10 @@ import { tableExtensions } from "@/components/editor/tableExtensions";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 import { useEditor } from "@/components/editor/useEditor";
 import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
+import { AiCommentReply } from "@/components/editor/ai/commentReply";
+import { createCommentThread } from "@/components/editor/comments/commentActions";
+import { createCommentExtensions } from "@/components/editor/comments/comments";
+import { CommentThreadView } from "@/components/editor/comments/CommentThreadView";
 import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
 import { SyncStatus } from "@/components/editor/collaboration/SyncStatus";
 import { WebSocketStatus } from "@hocuspocus/provider";
@@ -211,6 +215,28 @@ describe("P5: axe on the demo", () => {
     );
     await screen.findByRole("button", { name: "Follow Grace" });
     expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a suggested comment reply", async () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        ...editorExtensions,
+        ...createCommentExtensions({ getCurrentUser: () => ({ id: "ada", name: "Ada" }) }),
+        AiCommentReply.configure({ endpoint: "/api/ai", transport: async function* () {} }),
+      ],
+      content: "<p>Hello world</p>",
+    });
+    const thread = createCommentThread(editor, "Note", { from: 1, to: 6 });
+    if (!thread) throw new Error("thread was not created");
+    render(
+      <main>
+        <CommentThreadView editor={editor} thread={thread} canComment />
+      </main>,
+    );
+    await screen.findByRole("button", { name: "Suggest a reply" });
+    expect(await seriousViolations()).toEqual([]);
+    editor.destroy();
   });
 
   it("with the slash menu open", async () => {

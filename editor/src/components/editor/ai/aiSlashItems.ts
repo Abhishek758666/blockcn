@@ -56,7 +56,7 @@ function generateSlashItem(action: AskAIAction, param?: string): SlashItem {
  * get an item that runs that action. Selection actions stay in the panel.
  */
 export function aiSlashItems(actions: readonly AskAIAction[] = ASK_AI_ACTIONS): SlashCategory {
-  const generate = actions.filter((action) => !action.needsSelection);
+  const generate = actions.filter((action) => !action.needsSelection && action.slash !== false);
   return {
     id: SLASH_CATEGORY_AI,
     title: "AI",

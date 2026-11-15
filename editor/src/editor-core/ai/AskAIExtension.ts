@@ -3,6 +3,7 @@ import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
 import { parseMarkdown } from "../markdown/manager";
+import { appendGrammarDiff } from "./grammarDiff";
 
 export type AskAIMode = "selection" | "block";
 
@@ -24,6 +25,8 @@ export interface AskAIPreview {
   placement: AskAIPreviewPlacement;
   from: number;
   to: number;
+  /** When set, the preview renders a word diff against this original text. */
+  diff?: string;
 }
 
 interface AskAIStorage extends AskAIState {
@@ -122,6 +125,17 @@ function renderPreview(editor: Editor, element: HTMLElement) {
     thinking.className = "ai-preview-thinking";
     thinking.textContent = "AI is writing…";
     element.append(thinking);
+    return;
+  }
+
+  const diff = getAskAIPreview(editor.state)?.diff;
+  if (diff) {
+    appendGrammarDiff(element, diff, text);
+    if (typing) {
+      const caret = document.createElement("span");
+      caret.className = "ai-preview-caret";
+      element.lastElementChild?.append(caret);
+    }
     return;
   }
 

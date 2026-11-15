@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && pnpm run registry:build && vite build",
-    "lint": "oxlint --deny-warnings",
-    "typecheck": "tsc -b --pretty false && tsc -p ../examples/ssr/tsconfig.json --pretty false && node ../scripts/check-public-docs.mjs",
+    "lint": "oxlint --deny-warnings . && cd .. && oxlint --deny-warnings templates/addon",
+    "typecheck": "tsc -b --pretty false && tsc -p ../examples/ssr/tsconfig.json --pretty false && tsc -p ../templates/addon/tsconfig.json --pretty false && node ../scripts/check-public-docs.mjs && node ../templates/addon/check-sync.mjs && node ../scripts/check-registry-index.mjs",
     "test": "vitest run",
     "preview": "vite preview",
     "registry:build": "shadcn build && node ../scripts/stamp-registry.mjs",

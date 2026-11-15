@@ -29,10 +29,10 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U21 | Offline support and sync status — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
 | D1 | AI writing features (autocomplete, summarize, grammar) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | (U1 for AI in comments) | L |
 | D2 | Framework-agnostic core + `editor-vanilla` registry item — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | XL |
-| D3 | Community add-on template + registry index page | — | S |
+| D3 | Community add-on template + registry index page — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: D3. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, U18, U20, U21, D1, and D2 on 2026-11-15, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: D4. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, U18, U20, U21, D1, D2, and D3 on 2026-11-15, at the owner's request.
 
 ---
 
@@ -277,6 +277,9 @@ Tests: editor-core builds and its tests run with React aliased to a throwing mod
 ```
 
 ### D3: Community add-on template
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the D3 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item D3.
 Create templates/addon/ (a starter add-on with a node, slash item, toolbar button, serializer, tests and a registry entry) and a docs page "Publishing an add-on". Add a registry index page listing first-party registry items with install commands, generated from registry.json.

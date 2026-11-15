@@ -3,6 +3,22 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const reactThrow = path.resolve(import.meta.dirname, './src/editor-core/reactThrow.ts')
+const editorEntry = path.resolve(import.meta.dirname, './src/index.ts')
+
+/** Bare imports in the add-on template resolve from the editor, where the packages are installed. */
+function resolveTemplateDeps(): Plugin {
+  const fromTemplate = `${path.sep}templates${path.sep}addon${path.sep}`
+  return {
+    name: 'resolve-template-deps',
+    enforce: 'pre',
+    async resolveId(id, importer) {
+      if (!importer || !importer.includes(fromTemplate)) return null
+      if (id.startsWith('.') || id.startsWith('\0') || id.startsWith('@/')) return null
+      const resolved = await this.resolve(id, editorEntry, { skipSelf: true })
+      return resolved ?? null
+    },
+  }
+}
 
 /** React imported by editor-core or editor-vanilla fails the load. Add-ons may still import it. */
 function rejectReactInCore(): Plugin {
@@ -20,6 +36,7 @@ function rejectReactInCore(): Plugin {
 }
 
 export default defineConfig({
+  plugins: [resolveTemplateDeps()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -36,7 +53,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'jsdom',
-          include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+          include: ['src/**/*.test.ts', 'src/**/*.test.tsx', '../templates/addon/**/*.test.ts', '../templates/addon/**/*.test.tsx'],
           pool: 'vmThreads',
           // Axe on the demo and the edit property test take about 3s alone and
           // sit just over the 5s default when the suite runs in parallel.

@@ -175,6 +175,21 @@ describe("multi-client collaboration (real server)", () => {
     }
   });
 
+  it("U21: an edit made while disconnected merges when the client reconnects", async () => {
+    const room = `seeded-offline-${Date.now()}`;
+    const [a, b] = await Promise.all([connect(room), connect(room)]);
+    await until(() => a.synced() && b.synced() && headingCount(a) === 1 && headingCount(b) === 1);
+    const closed = new Promise<void>((resolve) => a.provider.on("disconnect", () => resolve()));
+    a.provider.disconnect();
+    await closed;
+    a.editor.commands.insertContentAt(1, "Offline ");
+    expect(a.editor.getText()).toContain("Offline");
+    expect(b.editor.getText().includes("Offline")).toBe(false);
+    void a.provider.connect();
+    await until(() => a.editor.getText() === b.editor.getText() && b.editor.getText().includes("Offline"));
+    expect(a.editor.getJSON()).toEqual(b.editor.getJSON());
+  });
+
   it("concurrent edits from two clients converge", async () => {
     const room = `seeded-edit-${Date.now()}`;
     const [a, b] = await Promise.all([connect(room), connect(room)]);

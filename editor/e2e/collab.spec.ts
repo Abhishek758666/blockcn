@@ -24,6 +24,11 @@ test("collaboration: seeded once, edits sync, read-only can't edit or resize col
   await pageA.keyboard.type(" (edited by A)");
   // Remote carets render their user's name inside the text, so match the start.
   await expect(editor(pageB).locator("h1").first()).toHaveText(/^Node gallery \(edited by A\)/);
+  const follow = pageB.getByRole("button", { name: /^Follow / });
+  await follow.click();
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  await pageB.keyboard.press("Escape");
+  await expect(follow).toHaveAttribute("aria-pressed", "false");
 
   const token = execFileSync(
     "pnpm",

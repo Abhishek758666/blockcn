@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocketStatus } from "@hocuspocus/provider";
 import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
@@ -31,11 +32,24 @@ describe("collaborationConnection", () => {
   });
 });
 
-/** Just enough of a session for the presence list: an awareness with one user. */
-function fakeSession(): CollaborationSession {
-  const states = new Map([[1, { user: { name: "Ada", color: "#ef4444" } }]]);
-  const awareness = { clientID: 1, getStates: () => states, on() {}, off() {} };
-  return { provider: { awareness }, doc: {} } as unknown as CollaborationSession;
+/** Just enough of a session for the presence list. */
+function fakeSession(extra: Array<[number, { user: { name: string; color: string }; cursor?: object | null }]> = []): CollaborationSession {
+  const states = new Map<number, { user: { name: string; color: string }; cursor?: object | null }>([
+    [1, { user: { name: "Ada", color: "#ef4444" }, cursor: null }],
+    ...extra,
+  ]);
+  const listeners = new Set<() => void>();
+  const awareness = {
+    clientID: 1,
+    getStates: () => states,
+    on(_event: string, listener: () => void) {
+      listeners.add(listener);
+    },
+    off(_event: string, listener: () => void) {
+      listeners.delete(listener);
+    },
+  };
+  return { provider: { awareness }, doc: new (class {})() } as unknown as CollaborationSession;
 }
 
 describe("CollaborationPresence", () => {
@@ -61,5 +75,38 @@ describe("CollaborationPresence", () => {
   it("still works from status alone", () => {
     render(<CollaborationPresence session={fakeSession()} status={WebSocketStatus.Disconnected} />);
     expect(screen.getByRole("status").textContent).toBe("Offline");
+  });
+
+  it("follows a remote caret until Escape", () => {
+    const scrolled: string[] = [];
+    const dom = document.createElement("div");
+    const label = document.createElement("div");
+    label.className = "collaboration-carets__label";
+    label.textContent = "Grace";
+    label.scrollIntoView = () => scrolled.push("Grace");
+    dom.appendChild(label);
+    const editor = { view: { dom } } as unknown as Editor;
+    const session = fakeSession([[2, { user: { name: "Grace", color: "#22c55e" }, cursor: { head: {} } }]]);
+    render(
+      <CollaborationPresence session={session} status={WebSocketStatus.Connected} connection="connected" editor={editor} now={0} />,
+    );
+    const follow = screen.getByRole("button", { name: "Follow Grace" });
+    fireEvent.click(follow);
+    expect(follow.getAttribute("aria-pressed")).toBe("true");
+    expect(scrolled[0]).toBe("Grace");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(follow.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("fades a remote user who has been idle", () => {
+    const session = fakeSession([[2, { user: { name: "Grace", color: "#22c55e" }, cursor: null }]]);
+    const { rerender } = render(
+      <CollaborationPresence session={session} status={WebSocketStatus.Connected} connection="connected" now={0} idleAfterMs={1000} />,
+    );
+    expect(screen.getByRole("button", { name: "Follow Grace" }).getAttribute("data-idle")).toBeNull();
+    rerender(
+      <CollaborationPresence session={session} status={WebSocketStatus.Connected} connection="connected" now={1000} idleAfterMs={1000} />,
+    );
+    expect(screen.getByRole("button", { name: "Follow Grace" }).getAttribute("data-idle")).toBe("true");
   });
 });

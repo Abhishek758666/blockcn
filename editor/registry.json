@@ -532,7 +532,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.10"
+        "version": "0.1.11"
       }
     },
     {
@@ -1070,6 +1070,26 @@
           "path": "src/components/editor/collaboration/collaboration.css",
           "type": "registry:file",
           "target": "src/components/editor/collaboration/collaboration.css"
+        },
+        {
+          "path": "src/components/editor/collaboration/presenceUsers.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/presenceUsers.ts"
+        },
+        {
+          "path": "src/components/editor/collaboration/syncStatus.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/syncStatus.ts"
+        },
+        {
+          "path": "src/components/editor/collaboration/SyncStatus.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/collaboration/SyncStatus.tsx"
+        },
+        {
+          "path": "src/components/editor/collaboration/offlineStore.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/offlineStore.ts"
         }
       ],
       "registryDependencies": [
@@ -1083,10 +1103,11 @@
         "yjs@13.6.33",
         "y-protocols@1.0.7",
         "@hocuspocus/provider@4.7.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "y-indexeddb@9.0.12"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {

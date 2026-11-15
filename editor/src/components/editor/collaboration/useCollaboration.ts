@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Content, Editor } from "@tiptap/core";
 import * as Y from "yjs";
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
+import { attachOfflineStore } from "./offlineStore";
 
 export interface CollaborationSession {
   doc: Y.Doc;
@@ -36,6 +37,12 @@ export interface UseCollaborationOptions {
    * memory. Defaults to on.
    */
   gc?: boolean;
+  /**
+   * Persists the room in IndexedDB (`y-indexeddb`, loaded on first use) so
+   * edits made offline are still here after a reload and merge on reconnect.
+   * Defaults to off.
+   */
+  offline?: boolean;
 }
 
 /**
@@ -116,6 +123,7 @@ export function useCollaboration({
   token,
   onAuthenticationFailed,
   gc = true,
+  offline = false,
 }: UseCollaborationOptions): UseCollaborationResult {
   const [session, setSession] = useState<CollaborationSession | null>(null);
   const [status, setStatus] = useState<WebSocketStatus>(WebSocketStatus.Connecting);
@@ -137,6 +145,14 @@ export function useCollaboration({
 
   useEffect(() => {
     const doc = new Y.Doc(gc ? undefined : { gc: false });
+    let closed = false;
+    let offlineStore: { destroy: () => Promise<void> } | null = null;
+    if (offline) {
+      void attachOfflineStore(doc, room).then((store) => {
+        if (closed) void store.destroy();
+        else offlineStore = store;
+      });
+    }
     let refreshes = 0;
     const provider: HocuspocusProvider = new HocuspocusProvider({
       url,
@@ -176,11 +192,13 @@ export function useCollaboration({
     setAuthError(null);
 
     return () => {
+      closed = true;
+      void offlineStore?.destroy();
       provider.destroy();
       doc.destroy();
       setSession(null);
     };
-  }, [url, room, tokenKey, gc]);
+  }, [url, room, tokenKey, gc, offline]);
 
   return {
     session,

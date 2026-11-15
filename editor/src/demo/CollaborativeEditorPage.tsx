@@ -10,6 +10,8 @@ import {
   type CollaborationSession,
   type UseCollaborationResult,
 } from "@/components/editor/collaboration/useCollaboration";
+import { useSyncStatus } from "@/components/editor/collaboration/syncStatus";
+import { SyncStatus } from "@/components/editor/collaboration/SyncStatus";
 import {
   createCollaborationExtensions,
   createRandomCollaborationUser,
@@ -89,6 +91,7 @@ function CollaborativeEditor({
   // New rooms get their starter content from the server (COLLAB_SEED=demo), once.
   // seed=1 replaces that with the snapshot saved when Collaborate was pressed.
   const editor = useEditor({ extensions, content: "", editable }, [extensions]);
+  const sync = useSyncStatus(collaboration);
   const applied = useRef(false);
   useEffect(() => {
     if (applied.current || !seed || !editor || !collaboration.synced) return;
@@ -115,7 +118,9 @@ function CollaborativeEditor({
             status={collaboration.status}
             connection={collaboration.connection}
             readOnly={collaboration.readOnly}
+            editor={editor}
           />
+          <SyncStatus status={sync.status} pendingChanges={sync.pendingChanges} />
           <span className="text-xs text-muted-foreground">Room: {room}</span>
         </div>
       }

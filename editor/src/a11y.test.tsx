@@ -22,6 +22,10 @@ import { tableExtensions } from "@/components/editor/tableExtensions";
 import { editorExtensions } from "@/editor-core/schema/extensions";
 import { useEditor } from "@/components/editor/useEditor";
 import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
+import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
+import { SyncStatus } from "@/components/editor/collaboration/SyncStatus";
+import { WebSocketStatus } from "@hocuspocus/provider";
+import type { CollaborationSession } from "@/components/editor/collaboration/useCollaboration";
 
 afterEach(() => cleanup());
 
@@ -187,6 +191,25 @@ describe("P5: axe on the demo", () => {
       editor.commands.setTextSelection(3);
     });
     await screen.findByRole("combobox", { name: "Callout type" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with presence avatars and the sync status", async () => {
+    const states = new Map([
+      [1, { user: { name: "Ada", color: "#ef4444" }, cursor: null }],
+      [2, { user: { name: "Grace", color: "#22c55e" }, cursor: null }],
+    ]);
+    const session = {
+      provider: { awareness: { clientID: 1, getStates: () => states, on() {}, off() {} } },
+      doc: {},
+    } as unknown as CollaborationSession;
+    render(
+      <main>
+        <CollaborationPresence session={session} status={WebSocketStatus.Connected} connection="connected" />
+        <SyncStatus status="saved" pendingChanges={0} />
+      </main>,
+    );
+    await screen.findByRole("button", { name: "Follow Grace" });
     expect(await seriousViolations()).toEqual([]);
   });
 

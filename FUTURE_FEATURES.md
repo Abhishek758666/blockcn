@@ -25,14 +25,14 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | U16 | Callout upgrades (types, icon picker, admonitions) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | U8 | S |
 | U17 | Media upgrades (captions, crop, gallery, paste modes) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
 | U18 | Slash menu upgrades (fuzzy, recents, aliases) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | S |
-| U20 | Presence UI (avatars, follow mode) | — | M |
-| U21 | Offline support and sync status | — | M |
+| U20 | Presence UI (avatars, follow mode) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
+| U21 | Offline support and sync status — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | M |
 | D1 | AI writing features (autocomplete, summarize, grammar) | (U1 for AI in comments) | L |
 | D2 | Framework-agnostic core + `editor-vanilla` registry item | — | XL |
 | D3 | Community add-on template + registry index page | — | S |
 | D4 | Database block (design doc first) | — | XL |
 
-Suggested first picks after launch, based on what users of block editors ask for most: U20. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, and U18 on 2026-11-15, at the owner's request.
+Suggested first picks after launch, based on what users of block editors ask for most: D1. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, U18, U20, and U21 on 2026-11-15, at the owner's request.
 
 ---
 
@@ -231,6 +231,9 @@ Tests: ranking table (query → expected top item), recents, aliases, i18n keywo
 ```
 
 ### U20: Presence UI
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the U20 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U20.
 Add Editor.Presence: avatar stack of connected users (from awareness), hover for name, click to scroll to their caret ("follow" mode that keeps scrolling with them until you type or press Escape), and an optional "X is editing <block>" indicator. Idle users fade after N minutes.
@@ -238,6 +241,9 @@ Tests: awareness fixtures, follow mode starts/stops, two-client integration test
 ```
 
 ### U21: Offline support and sync status
+
+Done 2026-11-15 on `fix/round-6`. Deviations from this prompt are in the U21 line of `FIX_PROGRESS.md`.
+
 ```
 Follow the Round 6 rules. Item U21.
 Add offline persistence for collaborative docs via y-indexeddb (opt-in: useCollaboration({ offline: true })), loaded lazily. Expose useSyncStatus() → "connected" | "connecting" | "offline" | "saving" | "saved" with pendingChanges count, and an Editor.SyncStatus component. Edits made offline merge on reconnect.

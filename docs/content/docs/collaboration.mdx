@@ -108,6 +108,10 @@ function Room({
 
 To add media, tables, the whiteboard or Ask AI, spread their extensions into the same `useMemo` list and pass their slash categories to `createEditorExtensions`, as on the [blocks](/docs/blocks) and [Ask AI](/docs/ai) pages.
 
+Pass `editor` to `CollaborationPresence` and a click on someone else's avatar scrolls to their caret and keeps following it. Typing in the editor, or Escape, stops following. An avatar fades after five minutes without a caret move (`idleAfterMs`). While someone else's caret is in a block, the bar can show "{name} is editing {block}". `useSyncStatus(collaboration)` reports `connecting`, `connected`, `offline`, `saving` (with `pendingChanges`), or `saved`. `SyncStatus` renders that label.
+
+`useCollaboration({ offline: true })` loads `y-indexeddb` the first time and stores the room in this browser. Edits made while the socket is down stay in that store and merge with the server when the connection returns. Leave it off and nothing is written to IndexedDB.
+
 </Step>
 <Step>
 

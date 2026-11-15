@@ -519,6 +519,23 @@ export const defaultMessages = {
     readOnlyTitle: "You can view this document but not edit it",
     you: "you",
     more: "{count} more",
+    follow: "Follow {name}",
+    editing: "{name} is editing {block}",
+    blocks: {
+      paragraph: "a paragraph",
+      heading: "a heading",
+      codeBlock: "a code block",
+      callout: "a callout",
+      blockquote: "a quote",
+      table: "a table",
+    } as Record<string, string>,
+    sync: {
+      connecting: "Connecting…",
+      connected: "Connected",
+      offline: "Offline",
+      saving: "Saving {count}",
+      saved: "Saved",
+    },
   },
 
   comments: {

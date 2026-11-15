@@ -465,6 +465,8 @@ import { CollaborationPresence } from "@/components/editor/collaboration/Collabo
     room: { type: 'string', required: true, description: 'Document name. Same room means same document.' },
     token: { type: 'string | (() => string | Promise<string>)', description: 'Sent on authenticate. A function (your getToken) runs on every connect and reconnect, when the server asks for a refresh before the token expires, and up to twice more after a token-expired rejection.' },
     onAuthenticationFailed: { type: '(reason: string) => void', description: 'Called when the server rejects the token. reason is "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room" or "server-misconfigured".' },
+    gc: { type: 'boolean', default: 'true', description: 'false creates the Y.Doc with garbage collection off, before the provider connects. Version history needs that.' },
+    offline: { type: 'boolean', default: 'false', description: 'Persists the room with y-indexeddb, loaded the first time. Offline edits merge on reconnect.' },
   }}
 />
 
@@ -490,8 +492,13 @@ Returns `{ session, status, synced, connection, readOnly, authError }`. `session
     readOnly: { type: 'boolean', default: 'false', description: 'Shows a Read-only badge. Pass useCollaboration().readOnly.' },
     max: { type: 'number', default: '4', description: 'Avatars shown before "+N".' },
     className: { type: 'string', description: 'Extra classes.' },
+    editor: { type: 'Editor | null', description: 'When set, clicking another person scrolls to their caret and follows it until you type or press Escape.' },
+    idleAfterMs: { type: 'number', default: '300000', description: 'Avatars fade after this long without a caret move.' },
+    showEditing: { type: 'boolean', default: 'true', description: 'Shows "{name} is editing {block}" for the remote user who last moved.' },
   }}
 />
+
+`useSyncStatus(collaboration)` returns `{ status, pendingChanges }`. `status` is `"connecting"`, `"connected"`, `"offline"`, `"saving"`, or `"saved"`. `pendingChanges` is the provider's unsynced update count. `SyncStatus` renders the label. A disconnected or rejected connection is `offline`. Pending updates while connected are `saving`. A finished sync with nothing pending is `saved`.
 
 ### Example server (`server/src/collaboration.ts`)
 

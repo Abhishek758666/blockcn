@@ -30,7 +30,7 @@ Each prompt starts with "Follow the Round 6 rules": paste the rules block from `
 | D1 | AI writing features (autocomplete, summarize, grammar) — **done 2026-11-15** (see `FIX_PROGRESS.md`) | (U1 for AI in comments) | L |
 | D2 | Framework-agnostic core + `editor-vanilla` registry item — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | XL |
 | D3 | Community add-on template + registry index page — **done 2026-11-15** (see `FIX_PROGRESS.md`) | — | S |
-| D4 | Database block (design doc first) | — | XL |
+| D4 | Database block — design doc 2026-11-15, waiting on review (`docs/internal/database-block.md`) | — | XL |
 
 Suggested first picks after launch, based on what users of block editors ask for most: D4. U1 was built early, on 2026-11-04, U2, U3, U4, U5, U6, U7, U8+, U9, U10, U11, U12+, U14, and U15 on 2026-11-14, and U16, U17, U18, U20, U21, D1, D2, and D3 on 2026-11-15, at the owner's request.
 
@@ -286,6 +286,9 @@ Create templates/addon/ (a starter add-on with a node, slash item, toolbar butto
 ```
 
 ### D4: Database block
+
+Design doc written 2026-11-15: `docs/internal/database-block.md`. Implementation waits on review of that doc.
+
 ```
 Follow the Round 6 rules. Item D4. Large — start with a design doc.
 First write docs/internal/database-block.md: data model (rows as blocks vs a separate Y.Map), property types (text, number, select, multi-select, date, checkbox, person, url), views (table, board, calendar), filters/sorts, collaboration semantics, export, and scope for a first cut. Stop and wait for owner review before implementing.

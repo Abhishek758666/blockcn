@@ -1,5 +1,5 @@
 import { Fragment, type Mark, type Node as PMNode } from "@tiptap/pm/model";
-import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { ReplaceAroundStep, ReplaceStep } from "@tiptap/pm/transform";
 import { DELETE_MARK, INSERT_MARK } from "./suggestionModel";
 import {
@@ -79,16 +79,50 @@ function wholeTopBlocks(doc: PMNode, from: number, to: number): PMNode[] | null 
   return nodes;
 }
 
-function pieces(doc: PMNode, from: number, to: number): { text: string; marks: readonly Mark[] }[] {
-  const out: { text: string; marks: readonly Mark[] }[] = [];
+/** Text and inline atoms fully inside the range. A hard break is an atom, not text. */
+function inlineNodes(doc: PMNode, from: number, to: number): PMNode[] {
+  const out: PMNode[] = [];
+  if (from >= to) return out;
   doc.nodesBetween(from, to, (node, pos) => {
-    if (!node.isText || !node.text) return;
-    const start = Math.max(from, pos);
-    const end = Math.min(to, pos + node.nodeSize);
-    const text = node.text.slice(start - pos, end - pos);
-    if (text) out.push({ text, marks: node.marks });
+    if (node.isText && node.text) {
+      const start = Math.max(from, pos);
+      const end = Math.min(to, pos + node.nodeSize);
+      const text = node.text.slice(start - pos, end - pos);
+      if (text) out.push(doc.type.schema.text(text, node.marks));
+      return false;
+    }
+    if (node.isInline && node.isLeaf && pos >= from && pos + node.nodeSize <= to) {
+      out.push(node);
+      return false;
+    }
+    return true;
   });
   return out;
+}
+
+function withMark(node: PMNode, mark: Mark): PMNode {
+  // Leaf nodes report an empty mark set; the parent textblock is what allows
+  // the mark. `mark()` still stores it, which is how text marks work.
+  return node.mark(mark.addToSet(node.marks));
+}
+
+/**
+ * Blocks the slice inserts as a whole. The first child is skipped when the
+ * slice is open at the start (a split's wrapper), and the last when it is
+ * open at the end (the paragraph the paste joins into).
+ */
+function closedInsertedBlocks(step: ReplaceStep): PMNode[] {
+  const content = step.slice.content;
+  const count = content.childCount;
+  if (!count) return [];
+  const start = step.slice.openStart > 0 ? 1 : 0;
+  const end = step.slice.openEnd > 0 ? count - 1 : count;
+  const nodes: PMNode[] = [];
+  for (let index = start; index < end; index += 1) {
+    const node = content.child(index);
+    if (node?.isBlock) nodes.push(node);
+  }
+  return nodes;
 }
 
 function isInline(before: PMNode, step: ReplaceStep): boolean {
@@ -133,6 +167,51 @@ function storedAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
   return copy;
 }
 
+/** A replace that is neither one textblock nor a run of whole top-level blocks. */
+function trackStructural(
+  before: PMNode,
+  step: ReplaceStep,
+  at: number,
+  markEnd: number,
+  author: SuggestionAuthor,
+): Change[] {
+  const blocks = closedInsertedBlocks(step);
+  const kept = inlineNodes(before, step.from, step.to).filter((node) => !ownInsert(node.marks, author.id));
+  const changes: Change[] = [];
+  if (kept.length) {
+    const createdAt = Date.now();
+    const id = newSuggestionId();
+    const deleteMark = before.type.schema.marks[DELETE_MARK]?.create({
+      id,
+      authorId: author.id,
+      authorName: author.name,
+      createdAt,
+      color: suggestionColor(author),
+    });
+    if (deleteMark) {
+      changes.push({
+        kind: "inline",
+        at,
+        deleted: kept.map((node) => withMark(node, deleteMark)),
+        // Block inserts carry the new paragraphs. Don't also mark their text.
+        markFrom: at,
+        markTo: blocks.length ? at : markEnd,
+        author,
+        id,
+        createdAt,
+      });
+    }
+  }
+  let pos = at;
+  for (const node of blocks) {
+    if (node.type.name !== "paragraph" || node.textContent.length > 0) {
+      changes.push({ kind: "blockInsert", pos, suggestion: { ...identity(author, Date.now()), kind: "insert" } });
+    }
+    pos += node.nodeSize;
+  }
+  return changes;
+}
+
 function collectReplace(
   before: PMNode,
   step: ReplaceStep,
@@ -142,7 +221,7 @@ function collectReplace(
   finalDoc: PMNode,
 ): Change[] {
   if (isInline(before, step)) {
-    const kept = pieces(before, step.from, step.to).filter((piece) => !ownInsert(piece.marks, author.id));
+    const kept = inlineNodes(before, step.from, step.to).filter((node) => !ownInsert(node.marks, author.id));
     let createdAt = Date.now();
     let id = newSuggestionId();
     const continued = kept.length === 0 && step.slice.size > 0
@@ -162,9 +241,7 @@ function collectReplace(
       color: suggestionColor(author),
     });
     if (!deleteMark && kept.length > 0) return [];
-    const deleted = deleteMark
-      ? kept.map((piece) => before.type.schema.text(piece.text, deleteMark.addToSet(piece.marks)))
-      : [];
+    const deleted = deleteMark ? kept.map((node) => withMark(node, deleteMark)) : [];
     if (!deleted.length && markEnd === at) return [];
     return [{ kind: "inline", at, deleted, markFrom: at, markTo: markEnd, author, id, createdAt }];
   }
@@ -173,7 +250,7 @@ function collectReplace(
   const inserted: PMNode[] = [];
   if (step.slice.openStart === 0 && step.slice.openEnd === 0) step.slice.content.forEach((node) => inserted.push(node));
   const topLevel = before.resolve(step.from).depth === 0;
-  if (!topLevel || !removed) return [];
+  if (!topLevel || !removed) return trackStructural(before, step, at, markEnd, author);
 
   if (inserted.length === 0 && removed.length > 0) {
     const nodes = removed.flatMap((node) => {
@@ -265,6 +342,10 @@ export function trackSuggestions(transactions: readonly Transaction[], state: Ed
   for (const change of ordered) {
     if (change.kind === "inline") {
       if (change.markTo > change.markFrom) {
+        const deleteType = schema.marks[DELETE_MARK];
+        // Typing inside someone else's deletion inherits their mark. The new
+        // text is this author's insertion, so accepting the deletion must keep it.
+        if (deleteType) tr.removeMark(change.markFrom, change.markTo, deleteType);
         tr.addMark(change.markFrom, change.markTo, insertType.create({
           id: change.id,
           authorId: change.author.id,
@@ -273,7 +354,12 @@ export function trackSuggestions(transactions: readonly Transaction[], state: Ed
           color: suggestionColor(change.author),
         }));
       }
-      if (change.deleted.length) tr.insert(change.at, Fragment.from(change.deleted));
+      if (change.deleted.length) {
+        const at = change.at;
+        const keepCaret = tr.selection.empty && tr.selection.from === at;
+        tr.insert(at, Fragment.from(change.deleted));
+        if (keepCaret) tr.setSelection(TextSelection.create(tr.doc, at));
+      }
       continue;
     }
     if (change.kind === "blockDelete") {

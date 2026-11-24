@@ -211,13 +211,23 @@ export const defaultMessages = {
     vimeoVideo: "Vimeo video",
     caption: "Image caption",
     captionPlaceholder: "Add a caption",
+    menu: "Image menu",
     rotate: "Rotate image",
     crop: "Crop image",
     cropStart: "Crop from the start",
     cropTop: "Crop from the top",
     cropWidth: "Crop width",
     cropHeight: "Crop height",
+    cropStartPlaceholder: "From start %",
+    cropTopPlaceholder: "From top %",
+    cropWidthPlaceholder: "Width %",
+    cropHeightPlaceholder: "Height %",
     galleryAdd: "Add image URL",
+    galleryEmpty: "Add images",
+    galleryNone: "No images",
+    galleryRemove: "Remove image",
+    /** `{current}` and `{total}` are image positions in the lightbox. */
+    galleryPosition: "{current} of {total}",
     galleryPrevious: "Previous image",
     galleryNext: "Next image",
     galleryClose: "Close",
@@ -247,6 +257,15 @@ export const defaultMessages = {
     pdfPreview: "PDF preview",
   },
 
+  math: {
+    /** Accessible name of the LaTeX field that opens when a formula is clicked. */
+    field: "LaTeX formula",
+    /** Shown under the field. */
+    hint: "Enter to save · Esc to cancel",
+    /** Shown under the block math field, where Shift+Enter adds a line. */
+    blockHint: "Enter to save · Shift+Enter for a new line · Esc to cancel",
+  },
+
   table: {
     label: "Table",
     addColumn: "Add column",
@@ -273,6 +292,7 @@ export const defaultMessages = {
   },
 
   columns: {
+    menu: "Columns menu",
     add: "Add column",
     remove: "Remove column",
     resize: "Resize column",
@@ -328,6 +348,7 @@ export const defaultMessages = {
     color: "Callout colour",
     type: "Callout type",
     icons: "Callout icon",
+    presets: "Presets",
     types: {
       info: "Info",
       warning: "Warning",

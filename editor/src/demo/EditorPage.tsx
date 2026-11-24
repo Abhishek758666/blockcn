@@ -38,44 +38,67 @@ export function EditorPage({
 }) {
   const ask = () => editor?.commands.openAskAI({ mode: "selection", from: editor.state.selection.from, to: editor.state.selection.to });
   return (
-    <div className="min-h-screen bg-background px-4 py-10 text-foreground">
-      {/* The sidebar never changes the editor column: beside it from 2xl, below it otherwise. */}
-      <div className="relative mx-auto max-w-3xl">
-        <Editor editor={editor} messages={messages} dir={dir}>
-          <div className="min-w-0">
-            <div className="mb-4 flex w-full min-w-0 flex-col gap-2">
-              {headerStart}
-              <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-                <span data-i18n-ignore="" className="contents">
-                  <DemoBar editor={editor} storageId={storageId} />
-                </span>
-                <ExportMenu />
-                <HistoryPanel />
-                <SuggestionModeToggle />
-                <span data-i18n-ignore=""><ModeToggle /></span>
-              </div>
+    <div className="min-h-screen bg-background text-foreground">
+      <Editor editor={editor} messages={messages} dir={dir}>
+        <header className="z-30 border-b bg-background/80 backdrop-blur-md sm:sticky sm:top-0">
+          <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+            <div data-i18n-ignore="" className="flex items-center gap-2 select-none">
+              <BrandMark />
+              <span className="font-semibold tracking-tight">blockcn</span>
+              <span className="hidden rounded-full border px-2 py-0.5 text-[0.7rem] text-muted-foreground sm:inline">Playground</span>
             </div>
-            <Editor.Frame>
-              <Editor.Content />
-              <Editor.Chrome>
-                <Editor.SideMenu />
-                <Editor.FormattingToolbar onAskAI={ask} />
-                {chrome.map((node, index) => (isValidElement(node) ? cloneElement(node, { key: index }) : node))}
-              </Editor.Chrome>
-            </Editor.Frame>
-            <Editor.Outline />
-            <Editor.Stats className="mt-3" />
+            {headerStart ? <div className="min-w-0">{headerStart}</div> : null}
+            <div className="ms-auto flex flex-wrap items-center gap-1.5">
+              <SuggestionModeToggle />
+              <HistoryPanel />
+              <ExportMenu />
+              <span data-i18n-ignore=""><ModeToggle /></span>
+            </div>
           </div>
-          {comments ? (
-            <>
-              <CommentsLayer />
-              <CommentsSidebar className="mt-8 2xl:absolute 2xl:start-full 2xl:top-0 2xl:ms-8 2xl:mt-0 2xl:w-80" />
-            </>
-          ) : (
-            <SuggestionCards className="mt-8" />
-          )}
-        </Editor>
-      </div>
+        </header>
+
+        <div data-i18n-ignore="" className="mx-auto max-w-5xl px-4 pt-4">
+          <DemoBar editor={editor} storageId={storageId} />
+        </div>
+
+        <main className="mx-auto max-w-5xl px-2 pt-8 pb-24 sm:px-4">
+          {/* The sidebar never changes the editor column: beside it from 2xl, below it otherwise. */}
+          <div className="relative mx-auto max-w-3xl">
+            <div className="min-w-0">
+              <Editor.Frame>
+                <Editor.Content />
+                <Editor.Chrome>
+                  <Editor.SideMenu />
+                  <Editor.FormattingToolbar onAskAI={ask} />
+                  {chrome.map((node, index) => (isValidElement(node) ? cloneElement(node, { key: index }) : node))}
+                </Editor.Chrome>
+              </Editor.Frame>
+              <Editor.Outline />
+              <Editor.Stats className="mt-10 border-t pt-3 ps-14" />
+            </div>
+            {comments ? (
+              <>
+                <CommentsLayer />
+                <CommentsSidebar className="mt-8 2xl:absolute 2xl:start-full 2xl:top-0 2xl:ms-8 2xl:mt-0 2xl:w-80" />
+              </>
+            ) : (
+              <SuggestionCards className="mt-8" />
+            )}
+          </div>
+        </main>
+      </Editor>
     </div>
+  );
+}
+
+/** A small block-grid mark for the demo header. */
+function BrandMark() {
+  return (
+    <span aria-hidden className="grid size-6 grid-cols-2 gap-0.5 rounded-md bg-primary p-1">
+      <span className="rounded-[2px] bg-primary-foreground" />
+      <span className="rounded-[2px] bg-primary-foreground/50" />
+      <span className="rounded-[2px] bg-primary-foreground/50" />
+      <span className="rounded-[2px] bg-primary-foreground" />
+    </span>
   );
 }

@@ -112,10 +112,35 @@ function nodeFromBlock(editor: Editor, block: BlockInput): PMNode {
   const id = block.id || crypto.randomUUID();
   const attrs = { ...(block.props ?? {}), blockId: id };
   if (block.content?.length) {
-    return type.create(attrs, Fragment.from(block.content.map((child) => nodeFromBlock(editor, child))));
+    return type.createChecked(attrs, Fragment.from(block.content.map((child) => nodeFromBlock(editor, child))));
   }
-  if (block.text && type.isTextblock) return type.create(attrs, editor.schema.text(block.text));
-  return type.create(attrs);
+  if (block.text) {
+    if (!type.isTextblock) throw new Error(`Block type "${block.type}" cannot contain text`);
+    return type.createChecked(attrs, editor.schema.text(block.text));
+  }
+  // An empty bullet list, or a paragraph nested in a paragraph, is refused
+  // instead of being inserted for doc.check() to throw on later.
+  return type.createChecked(attrs);
+}
+
+/** One node per id, without a block that sits inside another removed block. */
+function removalTargets(doc: PMNode, ids: readonly string[]): { pos: number; node: PMNode }[] {
+  const seen = new Set<string>();
+  const found: { pos: number; node: PMNode }[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const block = findBlock(doc, id);
+    if (block) found.push(block);
+  }
+  return found.filter((block) =>
+    !found.some(
+      (other) =>
+        other !== block &&
+        other.pos <= block.pos &&
+        block.pos + block.node.nodeSize <= other.pos + other.node.nodeSize,
+    ),
+  );
 }
 
 function dispatch(editor: Editor, build: (tr: Transaction) => void): boolean {
@@ -166,11 +191,12 @@ export function createBlockApi(editor: Editor): BlockApi {
     },
     removeBlocks(ids) {
       return dispatch(editor, (tr) => {
-        const found = ids
-          .map((id) => findBlock(tr.doc, id))
-          .filter((block): block is { pos: number; node: PMNode } => block != null)
-          .sort((a, b) => b.pos - a.pos);
-        for (const block of found) tr.delete(block.pos, block.pos + block.node.nodeSize);
+        const found = removalTargets(tr.doc, ids).sort((a, b) => b.pos - a.pos);
+        for (const block of found) {
+          const from = tr.mapping.map(block.pos);
+          const to = tr.mapping.map(block.pos + block.node.nodeSize);
+          if (to > from) tr.delete(from, to);
+        }
       });
     },
     moveBlock(id, ref, placement) {
@@ -195,14 +221,16 @@ export function createBlockApi(editor: Editor): BlockApi {
     },
     replaceBlocks(ids, blocks) {
       return dispatch(editor, (tr) => {
-        const found = ids
-          .map((id) => findBlock(tr.doc, id))
-          .filter((block): block is { pos: number; node: PMNode } => block != null)
-          .sort((a, b) => a.pos - b.pos);
+        const found = removalTargets(tr.doc, ids).sort((a, b) => a.pos - b.pos);
         if (!found.length) return;
+        const nodes = blocks.map((block) => nodeFromBlock(editor, block));
         const at = found[0]!.pos;
-        for (const block of [...found].reverse()) tr.delete(block.pos, block.pos + block.node.nodeSize);
-        tr.insert(tr.mapping.map(at), blocks.map((block) => nodeFromBlock(editor, block)));
+        for (const block of [...found].sort((a, b) => b.pos - a.pos)) {
+          const from = tr.mapping.map(block.pos);
+          const to = tr.mapping.map(block.pos + block.node.nodeSize);
+          if (to > from) tr.delete(from, to);
+        }
+        tr.insert(tr.mapping.map(at), nodes);
       });
     },
   };

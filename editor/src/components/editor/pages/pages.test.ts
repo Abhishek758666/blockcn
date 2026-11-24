@@ -8,10 +8,16 @@ import { pageSerializers } from "./serialize";
 
 const welcome = { id: "welcome", title: "Welcome", icon: "📄" };
 
-function editorWith(fetchPages: (query: string) => typeof welcome[] | Promise<(typeof welcome)[]>, extra?: { createPage?: (title: string) => typeof welcome | Promise<typeof welcome> }) {
+function editorWith(
+  fetchPages: (query: string) => typeof welcome[] | Promise<(typeof welcome)[]>,
+  extra?: {
+    createPage?: (title: string) => typeof welcome | Promise<typeof welcome>;
+    fetchPagesById?: (ids: readonly string[]) => typeof welcome[] | Promise<(typeof welcome)[]>;
+  },
+) {
   return createEditor("<p></p>", [
     ...createEditorExtensions(),
-    ...createPageExtensions({ fetchPages, createPage: extra?.createPage }),
+    ...createPageExtensions({ fetchPages, createPage: extra?.createPage, fetchPagesById: extra?.fetchPagesById }),
   ]);
 }
 
@@ -132,5 +138,33 @@ it("activates the page list when [[ is typed", () => {
   const state = plugin?.getState(editor.state) as { active?: boolean; query?: string } | undefined;
   expect(state?.active).toBe(true);
   expect(state?.query).toBe("Wel");
+  editor.destroy();
+});
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", P1). Fixed; kept as regression tests.
+it("P1 refresh finds a renamed page by id, not by its cached title", async () => {
+  const pages = [{ id: "p1", title: "Plan 2027", icon: "" }];
+  const editor = editorWith(
+    (query) => pages.filter((page) => page.title.toLowerCase().includes(query.toLowerCase())),
+    { fetchPagesById: (ids) => pages.filter((page) => ids.includes(page.id)) },
+  );
+  editor.commands.setContent({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "pageMention", attrs: { id: "p1", title: "Roadmap", icon: "" } }] }],
+  } satisfies JSONContent);
+  const { refreshPageAttrs } = await import("./refresh");
+  await refreshPageAttrs(editor);
+  const mention = editor.state.doc.firstChild?.firstChild;
+  expect(mention?.attrs.missing).toBe(false);
+  expect(mention?.attrs.title).toBe("Plan 2027");
+  editor.destroy();
+});
+
+it("P2 dismissing the page popup clears the slash item's block flag", () => {
+  const editor = editorWith(() => [welcome]);
+  PAGE_SLASH_CATEGORY.items[0]?.command(editor, { from: 1, to: 1 });
+  expect(editor.storage.pages.asBlock).toBe(true);
+  editor.commands.setContent("<p></p>");
+  expect(editor.storage.pages.asBlock).toBe(false);
   editor.destroy();
 });

@@ -326,3 +326,14 @@ describe("audit 2026-11-15: comment threads", () => {
     for (const threadId of threadIdsInDoc(editor.state.doc)) expect(store.get(threadId)).toBeDefined();
   });
 });
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", R4). Fixed; kept as regression tests.
+describe("audit round 2: comment anchors (known bugs)", () => {
+  it("R4 undo keeps anchors of threads the store has not loaded yet", () => {
+    const { editor } = setup(doc(p(text("Hello", [{ type: "comment", attrs: { threadId: "remote-1" } }]), text(" world"))));
+    expect(threadIdsInDoc(editor.state.doc)).toEqual(["remote-1"]);
+    editor.commands.insertContentAt(editor.state.doc.content.size - 1, "!");
+    editor.commands.undo();
+    expect(threadIdsInDoc(editor.state.doc)).toEqual(["remote-1"]);
+  });
+});

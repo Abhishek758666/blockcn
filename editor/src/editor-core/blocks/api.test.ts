@@ -105,3 +105,22 @@ describe("block API", () => {
     expect(reader.blocks.document.map((block) => block.text)).toEqual(["one", "two"]);
   });
 });
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", K1–K2). Fixed; kept as regression tests.
+describe("audit round 2: block API (known bugs)", () => {
+  it("K1 removeBlocks with a duplicated id removes only that block", () => {
+    const editor = open(doc(para("a", "one"), para("b", "two"), para("c", "three")));
+    editor.blocks.removeBlocks(["a", "a"]);
+    expect(editor.blocks.document.map((block) => block.text)).toEqual(["two", "three"]);
+  });
+
+  it("K2 insertBlocks never produces a schema-invalid document", () => {
+    const editor = open();
+    try {
+      editor.blocks.insertBlocks([{ type: "bulletList" }], "b", "after");
+    } catch {
+      // Refusing with an error is acceptable.
+    }
+    expect(() => editor.state.doc.check()).not.toThrow();
+  });
+});

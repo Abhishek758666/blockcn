@@ -73,6 +73,16 @@ describe("link preview paste", () => {
     expect(editor.getText()).toBe("");
   });
 
+  it("L1 an upload-style transaction does not drop the pasted URL", () => {
+    const editor = mount();
+    expect(paste(editor, "https://example.com/hello")).toBe(true);
+    editor.view.dispatch(editor.state.tr.insertText("x", 1).setMeta("addToHistory", false));
+    expect(linkPrompt(editor)?.url).toBe("https://example.com/hello");
+    expect(editor.getText()).toBe("x");
+    editor.commands.insertContent("y");
+    expect(linkPrompt(editor)).toBeNull();
+  });
+
   it("offers Embed only for an allowlisted host", () => {
     const plain = mount();
     expect(embeddable(plain, "https://www.youtube.com/watch?v=1")).toBe(false);

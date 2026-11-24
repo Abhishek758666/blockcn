@@ -18,6 +18,11 @@ import { bindShortcuts, resolveShortcuts, shortcutKeys, type ResolvedShortcuts }
 
 const key = new PluginKey("blockcnMultiBlock");
 
+// A node-range selection is marked invisible, so the editor clears the
+// browser highlight and Ctrl+A (one block, then the whole document) shows
+// no selection color. Leave it visible so the browser paints its own.
+NodeRangeSelection.prototype.visible = true;
+
 /** Top-level blocks covered by a node-range selection, in document order. */
 export function selectedTopLevelBlocks(state: EditorState): TopLevelBlock[] {
   const { selection } = state;

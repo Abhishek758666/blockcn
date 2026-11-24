@@ -18,9 +18,16 @@
 }
 
 /* TipTap DragHandle portal root (positioned by floating-ui).
-   Smooth "magic motion" when top/left jump between blocks — CSS only. */
+   Smooth "magic motion" when top/left jump between blocks — CSS only.
+   The plugin sets z-index: 10 inline on the wrapper around this element.
+   !important lifts that wrapper above sticky chrome and block overlays.
+   Portaled menus stay at 50 and paint above the handle. */
+.drag-handle,
+div:has(> .drag-handle) {
+  z-index: 50 !important;
+}
+
 .drag-handle {
-  z-index: 10;
   display: flex;
   align-items: center;
   color: var(--blockcn-handle);
@@ -86,8 +93,14 @@
   position: relative;
 }
 
-.ProseMirror-selectednode::before,
-.ProseMirror-selectednoderange::before {
+/* A single selected atom (image, divider) has no text for the browser
+   highlight to paint, so draw a wash on the node itself. z-index keeps
+   that wash above the page and behind the node's content. */
+.ProseMirror-selectednode {
+  z-index: 0;
+}
+
+.ProseMirror-selectednode::before {
   content: "";
   position: absolute;
   inset: -0.15rem -0.35rem;
@@ -102,6 +115,9 @@
 .ProseMirror-selectednode:has(> .image-block)::before,
 .ProseMirror-selectednode.image-block::before,
 .react-renderer.node-image.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .gallery)::before,
+.ProseMirror-selectednode.gallery::before,
+.react-renderer.node-gallery.ProseMirror-selectednode::before,
 .ProseMirror-selectednode:has(> .video-block)::before,
 .ProseMirror-selectednode.video-block::before,
 .react-renderer.node-videoBlock.ProseMirror-selectednode::before,
@@ -236,6 +252,12 @@
   text-underline-offset: 2px;
 }
 
+/* A plain click opens a link here; while editing it takes Ctrl/⌘+click. */
+.ProseMirror[data-locked] a,
+.ProseMirror[contenteditable="false"] a {
+  cursor: pointer;
+}
+
 .blockcn-editor .is-empty::before {
   content: attr(data-placeholder);
   float: inline-start;
@@ -278,9 +300,6 @@
   background: var(--blockcn-surface-muted) !important;
   font-weight: 600;
   text-align: start;
-  position: sticky;
-  top: 0;
-  z-index: 1;
 }
 
 .ProseMirror table td > *,
@@ -319,8 +338,50 @@
   left: -2px;
 }
 
-.blockcn-table {
+/* The table scrolls inside .table-scroll, which pads room below it for the
+   add-row bar, so neither the wrapper nor the scroller gets a vertical
+   scrollbar. The add-column bar hangs in the gutter past the wrapper's end
+   edge, so the table keeps the full width. The negative margin keeps the
+   spacing below the table the same as other blocks.
+   isolation keeps the cells' z-indexes below floating toolbars and menus. */
+.ProseMirror .blockcn-table,
+.blockcn-editor .blockcn-table {
+  --table-add-room: 1.75rem;
   position: relative;
+  isolation: isolate;
+  overflow: visible;
+  margin-block: 0.75rem calc(0.75rem - var(--table-add-room));
+}
+
+.table-scroll {
+  overflow-x: auto;
+  padding-block-end: var(--table-add-room);
+}
+
+.table-frame {
+  position: relative;
+  width: fit-content;
+  min-width: 100%;
+}
+
+.table-edge {
+  position: absolute;
+  top: 0;
+  bottom: var(--table-add-room);
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+/* A phone has no gutter to hang the bar in, so it takes room from the table. */
+@media (max-width: 639px) {
+  .ProseMirror .blockcn-table,
+  .blockcn-editor .blockcn-table {
+    padding-inline-end: var(--table-add-room);
+  }
+
+  .table-edge {
+    inset-inline-end: var(--table-add-room);
+  }
 }
 
 .table-chrome {
@@ -329,68 +390,68 @@
   pointer-events: none;
 }
 
-.table-add,
-.table-grip {
+.table-add {
   pointer-events: auto;
   opacity: 0;
   border: 0;
   background: var(--blockcn-surface-muted);
   color: var(--blockcn-muted);
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
 .blockcn-table:hover .table-add,
-.blockcn-table:hover .table-grip,
-.blockcn-table:focus-within .table-add,
-.blockcn-table:focus-within .table-grip {
+.blockcn-table:focus-within .table-add {
   opacity: 1;
 }
 
+/* Full-length bars along the table's end and bottom, like a ghost row and column. */
 .table-add {
   position: absolute;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0.375rem;
   cursor: pointer;
 }
 
+.table-add:hover {
+  background: var(--blockcn-border);
+  color: var(--blockcn-foreground);
+}
+
+.table-add svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
 .table-add-column {
-  inset-inline-end: -0.4rem;
-  top: 50%;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0.25rem;
+  width: 1.25rem;
 }
 
 .table-add-row {
-  inset-inline-start: 50%;
-  bottom: -0.4rem;
-}
-
-.table-col-grips {
-  position: absolute;
-  top: -0.7rem;
   inset-inline: 0;
-  display: grid;
-  height: 0.6rem;
+  bottom: calc(-1 * var(--table-add-room) + 0.25rem);
+  height: 1.25rem;
 }
 
-.table-row-grips {
-  position: absolute;
-  inset-inline-start: -0.7rem;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.table-grip {
-  min-width: 0.6rem;
-  min-height: 0.6rem;
-  border-radius: 999px;
-  cursor: grab;
-}
-
-.table-add:focus-visible,
-.table-grip:focus-visible {
+.table-add:focus-visible {
   opacity: 1;
   outline: 2px solid var(--blockcn-ring);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-add {
+    transition: none;
+  }
 }
 
 .ProseMirror.resize-cursor,
@@ -587,12 +648,22 @@
 }
 
 .callout {
-  display: flex;
-  gap: 8px;
-  padding: 10px 12px;
+  display: block;
+  position: relative;
+  padding: 10px 28px 10px 0;
   border-radius: 6px;
   margin: 0.4em 0;
   background: var(--blockcn-highlight-yellow);
+}
+
+.callout-body {
+  min-width: 0;
+}
+
+/* The inner blocks reach the callout's left edge, so the gutter beside a
+   line belongs to that line. The icon sits on top of the first line. */
+.callout-body [data-node-view-content-react] > * {
+  padding-inline-start: 2.25rem;
 }
 
 .callout[data-color="gray"] { background: var(--blockcn-highlight-gray); }
@@ -604,14 +675,8 @@
 .callout[data-color="purple"] { background: var(--blockcn-highlight-purple); }
 .callout[data-color="pink"] { background: var(--blockcn-highlight-pink); }
 .callout[data-color="red"] { background: var(--blockcn-highlight-red); }
-.callout[data-type="info"] { background: var(--blockcn-highlight-blue); }
-.callout[data-type="warning"] { background: var(--blockcn-highlight-orange); }
-.callout[data-type="success"] { background: var(--blockcn-highlight-green); }
-.callout[data-type="danger"] { background: var(--blockcn-highlight-red); }
-.callout[data-type="note"] { background: var(--blockcn-highlight-gray); }
 
-.callout-type,
-.callout-icons button {
+.callout-type {
   font-size: 12px;
   border: 1px solid var(--blockcn-border);
   background: var(--blockcn-surface);
@@ -619,15 +684,14 @@
   padding: 2px 6px;
 }
 
-.callout-icons {
-  display: flex;
-  gap: 2px;
-}
-
 .callout-controls {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 8px;
+  top: 10px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  gap: 4px;
   align-items: center;
 }
 
@@ -679,48 +743,116 @@
   font-size: 0.75rem;
 }
 
-.callout-colors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  width: 2.4rem;
+.callout-icon-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.callout-colors button {
-  width: 10px;
-  height: 10px;
+.callout-icon-trigger:hover {
+  background: color-mix(in srgb, var(--blockcn-foreground) 8%, transparent);
+}
+
+.callout-icon-trigger[data-icon="info"],
+.callout-preset[data-icon="info"] { color: var(--blockcn-text-blue); }
+.callout-icon-trigger[data-icon="warning"],
+.callout-preset[data-icon="warning"] { color: var(--blockcn-text-orange); }
+.callout-icon-trigger[data-icon="success"],
+.callout-preset[data-icon="success"] { color: var(--blockcn-text-green); }
+.callout-icon-trigger[data-icon="danger"],
+.callout-preset[data-icon="danger"] { color: var(--blockcn-text-red); }
+.callout-icon-trigger[data-icon="note"],
+.callout-preset[data-icon="note"] { color: var(--blockcn-text-gray); }
+
+.callout-color-dot {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 14px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: none;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid var(--blockcn-border);
+  padding: 0;
+  cursor: pointer;
+  background: var(--blockcn-text-yellow);
 }
 
-.callout-colors button[data-color="gray"] { background: var(--blockcn-highlight-gray); }
-.callout-colors button[data-color="brown"] { background: var(--blockcn-highlight-brown); }
-.callout-colors button[data-color="orange"] { background: var(--blockcn-highlight-orange); }
-.callout-colors button[data-color="yellow"] { background: var(--blockcn-highlight-yellow); }
-.callout-colors button[data-color="green"] { background: var(--blockcn-highlight-green); }
-.callout-colors button[data-color="blue"] { background: var(--blockcn-highlight-blue); }
-.callout-colors button[data-color="purple"] { background: var(--blockcn-highlight-purple); }
-.callout-colors button[data-color="pink"] { background: var(--blockcn-highlight-pink); }
-.callout-colors button[data-color="red"] { background: var(--blockcn-highlight-red); }
+.callout-color-dot:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blockcn-foreground) 16%, transparent);
+}
 
-.callout-colors button[aria-pressed="true"] {
-  outline: 2px solid var(--blockcn-foreground);
+.callout-emoji-panel.is-embedded {
+  position: static;
+  z-index: auto;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: var(--blockcn-popover);
+}
+
+.callout-color-dot[data-color="gray"],
+.callout-swatch[data-color="gray"] { background: var(--blockcn-text-gray); }
+.callout-color-dot[data-color="brown"],
+.callout-swatch[data-color="brown"] { background: var(--blockcn-text-brown); }
+.callout-color-dot[data-color="orange"],
+.callout-swatch[data-color="orange"] { background: var(--blockcn-text-orange); }
+.callout-color-dot[data-color="yellow"],
+.callout-swatch[data-color="yellow"] { background: var(--blockcn-text-yellow); }
+.callout-color-dot[data-color="green"],
+.callout-swatch[data-color="green"] { background: var(--blockcn-text-green); }
+.callout-color-dot[data-color="blue"],
+.callout-swatch[data-color="blue"] { background: var(--blockcn-text-blue); }
+.callout-color-dot[data-color="purple"],
+.callout-swatch[data-color="purple"] { background: var(--blockcn-text-purple); }
+.callout-color-dot[data-color="pink"],
+.callout-swatch[data-color="pink"] { background: var(--blockcn-text-pink); }
+.callout-color-dot[data-color="red"],
+.callout-swatch[data-color="red"] { background: var(--blockcn-text-red); }
+
+.callout-swatch {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--blockcn-text-yellow);
 }
 
 .toggle {
-  display: flex;
-  gap: 4px;
+  display: block;
+  position: relative;
   margin: 0.2em 0;
 }
 
 .toggle-chevron {
-  margin-top: 0.2rem;
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 8px;
+  top: 0.15rem;
   height: 1.5rem;
   width: 1.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
+}
+
+/* The summary reaches the toggle's left edge, so the gutter sample beside it
+   lands on the summary rather than the chevron. */
+.toggle-body [data-node-view-content-react] > * {
+  padding-inline-start: 2.25rem;
 }
 
 .toggle-chevron svg {
@@ -736,45 +868,146 @@
 }
 
 .columns {
+  position: relative;
   margin: 0.4em 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  transition: border-color 120ms ease;
 }
 
+.columns:hover,
+.columns:has(.columns-toolbar:focus-within),
+.columns:has(.columns-toolbar [data-state="open"]) {
+  border-color: var(--blockcn-border);
+}
+
+/* Add and remove live in a menu at the end. It shows with the border. */
 .columns-toolbar {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 4px;
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 6px;
+  top: 6px;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.columns-toolbar button {
-  font-size: 12px;
-  border: 1px solid var(--blockcn-border);
+.columns:hover > .columns-toolbar,
+.columns-toolbar:focus-within,
+.columns-toolbar:has([data-state="open"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.image-toolbar {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 6px;
+  top: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.image-frame:hover > .image-toolbar,
+.image-frame.is-selected > .image-toolbar,
+.image-toolbar:focus-within,
+.image-toolbar:has([data-state="open"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.columns-menu,
+.image-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
   border-radius: 4px;
-  padding: 2px 6px;
+  background: var(--blockcn-popover);
+  color: var(--blockcn-foreground);
+  box-shadow: 0 0 0 1px var(--blockcn-border);
+  cursor: pointer;
+}
+
+.columns-menu svg,
+.image-menu svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.columns-menu:hover,
+.image-menu:hover {
+  background: color-mix(in oklch, var(--foreground) 8%, var(--blockcn-popover));
 }
 
 /* The row is the React content wrapper; each column's outer node-view element
    is a flex item whose `flex` (from the column width) is set inline. */
 .columns-content > [data-node-view-content-react] {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: stretch;
+  gap: 16px;
+}
+
+/* The divider sits in the middle of the gap and shows while the pointer is on
+   the columns block. The resize handle covers the gap, so the line itself
+   does not take the hit. It stays visible during a resize drag. */
+.columns-content .node-column + .node-column::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -9px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--blockcn-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.columns:hover .columns-content .node-column + .node-column::before,
+.columns:has(.column-resize:active) .columns-content .node-column + .node-column::before,
+.columns:has(.columns-toolbar:focus-within) .columns-content .node-column + .node-column::before,
+.columns:has(.columns-toolbar [data-state="open"]) .columns-content .node-column + .node-column::before {
+  opacity: 1;
+}
+
+/* The blocks fill the column, so the gutter beside a line belongs to that line.
+   Every column uses the same start padding, which keeps the text off the
+   outer edge and the divider. A later column's grip sits in that padding;
+   the rest of the handle hangs in the gap. */
+.columns-content .column [data-node-view-content-react] > * {
+  padding-inline: 0.9rem;
+  padding-inline-start: 1.5rem;
+}
+
+.columns-content .node-column:last-child .column [data-node-view-content-react] > * {
+  padding-inline-end: 0;
 }
 
 .columns-content .node-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .column {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 100%;
 }
 
 .column-resize {
   position: absolute;
+  z-index: 2;
   top: 0;
-  inset-inline-end: -6px;
-  width: 8px;
-  height: 100%;
+  bottom: 0;
+  inset-inline-end: -16px;
+  width: 16px;
+  height: auto;
   cursor: col-resize;
   border: 0;
   background: transparent;
@@ -895,3 +1128,73 @@
 .hljs-literal { color: var(--blockcn-code-literal); }
 .hljs-title,
 .hljs-function { color: var(--blockcn-code-function); }
+
+/* Math: clicking a formula opens its LaTeX field under it, with a live preview. */
+.blockcn-editor .tiptap-mathematics-render {
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+
+.blockcn-editor .tiptap-mathematics-render:hover,
+.blockcn-editor .tiptap-mathematics-render.math-editing {
+  background: var(--blockcn-surface-muted);
+}
+
+.blockcn-editor [data-type="inline-math"] {
+  position: relative;
+}
+
+/* A selected node gets z-index: 0, which would trap the popover below later
+   blocks (their KaTeX is positioned and paints over it). Lift the open one. */
+.blockcn-editor .tiptap-mathematics-render.math-editing {
+  z-index: 20;
+}
+
+/* The open field shows which formula is being edited; the selection wash would cover it. */
+.ProseMirror-selectednode.math-editing::before {
+  display: none;
+}
+
+.math-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  cursor: auto;
+}
+
+.math-field-inline {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  z-index: 20;
+  min-width: 16rem;
+  margin: 0;
+  padding: 0.375rem;
+  border: 1px solid var(--blockcn-border);
+  border-radius: 0.5rem;
+  background: var(--blockcn-surface);
+  box-shadow: 0 4px 12px var(--blockcn-shadow);
+}
+
+.math-field-input {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--blockcn-border) !important;
+  border-radius: 0.375rem;
+  background: var(--blockcn-surface);
+  color: var(--blockcn-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.math-field-input:focus {
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 1px;
+}
+
+.math-field-hint {
+  color: var(--blockcn-muted);
+  font-size: 0.75rem;
+}

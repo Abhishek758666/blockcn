@@ -309,3 +309,75 @@ Gate on `fix/round-7` (2026-11-15):
 
 ## Quality
 - [x] Q-A `SKIP_KEYSTROKE_BENCH=1` skips the ratio test. A sample that is over the baseline, or over the 2× cap on keystroke3k and keystroke10k, is measured once more in the same process. Baselines were not raised. The suite run passed on the first sample (1274 tests). An earlier run in the same session failed `selectAllDelete3k` at 60.88× under load; the retry is what the next full run did not need.
+
+# Round 8 audit (2026-11-15)
+
+Re-review after `f0a7949` ("close the round 7 audit bugs"). It covers (a) regressions or gaps introduced by that commit and (b) areas the round 7 audit did not cover: AI, suggestions, pages, link preview, uploads, the block API, and document stats. Same convention as round 7: `[ ]` has an `it.fails` test with the matching ID (flip to `it` with the fix), and `[?]` comes from code reading or a reviewer's probe, with no test.
+
+Gate results at `f0a7949`:
+- `pnpm test`: 1274/1274.
+- typecheck, lint, and build: clean.
+- `pnpm e2e`: 57/57. The previously flaky code, comments, demo-bar, and drag specs passed 25/25 with `--repeat-each=5`.
+
+Round 7 fixes checked and holding: tableOps caret and header logic, run-based find, `$$`, DOMParser import, the textAlign whitelist, `markdownDestination`, useAutosave unmount, commentStore `unobserveDeep`, the presence interval, the useCollaboration status reset, and the mount host token.
+
+## Regressions / gaps from f0a7949
+- [x] R1 **H** Replace All rebuilds the document once (`documentWithHits`) instead of one `insertText` per hit. Test: `findExtension.test.ts` R1.
+- [x] R2 **H** `codeFenceInfo` keeps only `[0-9,\- ]` from `highlightLines`. Test: `serialize.test.ts` R2.
+- [x] R3 **M** Tab and Shift-Tab restore the selection by line offsets, so a second Tab indents the same lines again. Test: `codeBlock.test.ts` R3.
+- [x] R4 **M** Undo/redo strips a comment mark only when this transaction brought it back and the thread was deleted from the store. A thread that has not loaded yet is kept. Test: `comments.test.ts` R4 (C2 still passes).
+- [x] R5 **L/M** `replaceCurrent` re-runs the query on the textblock, so a whole-word match that grew into a longer word is skipped. Test: `findExtension.test.ts` R5.
+- [x] R6 **L** `syncedEvent` accepts Hocuspocus `{ state }`, y-websocket `true`, and y-webrtc `{ synced }`. Test: `versions.test.ts` R6.
+
+## Suggestions (tracked changes)
+- [x] T1 **H** A deletion that crosses textblocks is re-inserted as a delete mark. A multi-paragraph paste marks the closed inserted blocks. Enter (open at both ends, no new text) stays untracked. The suggestions extension runs at priority 1000 so this lands before other append transactions. Tests: `suggestions.test.ts` T1, plus paste/Enter.
+- [x] T2 **M/H** Inline atoms (hard break, footnote reference) are tracked with the delete mark and re-inserted. A footnote note stays because the reference is back before reconcile. Tests: `suggestions.test.ts` T2, including the footnote case.
+- [x] T3 **H** Re-inserting a deletion leaves an empty caret where it was, instead of after the ghost text. Test: `suggestions.test.ts` T3.
+- [x] T4 **M** The tracking transaction strips delete marks from the newly typed span before adding the insert mark. Test: `suggestions.test.ts` T4.
+- [x] T5 **M** `documentStats` lets a `blockcnSuggestion` transaction through the character/word limit. The meta constant lives in `editor-core/changeMeta.ts`. Test: `suggestions.test.ts` T5.
+
+## Block API
+- [x] K1 **H** `removeBlocks` and `replaceBlocks` dedupe ids, drop a block that sits inside another removed block, and map positions. Test: `api.test.ts` K1.
+- [x] K2 **M** `nodeFromBlock` uses `createChecked` and throws on schema-invalid input, before any step is dispatched. Test: `api.test.ts` K2.
+
+## Pages, uploads, AI, link preview
+- [x] P1 **M** Optional `fetchPagesById` is tried first. Title search runs only for ids it did not resolve. Test: `pages.test.ts` P1 (the title-filtered `fetchPages` cannot see the rename; `fetchPagesById` can).
+- [x] P2 **L/M** `asBlock` is captured before any `createPage` await, cleared when the `[[` suggestion goes inactive, and cleared again from the popup's `onExit`. Test: `pages.test.ts` P2.
+- [x] U1 **M** Upload dispatches use `allowWhileLocked` and `blockcnUpload` (suggestion viewing allows that meta). `finish` can no longer be dropped after the task is forgotten. A placeholder insert that the lock filtered out does not start an upload. Test: `mediaUpload.test.ts` U1.
+- [x] A1 **M** While Ask AI is open, `storage.askAI.from` / `to` map through document changes. Test: `AskAIExtension.test.ts` A1.
+- [x] L1 **L** The link-paste prompt stays across `addToHistory: false`, not-an-edit, and remote transactions. A real local edit still dismisses it. Test: `linkPreview.test.ts` L1.
+
+Gate on this pass (editor package): `pnpm test` 1299 passed (157 files). `tsc -b` clean. oxlint clean on the files touched.
+
+# Round 9 audit (2026-11-15)
+
+Re-review of the uncommitted round 8 fixes on top of `f0a7949`, plus the areas no audit had covered yet: columns, callout, toggle, contents, footnotes, media views, DOCX/print, drag and drop, input rules, i18n, and the versions UI. Convention as before: `[ ]` has an `it.fails` test with the matching ID, `[?]` was reproduced by a reviewer's probe or found by code reading, with no test here.
+
+Gate results (working tree):
+- `pnpm test`: 1299/1299.
+- typecheck, lint, and build: clean.
+- `pnpm e2e`: 57/57.
+
+The round 8 fixes for the block API, comments R4, upload `allowWhileLocked`, Ask AI range mapping, pages, `syncedEvent`, `codeFenceInfo` (R2), and T4/T5 were checked and hold. Replace All now runs 3,000 hits in about 50 ms.
+
+## Regressions / gaps in the round 8 fixes
+- [ ] V1 **H** T3 swapped which key is broken: forward Delete is now stuck. `keepCaret` always parks the caret before the ghost text (`suggestions/suggestionTrack.ts:359`), so each Delete deletes the same ghost again and stacks delete marks (`He<del><del><del>l</del></del></del>lo`). Fix: compare with the old selection, so the caret moves to the side of the ghost away from where it was. Test: `suggestions.test.ts` V1.
+- [ ] V2 **H** A cross-block tracked deletion re-inserts only inline content into the first textblock (`suggestionTrack.ts:171-213`). Reject All gives `<p>HelloWorld</p>`, and an `hr`/image inside the range is lost for good and was never shown. A list-item join behaves the same way. Backspace at the start of a paragraph (joinBackward) is still untracked. Test: `suggestions.test.ts` V2.
+- [ ] V3 **H** A multi-paragraph paste inside or at the end of a paragraph is still untracked. `let pos = at` skips the size of the open first child (`suggestionTrack.ts:205`), so every `nodeAt` misses. Text joined into the open first and last paragraphs is not marked either. Test: `suggestions.test.ts` V3.
+- [ ] V4 **M** A deletion from a code block into a paragraph is re-inserted with `tr.insert` into a node that allows no marks (`suggestionTrack.ts:253`), so it becomes unmarked code with 0 suggestions. A deletion inside a code block is untracked too (older). Test: `suggestions.test.ts` V4.
+- [ ] V5 **H** Replace All (R1 fix) replaces the whole document in one step (`find/findExtension.ts:266`), which `collectReplace` treats as "whole blocks replaced", so it bypasses tracked changes. Replace current is tracked. Fix: one step per changed textblock, or a `replaceWith` per block. Test: `suggestions.test.ts` V5.
+- [ ] V6 **M** The same whole-document step maps the caret (and anything else that is mapped, such as Ask AI's range) to the end of the document. Test: `findExtension.test.ts` V6.
+- [ ] V7 **M** Shift-Tab (R3 fix) subtracts the full dedent even when the selection offset is inside the removed spaces (`schema/codeBlock.ts:300`), so the selection start moves into the previous line and a later Tab indents that line too. Fix: clamp each endpoint to `newStarts[line]`. Test: `codeBlock.test.ts` V7.
+- [?] V8 **L** `refresh.ts`: if `fetchPagesById` throws, the title-search fallback is skipped. `linkPreview/prompt.ts`: a trailing-node append after a remote edit still dismisses the prompt.
+
+## Newly reviewed areas
+- [ ] N1 **M** Dragging selected text inside the editor does nothing. `BlockDropGuard` refuses every drop with `moved` set, and `allowBlockDrop("paragraph", "text")` is false (`editor-core/drag/blockDrop.ts:39`, `:57`). Fix: only guard slices that contain block nodes. Test: `blockDrop.test.ts` N1.
+- [ ] N2 **M** CSS injection in HTML export and print through the callout `color` attr (`lib/export/serialize.ts:217`, `var(--blockcn-highlight-${color})`, where unknown values pass through `resolvePaletteColor`). The schema (`schema/callout.ts:22`) accepts any string. Fix: validate against `CALLOUT_COLORS` in the parser and in export. Test: `serialize.test.ts` N2.
+- [?] N3 **M** Read-only viewers can change a callout's colour and emoji. The swatches and the emoji panel call `updateAttributes` without checking `isEditable` or the lock (`blocks/CalloutView.tsx:47`, `:91`). Use `useCanEdit` as columns do.
+- [?] N4 **M** DOCX: every ordered list shares one `NUMBERS` reference with no `instance`, so numbering continues across lists and `start` is ignored (`docx/serializeDocx.ts:276`, `:284`).
+- [?] N5 **M** DOCX: images with no `height` export at 320px tall (480×320 with no width), which distorts them (`serializeDocx.ts:240`). Use the natural aspect ratio (decode the dimensions, or store `height`).
+- [ ] N6 **M** Contents export uses the viewer's saved `readOutlineLevels()` instead of the block's configured `levels` (`addons/tocSerialize.ts:8`, `serialize.ts:418`), so the output depends on each viewer's localStorage. Test: `serialize.test.ts` N6.
+- [ ] N7 **M** The Markdown contents list writes heading text unescaped (`serialize.ts:419`), so `[x](javascript:…)` and raw HTML become live, while the heading line itself is escaped. Test: `serialize.test.ts` N7.
+- [?] N8 **L** Footnotes: deleting a reference whose note contains another reference leaves an orphan second-level note, because reconcile runs one pass and skips its own follow-up (`footnotes/footnotes.ts:76`, `numbering.ts:66`). The same id referenced twice gives duplicate `id="fnref-1"` in HTML (`footnotes/serialize.ts:26`).
+
+Housekeeping: the round 8 test headers still said "`it.fails` until fixed" after the tests were flipped. They now say "Fixed; kept as regression tests."

@@ -127,7 +127,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         current.isActive(nodeType) &&
         !!current.getAttributes(nodeType).src
       }
-      className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
+      className="z-50 flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
         <Toggle

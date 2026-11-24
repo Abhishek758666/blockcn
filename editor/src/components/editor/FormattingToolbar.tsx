@@ -67,7 +67,7 @@ function FormattingToolbarRoot({
         shouldShow={shouldShow ?? shouldShowTextToolbar}
         className={cn(
           // On a narrow screen the row scrolls sideways instead of overflowing.
-          "max-w-[calc(100vw-16px)] overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md",
+          "z-50 max-w-[calc(100vw-16px)] overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md",
           className,
         )}
       >

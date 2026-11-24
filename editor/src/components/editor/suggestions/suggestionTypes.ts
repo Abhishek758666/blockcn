@@ -22,7 +22,7 @@ export interface BlockSuggestion {
   fromAttrs?: Record<string, unknown>;
 }
 
-export const SUGGESTION_META = "blockcnSuggestion";
+export { SUGGESTION_META } from "../../../editor-core/changeMeta";
 export const SUGGESTION_MODE_META = "blockcnSuggestionMode";
 
 const PALETTE = ["#15803d", "#1d4ed8", "#b45309", "#be185d", "#6d28d9", "#0e7490", "#b91c1c", "#4338ca"];

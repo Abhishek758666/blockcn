@@ -11,6 +11,7 @@ import {
   type UploadFileResult,
 } from "../../lib/mediaUpload";
 import { getMessages } from "../../editor-core/i18n/I18n";
+import { allowWhileLocked } from "../../editor-core/lock/EditorLock";
 import { format } from "../../editor-core/i18n/messages";
 import {
   CLEARED_UPLOAD_ATTRS,
@@ -424,7 +425,10 @@ export class UploadManager {
   /** Upload bookkeeping stays out of undo history; undoing the insert removes the block. */
   private dispatch(build: (tr: Editor["state"]["tr"]) => Editor["state"]["tr"]) {
     if (this.editor.isDestroyed) return;
-    const tr = build(this.editor.state.tr).setMeta("addToHistory", false);
+    // Ask AI holds EditorLock, and suggestion viewing rejects local edits.
+    // `finish` has already dropped the task, so a filtered dispatch would leave
+    // the block on `src: null` with a dangling uploadId.
+    const tr = allowWhileLocked(build(this.editor.state.tr).setMeta("addToHistory", false).setMeta("blockcnUpload", true));
     this.editor.view.dispatch(tr);
   }
 }

@@ -121,3 +121,11 @@ describe("block drop policy", () => {
     expect(refuseBlockDrop(editor.state.doc, 1, sliceOf(editor, "paragraph"), "tableCell")).toBe(true);
   });
 });
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N1). `it.fails` until fixed.
+describe("audit round 3: drop guard (known bugs)", () => {
+  it.fails("N1 lets a plain text drag drop into another paragraph", () => {
+    const editor = open(doc(p(text("hello")), p(text("world"))));
+    expect(refuseBlockDrop(editor.state.doc, 10, editor.state.doc.slice(1, 6))).toBe(false);
+  });
+});

@@ -14,7 +14,13 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
-import { Columns2 } from "lucide-react";
+import { Columns2, Ellipsis } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
 import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { useDirection } from "../useDirection";
@@ -252,12 +258,24 @@ function ColumnsView({ editor, getPos, node }: NodeViewProps) {
     <NodeViewWrapper className="columns" data-columns={count}>
       {canEdit ? (
         <div className="columns-toolbar" contentEditable={false}>
-          <button type="button" onClick={() => addColumn(editor, at())} disabled={count >= max}>
-            {messages.add}
-          </button>
-          <button type="button" onClick={() => removeLastColumn(editor, at())} disabled={count <= min}>
-            {messages.remove}
-          </button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              type="button"
+              className="columns-menu"
+              aria-label={messages.menu}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <Ellipsis aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={count >= max} onSelect={() => addColumn(editor, at())}>
+                {messages.add}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={count <= min} onSelect={() => removeLastColumn(editor, at())}>
+                {messages.remove}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ) : null}
       <NodeViewContent className="columns-content" />

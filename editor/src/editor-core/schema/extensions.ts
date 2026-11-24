@@ -13,6 +13,7 @@ import type { SlashMenuRenderer } from "../slash/slashView";
 import { withHeadingLevels } from "../slash/items";
 import { EditorLock } from "../lock/EditorLock";
 import { UrlSafety } from "./urlSafety";
+import { LinkOpen } from "./linkOpen";
 import { I18n, getMessages } from "../i18n/I18n";
 import type { PartialMessages } from "../i18n/messages";
 import { OutlineRoleExtension } from "../outline/OutlineRole";
@@ -138,6 +139,7 @@ function coreExtensions({
       : []),
     EditorLock,
     UrlSafety,
+    LinkOpen,
     I18n.configure({ messages }),
     OutlineRoleExtension,
     BlockId,

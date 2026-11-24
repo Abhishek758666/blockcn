@@ -178,6 +178,21 @@ function filterPastedMarks(fragment: Fragment, keep: (threadId: string) => boole
 
 export function createCommentPlugin(getStore: () => CommentStore | null, markType: () => MarkType | undefined) {
   const isOpenIn = (store: CommentStore | null) => (threadId: string) => store?.get(threadId)?.status === "open";
+  // Threads this editor has seen in the store, and ones that have since been
+  // deleted. A thread that was never loaded is neither, so an undo must not
+  // strip its anchor.
+  const seen = new Set<string>();
+  const removed = new Set<string>();
+  const noteStore = (store: CommentStore) => {
+    const current = new Set(store.list().map((thread) => thread.id));
+    for (const id of seen) {
+      if (!current.has(id)) removed.add(id);
+    }
+    for (const id of current) {
+      seen.add(id);
+      removed.delete(id);
+    }
+  };
   return new Plugin<CommentPluginState>({
     key: commentPluginKey,
     state: {
@@ -213,11 +228,13 @@ export function createCommentPlugin(getStore: () => CommentStore | null, markTyp
         return { activeThreadId, activeSource, composing, decorations };
       },
     },
-    appendTransaction(transactions, _oldState, newState) {
-      if (!transactions.some((tr) => tr.docChanged && isHistoryTransaction(tr))) return null;
+    appendTransaction(transactions, oldState, newState) {
       const store = getStore();
+      if (store) noteStore(store);
+      if (!transactions.some((tr) => tr.docChanged && isHistoryTransaction(tr))) return null;
       const type = markType();
       if (!store || !type) return null;
+      const before = new Set(threadIdsInDoc(oldState.doc));
       const tr = newState.tr;
       let changed = false;
       newState.doc.descendants((node, pos) => {
@@ -225,10 +242,11 @@ export function createCommentPlugin(getStore: () => CommentStore | null, markTyp
         for (const mark of node.marks) {
           if (mark.type !== type) continue;
           const id = threadIdOf(mark);
-          if (id && !store.get(id)) {
-            tr.removeMark(pos, pos + node.nodeSize, mark);
-            changed = true;
-          }
+          // Only a mark this undo/redo brought back, for a thread that was
+          // deleted here. A remote thread the store has not loaded yet stays.
+          if (!id || before.has(id) || !removed.has(id)) continue;
+          tr.removeMark(pos, pos + node.nodeSize, mark);
+          changed = true;
         }
       });
       if (!changed) return null;

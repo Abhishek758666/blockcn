@@ -198,7 +198,7 @@ describe("P5: axe on the demo", () => {
       editor.commands.focus();
       editor.commands.setTextSelection(3);
     });
-    await screen.findByRole("combobox", { name: "Callout type" });
+    await screen.findByRole("button", { name: "Callout icon" });
     expect(await seriousViolations()).toEqual([]);
   });
 
@@ -407,14 +407,9 @@ describe("P5: keyboard and ARIA behaviour", () => {
         content: [{ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [{ type: "paragraph" }] }],
       });
     });
-    const summary = await waitFor(() => {
-      const found = document.querySelector<HTMLElement>(".callout-emoji summary");
-      expect(found).not.toBeNull();
-      return found!;
-    });
-    const details = summary!.parentElement as HTMLDetailsElement;
-    details.open = true;
-    fireEvent(details, new Event("toggle"));
+    const trigger = await screen.findByRole("button", { name: "Callout icon" });
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("tab", { name: "Emoji" }));
     const search = await screen.findByRole("searchbox", { name: "Search emoji" });
     fireEvent.change(search, { target: { value: "pizza" } });
     const pizza = await screen.findByRole("option", { name: "pizza" });

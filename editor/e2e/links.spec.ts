@@ -21,3 +21,30 @@ test("a pasted URL can become a bookmark", async ({ page }) => {
   await expect(card).toHaveCount(0);
   await expect(surface).not.toContainText("Node gallery");
 });
+
+test("a link opens on Ctrl/⌘+click while editing, and a plain click keeps editing", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { opened: string[] }).opened = [];
+    window.open = ((url: string) => {
+      (window as unknown as { opened: string[] }).opened.push(url);
+      return null;
+    }) as typeof window.open;
+  });
+  await page.goto("/");
+  const link = editor(page).locator("a", { hasText: /^link$/ }).first();
+  await expect(link).toBeVisible();
+  const opened = () => page.evaluate(() => (window as unknown as { opened: string[] }).opened);
+  await link.click();
+  expect(await opened()).toEqual([]);
+  await link.click({ modifiers: ["ControlOrMeta"] });
+  await expect.poll(opened).toHaveLength(1);
+});
+
+test("a link opens on a plain click in read-only mode", async ({ page }) => {
+  await page.goto("/?readonly=1");
+  const link = editor(page).locator("a", { hasText: /^link$/ }).first();
+  await expect(link).toBeVisible();
+  const popup = page.waitForEvent("popup");
+  await link.click();
+  expect((await popup).url()).not.toBe("about:blank");
+});

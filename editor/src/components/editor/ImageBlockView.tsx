@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { ImageIcon } from "lucide-react";
+import { Ellipsis, ImageIcon } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { LazyMount } from "../../components/editor/LazyMount";
 import { imageFrameStyle } from "../../lib/export/html";
@@ -39,6 +45,8 @@ export function ImageBlockView({
   const frame = imageFrameStyle(node.attrs as Record<string, unknown>);
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const [laidOut, setLaidOut] = useState<{ width: number; height: number } | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const editable = useEditorState({
     editor,
@@ -47,7 +55,21 @@ export function ImageBlockView({
 
   useEffect(() => {
     setLoadError(false);
+    setLaidOut(null);
   }, [src]);
+
+  const quarter = rotate % 180 === 90;
+  const displayWidth = liveWidth ?? width ?? undefined;
+
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (!img || img.offsetWidth === 0 || img.offsetHeight === 0) return;
+    const nextWidth = img.offsetWidth;
+    const nextHeight = img.offsetHeight;
+    setLaidOut((current) =>
+      current?.width === nextWidth && current.height === nextHeight ? current : { width: nextWidth, height: nextHeight },
+    );
+  }, [displayWidth, src, rotate, liveWidth, loadedSrc]);
 
   const startResize = (event: React.PointerEvent, corner: "left" | "right") => {
     if (!editable || !imgRef.current) return;
@@ -55,7 +77,7 @@ export function ImageBlockView({
     event.stopPropagation();
 
     const startX = event.clientX;
-    const startWidth = imgRef.current.getBoundingClientRect().width;
+    const startWidth = imgRef.current.offsetWidth;
     const pointerId = event.pointerId;
     const target = event.currentTarget;
     target.setPointerCapture(pointerId);
@@ -90,8 +112,6 @@ export function ImageBlockView({
     target.addEventListener("pointercancel", onUp);
   };
 
-  const displayWidth = liveWidth ?? width ?? undefined;
-
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1">
@@ -121,19 +141,23 @@ export function ImageBlockView({
       {/* Full-width row owns alignment; frame shrinks to the image. */}
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div
-          className={`relative w-fit max-w-full rounded-md p-2 ${
-            selected ? "ring-2 ring-ring ring-offset-2" : ""
+          className={`image-frame relative w-fit max-w-full rounded-md p-2 ${
+            selected ? "is-selected ring-2 ring-ring ring-offset-2" : ""
           }`}
           style={{
             backgroundColor: background ?? undefined,
           }}
         >
           <LazyMount
-            className="block max-w-full"
+            className={quarter && laidOut ? "relative block" : "block max-w-full"}
+            style={quarter && laidOut ? { width: laidOut.height, height: laidOut.width } : undefined}
             placeholder={
               <div
                 className="block max-w-full rounded-md bg-muted"
-                style={{ width: displayWidth ?? 320, height: 180 }}
+                style={{
+                  width: quarter && laidOut ? laidOut.height : (displayWidth ?? 320),
+                  height: quarter && laidOut ? laidOut.width : 180,
+                }}
               />
             }
           >
@@ -142,13 +166,25 @@ export function ImageBlockView({
               src={src}
               alt={alt}
               draggable={false}
-              className="block h-auto max-w-full rounded-md"
+              className="block h-auto rounded-md"
               style={{
-                width: displayWidth ?? "auto",
+                width: displayWidth ?? (quarter && laidOut ? laidOut.width : "auto"),
+                maxWidth: quarter && laidOut ? "none" : "100%",
                 ...frame,
+                ...(quarter && laidOut
+                  ? {
+                      position: "absolute",
+                      left: "50%",
+                      top: "50%",
+                      transform: `translate(-50%, -50%) rotate(${rotate}deg)`,
+                    }
+                  : null),
               }}
               onError={() => setLoadError(true)}
-              onLoad={() => setLoadError(false)}
+              onLoad={() => {
+                setLoadError(false);
+                setLoadedSrc(src);
+              }}
             />
           </LazyMount>
           {loadError ? (
@@ -177,29 +213,42 @@ export function ImageBlockView({
             <p className="mt-2 text-center text-sm text-muted-foreground">{caption}</p>
           ) : null}
 
+          {editable ? (
+            <div className="image-toolbar" contentEditable={false}>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger
+                  type="button"
+                  className="image-menu"
+                  aria-label={messages.media.menu}
+                  onMouseDown={(event) => event.preventDefault()}
+                >
+                  <Ellipsis aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => updateAttributes({ rotate: (rotate + 90) % 360 })}>
+                    {messages.media.rotate}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : null}
+
           {editable && selected ? (
-            <div className="mt-2 flex flex-wrap items-center gap-1" contentEditable={false}>
-              <button
-                type="button"
-                aria-label={messages.media.rotate}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => updateAttributes({ rotate: (rotate + 90) % 360 })}
-              >
-                {messages.media.rotate}
-              </button>
+            <div className="mt-2 flex w-0 min-w-full flex-wrap items-center gap-1" contentEditable={false}>
               {(
                 [
-                  ["cropX", messages.media.cropStart],
-                  ["cropY", messages.media.cropTop],
-                  ["cropWidth", messages.media.cropWidth],
-                  ["cropHeight", messages.media.cropHeight],
+                  ["cropX", messages.media.cropStart, messages.media.cropStartPlaceholder],
+                  ["cropY", messages.media.cropTop, messages.media.cropTopPlaceholder],
+                  ["cropWidth", messages.media.cropWidth, messages.media.cropWidthPlaceholder],
+                  ["cropHeight", messages.media.cropHeight, messages.media.cropHeightPlaceholder],
                 ] as const
-              ).map(([key, label]) => (
+              ).map(([key, label, placeholder]) => (
                 <input
                   key={key}
                   type="number"
-                  className="w-14"
+                  className="w-28 min-w-0 max-w-full text-xs"
                   aria-label={label}
+                  placeholder={placeholder}
                   value={typeof node.attrs[key] === "number" ? String(node.attrs[key]) : ""}
                   onChange={(event) => {
                     const value = event.target.value;

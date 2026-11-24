@@ -4,7 +4,7 @@ import { editor } from "./helpers";
 test("a paragraph can be dragged from a column into a toggle", async ({ page }) => {
   // Both blocks have to stay on screen. A drag that scrolls the drop target
   // out from under the pointer never lands in the toggle.
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.setViewportSize({ width: 1280, height: 1500 });
   await page.goto("/");
   const left = editor(page).locator(".node-column").first().locator("p").first();
   const toggle = page.locator("[data-toggle]");

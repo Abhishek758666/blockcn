@@ -218,6 +218,7 @@ function TableToolbarView({ editor, children, items, filter }: TableToolbarProps
         shouldShow={({ editor: active }) =>
           active.isEditable && !isEditorLocked(active) && active.isActive("table")
         }
+        className="z-50"
       >
         <div
           role="toolbar"

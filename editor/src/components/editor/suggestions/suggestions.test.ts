@@ -4,6 +4,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createFootnoteExtensions } from "../footnotes/footnotes";
 import { suggestionItems } from "./suggestionModel";
 import { createSuggestionExtensions, suggestionMode } from "./suggestionExtension";
 import type { SuggestionAuthor } from "./suggestionTypes";
@@ -179,5 +180,144 @@ describe("suggestions", () => {
     left.commands.insertContent("!");
     expect(right.getText()).toContain("!");
     expect(ids(right).some((item) => item.kind === "insert")).toBe(true);
+  });
+});
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", T1–T5). Fixed; kept as regression tests.
+describe("audit round 2: suggestion tracking (known bugs)", () => {
+  it("T1 tracks a deletion that spans two paragraphs", () => {
+    const editor = mount("<p>Hello</p><p>World</p>");
+    select(editor, 3, 10);
+    editor.commands.deleteSelection();
+    expect(ids(editor).length).toBeGreaterThan(0);
+  });
+
+  it("T2 tracks deleting an inline atom (hard break)", () => {
+    const editor = mount("<p>a<br>b</p>");
+    select(editor, 2, 3);
+    editor.commands.deleteSelection();
+    expect(ids(editor).length).toBeGreaterThan(0);
+  });
+
+  it("T2 a tracked footnote deletion keeps the note", () => {
+    const editor = new Editor({
+      extensions: [
+        ...createEditorExtensions(),
+        ...createFootnoteExtensions(),
+        ...createSuggestionExtensions({ getCurrentUser: () => ada }),
+      ],
+      content: "<p></p>",
+    });
+    editors.push(editor);
+    editor.commands.insertFootnote();
+    editor.commands.setSuggestionMode("suggesting");
+    let pos = -1;
+    editor.state.doc.descendants((node, at) => {
+      if (node.type.name === "footnoteReference") pos = at;
+    });
+    editor.view.dispatch(editor.state.tr.delete(pos, pos + 1));
+    let note = false;
+    let ref = false;
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === "footnote") note = true;
+      if (node.type.name === "footnoteReference") ref = true;
+    });
+    expect(ref).toBe(true);
+    expect(note).toBe(true);
+  });
+
+  it("T1 tracks a multi-paragraph paste and not Enter", () => {
+    const pasted = mount("<p>Hello</p>");
+    pasted.commands.insertContent("<p>One</p><p>Two</p>");
+    expect(ids(pasted).some((item) => item.kind === "blockInsert")).toBe(true);
+    expect(pasted.getText()).toContain("Hello");
+    const split = mount("<p>Hello</p>");
+    split.commands.setTextSelection(3);
+    split.commands.enter();
+    expect(ids(split)).toHaveLength(0);
+    expect(split.getText()).toBe("He\n\nllo");
+  });
+
+  it("T3 Backspace moves the caret before the tracked deletion", () => {
+    const editor = mount();
+    const tr = editor.state.tr.delete(5, 6);
+    tr.setSelection(TextSelection.create(tr.doc, 5));
+    editor.view.dispatch(tr);
+    expect(editor.state.selection.from).toBe(5);
+  });
+
+  it("T4 text typed inside another author's deletion is not deleted with it", () => {
+    let user = grace;
+    const editor = new Editor({
+      extensions: [...createEditorExtensions(), ...createSuggestionExtensions({ getCurrentUser: () => user })],
+      content: "<p>Hello</p>",
+    });
+    editors.push(editor);
+    editor.commands.setSuggestionMode("suggesting");
+    select(editor, 1, 6);
+    editor.commands.deleteSelection();
+    user = ada;
+    editor.commands.insertContentAt(3, "X");
+    editor.commands.acceptAllSuggestions();
+    expect(editor.getText()).toBe("X");
+  });
+
+  it("T5 a character limit does not drop suggestion tracking", () => {
+    const editor = new Editor({
+      extensions: [
+        ...createEditorExtensions({ core: { documentStats: { limit: { characters: 5 } } } }),
+        ...createSuggestionExtensions({ getCurrentUser: () => ada }),
+      ],
+      content: "<p>Hello</p>",
+    });
+    editors.push(editor);
+    editor.commands.setSuggestionMode("suggesting");
+    select(editor, 1, 6);
+    editor.commands.insertContent("Hi");
+    expect(ids(editor).length).toBeGreaterThan(0);
+  });
+});
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V1–V5). `it.fails` until fixed.
+describe("audit round 3: suggestion tracking (known bugs)", () => {
+  it.fails("V1 forward Delete moves the caret past the tracked deletion", () => {
+    const editor = mount();
+    select(editor, 3);
+    const tr = editor.state.tr.delete(3, 4);
+    tr.setSelection(TextSelection.create(tr.doc, 3));
+    editor.view.dispatch(tr);
+    expect(editor.state.selection.from).toBe(4);
+  });
+
+  it.fails("V2 rejecting a cross-paragraph deletion restores both paragraphs", () => {
+    const editor = mount("<p>Hello</p><p>World</p>");
+    select(editor, 3, 10);
+    editor.commands.deleteSelection();
+    editor.commands.rejectAllSuggestions();
+    expect(editor.state.doc.childCount).toBe(2);
+    expect(editor.getText({ blockSeparator: "|" })).toBe("Hello|World");
+  });
+
+  it.fails("V3 tracks a multi-paragraph paste in the middle of a paragraph", () => {
+    const editor = mount();
+    select(editor, 3);
+    editor.commands.insertContent("<p>One</p><p>Two</p>");
+    expect(ids(editor).length).toBeGreaterThan(0);
+  });
+
+  it.fails("V4 tracks a deletion from a code block into a paragraph", () => {
+    const editor = mount("<pre><code>abc</code></pre><p>He<strong>llo</strong></p>");
+    select(editor, 2, 10);
+    editor.commands.deleteSelection();
+    expect(ids(editor).length).toBeGreaterThan(0);
+  });
+
+  it.fails("V5 Replace All is tracked in suggesting mode", () => {
+    const editor = mount("<p>foo bar</p><p>foo</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("foo");
+    editor.commands.setFindReplacement("X");
+    editor.commands.replaceAll();
+    expect(ids(editor).length).toBeGreaterThan(0);
   });
 });

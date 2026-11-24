@@ -1,5 +1,5 @@
 import { Extension, type Editor, type Extensions } from "@tiptap/core";
-import { PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { FileText } from "lucide-react";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
@@ -53,6 +53,10 @@ export async function applyPageChoice(
 ): Promise<boolean> {
   if (!editor.isEditable || isEditorLocked(editor) || !rangeStill(editor, range)) return false;
   const storage = editor.storage.pages;
+  // Captured before any await. Dismissing the popup clears `asBlock`, and a
+  // createPage call yields before the choice is inserted.
+  const asBlock = Boolean(storage?.asBlock);
+  if (storage) storage.asBlock = false;
   let page: PageItem = choice;
   if (choice.create) {
     if (!storage?.createPage) return false;
@@ -63,8 +67,6 @@ export async function applyPageChoice(
     }
     if (!rangeStill(editor, range)) return false;
   }
-  const asBlock = Boolean(storage?.asBlock);
-  if (storage) storage.asBlock = false;
   const attrs = { id: page.id, title: page.title, icon: page.icon ?? "", missing: false };
   const node = { type: asBlock ? "pageLink" : "pageMention", attrs };
   return editor
@@ -86,6 +88,7 @@ export const Pages = Extension.create<PagesOptions>({
   addStorage() {
     return {
       fetchPages: this.options.fetchPages,
+      fetchPagesById: this.options.fetchPagesById,
       createPage: this.options.createPage,
       onNavigate: this.options.onNavigate,
       asBlock: false,
@@ -100,6 +103,7 @@ export const Pages = Extension.create<PagesOptions>({
 
   addProseMirrorPlugins() {
     const options = this.options;
+    const editor = this.editor;
     return [
       Suggestion<PageChoice, PageChoice>({
         pluginKey: pageSuggestionKey,
@@ -112,6 +116,16 @@ export const Pages = Extension.create<PagesOptions>({
           void applyPageChoice(editor, range, props);
         },
         render: pageSuggestionRenderer(),
+      }),
+      new Plugin({
+        appendTransaction(_transactions, oldState, newState) {
+          const was = pageSuggestionKey.getState(oldState) as { active?: boolean } | undefined;
+          const now = pageSuggestionKey.getState(newState) as { active?: boolean } | undefined;
+          // The slash item sets this so the next choice is a block. Closing the
+          // popup without choosing must not leave it set for a later inline [[.
+          if (was?.active && !now?.active && editor.storage.pages) editor.storage.pages.asBlock = false;
+          return null;
+        },
       }),
     ];
   },

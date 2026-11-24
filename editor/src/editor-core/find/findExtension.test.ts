@@ -258,3 +258,42 @@ describe("audit 2026-11-15: find and replace", () => {
     expect(findState(editor).matches[0]?.next).toBe("$5");
   });
 });
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", R5). Fixed; kept as regression tests.
+describe("audit round 2: find and replace (known bugs)", () => {
+  it("R1 Replace All on 3,000 hits finishes within 750 ms", () => {
+    const editor = open(`${"<p>ab</p>".repeat(3000)}`);
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("ab");
+    editor.commands.setFindReplacement("c");
+    const start = performance.now();
+    editor.commands.replaceAll();
+    expect(performance.now() - start).toBeLessThan(750);
+    expect(editor.getText()).not.toContain("ab");
+  }, 120_000);
+
+  it("R5 Replace skips a whole-word match that became part of a longer word", () => {
+    const editor = open("<p>foo bar</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindOptions({ wholeWord: true });
+    editor.commands.setFindQuery("foo");
+    editor.commands.setFindReplacement("X");
+    editor.commands.insertContentAt(4, "d");
+    editor.commands.replaceCurrent();
+    expect(editor.getText()).toBe("food bar");
+  });
+});
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V6). `it.fails` until fixed.
+describe("audit round 3: find and replace (known bugs)", () => {
+  it.fails("V6 Replace All keeps the caret where it was", () => {
+    const editor = open("<p>foo bar foo</p>");
+    editor.commands.setTextSelection(4);
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("foo");
+    editor.commands.setFindReplacement("X");
+    editor.commands.replaceAll();
+    expect(editor.getText()).toBe("X bar X");
+    expect(editor.state.selection.from).toBe(2);
+  });
+});

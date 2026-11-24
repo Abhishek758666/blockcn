@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { NOT_AN_EDIT_META } from "../changeMeta";
+import { NOT_AN_EDIT_META, SUGGESTION_META } from "../changeMeta";
 import {
   measureDocument,
   measureSelection,
@@ -61,7 +61,7 @@ export const DocumentStatsExtension = Extension.create<{ limit: StatsLimit | nul
         key: documentStatsKey,
         filterTransaction(tr, state) {
           if (!limit || !tr.docChanged) return true;
-          if (tr.getMeta("y-sync$") || tr.getMeta("history$") || tr.getMeta(NOT_AN_EDIT_META)) return true;
+          if (tr.getMeta("y-sync$") || tr.getMeta("history$") || tr.getMeta(NOT_AN_EDIT_META) || tr.getMeta(SUGGESTION_META)) return true;
           const prev = documentStatsKey.getState(state);
           if (!prev) return true;
           const next = recount(state.doc, tr, prev);

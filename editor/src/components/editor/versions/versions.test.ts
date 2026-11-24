@@ -7,7 +7,7 @@ import { diffDocuments } from "./versionDiff";
 import { createVersionExtensions, versionsOf } from "./versionExtension";
 import { createMemoryVersionStore } from "./versionStore";
 import type { VersionAuthor, VersionStorage } from "./versionTypes";
-import type { VersionsOptions } from "./versionHandle";
+import { syncedEvent, type VersionsOptions } from "./versionHandle";
 
 const ada: VersionAuthor = { id: "ada", name: "Ada" };
 const editors: Editor[] = [];
@@ -94,6 +94,49 @@ describe("versions", () => {
     const version = await versionsOf(editor)!.save();
     editor.setEditable(false);
     expect(await versionsOf(editor)!.restore(version!.id)).toBe(false);
+  });
+});
+
+describe("snapshot sync events", () => {
+  it("R6 treats y-websocket and y-webrtc sync payloads as synced", async () => {
+    expect(syncedEvent(true)).toBe(true);
+    expect(syncedEvent({ state: true })).toBe(true);
+    expect(syncedEvent({ synced: true })).toBe(true);
+    expect(syncedEvent({ state: false })).toBe(false);
+    expect(syncedEvent({ synced: false })).toBe(false);
+    expect(syncedEvent(undefined)).toBe(false);
+
+    const storage = createMemoryVersionStore();
+    const listeners = new Map<string, Set<(payload: unknown) => void>>();
+    const provider = {
+      on(event: string, listener: (payload: unknown) => void) {
+        const set = listeners.get(event) ?? new Set();
+        set.add(listener);
+        listeners.set(event, set);
+      },
+      off(event: string, listener: (payload: unknown) => void) {
+        listeners.get(event)?.delete(listener);
+      },
+    };
+    const doc = new Y.Doc();
+    const editor = new Editor({
+      extensions: [
+        ...createEditorExtensions({ history: false }),
+        Collaboration.configure({ document: doc, provider: provider as never }),
+        ...createVersionExtensions({
+          storage,
+          intervalMs: 0,
+          snapshotOnCreate: true,
+          getCurrentUser: () => ada,
+        }),
+      ],
+      content: "<p>Hello</p>",
+    });
+    editors.push(editor);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await storage.list()).toHaveLength(0);
+    for (const listener of listeners.get("synced") ?? []) listener(true);
+    await until(async () => (await storage.list()).length === 1);
   });
 });
 

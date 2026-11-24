@@ -77,6 +77,9 @@ export function suggestionMode(editor: Editor): SuggestionMode {
 
 export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStorage>({
   name: "suggestions",
+  // Run before other append transactions (footnote reconcile, trailing
+  // paragraph) so a tracked deletion is restored before they treat it as gone.
+  priority: 1000,
 
   addOptions() {
     return { getCurrentUser: () => null, mode: "editing" };
@@ -143,7 +146,7 @@ export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStora
         },
         filterTransaction(tr, state) {
           if (suggestionPluginKey.getState(state)?.mode !== "viewing") return true;
-          if (!tr.docChanged || tr.getMeta(SUGGESTION_META)) return true;
+          if (!tr.docChanged || tr.getMeta(SUGGESTION_META) || tr.getMeta("blockcnUpload")) return true;
           const remote = tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined;
           return Boolean(remote?.isChangeOrigin);
         },

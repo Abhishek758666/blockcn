@@ -63,6 +63,17 @@ function resolveStorage(editor: Editor, storage: VersionsOptions["storage"]): Ve
   return typeof storage === "function" ? storage(editor) : storage;
 }
 
+/**
+ * Hocuspocus emits `{ state }`, y-websocket emits `true`, and y-webrtc emits
+ * `{ synced }`. Anything else is not the initial sync.
+ */
+export function syncedEvent(payload: unknown): boolean {
+  if (payload === true) return true;
+  if (!payload || typeof payload !== "object") return false;
+  const record = payload as { state?: unknown; synced?: unknown };
+  return record.state === true || record.synced === true;
+}
+
 /** Only the lowest editable client snapshots on the timer. Everyone can save by hand. */
 function isAutoLeader(editor: Editor): boolean {
   const awareness = collaborationAwareness(editor);
@@ -209,14 +220,14 @@ export function createVersionsHandle(editor: Editor, options: VersionsOptions): 
           | {
               isSynced?: boolean;
               synced?: boolean;
-              on?: (event: string, listener: (payload: { state: boolean }) => void) => void;
-              off?: (event: string, listener: (payload: { state: boolean }) => void) => void;
+              on?: (event: string, listener: (payload: unknown) => void) => void;
+              off?: (event: string, listener: (payload: unknown) => void) => void;
             }
           | null
           | undefined;
         if (provider?.on && !provider.isSynced && !provider.synced) {
-          const onSynced = (payload: { state: boolean }) => {
-            if (!payload?.state) return;
+          const onSynced = (payload: unknown) => {
+            if (!syncedEvent(payload)) return;
             provider.off?.("synced", onSynced);
             take();
           };

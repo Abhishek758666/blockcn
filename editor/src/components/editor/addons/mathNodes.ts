@@ -1,5 +1,9 @@
-import { InputRule, mergeAttributes, Node } from "@tiptap/core";
+import { type Editor, InputRule, mergeAttributes, Node } from "@tiptap/core";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { KatexOptions } from "katex";
+import { getMessages } from "../../../editor-core/i18n/I18n";
+import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { observeLazyMount } from "../../../editor-core/view/lazyMount";
 import lazyKatex from "../../../lib/lazyKatex";
 
@@ -46,6 +50,150 @@ function mountMath(element: HTMLElement, paint: () => void, clear: () => void, r
   return observeLazyMount(element, show);
 }
 
+/** Dispatched on a math node's DOM to open its LaTeX field. */
+export const MATH_EDIT_EVENT = "blockcn-math-edit";
+
+/** Opens the LaTeX field of the math node at `pos`. Returns whether there was one. */
+export function openMathEditor(editor: Editor, pos: number): boolean {
+  const node = editor.state.doc.nodeAt(pos);
+  if (!node || (node.type.name !== "blockMath" && node.type.name !== "inlineMath")) return false;
+  const dom = editor.view.nodeDOM(pos);
+  if (!(dom instanceof HTMLElement)) return false;
+  dom.dispatchEvent(new CustomEvent(MATH_EDIT_EVENT));
+  return true;
+}
+
+/** The first math node of `typeName` within a few positions of `pos`, for a just-inserted node. */
+export function findMathNear(editor: Editor, pos: number, typeName: string): number | null {
+  const { doc } = editor.state;
+  let found: number | null = null;
+  doc.nodesBetween(Math.max(0, pos - 2), Math.min(doc.content.size, pos + 3), (node, at) => {
+    if (found == null && node.type.name === typeName) found = at;
+    return found == null;
+  });
+  return found;
+}
+
+interface MathFieldOptions {
+  editor: Editor;
+  getPos: () => number | undefined;
+  getNode: () => PMNode;
+  wrapper: HTMLElement;
+  inline: boolean;
+  /** Renders `latex` in place, so the formula previews while it is typed. */
+  preview: (latex: string) => void;
+}
+
+/**
+ * The LaTeX field of a math node view. Clicking the formula, or Enter while
+ * it is selected, opens it under the formula with a live preview. Enter (or
+ * leaving the field) saves; Esc restores the formula. Saving an empty field
+ * removes the node.
+ */
+function attachMathField({ editor, getPos, getNode, wrapper, inline, preview }: MathFieldOptions) {
+  let panel: HTMLElement | null = null;
+  let field: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+  const canEdit = () => editor.isEditable && !isEditorLocked(editor.state);
+
+  const reselect = () => {
+    const pos = getPos();
+    if (pos == null || !editor.state.doc.nodeAt(pos)) return;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+    editor.view.focus();
+  };
+
+  const close = (save: boolean) => {
+    if (!panel || !field) return;
+    const value = field.value.trim();
+    // Clear first: removing the focused field fires its blur, which calls close again.
+    const current = panel;
+    panel = null;
+    field = null;
+    current.remove();
+    wrapper.classList.remove("math-editing");
+    const pos = getPos();
+    const node = getNode();
+    if (!save || pos == null) {
+      preview(node.attrs.latex);
+      reselect();
+      return;
+    }
+    if (!value) {
+      editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize));
+      editor.view.focus();
+      return;
+    }
+    if (value !== node.attrs.latex) {
+      editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, latex: value }));
+    } else {
+      preview(value);
+    }
+    reselect();
+  };
+
+  const open = () => {
+    if (panel || !canEdit()) return;
+    const messages = getMessages(editor).math;
+    panel = document.createElement(inline ? "span" : "div");
+    panel.className = inline ? "math-field math-field-inline" : "math-field";
+    panel.contentEditable = "false";
+    const input: HTMLInputElement | HTMLTextAreaElement = inline
+      ? document.createElement("input")
+      : document.createElement("textarea");
+    input.className = "math-field-input";
+    input.setAttribute("aria-label", messages.field);
+    input.spellcheck = false;
+    input.value = getNode().attrs.latex;
+    if (input instanceof HTMLTextAreaElement) input.rows = Math.min(8, Math.max(2, input.value.split("\n").length));
+    const hint = document.createElement("span");
+    hint.className = "math-field-hint";
+    hint.textContent = inline ? messages.hint : messages.blockHint;
+    panel.append(input, hint);
+    field = input;
+    input.addEventListener("input", () => preview(input.value));
+    (input as HTMLElement).addEventListener("keydown", (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(false);
+      } else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        close(true);
+      }
+      event.stopPropagation();
+    });
+    input.addEventListener("blur", () => close(true));
+    wrapper.classList.add("math-editing");
+    wrapper.append(panel);
+    input.focus();
+    input.select();
+  };
+
+  const onClick = (event: MouseEvent) => {
+    if (panel && event.target instanceof globalThis.Node && panel.contains(event.target)) return;
+    open();
+  };
+  wrapper.addEventListener("click", onClick);
+  wrapper.addEventListener(MATH_EDIT_EVENT, open);
+
+  return {
+    contains: (target: EventTarget | null) =>
+      Boolean(panel && target instanceof globalThis.Node && panel.contains(target)),
+    isOpen: () => panel != null,
+    destroy() {
+      wrapper.removeEventListener("click", onClick);
+      wrapper.removeEventListener(MATH_EDIT_EVENT, open);
+    },
+  };
+}
+
+/** Enter on a selected math node opens its LaTeX field. */
+function editSelectedMath(editor: Editor, typeName: string): boolean {
+  const { selection } = editor.state;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== typeName) return false;
+  return openMathEditor(editor, selection.from);
+}
+
 /** Block math. KaTeX loads on the first render, from this file, with no bundler alias. */
 export const BlockMath = Node.create<MathNodeOptions>({
   name: "blockMath",
@@ -67,9 +215,10 @@ export const BlockMath = Node.create<MathNodeOptions>({
     return {
       insertBlockMath:
         (options) =>
-        ({ commands, editor }) => {
+        ({ commands, tr }) => {
           if (!options.latex) return false;
-          return commands.insertContentAt(options.pos ?? editor.state.selection.from, {
+          // tr, not editor.state: in a chain after deleteRange the editor state is stale.
+          return commands.insertContentAt(options.pos ?? tr.selection.from, {
             type: this.name,
             attrs: { latex: options.latex },
           });
@@ -114,9 +263,12 @@ export const BlockMath = Node.create<MathNodeOptions>({
       }),
     ];
   },
+  addKeyboardShortcuts() {
+    return { Enter: () => editSelectedMath(this.editor, this.name) };
+  },
   addNodeView() {
     const { katexOptions } = this.options;
-    return ({ node: initial }) => {
+    return ({ node: initial, editor, getPos }) => {
       let node = initial;
       const wrapper = document.createElement("div");
       const inner = document.createElement("div");
@@ -134,17 +286,28 @@ export const BlockMath = Node.create<MathNodeOptions>({
       }, () => {
         wrapper.style.minHeight = "2.5rem";
       });
+      const mathField = attachMathField({
+        editor,
+        getPos,
+        getNode: () => node,
+        wrapper,
+        inline: false,
+        preview: (latex) => renderInto(inner, latex, katexOptions, "block-math-error"),
+      });
       return {
         dom: wrapper,
         update(updated) {
           if (updated.type.name !== node.type.name) return false;
           node = updated;
           wrapper.setAttribute("data-latex", node.attrs.latex);
-          if (wrapper.dataset.lazyMount === "ready") paint();
+          if (wrapper.dataset.lazyMount === "ready" && !mathField.isOpen()) paint();
           return true;
         },
+        stopEvent: (event) => mathField.contains(event.target),
+        ignoreMutation: (mutation) => mutation.type !== "selection" || mathField.contains(mutation.target),
         destroy() {
           stop();
+          mathField.destroy();
         },
       };
     };
@@ -173,9 +336,9 @@ export const InlineMath = Node.create<MathNodeOptions>({
     return {
       insertInlineMath:
         (options) =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           if (!options.latex) return false;
-          const from = options.pos ?? editor.state.selection.from;
+          const from = options.pos ?? tr.selection.from;
           tr.replaceWith(from, from, this.type.create({ latex: options.latex }));
           return true;
         },
@@ -211,11 +374,17 @@ export const InlineMath = Node.create<MathNodeOptions>({
       }),
     ];
   },
+  addKeyboardShortcuts() {
+    return { Enter: () => editSelectedMath(this.editor, this.name) };
+  },
   addNodeView() {
     const { katexOptions } = this.options;
-    return ({ node: initial }) => {
+    return ({ node: initial, editor, getPos }) => {
       let node = initial;
       const wrapper = document.createElement("span");
+      // The rendered formula goes in its own span, so the LaTeX field beside it survives a repaint.
+      const inner = document.createElement("span");
+      wrapper.append(inner);
       wrapper.className = "tiptap-mathematics-render";
       wrapper.dataset.type = "inline-math";
       wrapper.style.display = "inline-block";
@@ -223,15 +392,23 @@ export const InlineMath = Node.create<MathNodeOptions>({
       wrapper.style.minHeight = "1.25rem";
       const paint = () => {
         wrapper.setAttribute("data-latex", node.attrs.latex);
-        renderInto(wrapper, node.attrs.latex, katexOptions, "inline-math-error");
+        renderInto(inner, node.attrs.latex, katexOptions, "inline-math-error");
       };
       wrapper.setAttribute("data-latex", node.attrs.latex);
       const stop = mountMath(wrapper, paint, () => {
-        wrapper.textContent = "";
+        inner.textContent = "";
       }, () => {
         wrapper.style.display = "inline-block";
         wrapper.style.minWidth = "1.5rem";
         wrapper.style.minHeight = "1.25rem";
+      });
+      const mathField = attachMathField({
+        editor,
+        getPos,
+        getNode: () => node,
+        wrapper,
+        inline: true,
+        preview: (latex) => renderInto(inner, latex, katexOptions, "inline-math-error"),
       });
       return {
         dom: wrapper,
@@ -239,11 +416,14 @@ export const InlineMath = Node.create<MathNodeOptions>({
           if (updated.type.name !== node.type.name) return false;
           node = updated;
           wrapper.setAttribute("data-latex", node.attrs.latex);
-          if (wrapper.dataset.lazyMount === "ready") paint();
+          if (wrapper.dataset.lazyMount === "ready" && !mathField.isOpen()) paint();
           return true;
         },
+        stopEvent: (event) => mathField.contains(event.target),
+        ignoreMutation: (mutation) => mutation.type !== "selection" || mathField.contains(mutation.target),
         destroy() {
           stop();
+          mathField.destroy();
         },
       };
     };

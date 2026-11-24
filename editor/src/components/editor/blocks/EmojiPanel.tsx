@@ -18,7 +18,7 @@ import {
 
 const TONE_IDS = ["default", "light", "mediumLight", "medium", "mediumDark", "dark"] as const;
 
-export function EmojiPanel({ editor, onPick }: { editor: Editor; onPick: (emoji: string) => void }) {
+export function EmojiPanel({ editor, onPick, className = "" }: { editor: Editor; onPick: (emoji: string) => void; className?: string }) {
   const messages = useMessages(editor);
   const settings = emojiSettings(editor);
   const [query, setQuery] = useState("");
@@ -89,7 +89,7 @@ export function EmojiPanel({ editor, onPick }: { editor: Editor; onPick: (emoji:
   };
 
   return (
-    <div className="callout-emoji-panel">
+    <div className={`callout-emoji-panel ${className}`.trim()}>
       <input
         type="search"
         className="callout-emoji-search"

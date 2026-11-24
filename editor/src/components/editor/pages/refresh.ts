@@ -6,16 +6,27 @@ const PAGE_NODES = new Set(["pageMention", "pageLink"]);
 /** Updates cached titles from `fetchPages`. A failed fetch leaves the cache. */
 export async function refreshPageAttrs(editor: Editor): Promise<void> {
   const fetchPages = editor.storage.pages?.fetchPages;
-  if (!fetchPages || editor.isDestroyed) return;
+  const fetchPagesById = editor.storage.pages?.fetchPagesById;
+  if ((!fetchPages && !fetchPagesById) || editor.isDestroyed) return;
+  const ids = new Set<string>();
   const titles = new Set<string>();
   editor.state.doc.descendants((node) => {
-    if (PAGE_NODES.has(node.type.name)) titles.add(String(node.attrs.title ?? ""));
+    if (!PAGE_NODES.has(node.type.name)) return;
+    const id = String(node.attrs.id ?? "");
+    if (id) ids.add(id);
+    titles.add(String(node.attrs.title ?? ""));
   });
-  if (titles.size === 0) return;
+  if (ids.size === 0) return;
   const found = new Map<string, PageItem>();
   try {
-    for (const title of titles) {
-      for (const page of await fetchPages(title)) found.set(page.id, page);
+    if (fetchPagesById) {
+      for (const page of await fetchPagesById([...ids])) found.set(page.id, page);
+    }
+    if (fetchPages) {
+      for (const title of titles) {
+        if ([...ids].every((id) => found.has(id))) break;
+        for (const page of await fetchPages(title)) found.set(page.id, page);
+      }
     }
   } catch {
     return;

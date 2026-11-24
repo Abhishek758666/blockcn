@@ -54,14 +54,16 @@ function markInfo(mark: Mark, kind: "insert" | "delete"): Omit<SuggestionMarkRan
 export function suggestionMarkRanges(doc: PMNode): SuggestionMarkRange[] {
   const ranges: SuggestionMarkRange[] = [];
   doc.descendants((node, pos) => {
-    if (!node.isText || !node.text) return;
+    const text = node.isText && node.text ? node.text : node.isInline && node.isAtom ? node.type.name : null;
+    if (!text) return;
     for (const mark of node.marks) {
       const kind = mark.type.name === INSERT_MARK ? "insert" : mark.type.name === DELETE_MARK ? "delete" : null;
       if (!kind) continue;
       const info = markInfo(mark, kind);
       if (!info) continue;
-      ranges.push({ ...info, from: pos, to: pos + node.nodeSize, text: node.text });
+      ranges.push({ ...info, from: pos, to: pos + node.nodeSize, text });
     }
+    if (node.isAtom) return false;
   });
   return ranges;
 }

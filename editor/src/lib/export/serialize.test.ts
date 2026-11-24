@@ -8,7 +8,7 @@ import {
   serializeMarkdown,
 } from "@/lib/export/serialize";
 import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
-import { tocExtensions } from "@/components/editor/addons/toc";
+import { createTocExtensions, tocExtensions } from "@/components/editor/addons/toc";
 import { mediaSerializers } from "@/components/editor/mediaSerialize";
 import { exportRegistryOf } from "@/lib/export/registry";
 
@@ -656,5 +656,43 @@ describe("audit 2026-11-15: Markdown export escaping", () => {
   it("E3 keeps a newline in the code language out of the code body", () => {
     const out = md(doc({ type: "codeBlock", attrs: { language: "js\n<b>injected</b>" }, content: [text("x")] }));
     expect(out.split("\n")[1]).toBe("x");
+  });
+});
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", R2). Fixed; kept as regression tests.
+describe("audit round 2: code fence info (known bugs)", () => {
+  it("R2 keeps a backtick in highlightLines from breaking the fence", () => {
+    const out = md(
+      doc({ type: "codeBlock", attrs: { language: "js", highlightLines: "1`2" }, content: [text("<img src=x onerror=alert(1)>")] }),
+    );
+    const opener = out.split("\n").find((line) => line.startsWith("```")) ?? "";
+    expect(opener.slice(3)).not.toContain("`");
+  });
+});
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N2, N6, N7). `it.fails` until fixed.
+describe("audit round 3: export (known bugs)", () => {
+  it.fails("N2 a callout colour cannot inject CSS into exported HTML", () => {
+    const callout = {
+      type: "callout",
+      attrs: { emoji: "💡", color: "x);background-image:url(https://evil.example/t.png" },
+      content: [p(text("note"))],
+    };
+    expect(html(doc(callout))).not.toContain("url(https://evil.example");
+  });
+
+  it.fails("N6 the exported contents uses the block's configured levels", () => {
+    localStorage.clear();
+    const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(3, "Deep"));
+    const out = html(content, [], [...fullSchemaExtensions, ...createTocExtensions({ levels: [1, 2, 3] })]);
+    expect(out).toMatch(/<li[^>]*>Deep<\/li>/);
+  });
+
+  it.fails("N7 escapes heading text in the Markdown contents list", () => {
+    localStorage.clear();
+    const content = doc({ type: "tocBlock" }, h(1, "Go [x](javascript:alert(1)) <b>"));
+    const out = md(content, [], [...fullSchemaExtensions, ...tocExtensions]);
+    expect(out).not.toContain("](javascript:");
+    expect(out).not.toContain("<b>");
   });
 });

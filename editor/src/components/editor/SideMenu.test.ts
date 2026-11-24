@@ -2,9 +2,10 @@ import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { afterEach, expect, it } from "vitest";
 import { getTopLevelBlockAt, type TopLevelBlock } from "@/editor-core/commands/blockCommands";
-import { defaultSideMenuItems, listItemReferenceRect, outermostList, quoteParagraphRule, resolveSideMenuItems } from "@/components/editor/SideMenu";
+import { calloutChildRule, columnHandleReferenceRect, defaultSideMenuItems, listItemReferenceRect, outermostList, quoteParagraphRule, resolveSideMenuItems, tableContentRule } from "@/components/editor/SideMenu";
 import { canMoveBlock, moveMenuBlock } from "@/components/editor/sideMenuItems";
 import { columnsExtensions } from "@/components/editor/addons/columns";
+import { tableExtensions } from "@/components/editor/tableExtensions";
 import { blockSelection } from "@/editor-core/selection/multiBlock";
 import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createEditor, doc, p, text } from "@/test/editor";
@@ -131,6 +132,86 @@ it("keeps the side menu off a paragraph inside a quote", () => {
   expect(score(quote, editor.state.doc)).toBe(0);
 });
 
+it("keeps a block inside a callout ahead of the callout when the handle is on its edge", () => {
+  editor = createEditor(
+    doc(
+      {
+        type: "callout",
+        content: [p(text("inside")), p(text("second"))],
+      },
+      p(text("after")),
+    ),
+  );
+  let second = 0;
+  let afterPos = 0;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText && node.text === "second") second = pos;
+    if (node.isText && node.text === "after") afterPos = pos;
+  });
+  const inside = editor.state.doc.resolve(second);
+  const after = editor.state.doc.resolve(afterPos);
+  const deduction = (pos: typeof inside) => calloutChildRule.evaluate({ $pos: pos, depth: pos.depth } as never);
+
+  expect(deduction(inside)).toBe(-(500 * inside.depth));
+  expect(inside.depth).toBeGreaterThan(1);
+  expect(deduction(after)).toBe(0);
+  // The edge penalty is 500 per depth. Cancelling it leaves the inner block tied
+  // with an untouched callout, and the deeper node wins that tie.
+  expect(1000 - deduction(inside) - 500 * inside.depth).toBe(1000);
+});
+
+it("keeps a toggle summary ahead of the toggle when the handle is on its edge", () => {
+  editor = createEditor(
+    doc({ type: "toggle", attrs: { open: true }, content: [p(text("Summary")), p(text("Hidden"))] }, p(text("after"))),
+  );
+  let summary = 0;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText && node.text === "Summary") summary = pos;
+  });
+  const inside = editor.state.doc.resolve(summary);
+  const deduction = calloutChildRule.evaluate({ $pos: inside, depth: inside.depth } as never);
+
+  expect(inside.parent.type.name).toBe("paragraph");
+  expect(deduction).toBe(-(500 * inside.depth));
+  expect(1000 - deduction - 500 * inside.depth).toBe(1000);
+});
+
+it("keeps a block inside a column ahead of the columns block when the handle is on its edge", () => {
+  editor = createEditor(
+    doc({
+      type: "columns",
+      content: [
+        { type: "column", attrs: { width: 50 }, content: [p(text("Left"))] },
+        { type: "column", attrs: { width: 50 }, content: [p(text("Right"))] },
+      ],
+    }),
+    [...editorExtensions, ...columnsExtensions],
+  );
+  let right = 0;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText && node.text === "Right") right = pos;
+  });
+  const inside = editor.state.doc.resolve(right);
+  const deduction = calloutChildRule.evaluate({ $pos: inside, depth: inside.depth } as never);
+
+  expect(inside.depth).toBeGreaterThan(2);
+  expect(deduction).toBe(-(500 * inside.depth));
+  expect(1000 - deduction - 500 * inside.depth).toBe(1000);
+});
+
+it("places a later column's handle inside the column, clear of the previous one", () => {
+  const line = new DOMRect(400, 20, 200, 26);
+  const flush = columnHandleReferenceRect(line, "ltr", 0);
+  expect(flush.left).toBe(400);
+  const inset = columnHandleReferenceRect(line, "ltr", 52);
+  expect(inset.left).toBe(452);
+  expect(inset.right).toBe(line.right);
+  expect(inset.top).toBe(line.top);
+  const rtl = columnHandleReferenceRect(line, "rtl", 52);
+  expect(rtl.left).toBe(line.left);
+  expect(rtl.right).toBe(548);
+});
+
 it("places a list handle on the list gutter, including for a nested item", () => {
   const item = new DOMRect(40, 10, 200, 24);
   const list = new DOMRect(16, 8, 240, 80);
@@ -181,4 +262,36 @@ it("moves a block inside a toggle or a column, not out of it", () => {
   expect(texts()).toBe("BAC");
   editor.commands.undo();
   expect(texts()).toBe("ABC");
+});
+it("gives blocks inside a table cell no handle, so the table keeps it", () => {
+  const cell = (type: string, value: string) => ({ type, content: [p(text(value))] });
+  editor = createEditor(
+    doc(
+      {
+        type: "table",
+        content: [
+          { type: "tableRow", content: [cell("tableHeader", "Head")] },
+          { type: "tableRow", content: [cell("tableCell", "Body")] },
+        ],
+      },
+      p(text("after")),
+    ),
+    [...editorExtensions, ...tableExtensions],
+  );
+  const positions: Record<string, number> = {};
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText) positions[node.text!] = pos;
+  });
+  const deduction = (at: number, depth: number) => {
+    const $pos = editor.state.doc.resolve(at);
+    return tableContentRule.evaluate({ $pos, depth } as never);
+  };
+  const body = editor.state.doc.resolve(positions.Body!);
+  const head = editor.state.doc.resolve(positions.Head!);
+
+  expect(deduction(positions.Body!, body.depth)).toBe(1000);
+  expect(deduction(positions.Head!, head.depth)).toBe(1000);
+  // The table itself, at depth 1, still gets the handle.
+  expect(deduction(positions.Body!, 1)).toBe(0);
+  expect(deduction(positions.after!, 1)).toBe(0);
 });

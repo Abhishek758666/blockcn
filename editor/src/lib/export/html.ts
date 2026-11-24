@@ -76,12 +76,16 @@ export function imageFrameCss(node: JSONContent): string {
   const cropHeight = attrNumber(node, "cropHeight");
   const parts: string[] = [];
   if (rotate) parts.push(`transform:rotate(${Math.round(rotate)}deg)`);
-  if (cropWidth != null && cropHeight != null && cropWidth > 0 && cropHeight > 0) {
-    const x = percent(cropX, 0);
-    const y = percent(cropY, 0);
-    const right = percent(100 - x - cropWidth, 0);
-    const bottom = percent(100 - y - cropHeight, 0);
-    parts.push(`clip-path:inset(${percent(y, 0)}% ${right}% ${bottom}% ${percent(x, 0)}%)`);
+  // Any one value crops. A missing or 0 offset cuts nothing; a missing or 0 size keeps the full edge.
+  const cropped = [cropX, cropY, cropWidth, cropHeight].some((value) => value != null && value > 0);
+  if (cropped) {
+    const x = percent(cropX != null && cropX > 0 ? cropX : null, 0);
+    const y = percent(cropY != null && cropY > 0 ? cropY : null, 0);
+    const width = percent(cropWidth != null && cropWidth > 0 ? cropWidth : null, 100);
+    const height = percent(cropHeight != null && cropHeight > 0 ? cropHeight : null, 100);
+    const right = percent(100 - x - width, 0);
+    const bottom = percent(100 - y - height, 0);
+    parts.push(`clip-path:inset(${y}% ${right}% ${bottom}% ${x}%)`);
   }
   return parts.join(";");
 }

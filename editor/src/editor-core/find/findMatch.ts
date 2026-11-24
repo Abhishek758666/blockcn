@@ -1,4 +1,4 @@
-import type { Node as PMNode } from "@tiptap/pm/model";
+import { Fragment, Mark, type Node as PMNode } from "@tiptap/pm/model";
 
 /** Stop after this many hits so a broad query cannot mark a whole large document. */
 export const FIND_MATCH_CAP = 1000;
@@ -58,6 +58,64 @@ function compile(query: FindQuery): { re: RegExp | null; error: "invalid" | null
   }
 }
 
+function scanTextblock(node: PMNode, pos: number, re: RegExp, query: FindQuery, matches: FindHit[], cap: number): boolean {
+  const runs: { text: string; positions: number[] }[] = [];
+  let run: { text: string; positions: number[] } | null = null;
+  const flush = () => {
+    if (run?.text) runs.push(run);
+    run = null;
+  };
+  node.descendants((child, offset) => {
+    if (child.isText && child.text) {
+      run ??= { text: "", positions: [] };
+      const start = pos + 1 + offset;
+      run.text += child.text;
+      for (let index = 0; index < child.text.length; index += 1) run.positions.push(start + index);
+      return false;
+    }
+    // A hard break or an inline atom ends the run, so a match cannot delete it.
+    if (child.isLeaf) {
+      flush();
+      return false;
+    }
+    return true;
+  });
+  flush();
+  for (const piece of runs) {
+    re.lastIndex = 0;
+    let found = re.exec(piece.text);
+    while (found) {
+      if (found[0].length === 0) {
+        re.lastIndex += 1;
+      } else {
+        const from = piece.positions[found.index];
+        const last = piece.positions[found.index + found[0].length - 1];
+        if (from !== undefined && last !== undefined) {
+          matches.push({
+            from,
+            to: last + 1,
+            text: found[0],
+            next: query.regex ? substitute(found, query.replacement) : query.replacement,
+          });
+          if (matches.length >= cap) return true;
+        }
+      }
+      found = re.exec(piece.text);
+    }
+  }
+  return false;
+}
+
+/** Hits inside one textblock. `pos` is the position before that block. */
+export function searchTextblock(node: PMNode, pos: number, query: FindQuery): FindHit[] {
+  if (!query.query || !node.isTextblock) return [];
+  const compiled = compile(query);
+  if (!compiled.re) return [];
+  const matches: FindHit[] = [];
+  scanTextblock(node, pos, compiled.re, query, matches, Number.POSITIVE_INFINITY);
+  return matches;
+}
+
 /**
  * Matches inside each textblock, so a hit can cross bold and plain text but
  * not a block boundary. Code, callouts, table cells, columns, and collapsed
@@ -74,56 +132,71 @@ export function searchDocument(doc: PMNode, query: FindQuery, cap = FIND_MATCH_C
   doc.descendants((node, pos) => {
     if (capped) return false;
     if (!node.isTextblock) return true;
-    const runs: { text: string; positions: number[] }[] = [];
-    let run: { text: string; positions: number[] } | null = null;
-    const flush = () => {
-      if (run?.text) runs.push(run);
-      run = null;
-    };
-    node.descendants((child, offset) => {
-      if (child.isText && child.text) {
-        run ??= { text: "", positions: [] };
-        const start = pos + 1 + offset;
-        run.text += child.text;
-        for (let index = 0; index < child.text.length; index += 1) run.positions.push(start + index);
-        return false;
-      }
-      // A hard break or an inline atom ends the run, so a match cannot delete it.
-      if (child.isLeaf) {
-        flush();
-        return false;
-      }
-      return true;
-    });
-    flush();
-    for (const piece of runs) {
-      re.lastIndex = 0;
-      let found = re.exec(piece.text);
-      while (found) {
-        if (found[0].length === 0) {
-          re.lastIndex += 1;
-        } else {
-          const from = piece.positions[found.index];
-          const last = piece.positions[found.index + found[0].length - 1];
-          if (from !== undefined && last !== undefined) {
-            matches.push({
-              from,
-              to: last + 1,
-              text: found[0],
-              next: query.regex ? substitute(found, query.replacement) : query.replacement,
-            });
-            if (matches.length >= cap) {
-              capped = true;
-              break;
-            }
-          }
-        }
-        found = re.exec(piece.text);
-      }
-      if (capped) break;
-    }
+    capped = scanTextblock(node, pos, re, query, matches, cap);
     return false;
   });
 
   return { matches, error: null, capped };
+}
+
+function pushText(out: PMNode[], schema: PMNode["type"]["schema"], text: string, marks: readonly Mark[]) {
+  if (!text) return;
+  const last = out[out.length - 1];
+  if (last?.isText && Mark.sameSet(last.marks, marks)) {
+    out[out.length - 1] = schema.text(`${last.text ?? ""}${text}`, marks);
+    return;
+  }
+  out.push(schema.text(text, marks));
+}
+
+/**
+ * One copy of `doc` with every hit already substituted, so Replace All is a
+ * single step instead of one step per hit.
+ */
+export function documentWithHits(doc: PMNode, hits: readonly FindHit[]): PMNode {
+  const sorted = [...hits].sort((a, b) => a.from - b.from);
+  let index = 0;
+
+  const fillTextblock = (node: PMNode, pos: number): Fragment => {
+    const schema = node.type.schema;
+    const out: PMNode[] = [];
+    node.forEach((child, offset) => {
+      const childPos = pos + 1 + offset;
+      if (!child.isText || !child.text) {
+        out.push(child);
+        return;
+      }
+      const text = child.text;
+      const textEnd = childPos + text.length;
+      let local = 0;
+      while (index < sorted.length && sorted[index]!.from < textEnd) {
+        const hit = sorted[index]!;
+        if (hit.to <= childPos) {
+          index += 1;
+          continue;
+        }
+        const start = Math.max(hit.from, childPos);
+        const end = Math.min(hit.to, textEnd);
+        if (start - childPos > local) pushText(out, schema, text.slice(local, start - childPos), child.marks);
+        if (hit.from >= childPos && hit.from < textEnd) pushText(out, schema, hit.next, child.marks);
+        local = end - childPos;
+        if (hit.to <= textEnd) index += 1;
+        else break;
+      }
+      if (local < text.length) pushText(out, schema, text.slice(local), child.marks);
+    });
+    return Fragment.fromArray(out);
+  };
+
+  const rebuild = (node: PMNode, pos: number): PMNode => {
+    if (node.isLeaf) return node;
+    if (node.isTextblock) return node.copy(fillTextblock(node, pos));
+    const children: PMNode[] = [];
+    node.forEach((child, offset) => {
+      children.push(rebuild(child, pos + 1 + offset));
+    });
+    return node.copy(Fragment.fromArray(children));
+  };
+
+  return rebuild(doc, -1);
 }

@@ -29,7 +29,10 @@ function fenceField(value: string): string {
 /** The info string after a Markdown fence: language, title, and highlighted lines. */
 export function codeFenceInfo(language: string, filename: string | null, highlight: string | null): string {
   const title = filename ? ` title="${fenceField(filename).replace(/"/g, "")}"` : "";
-  const marks = highlight ? ` {${highlight.replace(/\s+/g, "")}}` : "";
+  // Digits, commas, hyphens, and spaces only. Anything else (a backtick, a
+  // newline) would close the fence or inject a line into the code body.
+  const safeHighlight = highlight?.replace(/[^0-9,\- ]/g, "") ?? "";
+  const marks = safeHighlight.trim() ? ` {${safeHighlight.replace(/\s+/g, "")}}` : "";
   return `${fenceField(language)}${title}${marks}`;
 }
 

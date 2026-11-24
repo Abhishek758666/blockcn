@@ -27,7 +27,8 @@ import {
 import { insertParagraphAndOpenSlash } from "../../editor-core/commands/editorCommands";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { EditorContext, useEditorContext } from "../../components/editor/editorContext";
-import { DEFAULT_SHORTCUTS, formatShortcut } from "../../editor-core/commands/shortcuts";
+import { DEFAULT_SHORTCUTS } from "../../editor-core/commands/shortcuts";
+import { ShortcutKeys } from "./ShortcutKeys";
 import { useMessages } from "../../components/editor/messagesContext";
 import type { TextDirection } from "../../editor-core/direction";
 import { useDirection } from "./useDirection";
@@ -80,6 +81,28 @@ export function listItemReferenceRect(item: DOMRect, list: DOMRect, dir: TextDir
   return new DOMRect(list.left, item.top, Math.max(0, item.right - list.left), item.height);
 }
 
+/** Matches the 1.5rem start padding on a column, until it can be measured. */
+const COLUMN_HANDLE_INSET = 24;
+
+/**
+ * Shift a column handle in from the column's start edge so the grip sits on
+ * that column's line. The rest of the handle hangs in the gap before it.
+ * On a divider, the pointer is over the previous column and that column's
+ * handle takes over.
+ */
+export function columnHandleReferenceRect(base: DOMRect, dir: TextDirection, inset: number): DOMRect {
+  if (inset <= 0) return base;
+  if (dir === "rtl") return new DOMRect(base.left, base.top, Math.max(0, base.width - inset), base.height);
+  return new DOMRect(base.left + inset, base.top, Math.max(0, base.width - inset), base.height);
+}
+
+function columnHandleInset(container: HTMLElement): number {
+  if (!container.hasAttribute("data-column")) return 0;
+  const block = container.querySelector<HTMLElement>("[data-node-view-content-react] > *");
+  const padding = block ? Number.parseFloat(getComputedStyle(block).paddingInlineStart) : Number.NaN;
+  return Number.isFinite(padding) && padding > 0 ? padding : COLUMN_HANDLE_INSET;
+}
+
 function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
   if (node.type.name !== "listItem" && node.type.name !== "taskItem") return null;
   const dom = editor.view.nodeDOM(pos);
@@ -92,6 +115,28 @@ function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: 
 }
 
 /**
+ * Pull a block inside a callout, toggle, or column out to that container's edge,
+ * so its handle sits in the gutter. Every column shifts the handle in by the
+ * line's start padding, so the grip stays on that line and the rest hangs in the gap.
+ */
+function containerGutterElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
+  if (node.type.name === "callout" || node.type.name === "toggle" || node.type.name === "column" || node.type.name === "columns") return null;
+  const dom = editor.view.nodeDOM(pos);
+  if (!(dom instanceof HTMLElement)) return null;
+  const container = dom.closest<HTMLElement>("[data-callout], [data-toggle], [data-column]");
+  if (!container || container === dom) return null;
+  const inset = columnHandleInset(container);
+  return {
+    getBoundingClientRect: () =>
+      columnHandleReferenceRect(
+        listItemReferenceRect(dom.getBoundingClientRect(), container.getBoundingClientRect(), dir),
+        dir,
+        inset,
+      ),
+  };
+}
+
+/**
  * A quote is one block. The paragraph inside it is not its own drag target,
  * so hovering the quote text and the quote padding use the same handle.
  */
@@ -99,6 +144,40 @@ export const quoteParagraphRule: DragHandleRule = {
   id: "quoteParagraph",
   evaluate: ({ node, parent }) =>
     parent?.type.name === "blockquote" && node.type.name === "paragraph" ? 1000 : 0,
+};
+
+/**
+ * Blocks inside a table cell get no handle of their own. The table has row and
+ * column grips, so hovering a cell hands the side handle to the table itself.
+ */
+export const tableContentRule: DragHandleRule = {
+  id: "tableContent",
+  evaluate: ({ $pos, depth }) => {
+    for (let level = depth - 1; level > 0; level -= 1) {
+      const name = $pos.node(level).type.name;
+      if (name === "tableCell" || name === "tableHeader") return 1000;
+    }
+    return 0;
+  },
+};
+
+/** Containers whose inner blocks keep their own handle, including at the left edge. */
+const NESTED_HANDLE_CONTAINERS = new Set(["callout", "toggle", "column"]);
+
+/**
+ * A block inside a callout, toggle, or column keeps its own handle. The handle
+ * sits on the block's left edge, and edge detection deducts 500 points per depth
+ * there, which hands the handle to the outer block. Cancel that penalty so the
+ * inner block stays the target and can be dragged.
+ */
+export const calloutChildRule: DragHandleRule = {
+  id: "calloutChild",
+  evaluate: ({ $pos, depth }) => {
+    for (let level = depth - 1; level > 0; level -= 1) {
+      if (NESTED_HANDLE_CONTAINERS.has($pos.node(level).type.name)) return -(500 * depth);
+    }
+    return 0;
+  },
 };
 
 interface SideMenuProps {
@@ -142,7 +221,6 @@ function SideMenuEntries({
     const binding = item.shortcutId
       ? (editor.storage.editorCommands?.shortcuts?.[item.shortcutId] ?? DEFAULT_SHORTCUTS[item.shortcutId])
       : undefined;
-    const shortcut = formatShortcut(binding);
     return (
       <Fragment key={item.id}>
         {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
@@ -155,6 +233,7 @@ function SideMenuEntries({
           </DropdownMenuSub>
         ) : (
           <DropdownMenuItem
+            className="whitespace-nowrap"
             variant={item.variant}
             disabled={item.disabled?.(editor, block) ?? false}
             aria-current={item.isActive?.(editor) ? "true" : undefined}
@@ -162,11 +241,7 @@ function SideMenuEntries({
           >
             <BlockIconView icon={item.icon} />
             {label}
-            {shortcut ? (
-              <span className="ms-auto text-xs text-muted-foreground" data-i18n-ignore="" translate="no">
-                {shortcut}
-              </span>
-            ) : null}
+            <ShortcutKeys binding={binding} />
           </DropdownMenuItem>
         )}
       </Fragment>
@@ -238,7 +313,8 @@ function SideMenuHandle({
   const [hovered, setHovered] = useState<TopLevelBlock | null>(null);
   const hoveredNode = useRef<{ node: PMNode; pos: number } | null>(null);
   const gutterFor = useRef<(node: PMNode, pos: number) => ReturnType<typeof listItemVirtualElement>>(() => null);
-  gutterFor.current = (node, pos) => listItemVirtualElement(editor, node, pos, dir);
+  gutterFor.current = (node, pos) =>
+    listItemVirtualElement(editor, node, pos, dir) ?? containerGutterElement(editor, node, pos, dir);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRequest = useEditorState({
     editor,
@@ -320,7 +396,7 @@ function SideMenuHandle({
         <Suspense fallback={null}>
           <DragHandle
             editor={editor}
-            nested={{ rules: [quoteParagraphRule] }}
+            nested={{ rules: [quoteParagraphRule, calloutChildRule, tableContentRule] }}
             className="drag-handle pe-1"
             computePositionConfig={COMPUTE_POSITION[dir]}
             getReferencedVirtualElement={getReferencedVirtualElement}
@@ -398,6 +474,7 @@ function SideMenuControls({
           <DropdownMenuContent
             align="start"
             side={dir === "rtl" ? "left" : "right"}
+            className="w-max min-w-56"
             aria-label={messages.sideMenu.menu}
             onCloseAutoFocus={focusEditorOnClose(editor)}
           >
@@ -439,7 +516,7 @@ function TouchHandle({
   return (
     <div
       ref={ref}
-      className="drag-handle drag-handle-touch absolute start-0 z-10"
+      className="drag-handle drag-handle-touch absolute start-0"
       data-touch=""
       dir={dir}
     >

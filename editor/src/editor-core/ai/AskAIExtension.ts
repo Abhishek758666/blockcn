@@ -254,6 +254,14 @@ export const AskAI = Extension.create({
         state: {
           init: () => null,
           apply(tr, preview) {
+            const storage = editor.storage.askAI;
+            if (storage?.open && tr.docChanged) {
+              const max = tr.doc.content.size;
+              const from = Math.max(0, Math.min(tr.mapping.map(storage.from, 1), max));
+              const to = Math.max(from, Math.min(tr.mapping.map(storage.to, -1), max));
+              storage.from = from;
+              storage.to = to;
+            }
             const meta = tr.getMeta(askAIPreviewKey) as PreviewMeta | undefined;
             if (meta) return "show" in meta ? meta.show : null;
             if (!preview || !tr.docChanged) return preview;

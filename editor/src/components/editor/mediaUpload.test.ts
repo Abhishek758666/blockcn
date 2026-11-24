@@ -599,4 +599,22 @@ describe("R13: blocks sharing one released object URL", () => {
     expect(manager.objectUrls!.isLive(back[0] as string)).toBe(true);
     vi.unstubAllGlobals();
   });
+
+  it("U1 a finished upload lands while the editor is locked, and a blocked insert does not start", async () => {
+    const { calls, uploadFile } = controlledUpload();
+    const { editor, manager } = setup(doc(p()), uploadFile);
+    editor.commands.lockEditor("ask-ai");
+    expect(insertMediaFiles(editor.view, manager, [image])).toBe(true);
+    expect(calls).toHaveLength(0);
+    expect(blocks(editor).some((node) => node.attrs?.uploadId)).toBe(false);
+
+    editor.commands.unlockEditor("ask-ai");
+    insertMediaFiles(editor.view, manager, [image]);
+    expect(calls).toHaveLength(1);
+    editor.commands.lockEditor("ask-ai");
+    calls[0]!.resolve({ url: "https://cdn.test/cat.png" });
+    await flush();
+    const done = blocks(editor).find((node) => node.type === "image");
+    expect(done?.attrs).toMatchObject({ src: "https://cdn.test/cat.png", uploadId: null });
+  });
 });

@@ -7,7 +7,7 @@ import { NOT_AN_EDIT_META } from "../changeMeta";
 import { bindShortcuts, resolveShortcuts, type ResolvedShortcuts } from "../commands/shortcuts";
 import { isEditorLocked } from "../lock/EditorLock";
 import { TOGGLE_OPEN_META } from "../schema/toggleBlock";
-import { searchDocument, type FindHit, type FindQuery } from "./findMatch";
+import { documentWithHits, searchDocument, searchTextblock, type FindHit, type FindQuery } from "./findMatch";
 
 /** How long an edit waits before the open panel scans the document again. */
 export const FIND_REFRESH_MS = 150;
@@ -240,6 +240,13 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
         const match = current?.matches[current.index];
         if (!current?.open || !match || current.error || !canReplace(state, editor)) return false;
         if (state.doc.textBetween(match.from, match.to) !== match.text) return false;
+        // The stored text can still read as the old word after a character was
+        // typed against it. Re-run the query, so a whole-word or lookaround
+        // match that is no longer one is left alone.
+        const $pos = state.doc.resolve(match.from);
+        if ($pos.depth < 1 || !$pos.parent.isTextblock) return false;
+        const live = searchTextblock($pos.parent, $pos.before(), queryOf(current));
+        if (!live.some((hit) => hit.from === match.from && hit.to === match.to)) return false;
         if (!dispatch) return true;
         const tr = state.tr.insertText(match.next, match.from, match.to);
         const next = withScan(current, tr.doc, { index: current.index });
@@ -256,9 +263,8 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
         if (!hits.matches.length || hits.error) return false;
         if (!dispatch) return true;
         const tr = state.tr;
-        for (const match of [...hits.matches].sort((a, b) => b.from - a.from)) {
-          tr.insertText(match.next, match.from, match.to);
-        }
+        const updated = documentWithHits(state.doc, hits.matches);
+        tr.replaceWith(0, state.doc.content.size, updated.content);
         const scan = searchDocument(tr.doc, queryOf(current));
         const next = { ...current, matches: scan.matches, index: 0, error: scan.error, capped: scan.capped };
         tr.setMeta(FIND_META, { ...next, decorations: decorate(tr.doc, next) });

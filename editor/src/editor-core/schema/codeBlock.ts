@@ -1,6 +1,6 @@
 import { findChildren, type Editor } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { flushDomSelection } from "../view/flushSelection";
@@ -239,6 +239,12 @@ function lineIndex(lines: string[], offset: number): number {
   return Math.max(0, lines.length - 1);
 }
 
+function lineShift(line: string, tabSize: number, out: boolean): number {
+  if (!out) return tabSize;
+  const leading = /^ */.exec(line)?.[0].length ?? 0;
+  return -Math.min(leading, tabSize);
+}
+
 /** Indents every line the selection touches, from the start of the line. */
 function indentCodeLines(editor: Editor, tabSize: number, out: boolean): boolean {
   const { selection } = editor.state;
@@ -248,11 +254,21 @@ function indentCodeLines(editor: Editor, tabSize: number, out: boolean): boolean
     const start = $from.start();
     const text = state.doc.textBetween(start, $from.end(), "\n", "\n");
     const lines = text.split("\n");
-    const first = lineIndex(lines, $from.pos - start);
-    const last = lineIndex(lines, Math.max($from.pos - start, $to.pos - start - 1));
+    const relFrom = $from.pos - start;
+    const relTo = $to.pos - start;
+    const first = lineIndex(lines, relFrom);
+    const last = lineIndex(lines, Math.max(relFrom, relTo - 1));
+    const lineStarts: number[] = [];
     let cursor = 0;
+    for (const line of lines) {
+      lineStarts.push(cursor);
+      cursor += line.length + 1;
+    }
+    const fromInLine = relFrom - lineStarts[first]!;
+    const toInLine = relTo - lineStarts[last]!;
     let from = 0;
     let to = text.length;
+    cursor = 0;
     for (let index = 0; index < lines.length; index += 1) {
       if (index === first) from = cursor;
       const lineEnd = cursor + lines[index]!.length;
@@ -263,18 +279,29 @@ function indentCodeLines(editor: Editor, tabSize: number, out: boolean): boolean
       cursor = lineEnd + 1;
     }
     const indent = " ".repeat(tabSize);
-    const next = lines
-      .slice(first, last + 1)
-      .map((line) => {
-        if (!out) return indent + line;
-        const leading = /^ */.exec(line)?.[0].length ?? 0;
-        return line.slice(Math.min(leading, tabSize));
-      })
-      .join("\n");
+    const changed = lines.slice(first, last + 1).map((line) => {
+      if (!out) return indent + line;
+      const leading = /^ */.exec(line)?.[0].length ?? 0;
+      return line.slice(Math.min(leading, tabSize));
+    });
+    const next = changed.join("\n");
     const fromPos = start + from;
     const toPos = start + to;
     if (!next) tr.delete(fromPos, toPos);
     else tr.replaceWith(fromPos, toPos, state.schema.text(next));
+    const newLines = lines.map((line, index) => (index >= first && index <= last ? changed[index - first]! : line));
+    const newStarts: number[] = [];
+    cursor = 0;
+    for (const line of newLines) {
+      newStarts.push(cursor);
+      cursor += line.length + 1;
+    }
+    const blockEnd = start + newLines.join("\n").length;
+    let selFrom = start + newStarts[first]! + fromInLine + lineShift(lines[first]!, tabSize, out);
+    let selTo = start + newStarts[last]! + toInLine + lineShift(lines[last]!, tabSize, out);
+    selFrom = Math.max(start, Math.min(selFrom, blockEnd));
+    selTo = Math.max(selFrom, Math.min(selTo, blockEnd));
+    tr.setSelection(TextSelection.create(tr.doc, selFrom, selTo));
     return true;
   });
 }

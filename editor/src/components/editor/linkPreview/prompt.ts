@@ -1,5 +1,6 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { NOT_AN_EDIT_META } from "../../../editor-core/changeMeta";
 import { allowedEmbedSrc } from "../../../lib/mediaUrl";
 import { emptyMetadata, loneUrl, type FetchMetadata, type LinkMetadata } from "./metadata";
 
@@ -147,7 +148,14 @@ export const LinkPreview = Extension.create<LinkPreviewOptions>({
         },
         appendTransaction(transactions) {
           if (!linkPrompt(editor)) return null;
-          if (transactions.some((tr) => tr.docChanged)) setLinkPrompt(editor, null);
+          // A remote edit or an upload heartbeat must not drop the question,
+          // or the pasted URL is never inserted. A real local edit still does.
+          const userEdit = transactions.some((tr) => {
+            if (!tr.docChanged || tr.getMeta("addToHistory") === false || tr.getMeta(NOT_AN_EDIT_META)) return false;
+            const remote = tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined;
+            return !remote?.isChangeOrigin;
+          });
+          if (userEdit) setLinkPrompt(editor, null);
           return null;
         },
       }),

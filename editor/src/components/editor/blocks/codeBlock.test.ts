@@ -87,3 +87,25 @@ describe("audit 2026-11-15: code block indent", () => {
     expect(code().content?.[0]?.text).toBe("  abc\n  def");
   });
 });
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", R3). Fixed; kept as regression tests.
+describe("audit round 2: code block indent (known bugs)", () => {
+  it("R3 Tab keeps a multi-line selection so a second Tab indents both lines again", () => {
+    editor = createEditor(doc({ type: "codeBlock", content: [text("abc\ndef\nghi")] }));
+    editor.commands.setTextSelection({ from: 2, to: 6 });
+    press("Tab");
+    press("Tab");
+    expect(code().content?.[0]?.text).toBe("    abc\n    def\nghi");
+  });
+});
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V7). `it.fails` until fixed.
+describe("audit round 3: code block dedent (known bugs)", () => {
+  it.fails("V7 Shift-Tab keeps the selection start on its own line", () => {
+    editor = createEditor(doc({ type: "codeBlock", content: [text("xy\n  abc\n  def")] }));
+    editor.commands.setTextSelection({ from: 4, to: 15 });
+    press("Tab", true);
+    expect(code().content?.[0]?.text).toBe("xy\nabc\ndef");
+    expect(editor.state.selection.from).toBeGreaterThanOrEqual(4);
+  });
+});

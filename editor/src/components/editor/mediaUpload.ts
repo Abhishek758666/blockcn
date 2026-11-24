@@ -103,8 +103,21 @@ export function insertMediaFiles(
   }
   view.dispatch(tr.scrollIntoView());
 
-  for (const { id, file } of placeholders) manager.start(id, file, true);
+  // A locked editor or suggestion viewing drops the insert. Don't start an
+  // upload whose placeholder never landed.
+  for (const { id, file } of placeholders) {
+    if (uploadInDocument(view.state.doc, id)) manager.start(id, file, true);
+  }
   return true;
+}
+
+function uploadInDocument(doc: PMNode, id: string): boolean {
+  let found = false;
+  doc.descendants((node) => {
+    if (node.attrs.uploadId === id) found = true;
+    return !found;
+  });
+  return found;
 }
 
 function filesFrom(data: DataTransfer | null): File[] {

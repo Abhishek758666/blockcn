@@ -131,6 +131,7 @@ export function pageSuggestionRenderer() {
         return component?.ref?.onKeyDown(props) ?? false;
       },
       onExit() {
+        if (editor?.storage.pages) editor.storage.pages.asBlock = false;
         if (editor) setPopupAria(editor, null);
         component?.destroy();
         anchor?.remove();

@@ -113,7 +113,7 @@ export function LinkBlockView({
     >
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div
-          className={`flex w-full max-w-xl items-center gap-3 rounded-md border border-border p-2 ${
+          className={`flex w-full items-center gap-3 rounded-md border border-border p-2 ${
             selected ? "ring-2 ring-ring ring-offset-2" : ""
           }`}
           style={{

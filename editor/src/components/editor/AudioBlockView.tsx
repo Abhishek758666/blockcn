@@ -61,7 +61,7 @@ export function AudioBlockView({
     >
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div
-          className={`w-full max-w-xl rounded-md p-2 ${
+          className={`w-full rounded-md p-2 ${
             selected ? "ring-2 ring-ring ring-offset-2" : ""
           }`}
           style={{

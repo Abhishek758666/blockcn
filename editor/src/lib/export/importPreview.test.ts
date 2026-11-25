@@ -75,7 +75,7 @@ describe("import preview", () => {
     await applyImport(instance, report.doc, "replace");
     expect(instance.commands.undo()).toBe(true);
     expect(instance.getText()).toContain("Keep me");
-    expect(instance.getText()).not.toContain("Node gallery");
+    expect(instance.getText()).not.toContain("Welcome to blockcn");
   });
 
   it("inserts at the cursor in one undo step", async () => {

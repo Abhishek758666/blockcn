@@ -1,13 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { Ellipsis, ImageIcon } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+import { ImageIcon } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { LazyMount } from "../../components/editor/LazyMount";
 import { imageFrameStyle } from "../../lib/export/html";
@@ -24,8 +18,8 @@ const ALIGN_CLASS: Record<ImageAlign, string> = {
 
 /**
  * Image block NodeView: empty-state upload / URL embed, selection ring,
- * resize handles, and caption. Align / color / replace live in MediaToolbar
- * (BubbleMenu).
+ * resize handles, and caption. Align, color, rotate, and replace live in
+ * MediaToolbar (BubbleMenu).
  */
 export function ImageBlockView({
   node,
@@ -211,52 +205,6 @@ export function ImageBlockView({
             />
           ) : caption ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">{caption}</p>
-          ) : null}
-
-          {editable ? (
-            <div className="image-toolbar" contentEditable={false}>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger
-                  type="button"
-                  className="image-menu"
-                  aria-label={messages.media.menu}
-                  onMouseDown={(event) => event.preventDefault()}
-                >
-                  <Ellipsis aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => updateAttributes({ rotate: (rotate + 90) % 360 })}>
-                    {messages.media.rotate}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          ) : null}
-
-          {editable && selected ? (
-            <div className="mt-2 flex w-0 min-w-full flex-wrap items-center gap-1" contentEditable={false}>
-              {(
-                [
-                  ["cropX", messages.media.cropStart, messages.media.cropStartPlaceholder],
-                  ["cropY", messages.media.cropTop, messages.media.cropTopPlaceholder],
-                  ["cropWidth", messages.media.cropWidth, messages.media.cropWidthPlaceholder],
-                  ["cropHeight", messages.media.cropHeight, messages.media.cropHeightPlaceholder],
-                ] as const
-              ).map(([key, label, placeholder]) => (
-                <input
-                  key={key}
-                  type="number"
-                  className="w-28 min-w-0 max-w-full text-xs"
-                  aria-label={label}
-                  placeholder={placeholder}
-                  value={typeof node.attrs[key] === "number" ? String(node.attrs[key]) : ""}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    updateAttributes({ [key]: value === "" ? null : Number(value) });
-                  }}
-                />
-              ))}
-            </div>
           ) : null}
 
           {editable && selected && (

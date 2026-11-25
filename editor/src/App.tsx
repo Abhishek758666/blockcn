@@ -1,12 +1,13 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { DEFAULT_EDITOR_CONTENT, useEditor } from "@/components/editor/useEditor";
+import { useEditor } from "@/components/editor/useEditor";
 import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
 import { buildDemoKit } from "@/demo/kit";
 import { readDemoParams } from "@/demo/params";
 import { sampleLocale } from "@/demo/sampleLocale";
+import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
 import { takeUrlParam } from "@/demoUrlToken";
 
@@ -43,12 +44,13 @@ function App() {
 function LocalEditorPage() {
   const params = useMemo(() => readDemoParams(window.location.search), []);
   const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
-  const [initial] = useState(() => loadDemo("local") ?? DEFAULT_EDITOR_CONTENT);
+  const [initial] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
   const editor = useEditor(
     { extensions: kit.extensions, content: initial, editable: !params.readOnly },
     [kit.extensions, params.readOnly],
   );
   useAutosave(editor, (json) => saveDemo("local", json));
+  useEffect(() => startBelowCover(editor), [editor]);
   return (
     <EditorPage
       editor={editor}

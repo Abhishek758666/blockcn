@@ -38,7 +38,8 @@ export function FootnoteReferenceView({ editor, node }: ReactNodeViewProps) {
     selector: ({ editor: current }) => footnoteNumber(current.state.doc, id),
   });
   return (
-    <NodeViewWrapper as="sup" className="footnote-ref inline-block align-super text-xs leading-none">
+    // The renderer's own <sup> raises the number; a second sup here would raise it twice.
+    <NodeViewWrapper as="span" className="footnote-ref inline-block text-xs leading-none">
       <button
         type="button"
         className={`${buttonClass} inline-block min-h-4 min-w-4`}

@@ -34,7 +34,7 @@ test("import shows a report before it replaces the document", async ({ page }) =
 
 test("PDF is offered as a print of the document", async ({ page }) => {
   await page.goto("/");
-  await expect(editor(page)).toContainText("Node gallery");
+  await expect(editor(page)).toContainText("Welcome to blockcn");
   await page.getByRole("button", { name: "File" }).click();
   await expect(page.getByRole("menuitem", { name: "PDF" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Word (.docx)" })).toBeVisible();

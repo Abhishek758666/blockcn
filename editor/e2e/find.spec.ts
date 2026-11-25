@@ -4,7 +4,7 @@ import { editor } from "./helpers";
 test("Mod-F finds a word and Escape closes the panel", async ({ page }) => {
   await page.goto("/");
   const surface = editor(page);
-  await expect(surface).toContainText("Node gallery");
+  await expect(surface).toContainText("Welcome to blockcn");
   await surface.locator("h1").first().click();
   await page.keyboard.press("ControlOrMeta+f");
   const panel = page.getByRole("search", { name: "Find" });

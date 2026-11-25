@@ -70,6 +70,8 @@ export function demoCommentUser(editor: Editor) {
 export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNode>[] {
   const all: BlockcnAddon<ReactNode>[] = [
     media({
+      // The starter document embeds a map.
+      embedAllowlist: ["openstreetmap.org"],
       accept: DEFAULT_UPLOAD_ACCEPT,
       maxSize: DEFAULT_UPLOAD_MAX_SIZE,
       uploadFile: UPLOAD_URL

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { NodeSelection } from "@tiptap/pm/state";
+import { createEditor, doc, p, text } from "@/test/editor";
 import {
   CORE_SLASH_CATEGORIES,
   filterSlashCategories,
+  insertAtomBlock,
   filterSlashItems,
   mergeSlashCategories,
   type SlashCategory,
@@ -217,5 +220,20 @@ describe("mergeSlashCategories", () => {
       ["media", "Media", 0],
       ["advanced", "Advanced", 5],
     ]);
+  });
+});
+
+describe("insertAtomBlock", () => {
+  it("selects a block inserted at the very start of the document without throwing", () => {
+    const editor = createEditor(doc(p(text("/embed"))));
+    try {
+      expect(() => insertAtomBlock(editor, { from: 1, to: 7 }, "embedFrame", { src: null })).not.toThrow();
+      const { selection } = editor.state;
+      expect(selection).toBeInstanceOf(NodeSelection);
+      expect((selection as NodeSelection).node.type.name).toBe("embedFrame");
+      expect(selection.from).toBe(0);
+    } finally {
+      editor.destroy();
+    }
   });
 });

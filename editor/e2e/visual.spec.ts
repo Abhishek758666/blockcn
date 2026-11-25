@@ -23,12 +23,12 @@ async function freeze(page: Page, theme: "light" | "dark") {
 async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
   await freeze(page, theme);
   await page.goto(url);
-  await expect(editor(page)).toContainText("Node gallery");
+  await expect(editor(page)).toContainText("Welcome to blockcn");
   const math = page.locator(".tiptap-mathematics-render").first();
   await math.scrollIntoViewIfNeeded();
   await expect(page.locator(".katex").first()).toBeVisible();
-  await expect(page.locator(".toc-block li").first()).toBeVisible();
-  const image = page.locator(".image-block");
+  // The first image is the playground cover; the last one is the starter media example.
+  const image = page.locator(".image-block").last();
   await image.scrollIntoViewIfNeeded();
   await expect(image.locator("img")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -41,7 +41,7 @@ const emoji = (page: Page) => page.locator(".callout-emoji");
 
 /** Third-party players and the drawing canvas repaint between runs. */
 function galleryMask(page: Page) {
-  return [emoji(page), page.locator(".video-block"), page.locator(".excalidraw-block"), page.locator("audio")];
+  return [emoji(page), page.locator(".video-block"), page.locator(".excalidraw-block"), page.locator("audio"), page.locator("[data-embed-frame]")];
 }
 
 test("the demo document, light", async ({ page }) => {
@@ -90,7 +90,6 @@ test("each block type in the starter document", async ({ page }) => {
     ["block-math", ".block-math-inner"],
     ["columns", ".columns"],
     ["mention", ".mention"],
-    ["contents", ".toc-block"],
     ["table", "table"],
     ["image", ".image-block"],
     ["video", ".video-block"],
@@ -110,8 +109,8 @@ test("each block type in the starter document", async ({ page }) => {
       await expect(img).toBeVisible();
       await expect(img).toHaveJSProperty("complete", true);
     }
-    // Players and the drawing surface repaint; the full-page shots mask them.
-    if (name === "video" || name === "audio" || name === "whiteboard") continue;
+    // Players, the drawing surface, and the embedded map load or repaint; the full-page shots mask them.
+    if (name === "video" || name === "audio" || name === "whiteboard" || name === "embed") continue;
     await expect(block).toHaveScreenshot(`block-${name}.png`, {
       mask: name === "callout" ? [emoji(page)] : [],
     });

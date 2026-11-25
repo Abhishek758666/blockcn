@@ -8,6 +8,7 @@ import {
   AlignRight,
   Link2,
   Palette,
+  RotateCw,
   TextCursorInput,
   Trash2,
 } from "lucide-react";
@@ -91,7 +92,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const messages = useMessages(editor);
   const noun = messages.media.kinds[copy.kind].noun;
 
-  const { align, background, src, alt } = useEditorState({
+  const { align, background, src, alt, rotate } = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       const attrs = current.getAttributes(nodeType);
@@ -100,6 +101,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         background: (attrs.background as string | null) ?? null,
         src: (attrs.src as string | null) ?? "",
         alt: (attrs.alt as string | null) ?? "",
+        rotate: Number(attrs.rotate) || 0,
       };
     },
   });
@@ -270,6 +272,23 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
             </label>
           </PopoverContent>
         </Popover>
+      ) : null}
+
+      {nodeType === "image" ? (
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
+            aria-label={messages.media.rotate}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() =>
+              editor.chain().focus().updateAttributes("image", { rotate: (rotate + 90) % 360 }).run()
+            }
+          >
+            <RotateCw className="size-4" />
+          </TooltipTrigger>
+          <TooltipContent side="top">{messages.media.rotate}</TooltipContent>
+        </Tooltip>
       ) : null}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />

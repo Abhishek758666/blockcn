@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
+import { RotateCcw } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Editor } from "@/components/editor/Editor";
 import { ExportMenu } from "@/components/editor/ExportMenu";
@@ -9,6 +10,7 @@ import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
 import { SuggestionCards } from "@/components/editor/suggestions/SuggestionCards";
 import { SuggestionModeToggle } from "@/components/editor/suggestions/SuggestionModeToggle";
 import { createBlockcnEditor } from "@/components/editor/preset";
+import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { demoAddons } from "@/demo/addons";
 import { DemoBar } from "@/demo/DemoBar";
 import type { PartialMessages } from "@/editor-core/i18n/messages";
@@ -37,34 +39,67 @@ export function EditorPage({
   comments?: boolean;
 }) {
   const ask = () => editor?.commands.openAskAI({ mode: "selection", from: editor.state.selection.from, to: editor.state.selection.to });
+  const reset = () => {
+    editor?.commands.setContent(DEMO_EDITOR_CONTENT);
+    startBelowCover(editor);
+  };
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Editor editor={editor} messages={messages} dir={dir}>
-        <header className="z-30 border-b bg-background/80 backdrop-blur-md sm:sticky sm:top-0">
-          <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+        <div className="mx-auto grid max-w-[1440px] gap-x-10 px-4 lg:grid-cols-[232px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)_280px]">
+          <aside
+            className="z-30 -mx-4 flex flex-wrap items-center gap-3 border-b bg-background px-4 py-3 lg:sticky lg:top-0 lg:mx-0 lg:h-screen lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-7 lg:overflow-y-auto lg:border-e lg:border-b-0 lg:bg-transparent lg:py-6 lg:pe-6 lg:ps-0"
+          >
+            <h2 data-i18n-ignore="" className="sr-only">Playground controls</h2>
             <div data-i18n-ignore="" className="flex items-center gap-2 select-none">
               <BrandMark />
               <span className="font-semibold tracking-tight">blockcn</span>
-              <span className="hidden rounded-full border px-2 py-0.5 text-[0.7rem] text-muted-foreground sm:inline">Playground</span>
+              <span className="rounded-full border px-2 py-0.5 text-[0.7rem] whitespace-nowrap text-muted-foreground">
+                Playground
+              </span>
             </div>
             {headerStart ? <div className="min-w-0">{headerStart}</div> : null}
-            <div className="ms-auto flex flex-wrap items-center gap-1.5">
-              <SuggestionModeToggle />
-              <HistoryPanel />
-              <ExportMenu />
-              <span data-i18n-ignore=""><ModeToggle /></span>
+
+            <div className="flex w-full flex-wrap items-center gap-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-7">
+              <SidebarSection title="Mode">
+                <SuggestionModeToggle className="w-fit lg:w-full [&>button]:flex-1" />
+              </SidebarSection>
+
+              <SidebarSection title="Document">
+                <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
+                  <div className="[&>button]:h-9 [&>button]:border-border lg:[&>button]:w-full lg:[&>button]:justify-start">
+                    <ExportMenu />
+                  </div>
+                  <HistoryPanel className="[&>button]:h-9 [&>button]:px-3 [&>button]:text-sm [&>button]:font-medium lg:[&>button]:w-full lg:[&>button]:text-start" />
+                  <button
+                    type="button"
+                    onClick={reset}
+                    data-i18n-ignore=""
+                    className={`${sideButton} w-auto lg:w-full`}
+                    aria-label="Reset document"
+                  >
+                    <RotateCcw className="size-4" /> <span className="hidden lg:inline">Reset document</span>
+                  </button>
+                </div>
+              </SidebarSection>
+
+              <SidebarSection title="Appearance">
+                <div className="flex items-center gap-3 lg:justify-between lg:rounded-md lg:border lg:px-3 lg:py-1.5">
+                  <span data-i18n-ignore="" className="hidden text-sm font-medium lg:inline">Theme</span>
+                  <span data-i18n-ignore=""><ModeToggle /></span>
+                </div>
+              </SidebarSection>
+
+              <DemoBar editor={editor} storageId={storageId} />
             </div>
-          </div>
-        </header>
+          </aside>
 
-        <div data-i18n-ignore="" className="mx-auto max-w-5xl px-4 pt-4">
-          <DemoBar editor={editor} storageId={storageId} />
-        </div>
-
-        <main className="mx-auto max-w-5xl px-2 pt-8 pb-24 sm:px-4">
-          {/* The sidebar never changes the editor column: beside it from 2xl, below it otherwise. */}
-          <div className="relative mx-auto max-w-3xl">
-            <div className="min-w-0">
+          <main className="min-w-0 pt-8 pb-24 lg:pt-10">
+            <p data-i18n-ignore="" className="mx-auto mb-8 max-w-3xl rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+              Press <kbd className="rounded border bg-background px-1 font-mono text-xs">/</kbd> for blocks, select text
+              to format it, and drag the handle to move blocks. Your edits stay in this browser.
+            </p>
+            <div className="relative mx-auto max-w-3xl">
               <Editor.Frame>
                 <Editor.Content />
                 <Editor.Chrome>
@@ -73,32 +108,50 @@ export function EditorPage({
                   {chrome.map((node, index) => (isValidElement(node) ? cloneElement(node, { key: index }) : node))}
                 </Editor.Chrome>
               </Editor.Frame>
-              <Editor.Outline />
-              <Editor.Stats className="mt-10 border-t pt-3 ps-14" />
+              <div className="xl:[&>*]:end-[calc(max(0px,(100vw-1440px)/2)+16px+280px+12px)]">
+                <Editor.Outline />
+              </div>
+              {comments ? <CommentsLayer /> : null}
             </div>
-            {comments ? (
-              <>
-                <CommentsLayer />
-                <CommentsSidebar className="mt-8 2xl:absolute 2xl:start-full 2xl:top-0 2xl:ms-8 2xl:mt-0 2xl:w-80" />
-              </>
-            ) : (
-              <SuggestionCards className="mt-8" />
-            )}
-          </div>
-        </main>
+          </main>
+
+          <aside
+            className="pb-16 lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:sticky xl:top-0 xl:flex xl:h-screen xl:flex-col xl:gap-6 xl:overflow-y-auto xl:border-s xl:py-10 xl:ps-6"
+          >
+            {comments ? <CommentsSidebar /> : <SuggestionCards />}
+            <Editor.Stats className="mt-8 border-t pt-3 xl:mt-auto" />
+          </aside>
+        </div>
       </Editor>
     </div>
   );
 }
 
-/** A small block-grid mark for the demo header. */
+function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 data-i18n-ignore="" className="text-xs font-medium tracking-wide text-muted-foreground uppercase max-lg:sr-only">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const sideButton =
+  "inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted";
+
+/** The 2×2 block mark used on the playground. */
 function BrandMark() {
   return (
-    <span aria-hidden className="grid size-6 grid-cols-2 gap-0.5 rounded-md bg-primary p-1">
-      <span className="rounded-[2px] bg-primary-foreground" />
-      <span className="rounded-[2px] bg-primary-foreground/50" />
-      <span className="rounded-[2px] bg-primary-foreground/50" />
-      <span className="rounded-[2px] bg-primary-foreground" />
-    </span>
+    <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="6" fill="var(--primary)" />
+      <g fill="var(--primary-foreground, #fff)">
+        <rect x="4" y="4" width="7" height="7" rx="2" />
+        <rect x="13" y="4" width="7" height="7" rx="2" fillOpacity={0.5} />
+        <rect x="4" y="13" width="7" height="7" rx="2" fillOpacity={0.5} />
+        <rect x="13" y="13" width="7" height="7" rx="2" />
+      </g>
+    </svg>
   );
 }

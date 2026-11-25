@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
-import { ChevronLeft, ChevronRight, ImageOff, Images, Plus, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, Images, Plus, Trash2, Upload, X } from "lucide-react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { format, type Messages } from "../../editor-core/i18n/messages";
 import { acceptForKind, formatFileSize, validateUploadFile } from "../../lib/mediaUpload";
@@ -248,7 +248,7 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
                     <ChevronRight className="rtl:rotate-180" />
                   </TileButton>
                   <TileButton label={messages.galleryRemove} onClick={() => remove(index)}>
-                    <X />
+                    <Trash2 />
                   </TileButton>
                 </div>
               ) : null}
@@ -283,39 +283,40 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
                   {format(messages.galleryPosition, { current: open + 1, total: images.length })}
                 </DialogDescription>
               </div>
-              <DialogClose
-                aria-label={messages.galleryClose}
-                className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-              >
-                <X />
-              </DialogClose>
-            </div>
-            <img
-              src={current.src}
-              alt={current.alt}
-              className="max-h-[min(70vh,calc(100vh-14rem))] w-full rounded-md bg-muted object-contain"
-            />
-            {images.length > 1 || editable ? (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {images.length > 1 ? (
-                  <Button type="button" variant="outline" size="sm" aria-label={messages.galleryPrevious} onClick={() => step(-1)}>
-                    <ChevronLeft className="rtl:rotate-180" />
-                    {messages.galleryPrevious}
-                  </Button>
-                ) : null}
+              <div className="flex items-center gap-1">
                 {editable ? (
-                  <Button type="button" variant="ghost" size="sm" onMouseDown={holdEditor} onClick={() => remove(open)}>
-                    {messages.galleryRemove}
-                  </Button>
+                  <button
+                    type="button"
+                    aria-label={messages.galleryRemove}
+                    title={messages.galleryRemove}
+                    onMouseDown={holdEditor}
+                    onClick={() => remove(open)}
+                    className="flex size-8 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted active:bg-accent"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
                 ) : null}
-                {images.length > 1 ? (
-                  <Button type="button" variant="outline" size="sm" aria-label={messages.galleryNext} onClick={() => step(1)}>
-                    {messages.galleryNext}
-                    <ChevronRight className="rtl:rotate-180" />
-                  </Button>
-                ) : null}
+                <DialogClose
+                  aria-label={messages.galleryClose}
+                  className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                >
+                  <X />
+                </DialogClose>
               </div>
-            ) : null}
+            </div>
+            <div className="relative">
+              <img
+                src={current.src}
+                alt={current.alt}
+                className="max-h-[min(70vh,calc(100vh-14rem))] w-full rounded-md bg-muted object-contain"
+              />
+              {images.length > 1 ? (
+                <>
+                  <LightboxArrow side="start" label={messages.galleryPrevious} onClick={() => step(-1)} />
+                  <LightboxArrow side="end" label={messages.galleryNext} onClick={() => step(1)} />
+                </>
+              ) : null}
+            </div>
             {editable ? (
               <AltField
                 key={`${open}-${current.src}`}
@@ -327,6 +328,8 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
                   write(images.map((image, index) => (index === open ? { ...image, alt } : image)));
                 }}
               />
+            ) : current.alt ? (
+              <p className={CAPTION_CLASS}>{current.alt}</p>
             ) : null}
           </DialogContent>
         ) : null}
@@ -364,6 +367,29 @@ function TileButton({
   );
 }
 
+/** The lightbox caption: the image's alt text, bold and centred under the image. */
+const CAPTION_CLASS = "text-center text-lg font-semibold text-foreground";
+
+/** A round previous/next button over the side of the lightbox image. Mirrors in RTL. */
+function LightboxArrow({ side, label, onClick }: { side: "start" | "end"; label: string; onClick: () => void }) {
+  const Icon = side === "start" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onMouseDown={holdEditor}
+      onClick={onClick}
+      className={cn(
+        "absolute top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-background/90 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-background active:bg-muted",
+        side === "start" ? "start-3" : "end-3",
+      )}
+    >
+      <Icon className="size-5 rtl:rotate-180" />
+    </button>
+  );
+}
+
 function AltField({
   alt,
   label,
@@ -380,6 +406,8 @@ function AltField({
       aria-label={label}
       placeholder={placeholder}
       defaultValue={alt}
+      // Reads as the caption; the border only shows on hover and focus, where it is editable.
+      className={cn(CAPTION_CLASS, "h-auto border-transparent bg-transparent py-1 shadow-none hover:border-input focus-visible:border-input md:text-lg")}
       onMouseDown={stopEditor}
       onKeyDown={stopEditor}
       onBlur={(event) => onCommit(event.target.value)}

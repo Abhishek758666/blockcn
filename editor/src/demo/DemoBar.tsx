@@ -47,35 +47,34 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
       role="group"
       aria-label="Demo settings"
       data-demo-bar=""
-      className="flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-muted/30 p-3 sm:flex-row sm:items-start sm:justify-between"
+      data-i18n-ignore=""
+      className="flex w-full min-w-0 flex-col gap-7"
     >
-      <div className="flex min-w-0 flex-col gap-2.5">
-        <Row label="Add-ons">
-          {DEMO_ADDON_IDS.map((id) => (
-            <Chip key={id} on={params.addons.has(id)} onClick={() => go(toggleAddon(window.location.search, id))}>
-              {demoAddonLabel(id)}
-            </Chip>
-          ))}
-        </Row>
-        <Row label="Options">
-          <Chip on={params.dir === "rtl"} onClick={() => go(toggleParam(window.location.search, "dir", "rtl"))}>
-            RTL
+      <Row label="Add-ons">
+        {DEMO_ADDON_IDS.map((id) => (
+          <Chip key={id} on={params.addons.has(id)} onClick={() => go(toggleAddon(window.location.search, id))}>
+            {demoAddonLabel(id)}
           </Chip>
-          <Chip on={params.lang === "de"} onClick={() => go(toggleParam(window.location.search, "lang", "de"))}>
-            {params.lang === "de" ? "English" : "Deutsch"}
-          </Chip>
-          <Chip on={params.readOnly} onClick={() => go(toggleParam(window.location.search, "readonly", "1"))}>
-            Read-only
-          </Chip>
-        </Row>
-      </div>
+        ))}
+      </Row>
+      <Row label="Options">
+        <Chip on={params.dir === "rtl"} onClick={() => go(toggleParam(window.location.search, "dir", "rtl"))}>
+          RTL
+        </Chip>
+        <Chip on={params.lang === "de"} onClick={() => go(toggleParam(window.location.search, "lang", "de"))}>
+          {params.lang === "de" ? "English" : "Deutsch"}
+        </Chip>
+        <Chip on={params.readOnly} onClick={() => go(toggleParam(window.location.search, "readonly", "1"))}>
+          Read-only
+        </Chip>
+      </Row>
       {params.room ? (
-        <Button type="button" size="sm" variant="outline" className="shrink-0 self-start" onClick={copyLink}>
+        <Button type="button" size="sm" variant="outline" className="w-full" onClick={copyLink}>
           {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
           {copied ? "Copied" : "Copy link"}
         </Button>
       ) : (
-        <Button type="button" size="sm" className="shrink-0 self-start" onClick={collaborate}>
+        <Button type="button" size="sm" className="w-full" onClick={collaborate}>
           <Users aria-hidden />
           Collaborate
         </Button>
@@ -86,12 +85,10 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-      <span className="w-16 shrink-0 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </span>
+    <section className="flex min-w-0 flex-col gap-2">
+      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase max-lg:sr-only">{label}</h2>
       <div className="flex min-w-0 flex-wrap gap-1">{children}</div>
-    </div>
+    </section>
   );
 }
 

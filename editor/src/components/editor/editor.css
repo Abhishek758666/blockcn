@@ -898,25 +898,7 @@ div:has(> .drag-handle) {
   pointer-events: auto;
 }
 
-.image-toolbar {
-  position: absolute;
-  z-index: 3;
-  inset-inline-end: 6px;
-  top: 6px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.image-frame:hover > .image-toolbar,
-.image-frame.is-selected > .image-toolbar,
-.image-toolbar:focus-within,
-.image-toolbar:has([data-state="open"]) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.columns-menu,
-.image-menu {
+.columns-menu {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -931,14 +913,12 @@ div:has(> .drag-handle) {
   cursor: pointer;
 }
 
-.columns-menu svg,
-.image-menu svg {
+.columns-menu svg {
   width: 1rem;
   height: 1rem;
 }
 
-.columns-menu:hover,
-.image-menu:hover {
+.columns-menu:hover {
   background: color-mix(in oklch, var(--foreground) 8%, var(--blockcn-popover));
 }
 

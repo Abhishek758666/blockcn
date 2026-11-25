@@ -19,7 +19,7 @@ test("a pasted URL can become a bookmark", async ({ page }) => {
   await expect(card).toContainText("example.com");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(card).toHaveCount(0);
-  await expect(surface).not.toContainText("Node gallery");
+  await expect(surface).not.toContainText("Welcome to blockcn");
 });
 
 test("a link opens on Ctrl/⌘+click while editing, and a plain click keeps editing", async ({ page }) => {

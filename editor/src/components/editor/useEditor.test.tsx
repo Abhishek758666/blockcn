@@ -132,7 +132,7 @@ describe("useEditor", () => {
 
     const editor = editors[0]!;
     expect(editor.getText()).toBe("");
-    expect(editor.getHTML()).not.toContain("Node gallery");
+    expect(editor.getHTML()).not.toContain("Welcome to blockcn");
     expect(attributesOf(editor).class).toBe(EDITOR_CLASS_NAME);
   });
 

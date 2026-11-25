@@ -13,7 +13,9 @@ function openPage(editor: Editor, id: string) {
 }
 
 function PageIcon({ icon }: { icon: string }) {
-  const url = safeUrl(icon);
+  // Only an http(s) URL is an image. safeUrl alone also passes scheme-less
+  // text as a relative URL, which turned an emoji into a broken <img>.
+  const url = /^https?:\/\//i.test(icon.trim()) ? safeUrl(icon) : null;
   if (url) return <img src={url} alt="" className="size-4 rounded-sm" />;
   const text = icon.trim();
   if (!text || text.length > 8) return null;

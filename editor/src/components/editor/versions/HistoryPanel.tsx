@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useEditorContext } from "../../../components/editor/editorContext";
@@ -12,6 +13,28 @@ import { cn } from "@/lib/utils";
 import "./versions.css";
 
 const EMPTY: VersionMeta[] = [];
+const PANEL_WIDTH = 320;
+const PANEL_MARGIN = 8;
+
+/** Keep the list on screen, beside the button, even when a sidebar clips overflow. */
+function placeHistoryPanel(button: HTMLElement, panel: HTMLElement) {
+  const rect = button.getBoundingClientRect();
+  const width = Math.min(PANEL_WIDTH, window.innerWidth - PANEL_MARGIN * 2);
+  const rtl = getComputedStyle(button).direction === "rtl";
+  const besideEnd = rtl ? rect.left : rect.right - width;
+  const besideStart = rtl ? rect.right - width : rect.left;
+  const fits = (left: number) => left >= PANEL_MARGIN && left + width <= window.innerWidth - PANEL_MARGIN;
+  let left = fits(besideEnd) ? besideEnd : besideStart;
+  left = Math.min(Math.max(left, PANEL_MARGIN), window.innerWidth - PANEL_MARGIN - width);
+  let top = rect.bottom + 4;
+  const height = panel.offsetHeight;
+  if (height && top + height > window.innerHeight - PANEL_MARGIN && rect.top - height - 4 >= PANEL_MARGIN) {
+    top = rect.top - height - 4;
+  }
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(Math.max(PANEL_MARGIN, top))}px`;
+  panel.style.width = `${Math.round(width)}px`;
+}
 
 function formatWhen(ms: number): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(ms);
@@ -57,6 +80,24 @@ export function HistoryPanel({ editor: editorProp, className }: { editor?: Edito
     selector: ({ editor: current }) => current.isEditable && !isEditorLocked(current.state),
   });
   const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const button = buttonRef.current;
+    const panel = panelRef.current;
+    if (!button || !panel) return;
+    const place = () => placeHistoryPanel(button, panel);
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(panel);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -125,14 +166,15 @@ export function HistoryPanel({ editor: editorProp, className }: { editor?: Edito
       >
         {messages.open}
       </button>
-      {open ? (
+      {open
+        ? createPortal(
         <div
           ref={panelRef}
           id={panelId}
           role="region"
           aria-labelledby={headingId}
           tabIndex={-1}
-          className="absolute end-0 z-30 mt-1 flex max-h-96 w-80 max-w-[calc(100vw-1rem)] flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-popover p-3 text-start text-sm text-popover-foreground shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="fixed z-50 flex max-h-96 max-w-[calc(100vw-1rem)] flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-popover p-3 text-start text-sm text-popover-foreground shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -278,8 +320,10 @@ export function HistoryPanel({ editor: editorProp, className }: { editor?: Edito
               </form>
             </>
           ) : null}
-        </div>
-      ) : null}
+        </div>,
+        document.body,
+      )
+        : null}
     </div>
   );
 }

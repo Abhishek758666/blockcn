@@ -4,6 +4,8 @@ import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
 import { mentionExtensions } from "@/components/editor/addons/mentions";
 import { tocExtensions } from "@/components/editor/addons/toc";
+import { createFootnoteExtensions } from "@/components/editor/footnotes/footnotes";
+import { createPageExtensions } from "@/components/editor/pages/pages";
 import { fullSchemaExtensions } from "@/test/editor";
 import { DEFAULT_EDITOR_CONTENT } from "./demoContent";
 
@@ -13,13 +15,15 @@ const extensions = [
   ...mathExtensions,
   ...mentionExtensions,
   ...tocExtensions,
+  ...createFootnoteExtensions(),
+  ...createPageExtensions({ fetchPages: () => [] }),
 ];
 
 /**
- * Wrappers for content this schema does not know. They are not examples.
- * The gallery stays out of the starter document so the visual baselines do not grow.
+ * Wrappers for content this schema does not know, which are not examples, and
+ * the table of contents, which the starter document leaves out on purpose.
  */
-const SKIP = new Set(["doc", "unknownBlock", "unknownInline", "gallery"]);
+const SKIP = new Set(["doc", "unknownBlock", "unknownInline", "tocBlock"]);
 
 function collect(node: JSONContent, found: Set<string>) {
   if (node.type) found.add(node.type);

@@ -17,13 +17,13 @@ export async function emptyDocument(page: Page, url = "/") {
   // Wait until the starter document is actually in the editor. Clearing before
   // it lands lets a later setContent restore it, and a click in the middle of
   // that text inserts "/" as a character instead of opening the slash menu.
-  await expect(surface).toContainText("Node gallery");
+  await expect(surface).toContainText("Welcome to blockcn");
   await surface.locator("h1").first().click();
   // The first Select-all selects the current block; the second selects every block.
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
-  await expect(surface).not.toContainText("Node gallery");
+  await expect(surface).not.toContainText("Welcome to blockcn");
 }
 
 /** Drops a file on the editor, the way a browser drag-and-drop would. */

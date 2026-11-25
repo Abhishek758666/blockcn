@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { BlockIcon } from "../icon";
 import type { Messages } from "../i18n/messages";
 import { getTopLevelBlockAt } from "../commands/blockCommands";
@@ -73,8 +74,13 @@ export function insertAtomBlock(
     .insertContent(nodeType.create(attrs))
     .run();
 
-  const pos = editor.state.selection.from - 1;
-  if (editor.state.doc.nodeAt(pos)?.type.name === type) {
+  const { selection } = editor.state;
+  // At the start of the document the insert already selects the new block.
+  if (selection instanceof NodeSelection && selection.node.type.name === type) return;
+  // Otherwise the caret sits just after it. At position 0 there is nothing
+  // before it, and nodeAt(-1) would throw.
+  const pos = selection.from - 1;
+  if (pos >= 0 && editor.state.doc.nodeAt(pos)?.type.name === type) {
     editor.commands.setNodeSelection(pos);
   }
 }

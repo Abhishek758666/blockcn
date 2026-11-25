@@ -19,7 +19,7 @@ test("every demo toggle renders without console errors", async ({ page }) => {
   test.setTimeout(90_000);
   const errors = watchErrors(page);
   await page.goto("/");
-  await expect(editor(page)).toContainText("Node gallery");
+  await expect(editor(page)).toContainText("Welcome to blockcn");
 
   const settings = page.getByRole("group", { name: "Demo settings" });
   const rtl = settings.getByRole("button", { name: "RTL", exact: true });
@@ -34,7 +34,7 @@ test("every demo toggle renders without console errors", async ({ page }) => {
   for (const name of ["Media", "Whiteboard", "AI", "Columns", "Math", "Mentions", "Contents", "Comments", "Versions", "Suggestions", "Table"]) {
     const button = settings.getByRole("button", { name, exact: true });
     await button.click();
-    await expect(editor(page)).toContainText("Node gallery");
+    await expect(editor(page)).toContainText("Welcome to blockcn");
     await expect(button).toHaveAttribute("aria-pressed", "false");
   }
 

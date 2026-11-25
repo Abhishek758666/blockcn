@@ -4,7 +4,7 @@ import { editor } from "./helpers";
 test("suggest an edit and accept it", async ({ page }) => {
   await page.goto("/");
   const surface = editor(page);
-  await expect(surface).toContainText("Node gallery");
+  await expect(surface).toContainText("Welcome to blockcn");
   await page.getByRole("button", { name: "Suggesting" }).click();
   await surface.locator("h1").first().click();
   await page.keyboard.type("Quill");

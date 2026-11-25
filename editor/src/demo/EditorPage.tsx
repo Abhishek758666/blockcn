@@ -2,6 +2,7 @@ import { cloneElement, isValidElement, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { RotateCcw } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Editor } from "@/components/editor/Editor";
 import { ExportMenu } from "@/components/editor/ExportMenu";
 import { CommentsLayer } from "@/components/editor/comments/CommentsLayer";
@@ -58,7 +59,6 @@ export function EditorPage({
                 Playground
               </span>
             </div>
-            {headerStart ? <div className="min-w-0">{headerStart}</div> : null}
 
             <div className="flex w-full flex-wrap items-center gap-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-7">
               <SidebarSection title="Mode">
@@ -66,20 +66,23 @@ export function EditorPage({
               </SidebarSection>
 
               <SidebarSection title="Document">
-                <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
-                  <div className="[&>button]:h-9 [&>button]:border-border lg:[&>button]:w-full lg:[&>button]:justify-start">
-                    <ExportMenu />
-                  </div>
-                  <HistoryPanel className="[&>button]:h-9 [&>button]:px-3 [&>button]:text-sm [&>button]:font-medium lg:[&>button]:w-full lg:[&>button]:text-start" />
-                  <button
-                    type="button"
-                    onClick={reset}
-                    data-i18n-ignore=""
-                    className={`${sideButton} w-auto lg:w-full`}
-                    aria-label="Reset document"
-                  >
-                    <RotateCcw className="size-4" /> <span className="hidden lg:inline">Reset document</span>
-                  </button>
+                <div className="flex items-center gap-1">
+                  <ExportMenu iconOnly />
+                  <HistoryPanel iconOnly />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={reset}
+                        data-i18n-ignore=""
+                        aria-label="Reset document"
+                        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-background transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <RotateCcw className="size-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent data-i18n-ignore="">Reset document</TooltipContent>
+                  </Tooltip>
                 </div>
               </SidebarSection>
 
@@ -95,10 +98,15 @@ export function EditorPage({
           </aside>
 
           <main className="min-w-0 pt-8 pb-24 lg:pt-10">
-            <p data-i18n-ignore="" className="mx-auto mb-8 max-w-3xl rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+            {headerStart ? (
+              <div className="sticky top-0 z-20 mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-3 border-b bg-background/90 py-2 backdrop-blur-md">
+                {headerStart}
+              </div>
+            ) : null}
+            {/* <p data-i18n-ignore="" className="mx-auto mb-8 max-w-3xl rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
               Press <kbd className="rounded border bg-background px-1 font-mono text-xs">/</kbd> for blocks, select text
               to format it, and drag the handle to move blocks. Your edits stay in this browser.
-            </p>
+            </p> */}
             <div className="relative mx-auto max-w-3xl">
               <Editor.Frame>
                 <Editor.Content />
@@ -137,9 +145,6 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
     </section>
   );
 }
-
-const sideButton =
-  "inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted";
 
 /** The 2×2 block mark used on the playground. */
 function BrandMark() {

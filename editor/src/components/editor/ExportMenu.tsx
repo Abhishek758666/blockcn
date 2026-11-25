@@ -5,6 +5,7 @@ import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
 import { Check, ClipboardPaste, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
 import { Button, buttonVariants } from "./ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -29,9 +30,11 @@ type ExportMenuProps = {
   /** Defaults to the editor from the surrounding `Editor`. */
   editor?: Editor;
   hooks?: UseExportOptions;
+  /** Icon button with a tooltip, instead of the labeled trigger. */
+  iconOnly?: boolean;
 };
 
-function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
+function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuProps) {
   const editor = useEditorContext(editorProp);
   const {
     exportAs,
@@ -56,17 +59,30 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
     window.setTimeout(() => setCopied(false), 1500);
   };
 
+  const triggerLabel = pending ? messages.exporting : messages.trigger;
+  const trigger = (
+    <DropdownMenuTrigger
+      className={buttonVariants({ variant: "outline", size: iconOnly ? "icon-lg" : "default" })}
+      disabled={pending !== null}
+      aria-label={iconOnly ? triggerLabel : undefined}
+    >
+      <Download />
+      {iconOnly ? <span className="sr-only">{triggerLabel}</span> : triggerLabel}
+    </DropdownMenuTrigger>
+  );
+
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          className={buttonVariants({ variant: "outline" })}
-          disabled={pending !== null}
-        >
-          <Download />
-          {pending ? messages.exporting : messages.trigger}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
+        {iconOnly ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+            <TooltipContent>{triggerLabel}</TooltipContent>
+          </Tooltip>
+        ) : (
+          trigger
+        )}
+        <DropdownMenuContent align={iconOnly ? "start" : "end"} className="w-48">
           <DropdownMenuGroup>
             <DropdownMenuItem
               onSelect={() => {

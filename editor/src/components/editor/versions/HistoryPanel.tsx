@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { createPortal } from "react-dom";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
+import { History } from "lucide-react";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
@@ -10,6 +11,7 @@ import { documentText } from "./versionDiff";
 import { versionsOf } from "./versionExtension";
 import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import "./versions.css";
 
 const EMPTY: VersionMeta[] = [];
@@ -50,7 +52,16 @@ function authorNames(version: VersionMeta): string {
  * the versions add-on is not installed. Place it outside `Editor.Chrome` so
  * read-only viewers can still open it.
  */
-export function HistoryPanel({ editor: editorProp, className }: { editor?: Editor; className?: string }) {
+export function HistoryPanel({
+  editor: editorProp,
+  className,
+  iconOnly = false,
+}: {
+  editor?: Editor;
+  className?: string;
+  /** Icon button with a tooltip, instead of the labeled trigger. */
+  iconOnly?: boolean;
+}) {
   const editor = useEditorContext(editorProp);
   const versions = versionsOf(editor);
   const messages = useMessages(editor).versions;
@@ -154,18 +165,33 @@ export function HistoryPanel({ editor: editorProp, className }: { editor?: Edito
 
   const changed = parts?.some((part) => part.type !== "equal") ?? false;
 
+  const button = (
+    <button
+      ref={buttonRef}
+      type="button"
+      aria-expanded={open}
+      aria-controls={panelId}
+      aria-label={iconOnly ? messages.open : undefined}
+      className={cn(
+        "rounded-md border border-border bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        iconOnly ? "inline-flex size-9 items-center justify-center" : "px-2 py-1 text-xs",
+      )}
+      onClick={() => setOpen((value) => !value)}
+    >
+      {iconOnly ? <History className="size-4" aria-hidden /> : messages.open}
+    </button>
+  );
+
   return (
     <div data-blockcn-history="" className={cn("relative", className)}>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="rounded-md border border-border bg-background px-2 py-1 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        onClick={() => setOpen((value) => !value)}
-      >
-        {messages.open}
-      </button>
+      {iconOnly ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent>{messages.open}</TooltipContent>
+        </Tooltip>
+      ) : (
+        button
+      )}
       {open
         ? createPortal(
         <div

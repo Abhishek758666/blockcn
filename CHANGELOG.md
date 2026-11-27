@@ -14,6 +14,7 @@
 
 - Tables work like Notion's. Hovering a cell shows a grip on its row's start edge and its column's top edge. Click a grip for its menu: Color (text and background), Insert above/below or left/right, Duplicate, Clear contents, and Delete; the first row's menu toggles the header row and the first column's toggles the header column. Drag a grip to reorder; the drop line shows where it lands, and the move is its own undo step. Alt+F10 in a cell focuses the row grip, Tab switches to the column grip, Enter opens the menu, and Arrow keys move the line. On a touch screen the caret's grips stay visible. Cells are tighter (14px text), header cells are medium weight, and a header cell can take a background colour. The default `table()` add-on no longer shows the floating table toolbar, so merge, split, and sort are not in the default UI; `TableToolbar` is still exported. Cells store `textColor` next to `backgroundColor`, and HTML export writes both.
 - The text colour and highlight pickers show the palette only; the custom colour input is gone.
+- Columns work like Notion's. Drag a block by its handle to the end edge of another block (or just inside its start edge) and a vertical line shows; dropping there puts the two side by side. Next to a block that is already in a column, the drop adds a column beside it and evens the widths out. Dragging a column's last block away removes that column, Backspace in an empty column removes it too, and a row left with one column becomes plain blocks again. Each of these is one undo step. A row can have up to five columns, and the slash menu offers 2 to 5. The hover border and the "…" add/remove menu are gone; the divider shows only while the gap is hovered or dragged. `addColumn` and `removeLastColumn` are still exported.
 
 ### Added
 
@@ -96,10 +97,11 @@
 - editor-shell 0.1.3: long-press dragging on the touch block handle.
 - editor-core 0.1.13: no React. A DOM slash menu, and schema-only code, callout, and toggle blocks.
 - editor-shell 0.1.6: the React slash menu, React node views, and the editor context.
-- editor-core 0.1.14: table grip and menu strings, no custom-colour strings, and no formatting toolbar on a whole-row or whole-column selection.
+- editor-core 0.1.14: table grip and menu strings, no custom-colour strings, no formatting toolbar on a whole-row or whole-column selection, and the 5-column slash strings.
 - editor-shell 0.1.7: the text and highlight pickers offer the palette only.
 - table-toolbar 0.1.2: row and column grips with a Notion-style menu and drag to reorder, cell text and background colours, and `TableHandleMenu`.
 - export-menu 0.1.6: cell text and background colours in the HTML export.
+- columns 0.1.1: side drops that make or extend columns, removal of an emptied column, up to five columns, and no hover border or menu.
 - editor-vanilla 0.1.0: `mountBlockcnEditor` for a page that does not use React.
 - editor-core 0.1.12: autocomplete hint, summarize-document, and comment-reply suggestion strings, and a word diff for grammar previews.
 - ai-menu 0.1.1: ghost-text autocomplete, summarize document, a grammar diff preview, and suggested comment replies.

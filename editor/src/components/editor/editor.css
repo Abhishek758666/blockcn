@@ -299,7 +299,6 @@ div:has(> .drag-handle) {
 
 .ProseMirror table th,
 .blockcn-editor table th {
-  background: var(--blockcn-surface-muted);
   font-weight: 500;
   text-align: start;
 }
@@ -368,9 +367,10 @@ div:has(> .drag-handle) {
   min-width: 100%;
 }
 
+/* Spans the table itself: the scroller pads above it for the column grip and below it for the add-row bar. */
 .table-edge {
   position: absolute;
-  top: 0;
+  top: var(--table-grip-room);
   bottom: var(--table-add-room);
   inset-inline-end: 0;
   pointer-events: none;
@@ -1000,56 +1000,6 @@ div:has(> .drag-handle) {
 .columns {
   position: relative;
   margin: 0.4em 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  transition: border-color 120ms ease;
-}
-
-.columns:hover,
-.columns:has(.columns-toolbar:focus-within),
-.columns:has(.columns-toolbar [data-state="open"]) {
-  border-color: var(--blockcn-border);
-}
-
-/* Add and remove live in a menu at the end. It shows with the border. */
-.columns-toolbar {
-  position: absolute;
-  z-index: 3;
-  inset-inline-end: 6px;
-  top: 6px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.columns:hover > .columns-toolbar,
-.columns-toolbar:focus-within,
-.columns-toolbar:has([data-state="open"]) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.columns-menu {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: var(--blockcn-popover);
-  color: var(--blockcn-foreground);
-  box-shadow: 0 0 0 1px var(--blockcn-border);
-  cursor: pointer;
-}
-
-.columns-menu svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.columns-menu:hover {
-  background: color-mix(in oklch, var(--foreground) 8%, var(--blockcn-popover));
 }
 
 /* The row is the React content wrapper; each column's outer node-view element
@@ -1060,9 +1010,8 @@ div:has(> .drag-handle) {
   gap: 16px;
 }
 
-/* The divider sits in the middle of the gap and shows while the pointer is on
-   the columns block. The resize handle covers the gap, so the line itself
-   does not take the hit. It stays visible during a resize drag. */
+/* The divider sits in the middle of the gap. The resize handle covers the gap,
+   so the line itself does not take the hit. */
 .columns-content .node-column + .node-column::before {
   content: "";
   position: absolute;
@@ -1076,11 +1025,27 @@ div:has(> .drag-handle) {
   transition: opacity 120ms ease;
 }
 
-.columns:hover .columns-content .node-column + .node-column::before,
-.columns:has(.column-resize:active) .columns-content .node-column + .node-column::before,
-.columns:has(.columns-toolbar:focus-within) .columns-content .node-column + .node-column::before,
-.columns:has(.columns-toolbar [data-state="open"]) .columns-content .node-column + .node-column::before {
+/* As in Notion, the line shows only while the gap itself is hovered, focused, or dragged. */
+.columns-content .node-column:has(.column-resize:hover) + .node-column::before,
+.columns-content .node-column:has(.column-resize:active) + .node-column::before,
+.columns-content .node-column:has(.column-resize:focus-visible) + .node-column::before {
   opacity: 1;
+}
+
+/* A block dragged to a block's side makes columns: a vertical line marks the spot,
+   and the horizontal drop cursor hides. */
+.columns-drop-indicator {
+  position: fixed;
+  z-index: 60;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--blockcn-drop-cursor);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+:root:has(.blockcn-column-drop) .notion-dropcursor {
+  display: none;
 }
 
 /* The blocks fill the column, so the gutter beside a line belongs to that line.

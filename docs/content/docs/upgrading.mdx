@@ -164,7 +164,7 @@ createMediaExtensions({ uploadFile: createUploadFile({ endpoint, getHeaders }) }
 
 Clicking a toggle chevron no longer writes the `open` attribute, so it is not undone, not synced, and it works while the editor is locked. `open` is only the default for a new toggle and for export. `setToggleOpen` still edits the attribute.
 
-The columns schema is `column{2,4}` (it was `column+`). A loaded 1-column layout unwraps. Columns past the fourth fold into the fourth. Widths rescale to 100. A collaborative document drops a schema-invalid columns block instead of repairing it, because y-tiptap removes invalid elements. Add and remove column are each one undo step. Resizing writes once on release.
+The columns schema is `column{2,4}` (it was `column+`); it is now `column{2,5}`, and a sixth column folds into the fifth. A loaded 1-column layout unwraps. Columns past the fourth fold into the fourth. Widths rescale to 100. A collaborative document drops a schema-invalid columns block instead of repairing it, because y-tiptap removes invalid elements. Add and remove column are each one undo step. Resizing writes once on release.
 
 ## Upload failures stay visible; files are checked before upload
 

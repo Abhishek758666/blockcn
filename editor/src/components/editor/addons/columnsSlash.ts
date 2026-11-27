@@ -40,7 +40,7 @@ function columnSlashItem(count: number): SlashItem {
   };
 }
 
-/** One slash row per column count, from `min` through `max` (2, 3, and 4 by default). */
+/** One slash row per column count, from `min` through `max` (2 to 5 by default, as in Notion). */
 export function columnsSlashCategory(options?: ColumnsOptions): SlashCategory {
   const { min, max } = columnLimits(options);
   const items: SlashItem[] = [];

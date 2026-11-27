@@ -19,9 +19,23 @@ import {
   type ImportReport,
 } from "../../lib/export/importPreview";
 import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
+import { snapshotEditorDocument } from "../../lib/export/snapshotEditor";
 import { editorDirection } from "../../editor-core/direction";
 
 export type UseExportOptions = ExportHandlers;
+
+/** The on-screen editor, when this page can paint it. A custom HTML serializer still wins. */
+async function visualHtml(editor: Editor, title: string, lang?: string): Promise<string | null> {
+  if (editor.isDestroyed) return null;
+  const root = editor.view?.dom;
+  if (!root?.isConnected) return null;
+  try {
+    return await snapshotEditorDocument(root, { title, dir: editorDirection(editor), lang });
+  } catch (error) {
+    console.error("Visual export failed", error);
+    return null;
+  }
+}
 
 /**
  * Document export. Pass custom serialize/download handlers to swap
@@ -59,6 +73,13 @@ export function useExport(
           return;
         }
         if (format === "html") {
+          const visual = options.serializeHtml ? null : await visualHtml(editor, documentTitle(json), options.lang);
+          if (visual) {
+            const filename = options.getFilename ? options.getFilename(documentTitle(json), "html") : `${slugifyFilename(documentTitle(json))}.html`;
+            options.onExport?.({ format: "html", filename, content: visual, doc: json });
+            setHtmlPreview({ filename, title: documentTitle(json), content: visual });
+            return;
+          }
           setHtmlPreview(await buildHtmlPreview(json, options, editor.schema, editorDirection(editor), editor));
           return;
         }
@@ -74,7 +95,14 @@ export function useExport(
           return;
         }
         if (format === "pdf") {
-          const preview = await buildHtmlPreview(json, options, editor.schema, editorDirection(editor), editor);
+          const title = documentTitle(json);
+          const visual = options.serializeHtml ? null : await visualHtml(editor, title, options.lang);
+          const preview = visual
+            ? {
+                filename: options.getFilename ? options.getFilename(title, "html") : `${slugifyFilename(title)}.html`,
+                content: visual,
+              }
+            : await buildHtmlPreview(json, options, editor.schema, editorDirection(editor), editor);
           options.onExport?.({
             format: "pdf",
             filename: preview.filename.replace(/\.html$/, ".pdf"),

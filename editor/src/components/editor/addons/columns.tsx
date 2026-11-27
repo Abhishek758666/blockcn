@@ -1,7 +1,7 @@
 import { columnsExport } from "./columnsSerialize";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useMessages } from "../../../components/editor/messagesContext";
-import { Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
+import { Extension, Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -14,13 +14,7 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
-import { Columns2, Ellipsis } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+import { Columns2 } from "lucide-react";
 import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
 import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { useDirection } from "../useDirection";
@@ -35,6 +29,7 @@ import {
   repairEligible,
   type ColumnsOptions,
 } from "./columnsRepair";
+import { columnsDropPlugin, removeEmptyColumnOnBackspace } from "./columnsDrop";
 export { columnLimits, evenWidths, isLayoutRepairLeader, MAX_COLUMNS, MIN_COLUMNS, type ColumnsOptions };
 
 declare module "@tiptap/core" {
@@ -242,37 +237,10 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
   );
 }
 
-function ColumnsView({ editor, getPos, node }: NodeViewProps) {
-  const count = node.childCount;
-  const { min, max } = bounds(editor);
-  const canEdit = useCanEdit(editor);
-  const messages = useMessages(editor).columns;
-  const at = () => getPos() ?? -1;
-
+/** No chrome of its own, as in Notion: columns are made by dropping a block beside another, and a column goes away when it is emptied. */
+function ColumnsView({ node }: NodeViewProps) {
   return (
-    <NodeViewWrapper className="columns" data-columns={count}>
-      {canEdit ? (
-        <div className="columns-toolbar" contentEditable={false}>
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger
-              type="button"
-              className="columns-menu"
-              aria-label={messages.menu}
-              onMouseDown={(event) => event.preventDefault()}
-            >
-              <Ellipsis aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={count >= max} onSelect={() => addColumn(editor, at())}>
-                {messages.add}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={count <= min} onSelect={() => removeLastColumn(editor, at())}>
-                {messages.remove}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : null}
+    <NodeViewWrapper className="columns" data-columns={node.childCount}>
       <NodeViewContent className="columns-content" />
     </NodeViewWrapper>
   );
@@ -311,7 +279,7 @@ const columnsLayoutKey = new PluginKey("blockcnColumnsLayout");
 const Columns = Node.create({
   name: "columns",
   group: "block",
-  content: "column{2,4}",
+  content: "column{2,5}",
   defining: true,
 
   addOptions() {
@@ -444,6 +412,26 @@ const Columns = Node.create({
   },
 });
 
+/**
+ * Side drops that make or extend columns, removal of a column a drop or Backspace empties.
+ * Runs ahead of the core drop guard, which would refuse the ordinary drop point inside
+ * some blocks (a table cell, for one) before a side drop could happen.
+ */
+const ColumnsDrop = Extension.create({
+  name: "columnsDrop",
+  priority: 1000,
+
+  addKeyboardShortcuts() {
+    return {
+      Backspace: () => removeEmptyColumnOnBackspace(this.editor, bounds(this.editor)),
+    };
+  },
+
+  addProseMirrorPlugins() {
+    return [columnsDropPlugin(this.editor, () => bounds(this.editor))];
+  },
+});
+
 export function createColumnsExtensions(options: ColumnsOptions = {}) {
   const limits = columnLimits(options);
   return [
@@ -454,6 +442,7 @@ export function createColumnsExtensions(options: ColumnsOptions = {}) {
       },
     }),
     Column,
+    ColumnsDrop,
     columnsExport,
   ];
 }

@@ -5,12 +5,12 @@ import type { Transaction } from "@tiptap/pm/state";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 
 export const MIN_COLUMNS = 2;
-export const MAX_COLUMNS = 4;
+export const MAX_COLUMNS = 5;
 
 export interface ColumnsOptions {
   /** Fewest columns. Defaults to 2. A single column is still unwrapped. */
   min?: number;
-  /** Most columns. Defaults to 4. Extras fold into the last one. */
+  /** Most columns. Defaults to 5, as in Notion. Extras fold into the last one. */
   max?: number;
   /** Divider between columns. Defaults to true. */
   resizable?: boolean;
@@ -117,7 +117,7 @@ export function isLayoutRepairLeader(editor: Editor): boolean {
 /**
  * Fixes layouts the schema alone can't keep valid when content arrives from
  * outside (setContent, JSON import, older documents): a lone column is
- * unwrapped, columns past the fourth are folded into the fourth, and widths
+ * unwrapped, columns past the limit are folded into the last one, and widths
  * are rescaled to sum to 100. Returns whether it changed anything.
  */
 /** Same rules as `normalizeColumns`, on JSON, so the content check sees a valid layout. */

@@ -9,17 +9,17 @@ Each row is one item in `editor/registry.json`. The command copies that item and
 | Item | Version | Install |
 | --- | --- | --- |
 | `editor-ui` | 0.1.0 | `npx shadcn@latest add https://blockycn.vercel.app/r/editor-ui.json` |
-| `editor-core` | 0.1.13 | `npx shadcn@latest add https://blockycn.vercel.app/r/editor-core.json` |
-| `editor-shell` | 0.1.6 | `npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json` |
+| `editor-core` | 0.1.14 | `npx shadcn@latest add https://blockycn.vercel.app/r/editor-core.json` |
+| `editor-shell` | 0.1.7 | `npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json` |
 | `editor-vanilla` | 0.1.0 | `npx shadcn@latest add https://blockycn.vercel.app/r/editor-vanilla.json` |
 | `media-blocks` | 0.1.2 | `npx shadcn@latest add https://blockycn.vercel.app/r/media-blocks.json` |
 | `excalidraw-block` | 0.1.0 | `npx shadcn@latest add https://blockycn.vercel.app/r/excalidraw-block.json` |
-| `table-toolbar` | 0.1.1 | `npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json` |
-| `export-menu` | 0.1.5 | `npx shadcn@latest add https://blockycn.vercel.app/r/export-menu.json` |
+| `table-toolbar` | 0.1.2 | `npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json` |
+| `export-menu` | 0.1.6 | `npx shadcn@latest add https://blockycn.vercel.app/r/export-menu.json` |
 | `ai-menu` | 0.1.1 | `npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json` |
 | `collaboration` | 0.1.2 | `npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json` |
 | `math` | 0.1.0 | `npx shadcn@latest add https://blockycn.vercel.app/r/math.json` |
-| `columns` | 0.1.0 | `npx shadcn@latest add https://blockycn.vercel.app/r/columns.json` |
+| `columns` | 0.1.1 | `npx shadcn@latest add https://blockycn.vercel.app/r/columns.json` |
 | `mentions` | 0.1.1 | `npx shadcn@latest add https://blockycn.vercel.app/r/mentions.json` |
 | `toc` | 0.1.0 | `npx shadcn@latest add https://blockycn.vercel.app/r/toc.json` |
 | `comments` | 0.1.2 | `npx shadcn@latest add https://blockycn.vercel.app/r/comments.json` |
@@ -81,7 +81,7 @@ npx shadcn@latest add https://blockycn.vercel.app/r/excalidraw-block.json
 
 ### table-toolbar
 
-BubbleMenu-based floating toolbar for row/column operations on the table block, plus the table extension and slash-menu entry. Contributes `tableExtensions` (spread into your extensions array) and `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).
+Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Contributes `tableExtensions` (spread into your extensions array), `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`), and `TableHandleMenu` (render it in `Editor.Chrome`). The older floating `TableToolbar` is still included for apps that compose it themselves.
 
 ```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
@@ -121,7 +121,7 @@ npx shadcn@latest add https://blockycn.vercel.app/r/math.json
 
 ### columns
 
-A 2–4 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.
+Notion-style columns: drag a block to another block's side to put them in columns, or beside a column to add one (2–5). A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.
 
 ```npm
 npx shadcn@latest add https://blockycn.vercel.app/r/columns.json

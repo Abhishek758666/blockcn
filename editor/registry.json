@@ -1264,7 +1264,7 @@
       "name": "columns",
       "type": "registry:component",
       "title": "Columns",
-      "description": "A 2–4 column layout block with drag-to-resize handles. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "description": "Notion-style columns: drag a block to another block's side to put them in columns, or beside a column to add one (2–5). A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/columnsSerialize.ts",
@@ -1280,6 +1280,16 @@
           "path": "src/components/editor/addons/columnsRepair.ts",
           "type": "registry:lib",
           "target": "src/components/editor/addons/columnsRepair.ts"
+        },
+        {
+          "path": "src/components/editor/addons/columnsSlash.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsSlash.ts"
+        },
+        {
+          "path": "src/components/editor/addons/columnsDrop.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsDrop.ts"
         }
       ],
       "registryDependencies": [
@@ -1293,7 +1303,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {

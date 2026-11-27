@@ -83,6 +83,9 @@ test("the table is full width and its controls add no scrollbars", async ({ page
   const add = await page.getByRole("button", { name: "Add column after" }).boundingBox();
   expect(Math.abs(table!.width - column!.width)).toBeLessThan(2);
   expect(add!.x).toBeGreaterThanOrEqual(table!.x + table!.width);
+  // The add-column bar spans the table's height, no more.
+  expect(Math.abs(add!.y - table!.y)).toBeLessThan(1);
+  expect(Math.abs(add!.height - table!.height)).toBeLessThan(1);
   await expect(editor(page).locator("th").first()).toHaveCSS("position", "relative");
 });
 

@@ -47,7 +47,6 @@ test("collaboration: seeded once, edits sync, read-only can't edit or resize col
   await expect(reader.getByText("Read-only")).toBeVisible();
   await expect(editor(reader)).toHaveAttribute("contenteditable", "false");
   await expect(editor(reader).locator(".columns")).toHaveCount(1);
-  await expect(reader.locator(".columns-toolbar")).toHaveCount(0);
   await expect(reader.locator(".column-resize")).toHaveCount(0);
   // The token is gone from the address bar.
   expect(reader.url()).not.toContain("token=");

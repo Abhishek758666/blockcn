@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A fresh `shadcn add editor-shell` compiles again: `editor-shell` ships `ShortcutKeys.tsx` (the side menu's shortcut keys), and `editor-ui` ships the `tabs` primitive the callout picker uses.
 - HTML and Word import parse markup in a detached document, so an `onerror` handler in the file does not run. A `data:` image is re-uploaded only when it is a PNG, JPEG, GIF, or WebP. Embeds are https, matching the allowlist comment.
 - Markdown export writes an alignment wrapper only for `end`, `left`, `right`, `center`, or `justify`. Link and image destinations percent-encode spaces and the characters that would close the link. A code fence drops backticks and newlines from the language and the filename.
 - Moving or sorting a table leaves the caret in the destination cell. A header column is not treated as a header row, so the first data row is sorted.

@@ -2,7 +2,7 @@ import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/re
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "lucide-react";
 import { memo, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { CALLOUT_COLORS } from "../../../editor-core/schema/callout";
 import {

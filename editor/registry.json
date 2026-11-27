@@ -70,6 +70,11 @@
           "target": "src/components/editor/ui/input-group.tsx"
         },
         {
+          "path": "src/components/editor/ui/tabs.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/tabs.tsx"
+        },
+        {
           "path": "src/components/ui/button.tsx",
           "type": "registry:ui",
           "target": "src/components/ui/button.tsx"
@@ -128,6 +133,11 @@
           "path": "src/components/ui/input-group.tsx",
           "type": "registry:ui",
           "target": "src/components/ui/input-group.tsx"
+        },
+        {
+          "path": "src/components/ui/tabs.tsx",
+          "type": "registry:ui",
+          "target": "src/components/ui/tabs.tsx"
         }
       ],
       "registryDependencies": [],
@@ -543,6 +553,11 @@
           "path": "src/components/editor/SideMenu.tsx",
           "type": "registry:component",
           "target": "src/components/editor/SideMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/ShortcutKeys.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ShortcutKeys.tsx"
         },
         {
           "path": "src/components/editor/touchDragHandle.tsx",

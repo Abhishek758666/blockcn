@@ -9,6 +9,13 @@ if (typeof window !== "undefined") {
   Element.prototype.scrollIntoView ??= () => {};
   // Excalidraw probes canvas support; jsdom only has it with the `canvas` package.
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement["getContext"];
+  // Radix measures tooltip and popover arrows with ResizeObserver, which jsdom lacks.
+  // Files that need a working observer still install their own.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
 }
 
 // vmThreads runs each file in its own VM context; Node's web-stream classes

@@ -4,7 +4,7 @@ const rect = () => new DOMRect(0, 0, 1, 1);
 Range.prototype.getBoundingClientRect = rect;
 Range.prototype.getClientRects = () => [rect()] as unknown as DOMRectList;
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -68,6 +68,9 @@ it("shows the configured shortcut on the bold tooltip", async () => {
   editor!.commands.focus();
   editor!.commands.setTextSelection({ from: 1, to: 6 });
   const bold = await screen.findByRole("button", { name: "Bold" });
-  expect(bold.getAttribute("title")).toBe(`Bold (${formatShortcut("Mod-Shift-b")})`);
+  // The shortcut is in the button's tooltip, which opens on keyboard focus.
+  act(() => bold.focus());
+  const tooltip = await screen.findByRole("tooltip");
+  expect(tooltip.textContent).toBe(`Bold${formatShortcut("Mod-Shift-b")}`);
   unmount();
 });

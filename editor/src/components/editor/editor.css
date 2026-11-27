@@ -288,17 +288,19 @@ div:has(> .drag-handle) {
 .blockcn-editor table th {
   position: relative;
   min-width: 6rem;
-  height: 2.25rem;
+  height: 2.0625rem;
   border: 1px solid var(--blockcn-border) !important;
-  padding: 0.5rem 0.65rem !important;
+  padding: 0.4375rem 0.5625rem !important;
+  font-size: 0.875rem;
+  line-height: 1.5;
   vertical-align: top;
   box-sizing: border-box;
 }
 
 .ProseMirror table th,
 .blockcn-editor table th {
-  background: var(--blockcn-surface-muted) !important;
-  font-weight: 600;
+  background: var(--blockcn-surface-muted);
+  font-weight: 500;
   text-align: start;
 }
 
@@ -347,15 +349,17 @@ div:has(> .drag-handle) {
 .ProseMirror .blockcn-table,
 .blockcn-editor .blockcn-table {
   --table-add-room: 1.75rem;
+  --table-grip-room: 0.5rem;
   position: relative;
   isolation: isolate;
   overflow: visible;
-  margin-block: 0.75rem calc(0.75rem - var(--table-add-room));
+  margin-block: calc(0.75rem - var(--table-grip-room)) calc(0.75rem - var(--table-add-room));
 }
 
+/* The top padding leaves room for the column grip, which straddles the table's top edge. */
 .table-scroll {
   overflow-x: auto;
-  padding-block-end: var(--table-add-room);
+  padding-block: var(--table-grip-room) var(--table-add-room);
 }
 
 .table-frame {
@@ -388,6 +392,131 @@ div:has(> .drag-handle) {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* Holds the row grip, outside the scroller so it can hang over the table's start edge. */
+.table-rail {
+  position: absolute;
+  top: 0;
+  bottom: var(--table-add-room);
+  inset-inline-start: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+/* Row and column grips: six dots straddling the table's start and top edges.
+   tableView.ts sets the row grip's top and the column grip's left (physical, measured). */
+.table-grip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--blockcn-border);
+  border-radius: 0.25rem;
+  background: var(--blockcn-surface);
+  color: var(--blockcn-muted);
+  box-shadow: 0 1px 2px var(--blockcn-shadow);
+  cursor: grab;
+  pointer-events: auto;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.table-grip[hidden] {
+  display: none;
+}
+
+.table-grip svg {
+  fill: currentColor;
+}
+
+.table-grip-row {
+  width: 0.875rem;
+  height: 1.25rem;
+  inset-inline-start: -0.4375rem;
+  transform: translateY(-50%);
+}
+
+.table-grip-row svg {
+  width: 0.5rem;
+  height: 0.8rem;
+}
+
+.table-grip-column {
+  top: -0.4375rem;
+  width: 1.25rem;
+  height: 0.875rem;
+  transform: translateX(-50%);
+}
+
+.table-grip-column svg {
+  width: 0.8rem;
+  height: 0.5rem;
+}
+
+.blockcn-table:hover .table-grip,
+.blockcn-table[data-dragging] .table-grip,
+.table-grip:focus-visible,
+.table-grip[data-open] {
+  opacity: 1;
+}
+
+.table-grip:hover {
+  background: var(--blockcn-surface-muted);
+  color: var(--blockcn-foreground);
+}
+
+.table-grip[data-open],
+.blockcn-table[data-dragging] .table-grip {
+  border-color: var(--blockcn-column-resize);
+  background: var(--blockcn-column-resize);
+  color: var(--blockcn-surface);
+}
+
+.table-grip:focus-visible {
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 2px;
+}
+
+.blockcn-table[data-dragging],
+.blockcn-table[data-dragging] * {
+  cursor: grabbing !important;
+}
+
+/* Touch screens have no hover: the caret's row and column show their grips. */
+@media (hover: none) {
+  .blockcn-table[data-caret] .table-grip {
+    opacity: 1;
+  }
+}
+
+/* Where a dragged row or column lands. */
+.table-drop-line {
+  position: absolute;
+  z-index: 4;
+  background: var(--blockcn-column-resize);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.table-drop-line[hidden] {
+  display: none;
+}
+
+.table-drop-line[data-axis="row"] {
+  inset-inline: 0;
+  height: 3px;
+  transform: translateY(-50%);
+}
+
+.table-drop-line[data-axis="column"] {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
 }
 
 .table-add {
@@ -449,7 +578,8 @@ div:has(> .drag-handle) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .table-add {
+  .table-add,
+  .table-grip {
     transition: none;
   }
 }

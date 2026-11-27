@@ -78,6 +78,9 @@ export function shouldShowTextToolbar({
   if (isEditorLocked(state)) return false;
   // A node selection is not a text selection.
   if (state.selection instanceof NodeSelection) return false;
+  // A whole table row or column (a grip's selection) gets the grip's menu instead.
+  const cells = state.selection as { isRowSelection?: () => boolean; isColSelection?: () => boolean };
+  if (cells.isRowSelection?.() || cells.isColSelection?.()) return false;
   if (activeNodeHidesTextToolbar(editor)) return false;
   return true;
 }

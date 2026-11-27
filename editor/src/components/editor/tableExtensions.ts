@@ -1,10 +1,45 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { TableKit } from "@tiptap/extension-table";
 import { BlockcnTableView } from "./tableView";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { forgetTableEditor, rememberTableEditor, rtlColumnResize } from "./tableResize";
-import { nudgeTableColumn, nudgeTableRow, sortTableColumn } from "./tableOps";
+import { nudgeTableColumn, nudgeTableRow, sortTableColumn, tableAround } from "./tableOps";
+import { TABLE_CARET_EVENT, TABLE_FOCUS_GRIP_EVENT, type TableCellEventDetail } from "./tableView";
 
-/** `backgroundColor` on cells and headers, set from the table toolbar. */
+function tableDom(view: EditorView, pos: number): HTMLElement | null {
+  const dom = view.nodeDOM(pos);
+  return dom instanceof HTMLElement ? dom : null;
+}
+
+function emit(target: HTMLElement | null, name: string, detail: TableCellEventDetail | null) {
+  target?.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+/** Tells each table which cell holds the caret, so its grips can follow it on touch screens. */
+const tableCaret = new Plugin({
+  key: new PluginKey("blockcnTableCaret"),
+  view(view) {
+    let current: HTMLElement | null = null;
+    const sync = (next: EditorView) => {
+      const found = tableAround(next.state);
+      const dom = found ? tableDom(next, found.pos) : null;
+      if (current && current !== dom) emit(current, TABLE_CARET_EVENT, null);
+      current = dom;
+      if (found) emit(dom, TABLE_CARET_EVENT, { row: found.row, col: found.col });
+    };
+    sync(view);
+    return {
+      update: (next, prev) => {
+        if (next.state.selection.eq(prev.selection) && next.state.doc.eq(prev.doc)) return;
+        sync(next);
+      },
+      destroy: () => emit(current, TABLE_CARET_EVENT, null),
+    };
+  },
+});
+
+/** `backgroundColor` and `textColor` on cells and headers, set from the row and column menus. */
 const TableCellBackground = Extension.create({
   name: "tableCellBackground",
   addGlobalAttributes() {
@@ -19,6 +54,15 @@ const TableCellBackground = Extension.create({
               const color = attributes.backgroundColor;
               if (typeof color !== "string" || !color) return {};
               return { style: `background-color: ${color}` };
+            },
+          },
+          textColor: {
+            default: null,
+            parseHTML: (element) => element.style.color || null,
+            renderHTML: (attributes) => {
+              const color = attributes.textColor;
+              if (typeof color !== "string" || !color) return {};
+              return { style: `color: ${color}` };
             },
           },
         },
@@ -59,8 +103,23 @@ const TableChrome = Extension.create({
     };
   },
 
+  addKeyboardShortcuts() {
+    // The formatting toolbar takes this key when text is selected; with a caret in a cell, it reaches the row grip.
+    const binding = this.editor.storage.editorCommands?.shortcuts?.focusToolbar ?? "Alt-F10";
+    const keys = binding === false ? [] : typeof binding === "string" ? [binding] : [...binding];
+    const focusGrip = () => {
+      const { state, view } = this.editor;
+      if (!state.selection.empty || !this.editor.isEditable) return false;
+      const found = tableAround(state);
+      if (!found) return false;
+      emit(tableDom(view, found.pos), TABLE_FOCUS_GRIP_EVENT, { row: found.row, col: found.col });
+      return true;
+    };
+    return Object.fromEntries(keys.map((key) => [key, focusGrip]));
+  },
+
   addProseMirrorPlugins() {
-    return [rtlColumnResize(this.editor)];
+    return [rtlColumnResize(this.editor), tableCaret];
   },
 });
 
@@ -68,7 +127,7 @@ const TableChrome = Extension.create({
 export interface TableOptions {
   /** Column drag handles. Defaults to true. */
   resizable?: boolean;
-  /** `backgroundColor` on cells and headers, set from the table toolbar. Defaults to true. */
+  /** `backgroundColor` and `textColor` on cells and headers, set from the row and column menus. Defaults to true. */
   cellBackgrounds?: boolean;
 }
 

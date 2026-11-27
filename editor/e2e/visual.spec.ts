@@ -23,7 +23,7 @@ async function freeze(page: Page, theme: "light" | "dark") {
 async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
   await freeze(page, theme);
   await page.goto(url);
-  await expect(editor(page)).toContainText("Welcome to blockcn");
+  await expect(editor(page)).toContainText(/Welcome to blockcn/i);
   const math = page.locator(".tiptap-mathematics-render").first();
   await math.scrollIntoViewIfNeeded();
   await expect(page.locator(".katex").first()).toBeVisible();
@@ -146,13 +146,15 @@ test("the side menu open", async ({ page }) => {
   await expect(menu).toHaveScreenshot("menu-side.png");
 });
 
-test("the table toolbar open", async ({ page }) => {
+test("a table row grip's menu open", async ({ page }) => {
   await freeze(page, "light");
   await emptyDocument(page);
   await editor(page).locator("p").click();
   await page.keyboard.type("/table");
   await page.keyboard.press("Enter");
-  const toolbar = page.getByRole("toolbar", { name: "Table" });
-  await expect(toolbar).toBeVisible();
-  await expect(toolbar).toHaveScreenshot("toolbar-table.png");
+  await page.keyboard.press("Alt+F10");
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu", { name: "Row options" });
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveScreenshot("menu-table-row.png");
 });

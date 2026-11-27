@@ -217,8 +217,13 @@ describe("P2: every string in the chrome comes from messages", () => {
       editor.commands.focus();
       editor.commands.setTextSelection(3);
     });
-    await screen.findByRole("button", { name: "§Add column" });
+    // The caret's cell shows its grips; the row grip opens the row menu.
+    fireEvent.click(await screen.findByRole("button", { name: "§Row options" }), { detail: 0 });
+    await screen.findByRole("menu", { name: "§Row options" });
     expect(untranslated()).toEqual([]);
+    act(() => {
+      fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    });
     act(() => {
       let imagePos = 0;
       editor.state.doc.forEach((node, offset) => {

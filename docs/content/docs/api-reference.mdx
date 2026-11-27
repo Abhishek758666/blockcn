@@ -199,7 +199,7 @@ import { Editor } from "@/components/editor/Editor";
 | `ExportMenu` | `editor?`, `hooks?: ExportHandlers` | From `export-menu`. File menu: import `.md`, `.html`, `.docx`, or a paste, after a report (replace or insert, one undo step). Export HTML, Markdown, or Word, or print a PDF. Word and the importer load on first use. Uses the surrounding `Editor` when `editor` is omitted. |
 | `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
 
-`useEditorContext(editor?)` returns the editor you pass, or the one from `Editor`. `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
+`useEditorContext(editor?)` returns the editor you pass, or the one from `Editor`. `TableHandleMenu`, `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
 
 ### Custom toolbar
 
@@ -320,7 +320,7 @@ const fr: PartialMessages = {
 | Add-on | Extensions | Slash category | UI |
 | --- | --- | --- | --- |
 | Media (`@/components/editor/…`) | `mediaExtensions` or `createMediaExtensions({ uploadFile })` from `mediaExtensions` | `MEDIA_SLASH_CATEGORY` from `mediaSlashItems` | `<MediaToolbars />` from `MediaToolbars` |
-| Tables | `tableExtensions` or `createTableExtensions({ resizable, cellBackgrounds })` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar />` from `TableToolbar`. Sort, move row, and move column are in the toolbar. Hover handles reorder, and "+" adds a row or column |
+| Tables | `tableExtensions` or `createTableExtensions({ resizable, cellBackgrounds })` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableHandleMenu />` from `TableHandleMenu`: the menu the row and column grips open. Grips drag to reorder, and the bars add a row or column. `<TableToolbar />` is the older floating toolbar (merge, split, sort, move) |
 | Whiteboard | `excalidrawExtensions` or `createExcalidrawExtensions({ theme })` from `excalidrawExtensions` | `EXCALIDRAW_SLASH_CATEGORY` from `excalidrawSlashItems` | none |
 | Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` or `aiSlashItems(actions)` from `ai/aiSlashItems` | `<AskAI endpoint? transport? actions? systemPrompt? />` from `ai/AskAI`. `transport` wins over `endpoint`. `ai({ autocomplete: true })` adds ghost text (Tab accepts, Escape dismisses). |
 | Math | `mathExtensions` or `createMathExtensions({ katexOptions })` from `addons/math` | `MATH_SLASH_CATEGORY` | none (KaTeX renders the nodes) |

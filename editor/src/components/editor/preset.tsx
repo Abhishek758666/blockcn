@@ -6,7 +6,7 @@ import {
   type BlockcnAddon,
   type CreateBlockcnEditorOptions,
 } from "../../editor-core/addon";
-import { COLUMNS_SLASH_CATEGORY, createColumnsExtensions, type ColumnsOptions } from "./addons/columns";
+import { columnsSlashCategory, createColumnsExtensions, type ColumnsOptions } from "./addons/columns";
 import { columnsSerializers } from "./addons/columnsSerialize";
 import { createMathExtensions, MATH_SLASH_CATEGORY, type MathOptions } from "./addons/math";
 import { mathSerializers } from "./addons/mathSerialize";
@@ -53,7 +53,7 @@ import { MEDIA_SLASH_CATEGORY } from "./mediaSlashItems";
 import { MediaToolbars } from "./MediaToolbars";
 import { createTableExtensions, type TableOptions } from "./tableExtensions";
 import { TABLE_SLASH_CATEGORY } from "./tableSlashItems";
-import { TableToolbar } from "./TableToolbar";
+import { TableHandleMenu } from "./TableHandleMenu";
 import { calloutExtension, codeBlockExtension, toggleExtension } from "./blocks/coreBlocks";
 import { reactSlashMenu } from "./slashReact";
 
@@ -85,7 +85,7 @@ export function table(options?: TableOptions): BlockcnAddon<ReactNode> {
     id: "table",
     extensions: createTableExtensions(options),
     slash: TABLE_SLASH_CATEGORY,
-    chrome: createElement(TableToolbar),
+    chrome: createElement(TableHandleMenu),
   });
 }
 
@@ -161,7 +161,7 @@ export function columns(options?: ColumnsOptions): BlockcnAddon<ReactNode> {
   return addon({
     id: "columns",
     extensions: createColumnsExtensions(options),
-    slash: COLUMNS_SLASH_CATEGORY,
+    slash: columnsSlashCategory(options),
     serializers: columnsSerializers,
   });
 }

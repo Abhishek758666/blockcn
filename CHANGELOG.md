@@ -10,6 +10,11 @@
 - Find does not match across a line break or a mention. Replace all continues past the 1000-match panel cap and does not overwrite a match whose text changed. `$$` in a regex replacement inserts one `$`.
 - Autosave keeps the last edit when the hook unmounts during a save. Undoing the deletion of a comment thread does not restore a mark for a thread that is gone. The comment shortcut uses the selection after Shift+Arrow. Following a collaborator uses their client id when two people share a name, and the first version waits until the room has synced.
 
+### Changed
+
+- Tables work like Notion's. Hovering a cell shows a grip on its row's start edge and its column's top edge. Click a grip for its menu: Color (text and background), Insert above/below or left/right, Duplicate, Clear contents, and Delete; the first row's menu toggles the header row and the first column's toggles the header column. Drag a grip to reorder; the drop line shows where it lands, and the move is its own undo step. Alt+F10 in a cell focuses the row grip, Tab switches to the column grip, Enter opens the menu, and Arrow keys move the line. On a touch screen the caret's grips stay visible. Cells are tighter (14px text), header cells are medium weight, and a header cell can take a background colour. The default `table()` add-on no longer shows the floating table toolbar, so merge, split, and sort are not in the default UI; `TableToolbar` is still exported. Cells store `textColor` next to `backgroundColor`, and HTML export writes both.
+- The text colour and highlight pickers show the palette only; the custom colour input is gone.
+
 ### Added
 
 - A starter add-on in `templates/addon` (a banner node, a slash item, a toolbar button, a serializer, a test, and a registry entry) and a [Publishing an add-on](/docs/publishing) page. [Registry](/docs/registry) lists every first-party item and its install command, generated from `editor/registry.json`.
@@ -91,6 +96,10 @@
 - editor-shell 0.1.3: long-press dragging on the touch block handle.
 - editor-core 0.1.13: no React. A DOM slash menu, and schema-only code, callout, and toggle blocks.
 - editor-shell 0.1.6: the React slash menu, React node views, and the editor context.
+- editor-core 0.1.14: table grip and menu strings, no custom-colour strings, and no formatting toolbar on a whole-row or whole-column selection.
+- editor-shell 0.1.7: the text and highlight pickers offer the palette only.
+- table-toolbar 0.1.2: row and column grips with a Notion-style menu and drag to reorder, cell text and background colours, and `TableHandleMenu`.
+- export-menu 0.1.6: cell text and background colours in the HTML export.
 - editor-vanilla 0.1.0: `mountBlockcnEditor` for a page that does not use React.
 - editor-core 0.1.12: autocomplete hint, summarize-document, and comment-reply suggestion strings, and a word diff for grammar previews.
 - ai-menu 0.1.1: ghost-text autocomplete, summarize document, a grammar diff preview, and suggested comment replies.

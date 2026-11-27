@@ -253,7 +253,12 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
 function cellBox(style: string, node: JSONContent): string {
   const widths = node.attrs?.colwidth;
   const width = Array.isArray(widths) ? widths.find((value) => typeof value === "number" && value > 0) : undefined;
-  return typeof width === "number" ? `${style};width:${Math.round(width)}px` : style;
+  let box = typeof width === "number" ? `${style};width:${Math.round(width)}px` : style;
+  const background = node.attrs?.backgroundColor;
+  if (typeof background === "string" && background) box += `;background:${escapeHtml(resolvePaletteColor(background))}`;
+  const color = node.attrs?.textColor;
+  if (typeof color === "string" && color) box += `;color:${escapeHtml(resolvePaletteColor(color))}`;
+  return box;
 }
 
 function serializeBlockHtml(node: JSONContent, ctx: SerializeCtx): string {

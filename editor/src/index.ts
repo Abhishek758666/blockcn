@@ -247,9 +247,13 @@ export {
   TABLE_SLASH_CATEGORY,
 } from "./components/editor/tableSlashItems";
 export {
-  /** Floating row and column toolbar. @category table-toolbar */
+  /** Floating row and column toolbar. Not in the default preset since the row and column grips replaced it. @category table-toolbar */
   TableToolbar,
 } from "./components/editor/TableToolbar";
+export {
+  /** Menu opened by a table's row and column grips: colour, insert, duplicate, clear, delete, and header toggles. @category table-toolbar */
+  TableHandleMenu,
+} from "./components/editor/TableHandleMenu";
 export {
   /** Whiteboard extensions used when you are not going through the preset. @category excalidraw-block */
   excalidrawExtensions,

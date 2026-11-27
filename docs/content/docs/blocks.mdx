@@ -43,7 +43,7 @@ import { MEDIA_SLASH_CATEGORY } from "@/components/editor/mediaSlashItems";
 import { MediaToolbars } from "@/components/editor/MediaToolbars";
 import { tableExtensions } from "@/components/editor/tableExtensions";
 import { TABLE_SLASH_CATEGORY } from "@/components/editor/tableSlashItems";
-import { TableToolbar } from "@/components/editor/TableToolbar";
+import { TableHandleMenu } from "@/components/editor/TableHandleMenu";
 import { excalidrawExtensions } from "@/components/editor/excalidrawExtensions";
 import { EXCALIDRAW_SLASH_CATEGORY } from "@/components/editor/excalidrawSlashItems";
 
@@ -82,7 +82,7 @@ export function BlockEditor() {
           <Editor.SideMenu />
           <Editor.FormattingToolbar />
           <MediaToolbars />
-          <TableToolbar />
+          <TableHandleMenu />
         </Editor.Chrome>
       </Editor.Frame>
       <Editor.Outline />
@@ -91,7 +91,7 @@ export function BlockEditor() {
 }
 ```
 
-- `MediaToolbars` and `TableToolbar` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render. The table toolbar is a keyboard-reachable toolbar: merge and split cells, header row, header column, and cell background, along with adding and deleting rows and columns. It also sorts the current column and moves the current row or column. Hovering a table shows a drag handle on each row and column, and a "+" that adds one at the end. The header row stays visible while the table scrolls. A column width is stored on the cells and written into the exported HTML. In a right-to-left document, the resize handle sits on the inline end of the column. `table({ resizable, cellBackgrounds })` turns column resizing and the cell-background buttons off. Both default to on. Sorting and reordering skip a table that has a merged cell.
+- `MediaToolbars` and `TableHandleMenu` read the editor from context, so they render inside `Editor`. Pass `editor` only to override that. The early return is there because `useEditor` is `null` on the first render. Tables work like Notion's: hovering a cell shows a grip on its row's start edge and its column's top edge. Click a grip for its menu (Color with text and background colours, Insert above/below or left/right, Duplicate, Clear contents, Delete); the first row's menu toggles the header row and the first column's toggles the header column. Drag a grip to reorder, and the move is its own undo step. From the keyboard, Alt+F10 in a cell focuses the row grip, Tab switches to the column grip, Enter opens the menu, and Arrow keys move the line. Bars along the end and the bottom add a column or a row. The header row stays visible while the table scrolls. A column width is stored on the cells and written into the exported HTML, along with each cell's `textColor` and `backgroundColor`. In a right-to-left document, the resize handle sits on the inline end of the column. `table({ resizable, cellBackgrounds })` turns column resizing and the Color submenu off. Both default to on. Duplicate, Clear contents, and drag skip a table that has a merged cell. The older floating `TableToolbar` (merge, split, sort, move buttons) is still exported if you want to render it yourself.
 
 </Step>
 <Step>

@@ -65,7 +65,7 @@ test("the side menu opens from the keyboard and moves a block down", async ({ pa
   await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
 });
 
-test("the table toolbar is keyboard reachable", async ({ page }) => {
+test("the table grips are keyboard reachable", async ({ page }) => {
   await emptyDocument(page);
   // Click the empty paragraph. The editor is at least 70vh, so a click on
   // .ProseMirror itself lands in the padding, not in the text.
@@ -77,12 +77,27 @@ test("the table toolbar is keyboard reachable", async ({ page }) => {
   const table = editor(page).locator("table");
   await expect(table).toBeVisible();
   await expect(table.locator("th").first()).toBeVisible();
-  const toolbar = page.getByRole("toolbar", { name: "Table" });
-  await toolbar.getByRole("button").first().focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(toolbar.getByRole("button").nth(1)).toBeFocused();
-  await toolbar.getByRole("button", { name: "Header row" }).click();
+  // Alt+F10 from a cell focuses its row grip; Enter opens the row menu.
+  await page.keyboard.press("Alt+F10");
+  await expect(page.getByRole("button", { name: "Row options" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu", { name: "Row options" });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitemcheckbox", { name: "Header row" }).click();
   await expect(table.locator("th")).toHaveCount(0);
-  await toolbar.getByRole("button", { name: "Cell background", exact: true }).click();
-  await expect(table.locator("[style*='background']").first()).toBeVisible();
+  // The menu fades out over the cells; wait until it is gone before clicking one.
+  await expect(menu).toBeHidden();
+  // Tab reaches the column grip, and Arrow keys move the column.
+  await table.locator("td").nth(1).click();
+  // The click ends the row's cell selection. Keys typed in the same instant
+  // still go to that selection (prosemirror-tables, also after a mouse-drawn
+  // cell selection), so give the click a moment, as a person would.
+  await page.waitForTimeout(300);
+  await page.keyboard.type("x");
+  await expect(table.locator("td").nth(1)).toHaveText("x");
+  await page.keyboard.press("Alt+F10");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Column options" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(table.locator("tr").first().locator("td").first()).toHaveText("x");
 });

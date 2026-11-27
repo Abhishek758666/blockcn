@@ -25,11 +25,6 @@ import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/
 import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { useDirection } from "../useDirection";
 import {
-  SLASH_CATEGORY_ADVANCED,
-  SLASH_CATEGORY_ORDER,
-  type SlashCategory,
-} from "../../../editor-core/slash/items";
-import {
   columnLimits,
   evenWidths,
   isLayoutRepairLeader,
@@ -494,24 +489,4 @@ export const COLUMNS_TURN_INTO: TurnIntoItem[] = [
   },
 ];
 
-export const COLUMNS_SLASH_CATEGORY: SlashCategory = {
-  id: SLASH_CATEGORY_ADVANCED,
-  title: "Advanced",
-  order: SLASH_CATEGORY_ORDER[SLASH_CATEGORY_ADVANCED],
-  items: [
-    {
-      id: "columns",
-      type: "columns",
-      label: "Columns",
-      description: "Two to four resizable columns",
-      keywords: ["columns", "layout", "advanced"],
-      icon: Columns2,
-      category: SLASH_CATEGORY_ADVANCED,
-      // Columns don't nest.
-      isAvailable: (editor) => !insideColumn(editor.state.selection.$from),
-      command: (editor, range) => {
-        editor.chain().focus().deleteRange(range).insertColumns(2).run();
-      },
-    },
-  ],
-};
+export { COLUMNS_SLASH_CATEGORY, columnsSlashCategory } from "./columnsSlash";

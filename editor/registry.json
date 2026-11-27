@@ -495,7 +495,7 @@
         "highlight.js@11.11.2"
       ],
       "meta": {
-        "version": "0.1.13"
+        "version": "0.1.14"
       }
     },
     {
@@ -690,7 +690,7 @@
         "radix-ui@1.6.6"
       ],
       "meta": {
-        "version": "0.1.6"
+        "version": "0.1.7"
       }
     },
     {
@@ -928,9 +928,14 @@
     {
       "name": "table-toolbar",
       "type": "registry:component",
-      "title": "Table Toolbar",
-      "description": "BubbleMenu-based floating toolbar for row/column operations on the table block, plus the table extension and slash-menu entry. Contributes `tableExtensions` (spread into your extensions array) and `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "title": "Table",
+      "description": "Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Contributes `tableExtensions` (spread into your extensions array), `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`), and `TableHandleMenu` (render it in `Editor.Chrome`). The older floating `TableToolbar` is still included for apps that compose it themselves.",
       "files": [
+        {
+          "path": "src/components/editor/TableHandleMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/TableHandleMenu.tsx"
+        },
         {
           "path": "src/components/editor/TableToolbar.tsx",
           "type": "registry:component",
@@ -974,7 +979,7 @@
         "@tiptap/core@3.29.0"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {
@@ -1053,7 +1058,7 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {

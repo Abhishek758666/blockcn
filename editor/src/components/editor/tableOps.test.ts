@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { serializeHtmlBody } from "@/lib/export/serialize";
 import { createEditor, doc, p, text } from "@/test/editor";
-import { resizedWidth } from "./tableOps";
+import { clearTableLine, duplicateTableLine, isHeaderLine, resizedWidth, selectTableLine, type TableAxis } from "./tableOps";
 import { tableExtensions } from "./tableExtensions";
 
 let editor: Editor;
@@ -190,5 +190,109 @@ describe("audit 2026-11-15: table ops", () => {
     editor.commands.setTextSelection(cellPositions()[1]! + 2);
     expect(editor.commands.sortTableColumn("asc")).toBe(true);
     expect(grid().map((row) => row[1])).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("row and column grips", () => {
+  function tablePos(): number {
+    let found = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (found < 0 && node.type.name === "table") found = pos;
+      return found < 0;
+    });
+    return found;
+  }
+
+  function run(op: typeof duplicateTableLine, axis: TableAxis, index: number): boolean {
+    const tr = editor.state.tr;
+    const ok = op(editor.state, tr, tablePos(), axis, index);
+    if (ok) editor.view.dispatch(tr);
+    return ok;
+  }
+
+  function cellTypes(): string[][] {
+    const table = (editor.getJSON() as JSONContent).content?.find((node) => node.type === "table");
+    return table?.content?.map((row) => (row.content ?? []).map((cell) => cell.type ?? "")) ?? [];
+  }
+
+  function setup() {
+    editor = createEditor(doc(p(text("before"))));
+    editor.commands.insertTable({ rows: 3, cols: 2, withHeaderRow: true });
+    fill(["Name", "Qty", "pear", "10", "apple", "2"]);
+    editor.view.dispatch(closeHistory(editor.state.tr));
+  }
+
+  it("selects a whole row or column", () => {
+    setup();
+    const tr = editor.state.tr;
+    expect(selectTableLine(editor.state, tr, tablePos(), "column", 1)).toBe(true);
+    editor.view.dispatch(tr);
+    const selection = editor.state.selection as CellSelection;
+    expect(selection).toBeInstanceOf(CellSelection);
+    expect(selection.isColSelection()).toBe(true);
+    expect(selection.isRowSelection()).toBe(false);
+    const texts: string[] = [];
+    selection.forEachCell((cell) => texts.push(cell.textContent));
+    expect(texts).toEqual(["Qty", "10", "2"]);
+    expect(selectTableLine(editor.state, editor.state.tr, tablePos(), "row", 3)).toBe(false);
+  });
+
+  it("duplicates a row below itself and undoes in one step", () => {
+    setup();
+    expect(run(duplicateTableLine, "row", 1)).toBe(true);
+    expect(grid()).toEqual([["Name", "Qty"], ["pear", "10"], ["pear", "10"], ["apple", "2"]]);
+    expect(editor.commands.undo()).toBe(true);
+    expect(grid()).toEqual([["Name", "Qty"], ["pear", "10"], ["apple", "2"]]);
+  });
+
+  it("copies a header row as body cells", () => {
+    setup();
+    expect(isHeaderLine(editor.state.doc.nodeAt(tablePos())!, "row", 0)).toBe(true);
+    expect(run(duplicateTableLine, "row", 0)).toBe(true);
+    expect(grid()[1]).toEqual(["Name", "Qty"]);
+    expect(cellTypes()[0]).toEqual(["tableHeader", "tableHeader"]);
+    expect(cellTypes()[1]).toEqual(["tableCell", "tableCell"]);
+  });
+
+  it("duplicates a column after itself", () => {
+    setup();
+    expect(run(duplicateTableLine, "column", 0)).toBe(true);
+    expect(grid()).toEqual([["Name", "Name", "Qty"], ["pear", "pear", "10"], ["apple", "apple", "2"]]);
+  });
+
+  it("clears a column and keeps its cells' colours", () => {
+    setup();
+    const tr = editor.state.tr;
+    selectTableLine(editor.state, tr, tablePos(), "column", 1);
+    editor.view.dispatch(tr);
+    editor.commands.setCellAttribute("backgroundColor", "var(--blockcn-highlight-blue)");
+    expect(run(clearTableLine, "column", 1)).toBe(true);
+    expect(grid()).toEqual([["Name", ""], ["pear", ""], ["apple", ""]]);
+    const table = editor.state.doc.nodeAt(tablePos())!;
+    expect(table.child(1).child(1).attrs.backgroundColor).toBe("var(--blockcn-highlight-blue)");
+  });
+
+  it("refuses to duplicate or clear in a table with merged cells", () => {
+    setup();
+    const cells = cellPositions();
+    const tr = editor.state.tr;
+    tr.setSelection(CellSelection.create(editor.state.doc, cells[2]!, cells[3]!));
+    editor.view.dispatch(tr);
+    expect(editor.commands.mergeCells()).toBe(true);
+    expect(run(duplicateTableLine, "row", 1)).toBe(false);
+    expect(run(clearTableLine, "row", 1)).toBe(false);
+  });
+
+  it("stores and exports a cell's text and background colour", () => {
+    setup();
+    const tr = editor.state.tr;
+    selectTableLine(editor.state, tr, tablePos(), "row", 1);
+    editor.view.dispatch(tr);
+    editor.commands.setCellAttribute("textColor", "var(--blockcn-text-red)");
+    editor.commands.setCellAttribute("backgroundColor", "var(--blockcn-highlight-red)");
+    expect(editor.getHTML()).toContain("background-color: var(--blockcn-highlight-red); color: var(--blockcn-text-red)");
+    const html = serializeHtmlBody(editor.getJSON(), [], editor.schema);
+    expect(html).toContain("background:#fdebec");
+    expect(html).toContain("color:#d44c47");
   });
 });

@@ -1,6 +1,6 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import { addColumn, addRow, cellAround, TableMap } from "@tiptap/pm/tables";
+import { addColumn, addRow, cellAround, CellSelection, TableMap } from "@tiptap/pm/tables";
 
 export interface TableLocation {
   table: PMNode;
@@ -185,4 +185,105 @@ export function resizedWidth(startWidth: number, startX: number, clientX: number
   const delta = clientX - startX;
   const next = direction === "rtl" ? startWidth - delta : startWidth + delta;
   return Math.max(min, Math.round(next));
+}
+
+export type TableAxis = "row" | "column";
+
+/** The table node at `pos`, or null. */
+export function tableAt(state: EditorState, pos: number): PMNode | null {
+  const table = state.doc.nodeAt(pos);
+  return table && table.type.name === "table" ? table : null;
+}
+
+/** How many rows or columns the table has. */
+export function lineCount(table: PMNode, axis: TableAxis): number {
+  const map = TableMap.get(table);
+  return axis === "row" ? map.height : map.width;
+}
+
+/** True when every cell in the row (or column) is a header cell. */
+export function isHeaderLine(table: PMNode, axis: TableAxis, index: number): boolean {
+  if (!isPlainTable(table)) return false;
+  const rows = rowsOf(table);
+  const row = rows[index];
+  const cells = axis === "row" ? (row ? cellsOf(row) : []) : rows.map((each) => each.maybeChild(index));
+  return cells.length > 0 && cells.every((cell) => cell?.type.name === "tableHeader");
+}
+
+/** Selects a whole row or column as a cell selection. */
+export function selectTableLine(state: EditorState, tr: Transaction, pos: number, axis: TableAxis, index: number): boolean {
+  const table = tableAt(state, pos);
+  if (!table) return false;
+  const map = TableMap.get(table);
+  const size = axis === "row" ? map.height : map.width;
+  if (index < 0 || index >= size) return false;
+  const start = pos + 1;
+  const first = axis === "row" ? map.map[index * map.width] : map.map[index];
+  const last = axis === "row" ? map.map[index * map.width + map.width - 1] : map.map[(map.height - 1) * map.width + index];
+  if (first == null || last == null) return false;
+  const $anchor = tr.doc.resolve(start + first);
+  const $head = tr.doc.resolve(start + last);
+  tr.setSelection(axis === "row" ? CellSelection.rowSelection($anchor, $head) : CellSelection.colSelection($anchor, $head));
+  return true;
+}
+
+function emptyCell(type: PMNode["type"], attrs: PMNode["attrs"]): PMNode {
+  return type.createAndFill(attrs) ?? type.create(attrs);
+}
+
+/** Copies a row (or column) and puts the copy right after it. A header row or column copies as body cells. */
+export function duplicateTableLine(state: EditorState, tr: Transaction, pos: number, axis: TableAxis, index: number): boolean {
+  const table = tableAt(state, pos);
+  if (!table || !isPlainTable(table)) return false;
+  const rows = rowsOf(table);
+  const header = isHeaderLine(table, axis, index);
+  const cellType = table.type.schema.nodes.tableCell;
+  const copyCell = (cell: PMNode, reference: PMNode | null | undefined) => {
+    // A header line copies its text, with the cell type of the line after it.
+    const type = header ? (reference?.type ?? cellType ?? cell.type) : cell.type;
+    return type.create(cell.attrs, cell.content, cell.marks);
+  };
+  let next: PMNode;
+  if (axis === "row") {
+    const source = rows[index];
+    if (!source) return false;
+    const reference = rows[index + 1];
+    const copy = source.type.create(
+      source.attrs,
+      cellsOf(source).map((cell, col) => copyCell(cell, reference?.maybeChild(col))),
+    );
+    next = table.type.create(table.attrs, [...rows.slice(0, index + 1), copy, ...rows.slice(index + 1)]);
+  } else {
+    if (index < 0 || index >= (rows[0]?.childCount ?? 0)) return false;
+    next = table.type.create(
+      table.attrs,
+      rows.map((row) => {
+        const cells = cellsOf(row);
+        const copy = copyCell(cells[index]!, cells[index + 1]);
+        return row.type.create(row.attrs, [...cells.slice(0, index + 1), copy, ...cells.slice(index + 1)]);
+      }),
+    );
+  }
+  const focus = axis === "row" ? { row: index + 1, col: 0 } : { row: 0, col: index + 1 };
+  return commit(tr, pos, table, next, focus);
+}
+
+/** Empties every cell in a row (or column) and keeps the cells' colours. */
+export function clearTableLine(state: EditorState, tr: Transaction, pos: number, axis: TableAxis, index: number): boolean {
+  const table = tableAt(state, pos);
+  if (!table || !isPlainTable(table)) return false;
+  const rows = rowsOf(table);
+  const next = table.type.create(
+    table.attrs,
+    rows.map((row, rowIndex) =>
+      row.type.create(
+        row.attrs,
+        cellsOf(row).map((cell, colIndex) =>
+          (axis === "row" ? rowIndex === index : colIndex === index) ? emptyCell(cell.type, cell.attrs) : cell,
+        ),
+      ),
+    ),
+  );
+  const focus = axis === "row" ? { row: index, col: 0 } : { row: 0, col: index };
+  return commit(tr, pos, table, next, focus);
 }

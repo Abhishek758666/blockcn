@@ -18,6 +18,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { EditorContent } from "@tiptap/react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { TableToolbar } from "@/components/editor/TableToolbar";
+import { TableHandleMenu } from "@/components/editor/TableHandleMenu";
 import { tableExtensions } from "@/components/editor/tableExtensions";
 import { editorExtensions } from "@/components/editor/reactExtensions";
 import { mountBlockcnEditor } from "@/editor-vanilla/mount";
@@ -139,6 +140,36 @@ describe("P5: axe on the demo", () => {
       editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run();
     });
     await screen.findByRole("toolbar", { name: "Table" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a table row grip and its menu open", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: [...editorExtensions, ...tableExtensions],
+        content: "<p>Hello</p>",
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <TooltipProvider>
+          <main>
+            <EditorContent editor={instance} />
+            <TableHandleMenu editor={instance} />
+          </main>
+        </TooltipProvider>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Row options" }), { detail: 0 });
+    await screen.findByRole("menu", { name: "Row options" });
     expect(await seriousViolations()).toEqual([]);
   });
 

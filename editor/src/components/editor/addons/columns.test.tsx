@@ -327,19 +327,27 @@ describe("R11: columns under concurrent edits", () => {
     expect(widths(editor)).toEqual([[50, 50]]);
   });
 
-  it("the slash menu has no Columns inside a column, and insertColumns refuses there", () => {
+  it("the slash menu lists each column count, and hides them inside a column", () => {
     const editor = headless(doc(columns(column("a"), column("b")), para("x")));
-    const item = COLUMNS_SLASH_CATEGORY.items[0];
+    expect(COLUMNS_SLASH_CATEGORY.items.map((item) => item.label)).toEqual(["2 columns", "3 columns", "4 columns"]);
     editor.commands.setTextSelection(4);
     expect(editor.state.selection.$from.node(2).type.name).toBe("column");
-    expect(item.isAvailable?.(editor)).toBe(false);
+    for (const item of COLUMNS_SLASH_CATEGORY.items) expect(item.isAvailable?.(editor)).toBe(false);
     expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)).toEqual([]);
     expect(editor.commands.insertColumns(2)).toBe(false);
     expect(widths(editor)).toHaveLength(1);
 
     editor.commands.setTextSelection(editor.state.doc.content.size - 1);
-    expect(item.isAvailable?.(editor)).toBe(true);
-    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(1);
+    for (const item of COLUMNS_SLASH_CATEGORY.items) expect(item.isAvailable?.(editor)).toBe(true);
+    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(3);
+
+    const four = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "columns-4");
+    four?.command(editor, { from: editor.state.selection.from, to: editor.state.selection.to });
+    const counts: number[] = [];
+    editor.state.doc.forEach((node) => {
+      if (node.type.name === "columns") counts.push(node.childCount);
+    });
+    expect(counts).toContain(4);
   });
 });
 

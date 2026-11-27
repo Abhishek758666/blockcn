@@ -3,7 +3,6 @@ import { Highlighter, Palette } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { Separator as SeparatorRoot } from "./ui/separator";
 import { toggleVariants } from "./ui/toggle";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
@@ -18,12 +17,6 @@ import { focusEditorOnClose } from "./useRovingToolbar";
 
 function storedColor(value: string | null | undefined): string | null {
   return value ? value : null;
-}
-
-function hexForInput(value: string | null, colors: readonly ColorSwatch[], fallback: string): string {
-  if (value && /^#[0-9a-fA-F]{6}$/.test(value)) return value;
-  const match = colors.find((swatch) => swatch.value != null && swatch.value === value);
-  return match?.export ?? fallback;
 }
 
 function SwatchGrid({
@@ -102,18 +95,6 @@ export function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly Color
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={color} onSelect={apply} />
-          <SeparatorRoot />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">{messages.custom}</span>
-            <input
-              type="color"
-              aria-label={messages.customTextColor}
-              value={hexForInput(color, colors, "#000000")}
-              className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
-              onChange={(event) => editor.chain().focus().setColor(event.target.value).run()}
-              onMouseDown={(event) => event.preventDefault()}
-            />
-          </div>
           <Button
             variant="outline"
             size="sm"
@@ -166,20 +147,6 @@ export function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: reado
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={highlight} onSelect={apply} />
-          <SeparatorRoot />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">{messages.custom}</span>
-            <input
-              type="color"
-              aria-label={messages.customHighlightColor}
-              value={hexForInput(highlight, colors, "#ffff00")}
-              className="h-8 w-12 cursor-pointer rounded border bg-transparent p-0"
-              onMouseDown={(event) => event.preventDefault()}
-              onChange={(event) =>
-                editor.chain().focus().setHighlight({ color: event.target.value }).run()
-              }
-            />
-          </div>
           <Button
             variant="outline"
             size="sm"

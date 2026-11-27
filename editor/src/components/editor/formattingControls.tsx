@@ -337,9 +337,29 @@ function ClearFormatting() {
 }
 
 export function AskAIButton({ onAskAI }: { onAskAI: () => void }) {
-  const label = useMessages(useEditorContext()).toolbar.askAI;
+  const editor = useEditorContext();
+  const label = useMessages(editor).toolbar.askAI;
+  // A click on the bubble menu otherwise drops the caret at the end of the
+  // document, and Ask AI then previews and inserts there.
+  const saved = useRef<{ from: number; to: number } | null>(null);
   return (
-    <Toggle size="sm" pressed={false} aria-label={label} onPressedChange={onAskAI}>
+    <Toggle
+      size="sm"
+      pressed={false}
+      aria-label={label}
+      onMouseDown={(event) => {
+        saved.current = { from: editor.state.selection.from, to: editor.state.selection.to };
+        keepSelection(event);
+      }}
+      onPressedChange={() => {
+        const range = saved.current;
+        if (range) {
+          const { from, to } = editor.state.selection;
+          if (from !== range.from || to !== range.to) editor.commands.setTextSelection(range);
+        }
+        onAskAI();
+      }}
+    >
       <Sparkles className="size-4 text-primary" />
       {label}
     </Toggle>

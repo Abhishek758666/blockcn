@@ -233,16 +233,6 @@ it("accepts a custom highlight palette", async () => {
     expect(editor!.getAttributes("highlight").color).toBe("var(--blockcn-highlight-green)");
   });
 
-  // Picking a swatch focuses the editor on the next frame, which closes the
-  // popover (see the text color test). Wait for that, then reopen.
-  await waitFor(() => expect(screen.queryByLabelText("Custom highlight color")).toBeNull());
-  fireEvent.mouseDown(screen.getByRole("button", { name: "Highlight" }));
-  fireEvent.click(screen.getByRole("button", { name: "Highlight" }));
-  fireEvent.change(await screen.findByLabelText("Custom highlight color"), { target: { value: "#112233" } });
-  await waitFor(() => {
-    expect(editor!.getAttributes("highlight").color).toBe("#112233");
-  });
-
   unmount();
   editor!.destroy();
 });

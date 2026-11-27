@@ -300,6 +300,16 @@ export function AskAIPanel({
     });
   }, [open, previewing, mode, from, to, editor]);
 
+  // The preview is in the document at the caret. Bring it into view once,
+  // so a short window doesn't leave the loading state below the fold.
+  useEffect(() => {
+    if (!open || !previewing) return;
+    const frame = requestAnimationFrame(() => {
+      editor.storage.askAI.previewElement?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, previewing, editor]);
+
   // Preview phase: follow the preview block every frame as it grows.
   useEffect(() => {
     if (!open || !previewing || !panelRef.current) return;

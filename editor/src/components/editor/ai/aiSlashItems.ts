@@ -1,3 +1,4 @@
+import type { Editor } from "@tiptap/core";
 import { Sparkles } from "lucide-react";
 import { format } from "../../../editor-core/i18n/messages";
 import { ASK_AI_ACTIONS, type AskAIAction } from "./actions";
@@ -7,6 +8,17 @@ import {
   type SlashCategory,
   type SlashItem,
 } from "../../../editor-core/slash/items";
+
+/** Deletes the slash text and opens Ask AI at that spot, not at wherever the menu click left the caret. */
+function openAskAIAtSlash(
+  editor: Editor,
+  range: { from: number; to: number },
+  options?: { actionId?: string; param?: string },
+) {
+  const at = range.from;
+  editor.chain().deleteRange(range).setTextSelection(at).focus().run();
+  editor.commands.openAskAI({ mode: "block", from: at, to: at, ...options });
+}
 
 function askAIItem(): SlashItem {
   return {
@@ -18,10 +30,7 @@ function askAIItem(): SlashItem {
     icon: Sparkles,
     category: SLASH_CATEGORY_AI,
     localize: (messages) => messages.slash.items["ask-ai"] ?? {},
-    command: (editor, range) => {
-      editor.chain().focus().deleteRange(range).run();
-      editor.commands.openAskAI({ mode: "block" });
-    },
+    command: (editor, range) => openAskAIAtSlash(editor, range),
   };
 }
 
@@ -44,10 +53,7 @@ function generateSlashItem(action: AskAIAction, param?: string): SlashItem {
         keywords: [label.toLowerCase(), ...(param ? [(messages.ai.params[param] ?? param).toLowerCase()] : [])],
       };
     },
-    command: (editor, range) => {
-      editor.chain().focus().deleteRange(range).run();
-      editor.commands.openAskAI({ mode: "block", actionId: action.id, param });
-    },
+    command: (editor, range) => openAskAIAtSlash(editor, range, { actionId: action.id, param }),
   };
 }
 

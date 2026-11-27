@@ -59,13 +59,15 @@ test("HTML export is a static, self-contained page of the whole document", async
   const { name, bytes } = await exportDemo(page, "HTML");
   expect(name).toMatch(/\.html$/);
   const html = bytes.toString("utf8");
-  // No editing controls: buttons, menus, fields, handles, or editable regions.
-  expect(html).not.toMatch(/<button|<select|<textarea|contenteditable|draggable=|data-export="hide"/);
+  // No editing controls: menus, fields, handles, or editable regions. A toggle's arrow is the only button.
+  expect(html).not.toMatch(/<select|<textarea|contenteditable|draggable=|data-export="hide"/);
+  expect(html.match(/<button[^>]*>/g)?.every((tag) => tag.includes("toggle-chevron")) ?? true).toBe(true);
+  // YouTube will not play an embed opened from disk: the video is its thumbnail, linking to it.
+  expect(html).not.toMatch(/<iframe[^>]*youtube/);
+  expect(html).toContain('href="https://www.youtube.com/watch?v=');
   // Blocks below the fold are painted, not left as placeholders.
   expect(html).not.toContain('data-lazy-mount="placeholder"');
   expect(html).toContain('class="katex"');
-  // Toggles are open: a reader of the file cannot open them.
-  expect(html).not.toContain('data-open="false"');
   // Fonts travel inside the file, and only the CSS the document uses is kept.
   expect(html).toMatch(/src: url\("data:(font|application)\//);
   expect(bytes.byteLength).toBeLessThan(600_000);
@@ -76,7 +78,16 @@ test("HTML export is a static, self-contained page of the whole document", async
   await page.setContent(html, { waitUntil: "load" });
   await expect(page.locator(".blockcn-export-page h1")).toHaveText(/Welcome to Blockcn/i);
   await expect(page.locator(".blockcn-export-page .katex").first()).toBeVisible();
-  expect(failures.filter((url) => !/youtube|openstreetmap|mdn\.mozilla/.test(url))).toEqual([]);
+  // Toggles still open and close.
+  const toggle = page.locator(".blockcn-export-page .toggle").first();
+  const body = toggle.locator("[data-node-view-content-react] > *").nth(1);
+  await expect(body).toBeVisible();
+  await toggle.locator(".toggle-chevron").click();
+  await expect(toggle).toHaveAttribute("data-open", "false");
+  await expect(body).toBeHidden();
+  await toggle.locator(".toggle-chevron").click();
+  await expect(body).toBeVisible();
+  expect(failures.filter((url) => !/youtube|ytimg|openstreetmap|google|mdn\.mozilla/.test(url))).toEqual([]);
 });
 
 test("Word export embeds every picture and links media it cannot play", async ({ page }) => {

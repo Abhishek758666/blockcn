@@ -54,6 +54,8 @@ async function visualHtml(editor: Editor, title: string, lang?: string): Promise
       dir: editorDirection(editor),
       lang,
       renderNode: (node, inline) => renderUnpaintedNode(editor, node, inline),
+      // A block whose add-on can paint it (math, a whiteboard) always comes from that.
+      alwaysRender: (node) => Boolean(node.type && exportRegistryOf(editor)?.serializers[node.type]?.paint),
     });
   } catch (error) {
     console.error("Visual export failed", error);

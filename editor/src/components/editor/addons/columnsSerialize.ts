@@ -5,7 +5,7 @@ import { bindExportRegistry, type ExportHtmlCtx, type SerializerMap } from "../.
 export const columnsSerializers: SerializerMap = {
   columns: {
     html: (node, ctx) =>
-      `<div data-columns="" style="display:flex;gap:16px;margin:0 0 16px">${ctx.renderBlocks(node.content)}</div>`,
+      `<div data-columns="" style="display:flex;gap:24px;margin:0 0 16px">${ctx.renderBlocks(node.content)}</div>`,
   },
   column: {
     html: (node: JSONContent, ctx: ExportHtmlCtx) => {

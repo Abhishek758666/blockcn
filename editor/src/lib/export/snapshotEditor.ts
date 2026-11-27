@@ -35,6 +35,11 @@ export interface EditorSnapshotOptions {
    * fold is still its placeholder. Return null to keep the placeholder.
    */
   renderNode?: (node: JSONContent, inline: boolean) => Promise<string | null>;
+  /**
+   * Blocks always taken from `renderNode`, painted or not: a whiteboard, whose
+   * painted form is live canvases and editing toolbars.
+   */
+  alwaysRender?: (node: JSONContent) => boolean;
 }
 
 interface ViewDescLike {
@@ -49,8 +54,17 @@ function viewDescOf(element: Element): ViewDescLike | null {
 }
 
 /** Node views that still show a placeholder: lazily mounted media, math, and drawings. */
-function unpaintedViews(root: HTMLElement): { element: HTMLElement; node: JSONContent; inline: boolean }[] {
+function unpaintedViews(
+  root: HTMLElement,
+  alwaysRender?: (node: JSONContent) => boolean,
+): { element: HTMLElement; node: JSONContent; inline: boolean }[] {
   const found = new Map<HTMLElement, ViewDescLike>();
+  if (alwaysRender) {
+    for (const element of root.querySelectorAll<HTMLElement>("*")) {
+      const desc = viewDescOf(element);
+      if (desc && alwaysRender(desc.node!.toJSON())) found.set(element, desc);
+    }
+  }
   for (const placeholder of root.querySelectorAll("[data-lazy-mount='placeholder'], [data-katex-pending]")) {
     let element: Element | null = placeholder;
     while (element && element !== root) {
@@ -87,6 +101,8 @@ const DYNAMIC_PSEUDO =
 
 /** Whether a style rule can apply to the exported page. Unknown or unparsable selectors are kept. */
 function selectorMatches(doc: Document, selectorText: string): boolean {
+  // State the file's script changes later (a toggle opening or closing).
+  if (selectorText.includes("[data-open")) return true;
   // Dropping a pseudo can leave an empty compound (`:hover > a` → `> a`); fill those with `*`.
   const selector = selectorText
     .replace(DYNAMIC_PSEUDO, "")
@@ -306,8 +322,8 @@ function inertCopy(element: HTMLElement, text?: string): HTMLSpanElement {
 /**
  * Removes editing chrome and makes what is left static: buttons become spans
  * (a callout's emoji and a page link's title are inside buttons), filled-in
- * fields become their text, checkboxes are disabled, and toggles are open,
- * since a reader of the file cannot open them.
+ * fields become their text, and checkboxes are disabled. A toggle keeps its
+ * arrow, which the file's script opens and closes.
  */
 function stripEditingChrome(root: HTMLElement) {
   root.querySelectorAll(EDITING_CHROME).forEach((node) => node.remove());
@@ -316,7 +332,6 @@ function stripEditingChrome(root: HTMLElement) {
   root.querySelectorAll(".ProseMirror-selectednode, .is-selected, .selectedCell").forEach((node) => {
     node.classList.remove("ProseMirror-selectednode", "is-selected", "selectedCell", "ring-2", "ring-ring", "ring-offset-2");
   });
-  root.querySelectorAll<HTMLElement>("[data-open='false']").forEach((node) => node.setAttribute("data-open", "true"));
   root.querySelectorAll<HTMLElement>("select").forEach((node) => node.remove());
   root.querySelectorAll<HTMLInputElement>("input").forEach((input) => {
     if (input.type === "checkbox" || input.type === "radio") {
@@ -332,7 +347,8 @@ function stripEditingChrome(root: HTMLElement) {
     else area.remove();
   });
   // Innermost first, so a button inside a button is handled before its parent moves the children.
-  [...root.querySelectorAll<HTMLElement>("button")].reverse().forEach((button) => {
+  // A toggle's arrow stays a button: the file's own script opens and closes the toggle.
+  [...root.querySelectorAll<HTMLElement>("button:not(.toggle-chevron)")].reverse().forEach((button) => {
     if (!button.textContent?.trim() && !button.querySelector("img, svg, video, picture")) {
       button.remove();
       return;
@@ -345,6 +361,37 @@ function stripEditingChrome(root: HTMLElement) {
     }
   }
 }
+
+const YOUTUBE_EMBED = /^https?:\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com)\/embed\/([\w-]{6,})/i;
+
+/**
+ * YouTube refuses to play an embed on a page opened from disk, and a printed
+ * iframe is blank. A YouTube video becomes its thumbnail, linking to the video.
+ */
+function linkVideos(root: HTMLElement) {
+  for (const frame of [...root.querySelectorAll<HTMLIFrameElement>("iframe[src]")]) {
+    const id = YOUTUBE_EMBED.exec(frame.getAttribute("src") ?? "")?.[1];
+    if (!id) continue;
+    const doc = root.ownerDocument;
+    const link = doc.createElement("a");
+    link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "blockcn-export-video";
+    link.setAttribute("aria-label", frame.title || "Play video on YouTube");
+    const image = doc.createElement("img");
+    image.src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+    image.alt = frame.title || "Video";
+    const play = doc.createElement("span");
+    play.className = "blockcn-export-play";
+    play.setAttribute("aria-hidden", "true");
+    link.append(image, play);
+    frame.replaceWith(link);
+  }
+}
+
+/** Opens and closes toggles in the downloaded file. Inline, so it needs nothing else. */
+const TOGGLE_SCRIPT = `document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".toggle-chevron");if(!b)return;var t=b.closest(".toggle");if(!t)return;var open=t.getAttribute("data-open")!=="true";t.setAttribute("data-open",open?"true":"false");b.setAttribute("aria-expanded",String(open));});document.querySelectorAll(".toggle-chevron").forEach(function(b){var t=b.closest(".toggle");b.setAttribute("aria-expanded",String(!t||t.getAttribute("data-open")==="true"));});`;
 
 /** Puts the HTML of each unpainted block in place of its placeholder in `copy`. */
 async function paintPlaceholders(
@@ -382,7 +429,7 @@ async function paintPlaceholders(
  * rendered with `renderNode`.
  */
 export async function snapshotEditorDocument(root: HTMLElement, options: EditorSnapshotOptions): Promise<string> {
-  const pending = options.renderNode ? unpaintedViews(root) : [];
+  const pending = options.renderNode ? unpaintedViews(root, options.alwaysRender) : [];
   pending.forEach(({ element }, index) => element.setAttribute("data-export-swap", String(index)));
   let copy: HTMLElement;
   try {
@@ -393,6 +440,7 @@ export async function snapshotEditorDocument(root: HTMLElement, options: EditorS
   replaceCanvases(root, copy);
   if (options.renderNode && pending.length) await paintPlaceholders(copy, pending, options.renderNode);
   stripEditingChrome(copy);
+  linkVideos(copy);
   await inlineLocalMedia(copy);
 
   const computed = getComputedStyle(root);
@@ -410,6 +458,12 @@ ${PRINT_DOCUMENT_CSS}
 .blockcn-export-page .blockcn-editor{min-height:0 !important;outline:none}
 .blockcn-export-page .ProseMirror-selectednode::before{display:none !important}
 .blockcn-export-page .blockcn-export-static img,.blockcn-export-page .blockcn-export-static video,.blockcn-export-page .blockcn-export-static iframe{max-width:100%}
+.blockcn-export-video{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#000}
+.blockcn-export-video img{width:100%;height:100%;object-fit:cover;display:block}
+.blockcn-export-play{position:absolute;inset:50% auto auto 50%;width:68px;height:48px;margin:-24px 0 0 -34px;border-radius:12px;background:rgba(220,0,0,.9)}
+.blockcn-export-play::after{content:"";position:absolute;left:28px;top:14px;border-style:solid;border-width:10px 0 10px 16px;border-color:transparent transparent transparent #fff}
+.blockcn-export-page .toggle-chevron{cursor:pointer}
+@media print{.blockcn-export-page .toggle[data-open="false"] [data-node-view-content-react]>*{display:revert !important}.blockcn-export-page .toggle-chevron{display:none}}
 `;
 
   // Match selectors against the page as it will be written, so unused app CSS stays out of the file.
@@ -439,6 +493,7 @@ ${pageCss}
 <div class="blockcn-export-page">
 ${copy.outerHTML}
 </div>
+<script>${TOGGLE_SCRIPT}</script>
 </body>
 </html>
 `;

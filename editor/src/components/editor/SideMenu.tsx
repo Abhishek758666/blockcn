@@ -71,6 +71,16 @@ export function outermostList(item: HTMLElement): HTMLElement | null {
 }
 
 /**
+ * The list an item sits in. A nested item's handle goes beside its own list,
+ * indented with it: under the parent's handle it would be unreachable, since
+ * the pointer crosses the parent item on the way and the handle moves there.
+ */
+export function ownList(item: HTMLElement): HTMLElement | null {
+  const parent = item.parentElement;
+  return parent && LIST_TAGS.has(parent.tagName) ? parent : null;
+}
+
+/**
  * Widen a list item out to its list. The marker sits in the list padding,
  * and the item box starts inward of every other block.
  */
@@ -81,14 +91,14 @@ export function listItemReferenceRect(item: DOMRect, list: DOMRect, dir: TextDir
   return new DOMRect(list.left, item.top, Math.max(0, item.right - list.left), item.height);
 }
 
-/** Matches the 1.5rem start padding on a column, until it can be measured. */
+/** Matches the 1.5rem start padding on a column after the first, until it can be measured. */
 const COLUMN_HANDLE_INSET = 24;
 
 /**
  * Shift a column handle in from the column's start edge so the grip sits on
  * that column's line. The rest of the handle hangs in the gap before it.
  * On a divider, the pointer is over the previous column and that column's
- * handle takes over.
+ * handle takes over. The first column has no start padding, so its inset is 0.
  */
 export function columnHandleReferenceRect(base: DOMRect, dir: TextDirection, inset: number): DOMRect {
   if (inset <= 0) return base;
@@ -100,14 +110,14 @@ function columnHandleInset(container: HTMLElement): number {
   if (!container.hasAttribute("data-column")) return 0;
   const block = container.querySelector<HTMLElement>("[data-node-view-content-react] > *");
   const padding = block ? Number.parseFloat(getComputedStyle(block).paddingInlineStart) : Number.NaN;
-  return Number.isFinite(padding) && padding > 0 ? padding : COLUMN_HANDLE_INSET;
+  return Number.isFinite(padding) ? padding : COLUMN_HANDLE_INSET;
 }
 
 function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
   if (node.type.name !== "listItem" && node.type.name !== "taskItem") return null;
   const dom = editor.view.nodeDOM(pos);
   if (!(dom instanceof HTMLElement)) return null;
-  const list = outermostList(dom);
+  const list = ownList(dom);
   if (!list) return null;
   return {
     getBoundingClientRect: () => listItemReferenceRect(dom.getBoundingClientRect(), list.getBoundingClientRect(), dir),
@@ -116,8 +126,8 @@ function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: 
 
 /**
  * Pull a block inside a callout, toggle, or column out to that container's edge,
- * so its handle sits in the gutter. Every column shifts the handle in by the
- * line's start padding, so the grip stays on that line and the rest hangs in the gap.
+ * so its handle sits on the container. A column with start padding shifts the
+ * handle in by that amount; with no gutter the handle stays on the edge.
  */
 function containerGutterElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
   if (node.type.name === "callout" || node.type.name === "toggle" || node.type.name === "column" || node.type.name === "columns") return null;
@@ -161,11 +171,63 @@ export const tableContentRule: DragHandleRule = {
   },
 };
 
-/** Containers whose inner blocks keep their own handle, including at the left edge. */
-const NESTED_HANDLE_CONTAINERS = new Set(["callout", "toggle", "column"]);
+/**
+ * Blocks inside a callout get no handle of their own. Hovering anywhere in the
+ * callout shows the callout's handle, as with a quote.
+ */
+export const calloutContentRule: DragHandleRule = {
+  id: "calloutContent",
+  evaluate: ({ $pos, depth }) => {
+    for (let level = depth - 1; level > 0; level -= 1) {
+      if ($pos.node(level).type.name === "callout") return 1000;
+    }
+    return 0;
+  },
+};
+
+/** The last pointer position over the page. Drag-handle rules do not receive it. */
+let lastPointer: { x: number; y: number } | null = null;
+
+/** Keeps {@link lastPointer} current while a side menu is mounted. */
+function trackPointer(): () => void {
+  const onMove = (event: MouseEvent) => {
+    lastPointer = { x: event.clientX, y: event.clientY };
+  };
+  document.addEventListener("mousemove", onMove, { capture: true, passive: true });
+  return () => document.removeEventListener("mousemove", onMove, { capture: true });
+}
 
 /**
- * A block inside a callout, toggle, or column keeps its own handle. The handle
+ * A list item with nested items is only the target beside its own first line.
+ * Beside a nested row (including over that row's bullet, which ProseMirror maps
+ * into the parent's text), the parent is skipped, so the nested item keeps the
+ * handle while the pointer travels to it.
+ */
+export const nestedListRowRule: DragHandleRule = {
+  id: "nestedListRow",
+  evaluate: ({ node, pos, view }) => {
+    if ((node.type.name !== "listItem" && node.type.name !== "taskItem") || !lastPointer || node.childCount < 2) return 0;
+    let nested = false;
+    node.forEach((child) => {
+      if (child.type.name === "bulletList" || child.type.name === "orderedList" || child.type.name === "taskList") nested = true;
+    });
+    if (!nested) return 0;
+    const first = view.nodeDOM(pos + 1);
+    if (!(first instanceof HTMLElement)) return 0;
+    const box = first.getBoundingClientRect();
+    return lastPointer.y >= box.top && lastPointer.y <= box.bottom ? 0 : 1000;
+  },
+};
+
+/**
+ * Containers whose inner blocks keep their own handle, including at the left
+ * edge. A nested list item is inside its parent item: without this, reaching
+ * for its handle crosses its left edge and the handle jumps to the parent.
+ */
+const NESTED_HANDLE_CONTAINERS = new Set(["toggle", "column", "listItem", "taskItem"]);
+
+/**
+ * A block inside a toggle, column, or list item keeps its own handle. The handle
  * sits on the block's left edge, and edge detection deducts 500 points per depth
  * there, which hands the handle to the outer block. Cancel that penalty so the
  * inner block stays the target and can be dragged.
@@ -342,6 +404,8 @@ function SideMenuHandle({
     [],
   );
 
+  useEffect(() => trackPointer(), []);
+
   const getReferencedVirtualElement = useCallback(() => {
     const current = hoveredNode.current;
     if (!current) return null;
@@ -396,7 +460,7 @@ function SideMenuHandle({
         <Suspense fallback={null}>
           <DragHandle
             editor={editor}
-            nested={{ rules: [quoteParagraphRule, calloutChildRule, tableContentRule] }}
+            nested={{ rules: [quoteParagraphRule, calloutContentRule, calloutChildRule, nestedListRowRule, tableContentRule] }}
             className="drag-handle pe-1"
             computePositionConfig={COMPUTE_POSITION[dir]}
             getReferencedVirtualElement={getReferencedVirtualElement}

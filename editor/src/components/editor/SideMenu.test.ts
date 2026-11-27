@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { afterEach, expect, it } from "vitest";
 import { getTopLevelBlockAt, type TopLevelBlock } from "@/editor-core/commands/blockCommands";
-import { calloutChildRule, columnHandleReferenceRect, defaultSideMenuItems, listItemReferenceRect, outermostList, quoteParagraphRule, resolveSideMenuItems, tableContentRule } from "@/components/editor/SideMenu";
+import { calloutChildRule, calloutContentRule, columnHandleReferenceRect, defaultSideMenuItems, listItemReferenceRect, outermostList, ownList, quoteParagraphRule, resolveSideMenuItems, tableContentRule } from "@/components/editor/SideMenu";
 import { canMoveBlock, moveMenuBlock } from "@/components/editor/sideMenuItems";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { tableExtensions } from "@/components/editor/tableExtensions";
@@ -132,7 +132,7 @@ it("keeps the side menu off a paragraph inside a quote", () => {
   expect(score(quote, editor.state.doc)).toBe(0);
 });
 
-it("keeps a block inside a callout ahead of the callout when the handle is on its edge", () => {
+it("gives blocks inside a callout no handle of their own, so the callout's handle shows", () => {
   editor = createEditor(
     doc(
       {
@@ -150,14 +150,14 @@ it("keeps a block inside a callout ahead of the callout when the handle is on it
   });
   const inside = editor.state.doc.resolve(second);
   const after = editor.state.doc.resolve(afterPos);
+  const score = (pos: typeof inside) => calloutContentRule.evaluate({ $pos: pos, depth: pos.depth } as never);
   const deduction = (pos: typeof inside) => calloutChildRule.evaluate({ $pos: pos, depth: pos.depth } as never);
 
-  expect(deduction(inside)).toBe(-(500 * inside.depth));
+  // Excluded, the way a table cell's blocks are; the callout itself is the target.
   expect(inside.depth).toBeGreaterThan(1);
-  expect(deduction(after)).toBe(0);
-  // The edge penalty is 500 per depth. Cancelling it leaves the inner block tied
-  // with an untouched callout, and the deeper node wins that tie.
-  expect(1000 - deduction(inside) - 500 * inside.depth).toBe(1000);
+  expect(score(inside)).toBe(1000);
+  expect(deduction(inside)).toBe(0);
+  expect(score(after)).toBe(0);
 });
 
 it("keeps a toggle summary ahead of the toggle when the handle is on its edge", () => {
@@ -233,6 +233,39 @@ it("places a list handle on the list gutter, including for a nested item", () =>
   expect(outermostList(child)).toBe(ul);
   expect(outermostList(li)).toBe(ul);
   expect(outermostList(document.createElement("p"))).toBeNull();
+});
+
+it("puts a nested list item's handle beside its own list, and keeps it there at the item's edge", () => {
+  const ul = document.createElement("ul");
+  const li = document.createElement("li");
+  const nested = document.createElement("ol");
+  const child = document.createElement("li");
+  ul.append(li);
+  li.append(nested);
+  nested.append(child);
+  // The handle lines up with the item's own list, not the outermost one.
+  expect(ownList(child)).toBe(nested);
+  expect(ownList(li)).toBe(ul);
+  expect(ownList(document.createElement("p"))).toBeNull();
+
+  editor = createEditor(
+    doc({
+      type: "bulletList",
+      content: [
+        {
+          type: "listItem",
+          content: [p(text("Parent")), { type: "bulletList", content: [{ type: "listItem", content: [p(text("Child"))] }] }],
+        },
+      ],
+    }),
+  );
+  let childPos = 0;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText && node.text === "Child") childPos = pos;
+  });
+  const inside = editor.state.doc.resolve(childPos);
+  // The nested item cancels the edge penalty that would hand the handle to its parent.
+  expect(calloutChildRule.evaluate({ $pos: inside, depth: inside.depth - 1 } as never)).toBe(-(500 * (inside.depth - 1)));
 });
 
 it("moves a block inside a toggle or a column, not out of it", () => {

@@ -16,6 +16,13 @@ export const excalidrawSerializers: SerializerMap = {
       if (src) return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
       return tag("p", CSS.drawing, "Drawing");
     },
+    // The visual export always uses the scene as a picture: a painted whiteboard is live
+    // canvases plus Excalidraw's toolbars. An empty whiteboard is left out.
+    paint: async (node) => {
+      const src = await sceneToPngDataUrl(attrString(node, "scene"));
+      if (!src) return "";
+      return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign("max-width:100%;height:auto;display:block;margin:0 auto", node)}">`;
+    },
   },
 };
 

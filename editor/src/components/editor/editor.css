@@ -1026,15 +1026,14 @@ div:has(> .drag-handle) {
 .columns-content > [data-node-view-content-react] {
   display: flex;
   align-items: stretch;
-  gap: 16px;
 }
 
-/* The divider sits in the middle of the gap. The resize handle covers the gap,
+/* The divider sits on the shared edge. The resize handle covers that edge,
    so the line itself does not take the hit. */
 .columns-content .node-column + .node-column::before {
   content: "";
   position: absolute;
-  inset-inline-start: -9px;
+  inset-inline-start: -1px;
   top: 0;
   bottom: 0;
   width: 2px;
@@ -1044,7 +1043,7 @@ div:has(> .drag-handle) {
   transition: opacity 120ms ease;
 }
 
-/* As in Notion, the line shows only while the gap itself is hovered, focused, or dragged. */
+/* As in Notion, the line shows only while the edge itself is hovered, focused, or dragged. */
 .columns-content .node-column:has(.column-resize:hover) + .node-column::before,
 .columns-content .node-column:has(.column-resize:active) + .node-column::before,
 .columns-content .node-column:has(.column-resize:focus-visible) + .node-column::before {
@@ -1067,17 +1066,14 @@ div:has(> .drag-handle) {
   display: none;
 }
 
-/* The blocks fill the column, so the gutter beside a line belongs to that line.
-   Every column uses the same start padding, which keeps the text off the
-   outer edge and the divider. A later column's grip sits in that padding;
-   the rest of the handle hangs in the gap. */
+/* The first column starts flush with the page. Later columns keep start
+   padding so their text stays off the divider, and a grip sits in that padding. */
 .columns-content .column [data-node-view-content-react] > * {
-  padding-inline: 0.9rem;
   padding-inline-start: 1.5rem;
 }
 
-.columns-content .node-column:last-child .column [data-node-view-content-react] > * {
-  padding-inline-end: 0;
+.columns-content .node-column:first-child .column [data-node-view-content-react] > * {
+  padding-inline-start: 0;
 }
 
 .columns-content .node-column {

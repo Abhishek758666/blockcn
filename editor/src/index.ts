@@ -61,6 +61,8 @@ export {
   useDocumentStats,
   /** Words, characters, blocks, reading time, remaining room, and the selection. @category editor-core */
   type DocumentStats,
+  /** `throttleMs`: update at most that often while typing. @category editor-core */
+  type UseDocumentStatsOptions,
 } from "./components/editor/useDocumentStats";
 export {
   /** Default key for every configurable command. @category editor-core */

@@ -111,7 +111,7 @@ describe("clipboard HTML fixtures", () => {
     expect(findAll(content, "tableCell").map(textOf)).toEqual(expect.arrayContaining(["Cell", "B"]));
   });
 
-  it("keeps a Notion heading, link, nested list, code, and image, and the toggle text", () => {
+  it("keeps a Notion heading, link, nested list, code, image, and toggle", () => {
     const content = blocks(pasted("notion"));
     expect(content.find((node) => node.type === "heading")?.attrs?.level).toBe(2);
     expect(textOf(content.find((node) => node.type === "heading"))).toBe("From Notion");
@@ -120,7 +120,10 @@ describe("clipboard HTML fixtures", () => {
     expect(findAll(content, "codeBlock").map(textOf).join("")).toContain("const ready = true;");
     expect(findAll(content, "image").map((node) => node.attrs?.src)).toContain("https://www.notion.so/image.png");
     expect(content.map(textOf).join("")).toContain("Hidden line");
-    expect(types(content)).not.toContain("toggle");
+    // `<details><summary>` pastes as a toggle: the summary is its title, and a closed one stays closed.
+    const toggle = content.find((node) => node.type === "toggle");
+    expect(toggle?.attrs?.open).toBe(false);
+    expect(toggle?.content?.map(textOf)).toEqual(["Toggle", "Hidden line"]);
   });
 
   it("keeps a Confluence heading, nested list, table, and code", () => {

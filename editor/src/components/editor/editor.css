@@ -111,10 +111,29 @@ div:has(> .drag-handle) {
   z-index: -1;
 }
 
-/* Media NodeViews draw their own selection ring on the frame. */
+/* Images, video, code blocks, and callouts draw one ring on the block. The node
+   outline sits further out, so it stays off. */
+.react-renderer.node-image.ProseMirror-selectednode,
+.ProseMirror-selectednode:has(> .image-block),
+.ProseMirror-selectednode.image-block,
+.react-renderer.node-videoBlock.ProseMirror-selectednode,
+.ProseMirror-selectednode:has(> .video-block),
+.ProseMirror-selectednode.video-block,
+.react-renderer.node-codeBlock.ProseMirror-selectednode,
+.react-renderer.node-callout.ProseMirror-selectednode {
+  outline: none !important;
+}
+
+.react-renderer.node-codeBlock.ProseMirror-selectednode > [data-node-view-wrapper],
+.react-renderer.node-callout.ProseMirror-selectednode > [data-node-view-wrapper] {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
 .ProseMirror-selectednode:has(> .image-block)::before,
 .ProseMirror-selectednode.image-block::before,
 .react-renderer.node-image.ProseMirror-selectednode::before,
+.react-renderer.node-codeBlock.ProseMirror-selectednode::before,
+.react-renderer.node-callout.ProseMirror-selectednode::before,
 .ProseMirror-selectednode:has(> .gallery)::before,
 .ProseMirror-selectednode.gallery::before,
 .react-renderer.node-gallery.ProseMirror-selectednode::before,

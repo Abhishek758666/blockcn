@@ -3,6 +3,18 @@ import { BlockcnExport, type ExportRegistryData } from "../../lib/export/registr
 import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
+
+// Markdown has no syntax for these; inline HTML keeps them (and Markdown import reads it back).
+const SubscriptMarkdown = Subscript.extend({
+  renderMarkdown(node, helpers) {
+    return `<sub>${helpers.renderChildren(node)}</sub>`;
+  },
+});
+const SuperscriptMarkdown = Superscript.extend({
+  renderMarkdown(node, helpers) {
+    return `<sup>${helpers.renderChildren(node)}</sup>`;
+  },
+});
 import TaskList from "@tiptap/extension-task-list";
 import { createTaskItem } from "./taskCheckbox";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -127,8 +139,8 @@ function coreExtensions({
     ...when(resolved.codeBlock, blockViews?.codeBlock ?? codeBlockExtension),
     ...when(resolved.callout, blockViews?.callout ?? Callout),
     ...when(resolved.toggle, blockViews?.toggle ?? ToggleBlock),
-    ...when(resolved.subscript, Subscript),
-    ...when(resolved.superscript, Superscript),
+    ...when(resolved.subscript, SubscriptMarkdown),
+    ...when(resolved.superscript, SuperscriptMarkdown),
     EditorCommands.configure({ shortcuts }),
     BlockcnHooks.configure(hooks ?? {}),
     ...when(menuLevels.some((level) => level >= 4), HeadingMenu.configure({ levels: menuLevels })),

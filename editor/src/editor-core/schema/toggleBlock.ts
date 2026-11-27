@@ -45,6 +45,11 @@ export const ToggleBlock = Node.create({
           open: element instanceof HTMLElement ? element.getAttribute("data-open") !== "false" : true,
         }),
       },
+      // `<details>` from Markdown, GitHub, or another editor: the summary becomes the title line.
+      {
+        tag: "details",
+        getAttrs: (element) => ({ open: element instanceof HTMLElement ? element.hasAttribute("open") : true }),
+      },
     ];
   },
 
@@ -86,8 +91,15 @@ export const ToggleBlock = Node.create({
 
   renderMarkdown(node, helpers) {
     const open = node.attrs?.open !== false;
-    const body = helpers.renderChildren(node.content ?? [], "\n\n");
-    return `<details${open ? " open" : ""}>\n\n${body}\n\n</details>`;
+    // The first block is the title: it goes in <summary>, where a viewer shows it next to the arrow.
+    const [title, ...rest] = node.content ?? [];
+    const textTitle = title && (title.type === "paragraph" || title.type === "heading");
+    const summary = textTitle ? helpers.renderChildren(title.content ?? [], "").replace(/\n+/g, " ").trim() : "";
+    const body = helpers.renderChildren(textTitle ? rest : (node.content ?? []), "\n\n");
+    const parts = [`<details${open ? " open" : ""}>`, `<summary>${summary}</summary>`];
+    if (body.trim()) parts.push("", body, "");
+    parts.push("</details>");
+    return parts.join("\n");
   },
 });
 

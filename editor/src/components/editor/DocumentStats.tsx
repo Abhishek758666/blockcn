@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 /** Optional footer: words, characters, reading time, and the selection when there is one. */
 export function DocumentStats({ className }: { className?: string }) {
   const editor = useEditorContext();
-  const stats = useDocumentStats(editor);
+  // A footer does not need to repaint on every keystroke; four times a second reads as live.
+  const stats = useDocumentStats(editor, { throttleMs: 250 });
   const messages = useMessages();
   if (!stats) return null;
   return (

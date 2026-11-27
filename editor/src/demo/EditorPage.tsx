@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, memo, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { RotateCcw } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -20,7 +20,11 @@ import type { TextDirection } from "@/editor-core/direction";
 const kit = createBlockcnEditor({ addons: demoAddons() });
 export const LOCAL_EXTENSIONS = kit.extensions;
 
-export function EditorPage({
+/**
+ * Memoized: the page above it re-renders when the autosave status changes (as a
+ * typing burst starts and ends), and none of these props change with it.
+ */
+export const EditorPage = memo(function EditorPage({
   editor,
   headerStart,
   messages,
@@ -133,7 +137,7 @@ export function EditorPage({
       </Editor>
     </div>
   );
-}
+});
 
 function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
   return (

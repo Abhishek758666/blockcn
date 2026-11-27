@@ -68,10 +68,14 @@ export const mediaSerializers: SerializerMap = {
   },
   embedFrame: {
     html: (node) => {
-      const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
-      if (!src) return "";
-      // The live view applies the domain allowlist. Static HTML does not emit an iframe.
-      return `<div data-type="embedFrame">${escapeHtml(src)}</div>`;
+      const raw = typeof node.attrs?.src === "string" ? node.attrs.src : "";
+      if (!raw) return "";
+      // The live view applies the domain allowlist. Static HTML does not emit an iframe, only a link,
+      // inside the embed's own div so an HTML import reads it back as an embed.
+      const src = safeUrl(raw);
+      const label = escapeHtml(raw);
+      const link = src ? tag("a", CSS.a, label, ` href="${escapeHtml(src)}"`) : label;
+      return tag("div", CSS.p, link, ` data-type="embedFrame" data-src="${escapeHtml(raw)}"`);
     },
   },
 };

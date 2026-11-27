@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { Editor } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import {
   buildHtmlPreview,
   downloadBlob,
@@ -18,11 +18,30 @@ import {
   type ImportMode,
   type ImportReport,
 } from "../../lib/export/importPreview";
-import { documentTitle, slugifyFilename } from "../../lib/export/serialize";
+import { documentTitle, serializeHtmlBody, slugifyFilename } from "../../lib/export/serialize";
 import { snapshotEditorDocument } from "../../lib/export/snapshotEditor";
 import { editorDirection } from "../../editor-core/direction";
 
 export type UseExportOptions = ExportHandlers;
+
+/**
+ * HTML for a block the editor has not painted yet (below the fold, still a
+ * placeholder): the add-on's `paint` when it has one (math renders KaTeX),
+ * otherwise this editor's serializers, with drawings rendered to images.
+ */
+async function renderUnpaintedNode(editor: Editor, node: JSONContent, inline: boolean): Promise<string | null> {
+  const registry = exportRegistryOf(editor);
+  const paint = node.type ? registry?.serializers[node.type]?.paint : undefined;
+  if (paint) return paint(node, inline);
+  const doc: JSONContent = { type: "doc", content: [inline ? { type: "paragraph", content: [node] } : node] };
+  const drawings = await collectDrawingDataUrls(doc, registry?.collectDrawings);
+  const html = serializeHtmlBody(doc, drawings, editor.schema, registry?.serializers);
+  if (!inline) return html;
+  // The inline node's own markup, without the paragraph it was wrapped in.
+  const holder = document.createElement("div");
+  holder.innerHTML = html;
+  return holder.firstElementChild?.innerHTML ?? html;
+}
 
 /** The on-screen editor, when this page can paint it. A custom HTML serializer still wins. */
 async function visualHtml(editor: Editor, title: string, lang?: string): Promise<string | null> {
@@ -30,7 +49,12 @@ async function visualHtml(editor: Editor, title: string, lang?: string): Promise
   const root = editor.view?.dom;
   if (!root?.isConnected) return null;
   try {
-    return await snapshotEditorDocument(root, { title, dir: editorDirection(editor), lang });
+    return await snapshotEditorDocument(root, {
+      title,
+      dir: editorDirection(editor),
+      lang,
+      renderNode: (node, inline) => renderUnpaintedNode(editor, node, inline),
+    });
   } catch (error) {
     console.error("Visual export failed", error);
     return null;

@@ -1,6 +1,7 @@
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
+import type { Editor } from "@tiptap/core";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { CALLOUT_COLORS } from "../../../editor-core/schema/callout";
@@ -33,15 +34,42 @@ function calloutType(value: unknown): CalloutType {
   return CALLOUT_TYPES.find((entry) => entry === value) ?? "custom";
 }
 
+type UpdateAttributes = NodeViewProps["updateAttributes"];
+
+/**
+ * The callout's own view. Typing in the callout re-renders this, so its menus
+ * live in memoized parts that only re-render when the icon, emoji, or colour
+ * change.
+ */
 export function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
-  const messages = useMessages(editor);
   const emoji = typeof node.attrs.emoji === "string" ? node.attrs.emoji : "💡";
   const color = typeof node.attrs.color === "string" ? node.attrs.color : "yellow";
   const type = calloutType(node.attrs.type);
   const icon = CALLOUT_ICONS.find((entry) => entry === node.attrs.icon) ?? null;
+
+  return (
+    <NodeViewWrapper className="callout" data-callout="" data-color={color} data-type={type === "custom" ? undefined : type}>
+      <CalloutIconMenu editor={editor} emoji={emoji} icon={icon} updateAttributes={updateAttributes} />
+      <NodeViewContent className="callout-body" />
+      <CalloutColorMenu editor={editor} color={color} updateAttributes={updateAttributes} />
+    </NodeViewWrapper>
+  );
+}
+
+const CalloutIconMenu = memo(function CalloutIconMenu({
+  editor,
+  emoji,
+  icon,
+  updateAttributes,
+}: {
+  editor: Editor;
+  emoji: string;
+  icon: CalloutIcon | null;
+  updateAttributes: UpdateAttributes;
+}) {
+  const messages = useMessages(editor);
   const Icon = icon ? ICONS[icon] : null;
   const [iconsOpen, setIconsOpen] = useState(false);
-  const [colorsOpen, setColorsOpen] = useState(false);
   const [iconTab, setIconTab] = useState("presets");
 
   const chooseIcon = (value: string) => {
@@ -51,7 +79,6 @@ export function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
   };
 
   return (
-    <NodeViewWrapper className="callout" data-callout="" data-color={color} data-type={type === "custom" ? undefined : type}>
       <div className="callout-controls" contentEditable={false}>
         <DropdownMenu open={iconsOpen} onOpenChange={setIconsOpen} modal={false}>
           <DropdownMenuTrigger
@@ -117,11 +144,26 @@ export function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <NodeViewContent className="callout-body" />
+  );
+});
+
+const CalloutColorMenu = memo(function CalloutColorMenu({
+  editor,
+  color,
+  updateAttributes,
+}: {
+  editor: Editor;
+  color: string;
+  updateAttributes: UpdateAttributes;
+}) {
+  const messages = useMessages(editor);
+  const [colorsOpen, setColorsOpen] = useState(false);
+  return (
       <DropdownMenu open={colorsOpen} onOpenChange={setColorsOpen} modal={false}>
         <DropdownMenuTrigger
           className="callout-color-dot"
           data-color={color}
+          data-export="hide"
           contentEditable={false}
           aria-label={messages.callout.color}
           onMouseDown={(event) => event.preventDefault()}
@@ -137,6 +179,5 @@ export function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-    </NodeViewWrapper>
   );
-}
+});

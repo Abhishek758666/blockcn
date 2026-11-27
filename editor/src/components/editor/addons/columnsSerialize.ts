@@ -5,12 +5,12 @@ import { bindExportRegistry, type ExportHtmlCtx, type SerializerMap } from "../.
 export const columnsSerializers: SerializerMap = {
   columns: {
     html: (node, ctx) =>
-      `<div style="display:flex;gap:16px;margin:0 0 16px">${ctx.renderBlocks(node.content)}</div>`,
+      `<div data-columns="" style="display:flex;gap:16px;margin:0 0 16px">${ctx.renderBlocks(node.content)}</div>`,
   },
   column: {
     html: (node: JSONContent, ctx: ExportHtmlCtx) => {
       const width = attrNumber(node, "width") ?? 50;
-      return `<div style="flex:1 1 ${width}%">${ctx.renderBlocks(node.content)}</div>`;
+      return `<div data-column="" data-width="${width}" style="flex:1 1 ${width}%">${ctx.renderBlocks(node.content)}</div>`;
     },
   },
 };

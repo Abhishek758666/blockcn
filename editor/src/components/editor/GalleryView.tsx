@@ -228,6 +228,7 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
               </button>
               {editable ? (
                 <div
+                  data-export="hide"
                   className={cn(
                     "pointer-events-none absolute inset-x-1 top-1 z-10 flex justify-end gap-0.5 opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
                     selected && "pointer-events-auto opacity-100",
@@ -472,6 +473,7 @@ function AddImages({
     >
       <PopoverTrigger
         type="button"
+        data-export="hide"
         onMouseDown={holdEditor}
         className={
           empty

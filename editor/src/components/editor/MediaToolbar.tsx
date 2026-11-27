@@ -84,6 +84,64 @@ const MEDIA_COPY: Record<MediaNodeType, { kind: MediaKind }> = {
 
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase() + value.slice(1);
 
+function MediaBackgroundButton({
+  editor,
+  nodeType,
+  background,
+}: {
+  editor: Editor;
+  nodeType: MediaNodeType;
+  background: string | null;
+}) {
+  const messages = useMessages(editor);
+  return (
+    <Popover>
+      <IconTooltip label={messages.media.toolbar.backgroundColor}>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-label={messages.media.toolbar.backgroundColor}
+          aria-pressed={!!background}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <Palette className="size-4" />
+        </PopoverTrigger>
+      </IconTooltip>
+      <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {COLOR_OPTIONS.map((color) => {
+              const active = background === color.value;
+              const name = messages.colors[color.label.toLowerCase()] ?? color.label;
+              return (
+                <button
+                  key={color.label}
+                  type="button"
+                  title={name}
+                  aria-label={name}
+                  aria-pressed={active}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() =>
+                    editor.chain().focus().updateAttributes(nodeType, { background: color.value }).run()
+                  }
+                  className={`size-6 rounded-full border border-border transition-shadow ${
+                    active ? "ring-2 ring-ring ring-offset-1" : ""
+                  } ${
+                    color.value == null
+                      ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
+                      : ""
+                  }`}
+                  style={color.value != null ? { backgroundColor: color.swatch } : undefined}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 interface MediaToolbarProps {
   editor: Editor;
   nodeType: MediaNodeType;
@@ -162,60 +220,9 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
-      <Popover>
-        <IconTooltip label={messages.media.toolbar.backgroundColor}>
-          <PopoverTrigger
-            className={toggleVariants({ size: "sm" })}
-            aria-label={messages.media.toolbar.backgroundColor}
-            aria-pressed={!!background}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <Palette className="size-4" />
-          </PopoverTrigger>
-        </IconTooltip>
-        <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {COLOR_OPTIONS.map((color) => {
-                const active = background === color.value;
-                const name = messages.colors[color.label.toLowerCase()] ?? color.label;
-                return (
-                  <button
-                    key={color.label}
-                    type="button"
-                    title={name}
-                    aria-label={name}
-                    aria-pressed={active}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() =>
-                      editor
-                        .chain()
-                        .focus()
-                        .updateAttributes(nodeType, {
-                          background: color.value,
-                        })
-                        .run()
-                    }
-                    className={`size-6 rounded-full border border-border transition-shadow ${
-                      active ? "ring-2 ring-ring ring-offset-1" : ""
-                    } ${
-                      color.value == null
-                        ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
-                        : ""
-                    }`}
-                    style={
-                      color.value != null
-                        ? { backgroundColor: color.swatch }
-                        : undefined
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
+      {nodeType === "image" || nodeType === "videoBlock" ? null : (
+        <MediaBackgroundButton editor={editor} nodeType={nodeType} background={background} />
+      )}
 
       <Popover
         open={urlOpen}

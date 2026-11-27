@@ -311,7 +311,8 @@ export class BlockcnTableView extends TableView {
     const tr = view.state.tr;
     if (selectTableLine(view.state, tr, pos, axis, index)) view.dispatch(tr);
     const detail: TableMenuEventDetail = { axis, index, tablePos: pos, anchor: grip };
-    view.dom.dispatchEvent(new CustomEvent(TABLE_MENU_EVENT, { detail }));
+    // Bubbles, so a menu can listen on the document without waiting for the view to mount.
+    view.dom.dispatchEvent(new CustomEvent(TABLE_MENU_EVENT, { detail, bubbles: true }));
   }
 
   private onGripKey(event: KeyboardEvent, axis: TableAxis) {

@@ -72,6 +72,17 @@ function activeOutlinePos(editor: Editor, items: OutlineItem[]): number | null {
   return topmostVisible ?? items[0]?.pos ?? null;
 }
 
+/** How long typing must pause before the outline and its active row catch up. */
+const SETTLE_MS = 150;
+
+function sameOutline(a: OutlineItem[], b: OutlineItem[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((item, index) => {
+    const other = b[index]!;
+    return item.pos === other.pos && item.text === other.text && item.depth === other.depth && item.id === other.id && item.untitled === other.untitled;
+  });
+}
+
 /** Evenly pick up to `max` items so the rail never exceeds that many lines. */
 function sampleMarkers(items: OutlineItem[], max: number): OutlineItem[] {
   if (items.length <= max) return items;
@@ -150,38 +161,76 @@ export function OutlineNav({ editor }: OutlineNavProps) {
 
   useEffect(() => () => clearCloseTimer(), []);
 
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  // The outline only depends on the document. While typing it catches up after a short
+  // pause instead of walking the document on every keystroke, and an unchanged outline
+  // keeps its array so nothing re-renders.
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let seen = editor.state.doc;
     const sync = () => {
-      setItems(collectOutline(editor.state.doc, levels));
-      setHasSource(documentHasOutlineSource(editor.state.doc));
+      timer = null;
+      if (editor.isDestroyed) return;
+      seen = editor.state.doc;
+      const next = collectOutline(seen, levels);
+      setItems((current) => (sameOutline(current, next) ? current : next));
+      setHasSource(documentHasOutlineSource(seen));
     };
     sync();
-    editor.on("update", sync);
-    editor.on("selectionUpdate", sync);
+    const schedule = () => {
+      if (editor.state.doc === seen) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(sync, SETTLE_MS);
+    };
+    editor.on("update", schedule);
     return () => {
-      editor.off("update", sync);
-      editor.off("selectionUpdate", sync);
+      if (timer) clearTimeout(timer);
+      editor.off("update", schedule);
     };
   }, [editor, levels]);
 
+  // The active row reads layout. It never runs inside an editor update: scrolling updates it
+  // once per frame, and edits or caret moves after typing pauses.
   useEffect(() => {
+    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const updateActive = () => {
-      const next = activeOutlinePos(editor, items);
+      frame = 0;
+      timer = null;
+      if (editor.isDestroyed) return;
+      const next = activeOutlinePos(editor, itemsRef.current);
       setActivePos((current) => (current === next ? current : next));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(updateActive);
+    };
+    const onEdit = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(updateActive, SETTLE_MS);
     };
 
     updateActive();
-    window.addEventListener("scroll", updateActive, { passive: true });
-    window.addEventListener("resize", updateActive);
-    editor.on("update", updateActive);
-    editor.on("selectionUpdate", updateActive);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    editor.on("update", onEdit);
+    editor.on("selectionUpdate", onEdit);
 
     return () => {
-      window.removeEventListener("scroll", updateActive);
-      window.removeEventListener("resize", updateActive);
-      editor.off("update", updateActive);
-      editor.off("selectionUpdate", updateActive);
+      if (frame) cancelAnimationFrame(frame);
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      editor.off("update", onEdit);
+      editor.off("selectionUpdate", onEdit);
     };
+  }, [editor]);
+
+  // A new outline (headings added, removed, or renamed) picks its active row at once.
+  useEffect(() => {
+    const next = activeOutlinePos(editor, items);
+    setActivePos((current) => (current === next ? current : next));
   }, [editor, items]);
 
   const toggleLevel = (level: HeadingLevel) => {
@@ -192,6 +241,10 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   };
 
   if (!hasSource && items.length === 0) return null;
+
+  // The outline catches up after typing pauses; a click in that moment uses the item's position now.
+  const currentPos = (item: OutlineItem) =>
+    collectOutline(editor.state.doc, levels).find((entry) => entry.id === item.id)?.pos ?? item.pos;
 
   const scrollTo = (pos: number) => {
     const dom = editor.view.nodeDOM(pos);
@@ -304,7 +357,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
                     <li key={item.id}>
                       <button
                         type="button"
-                        onClick={() => scrollTo(item.pos)}
+                        onClick={() => scrollTo(currentPos(item))}
                         className={`w-full rounded-lg py-1.5 pe-2.5 text-start text-sm transition-colors ${depthPadding(item.depth)} ${
                           active
                             ? "bg-accent font-medium text-accent-foreground"

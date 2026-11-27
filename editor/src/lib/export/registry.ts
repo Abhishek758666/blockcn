@@ -18,6 +18,12 @@ export interface ExportHtmlCtx {
 export type NodeSerializer<Ctx> = {
   html: (node: JSONContent, ctx: Ctx) => string;
   /**
+   * Optional HTML for the visual (on-screen) HTML and PDF export, used when the
+   * block has not painted yet because it is still below the fold. It may load
+   * a library first. Without it, `html` is used.
+   */
+  paint?: (node: JSONContent, inline: boolean) => Promise<string | null>;
+  /**
    * Optional Word serializer. Load `docx` inside the function
    * (`await import("docx")`), not as a top-level import, so the library
    * stays out of the editor's first load. Return the `docx` block objects

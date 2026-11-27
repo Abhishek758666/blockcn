@@ -91,7 +91,6 @@ function CollaborativeEditor({
   // New rooms get their starter content from the server (COLLAB_SEED=demo), once.
   // seed=1 replaces that with the snapshot saved when Collaborate was pressed.
   const editor = useEditor({ extensions, content: "", editable }, [extensions]);
-  const sync = useSyncStatus(collaboration);
   const applied = useRef(false);
   useEffect(() => {
     if (applied.current || !seed || !editor || !collaboration.synced) return;
@@ -103,6 +102,24 @@ function CollaborativeEditor({
     window.history.replaceState(null, "", url);
   }, [seed, editor, collaboration.synced, room]);
 
+  // Built once per connection change, not per render, so the memoized page above can skip work.
+  const header = useMemo(
+    () => (
+      <div className="flex items-center gap-3">
+        <CollaborationPresence
+          session={session}
+          status={collaboration.status}
+          connection={collaboration.connection}
+          readOnly={collaboration.readOnly}
+          editor={editor}
+        />
+        <LiveSyncStatus collaboration={collaboration} />
+        <span className="text-xs text-muted-foreground">Room: {room}</span>
+      </div>
+    ),
+    [session, collaboration, editor, room],
+  );
+
   return (
     <EditorPage
       editor={editor}
@@ -111,19 +128,16 @@ function CollaborativeEditor({
       chrome={kit.chrome}
       comments={addons.has("comments")}
       storageId={room}
-      headerStart={
-        <div className="flex items-center gap-3">
-          <CollaborationPresence
-            session={session}
-            status={collaboration.status}
-            connection={collaboration.connection}
-            readOnly={collaboration.readOnly}
-            editor={editor}
-          />
-          <SyncStatus status={sync.status} pendingChanges={sync.pendingChanges} />
-          <span className="text-xs text-muted-foreground">Room: {room}</span>
-        </div>
-      }
+      headerStart={header}
     />
   );
+}
+
+/**
+ * The sync badge on its own: the pending count changes with every edit, and only
+ * this badge should repaint for it, not the whole page.
+ */
+function LiveSyncStatus({ collaboration }: { collaboration: UseCollaborationResult }) {
+  const sync = useSyncStatus(collaboration);
+  return <SyncStatus status={sync.status} pendingChanges={sync.pendingChanges} />;
 }

@@ -31,7 +31,6 @@ export function VideoBlockView({
   const src = node.attrs.src as string | null;
   const width = node.attrs.width as number | null;
   const align = (node.attrs.align as MediaAlign | null) ?? "center";
-  const background = (node.attrs.background as string | null) ?? null;
   const [loadError, setLoadError] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -117,12 +116,9 @@ export function VideoBlockView({
     >
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div
-          className={`relative max-w-full rounded-md p-2 ${
+          className={`relative max-w-full rounded-md ${
             displayWidth ? "w-fit" : "w-full"
-          } ${selected ? "ring-2 ring-ring ring-offset-2" : ""}`}
-          style={{
-            backgroundColor: background ?? undefined,
-          }}
+          } ${selected ? "ring-2 ring-ring" : ""}`}
         >
           <div
             ref={frameRef}

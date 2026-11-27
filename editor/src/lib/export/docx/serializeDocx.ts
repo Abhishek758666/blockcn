@@ -20,6 +20,7 @@ import {
   WidthType,
   type IParagraphOptions,
 } from "docx";
+import { resolvePaletteColor } from "../../colorPalette";
 import { safeUrl } from "../../mediaUrl";
 import { attrNumber, attrString } from "../html";
 import type { SerializerMap } from "../registry";
@@ -79,9 +80,11 @@ function alignOf(node: JSONContent) {
   return undefined;
 }
 
+/** Six-digit hex for Word. Palette tokens (`var(--blockcn-text-red)`) resolve to their light colour first. */
 function hexColor(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const hex = value.trim().replace(/^#/, "");
+  const hex = resolvePaletteColor(value.trim()).replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) return hex.replace(/./g, (digit) => digit + digit);
   return /^[0-9a-fA-F]{6}$/.test(hex) ? hex : null;
 }
 
@@ -114,7 +117,9 @@ function runFor(node: JSONContent, extra?: { bold?: boolean; italics?: boolean }
     else if (mark.type === "code") options.font = "Courier New";
     else if (mark.type === "subscript") options.subScript = true;
     else if (mark.type === "superscript") options.superScript = true;
-    else if (mark.type === "highlight") options.shading = { type: ShadingType.CLEAR, fill: "FDE68A" };
+    else if (mark.type === "highlight") {
+      options.shading = { type: ShadingType.CLEAR, fill: hexColor(mark.attrs?.color) ?? "FDE68A" };
+    }
     else if (mark.type === "textStyle") {
       const color = hexColor(mark.attrs?.color);
       if (color) options.color = color;
@@ -169,12 +174,29 @@ function inline(
       if (label) parts.push(new TextRun({ text: `@${label}`, bold: extra?.bold }));
       continue;
     }
-    if (!node.text) continue;
+    if (!node.text) {
+      // Other inline atoms (a page mention, an emoji) carry their text in attributes.
+      const label = atomLabel(node);
+      if (label) parts.push(new TextRun({ text: label, bold: extra?.bold, italics: extra?.italics }));
+      continue;
+    }
     const href = linkHref(node);
     const run = runFor(node, extra);
     parts.push(href ? new ExternalHyperlink({ link: href, children: [run] }) : run);
   }
   return parts;
+}
+
+/** An emoji or short text icon; a URL icon (a picture) is left out of text. */
+function textIcon(node: JSONContent): string {
+  const icon = (attrString(node, "icon") ?? attrString(node, "emoji") ?? "").trim();
+  return icon && icon.length <= 8 && !/^(https?:|data:|\/)/i.test(icon) ? `${icon} ` : "";
+}
+
+function atomLabel(node: JSONContent): string {
+  const label = attrString(node, "title") ?? attrString(node, "label") ?? attrString(node, "name") ?? attrString(node, "emoji");
+  if (!label) return "";
+  return node.type === "emoji" ? label : `${textIcon(node)}${label}`;
 }
 
 function paragraph(node: JSONContent | undefined, children: ReturnType<typeof inline>, extra?: IParagraphOptions): Paragraph {
@@ -199,14 +221,6 @@ function codeBlock(node: JSONContent, walk: Walk): Paragraph[] {
   );
 }
 
-function dataImage(src: string): { type: ImageKind; data: string } | null {
-  const match = /^data:image\/(png|jpeg|jpg|gif|bmp)[;,]/i.exec(src);
-  if (!match?.[1]) return null;
-  const kind = match[1].toLowerCase();
-  const type: ImageKind = kind === "jpeg" || kind === "jpg" ? "jpg" : (kind as ImageKind);
-  return { type, data: src };
-}
-
 function sniff(bytes: Uint8Array): ImageKind | null {
   if (bytes[0] === 0x89 && bytes[1] === 0x50) return "png";
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return "jpg";
@@ -215,20 +229,108 @@ function sniff(bytes: Uint8Array): ImageKind | null {
   return null;
 }
 
-async function loadImage(src: string): Promise<{ type: ImageKind; data: string | Uint8Array } | null> {
-  const embedded = dataImage(src);
-  if (embedded) return embedded;
-  if (!/^https?:/i.test(src) || typeof fetch !== "function") return null;
+type LoadedImage = { type: ImageKind; data: Uint8Array; width: number | null; height: number | null };
+
+function dataUrlBytes(src: string): Uint8Array | null {
+  const comma = src.indexOf(",");
+  if (comma < 0) return null;
+  const meta = src.slice(0, comma);
+  const body = src.slice(comma + 1);
   try {
-    const response = await fetch(src);
-    if (!response.ok) return null;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const type = sniff(bytes);
-    return type ? { type, data: bytes } : null;
+    if (/;base64$/i.test(meta)) {
+      const binary = atob(body);
+      return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    }
+    return new TextEncoder().encode(decodeURIComponent(body));
   } catch {
     return null;
   }
 }
+
+/** Pixel size from the file header (PNG, GIF, BMP, JPEG), so a picture keeps its shape. */
+function imageSize(bytes: Uint8Array, type: ImageKind): { width: number; height: number } | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  try {
+    if (type === "png" && bytes.length >= 24) return { width: view.getUint32(16), height: view.getUint32(20) };
+    if (type === "gif" && bytes.length >= 10) return { width: view.getUint16(6, true), height: view.getUint16(8, true) };
+    if (type === "bmp" && bytes.length >= 26) return { width: view.getInt32(18, true), height: Math.abs(view.getInt32(22, true)) };
+    if (type === "jpg") {
+      let offset = 2;
+      while (offset + 9 < bytes.length) {
+        if (bytes[offset] !== 0xff) return null;
+        const marker = bytes[offset + 1]!;
+        const length = view.getUint16(offset + 2);
+        // SOF0–SOF15, except DHT (C4), JPG (C8), and DAC (CC).
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { width: view.getUint16(offset + 7), height: view.getUint16(offset + 5) };
+        }
+        offset += 2 + length;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** WebP, SVG, AVIF, and other formats Word cannot hold, redrawn as PNG. Browser only. */
+async function toPng(blob: Blob): Promise<Uint8Array | null> {
+  if (typeof document === "undefined" || typeof createImageBitmap !== "function") return null;
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    return png ? new Uint8Array(await png.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+function withSize(type: ImageKind, data: Uint8Array): LoadedImage {
+  const size = imageSize(data, type);
+  return { type, data, width: size?.width ?? null, height: size?.height ?? null };
+}
+
+async function loadImage(src: string): Promise<LoadedImage | null> {
+  if (/^data:/i.test(src)) {
+    const bytes = dataUrlBytes(src);
+    if (!bytes) return null;
+    const type = sniff(bytes);
+    if (type) return withSize(type, bytes);
+    const png = await toPng(new Blob([bytes.slice()], { type: /^data:([^;,]+)/i.exec(src)?.[1] ?? "" }));
+    return png ? withSize("png", png) : null;
+  }
+  if (typeof fetch !== "function") return null;
+  // A relative source (`/cover.webp`) is relative to the page that is exporting.
+  let url = src;
+  if (!/^(https?:|blob:)/i.test(src)) {
+    if (typeof location === "undefined") return null;
+    try {
+      url = new URL(src, location.href).href;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const type = sniff(bytes);
+    if (type) return withSize(type, bytes);
+    const png = await toPng(blob);
+    return png ? withSize("png", png) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The widest a picture is placed, in pixels at 96 dpi: about the text width of a Letter or A4 page. */
+const MAX_IMAGE_WIDTH = 600;
 
 async function imageParagraph(node: JSONContent, walk: Walk): Promise<Paragraph> {
   const src = safeUrl(attrString(node, "src") ?? attrString(node, "exportSrc"));
@@ -237,8 +339,15 @@ async function imageParagraph(node: JSONContent, walk: Walk): Promise<Paragraph>
   if (!loaded) {
     return new Paragraph({ bidirectional: walk.rtl || undefined, children: [new TextRun(alt || "Image")] });
   }
-  const width = Math.max(1, Math.round(attrNumber(node, "width") ?? 480));
-  const height = Math.max(1, Math.round(attrNumber(node, "height") ?? 320));
+  // The block's width if it has one, else the picture's own; the height follows the picture's shape.
+  const natural = loaded.width && loaded.height ? { width: loaded.width, height: loaded.height } : null;
+  const stored = attrNumber(node, "width");
+  const width = Math.max(1, Math.round(Math.min(MAX_IMAGE_WIDTH, stored ?? natural?.width ?? 480)));
+  const storedHeight = attrNumber(node, "height");
+  const height = Math.max(
+    1,
+    Math.round(natural ? (width * natural.height) / natural.width : (storedHeight ?? (width * 2) / 3)),
+  );
   return new Paragraph({
     bidirectional: walk.rtl || undefined,
     children: [
@@ -353,15 +462,32 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
     ];
   }
   if (node.type === "callout") {
+    // One shaded box, the emoji at the start of the first line.
     const emoji = attrString(node, "emoji") ?? "💡";
     const fill = CALLOUT_FILL[attrString(node, "color") ?? "yellow"] ?? "FEF3C7";
+    const [first, ...rest] = node.content ?? [];
+    const head =
+      first?.type === "paragraph"
+        ? [paragraph(first, [new TextRun(`${emoji} `), ...inline(first.content, undefined, walk.root)], { bidirectional: walk.rtl || undefined })]
+        : [new Paragraph({ bidirectional: walk.rtl || undefined, children: [new TextRun(emoji)] }), ...(first ? await blockOf(first, level, walk) : [])];
+    const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
     return [
-      new Paragraph({
-        bidirectional: walk.rtl || undefined,
-        shading: { type: ShadingType.CLEAR, fill },
-        children: [new TextRun({ text: emoji })],
+      new Table({
+        width: { size: 5000, type: WidthType.PERCENTAGE },
+        borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                shading: { type: ShadingType.CLEAR, fill },
+                margins: { top: 120, bottom: 120, left: 160, right: 160 },
+                children: [...head, ...(await blocksOf(rest, level, walk))],
+              }),
+            ],
+          }),
+        ],
       }),
-      ...(await blocksOf(node.content, level, walk)),
+      new Paragraph({}),
     ];
   }
   if (node.type === "toggle") {
@@ -397,6 +523,17 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
   }
   if (node.type === "table") return [await tableOf(node, walk)];
   if (node.type === "image" || node.type === "excalidrawBlock") return [await imageParagraph(node, walk)];
+  if (node.type === "gallery") {
+    const images = Array.isArray(node.attrs?.images) ? node.attrs.images : [];
+    const out: Block[] = [];
+    for (const entry of images) {
+      if (!entry || typeof entry !== "object" || typeof entry.src !== "string") continue;
+      out.push(await imageParagraph({ type: "image", attrs: { src: entry.src, alt: typeof entry.alt === "string" ? entry.alt : "" } }, walk));
+    }
+    return out;
+  }
+  const linked = linkBlock(node, walk);
+  if (linked) return [linked];
   if (node.type === "blockMath") {
     const latex = attrString(node, "latex") ?? "";
     return [
@@ -415,6 +552,46 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
   return text ? [new Paragraph({ bidirectional: walk.rtl || undefined, children: [new TextRun(text)] })] : [];
 }
 
+/** "2.0 KB", as the file block shows it. Kept here: export-menu does not ship the media add-on. */
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+/** Kind words for blocks Word cannot play: written as a link with the file's name or address. */
+const LINK_BLOCKS: Record<string, string> = {
+  videoBlock: "Video",
+  audioBlock: "Audio",
+  fileBlock: "File",
+  linkBlock: "Link",
+  embedFrame: "Embed",
+  bookmark: "Link",
+  pageLink: "Page",
+};
+
+/** A video, audio clip, file, bookmark, embed, or page link as a hyperlink paragraph. */
+function linkBlock(node: JSONContent, walk: Walk): Paragraph | null {
+  if (!node.type || !(node.type in LINK_BLOCKS)) return null;
+  const raw = attrString(node, "src") ?? attrString(node, "url") ?? attrString(node, "href");
+  const href = raw && /^(https?:|mailto:)/i.test(raw) ? safeUrl(raw) : null;
+  const name = attrString(node, "name") ?? attrString(node, "title");
+  const size = attrNumber(node, "size");
+  const label = `${textIcon(node)}${name ?? (href ? raw : LINK_BLOCKS[node.type])}${size ? ` (${formatFileSize(size)})` : ""}`;
+  if (!label.trim()) return null;
+  const run = new TextRun({ text: label, style: href ? "Hyperlink" : undefined });
+  return new Paragraph({
+    bidirectional: walk.rtl || undefined,
+    children: [href ? new ExternalHyperlink({ link: href, children: [run] }) : run],
+  });
+}
+
 async function tableOf(node: JSONContent, walk: Walk): Promise<Table | Paragraph> {
   const rows: TableRow[] = [];
   for (const row of node.content ?? []) {
@@ -422,9 +599,10 @@ async function tableOf(node: JSONContent, walk: Walk): Promise<Table | Paragraph
     const cells: TableCell[] = [];
     for (const cell of row.content ?? []) {
       const children = await blocksOf(cell.content, 0, walk);
+      const background = hexColor(cell.attrs?.backgroundColor) ?? (cell.type === "tableHeader" ? "F1F5F9" : null);
       cells.push(
         new TableCell({
-          shading: cell.type === "tableHeader" ? { type: ShadingType.CLEAR, fill: "F1F5F9" } : undefined,
+          shading: background ? { type: ShadingType.CLEAR, fill: background } : undefined,
           children: children.length ? children : [new Paragraph({})],
         }),
       );

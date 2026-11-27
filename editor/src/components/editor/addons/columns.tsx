@@ -253,7 +253,14 @@ const Column = Node.create({
 
   addAttributes() {
     return {
-      width: { default: 50 },
+      width: {
+        default: 50,
+        // The HTML export writes `data-width`; a width that is missing or not a number becomes even widths in the layout repair.
+        parseHTML: (element) => {
+          const value = Number(element.getAttribute("data-width") ?? element.getAttribute("width"));
+          return Number.isFinite(value) && value > 0 ? value : 50;
+        },
+      },
     };
   },
 
@@ -294,11 +301,19 @@ const Columns = Node.create({
     return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "" }), 0];
   },
 
+  /**
+   * A one-row table (side by side in any Markdown viewer), marked so Markdown
+   * import reads it back as columns. Blank lines around each cell's body let
+   * viewers and the importer read that body as Markdown.
+   */
   renderMarkdown(node, helpers) {
     const cells = (node.content ?? [])
-      .map((column) => `<td>${helpers.renderChildren(column.content ?? [], "\n\n")}</td>`)
-      .join("");
-    return `<table><tr>${cells}</tr></table>`;
+      .map((column) => {
+        const width = typeof column.attrs?.width === "number" ? ` data-width="${column.attrs.width}"` : "";
+        return `<td data-column${width}>\n\n${helpers.renderChildren(column.content ?? [], "\n\n")}\n\n</td>`;
+      })
+      .join("\n");
+    return `<table data-columns>\n<tr>\n${cells}\n</tr>\n</table>`;
   },
 
   addCommands() {

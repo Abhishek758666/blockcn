@@ -1,6 +1,7 @@
 /* oxlint-disable react/only-export-components -- compound component */
 import type { ComponentProps, ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { shouldShowTextToolbar } from "../../editor-core/schema/blockcnNode";
 import { EditorContext, useEditorContext } from "../../components/editor/editorContext";
@@ -59,6 +60,13 @@ function FormattingToolbarRoot({
   const editor = useEditorContext(editorProp);
   const label = useMessages(editor).toolbar.label;
   const roving = useRovingToolbar(editor);
+  // The default toolbar only shows for a selection. While the caret is just typing, its
+  // controls are not mounted, so none of their state selectors run on each keystroke.
+  // A custom `shouldShow` may show it for a caret, so it keeps the controls mounted.
+  const mounted = useEditorState({
+    editor,
+    selector: ({ editor: current }) => shouldShow != null || !current.state.selection.empty,
+  });
   return (
     <EditorContext.Provider value={{ editor }}>
       <BubbleMenu
@@ -81,7 +89,7 @@ function FormattingToolbarRoot({
           onFocus={roving.onFocus}
           className="flex items-center gap-0.5 [&>*]:shrink-0"
         >
-          {children}
+          {mounted ? children : null}
         </div>
       </BubbleMenu>
     </EditorContext.Provider>

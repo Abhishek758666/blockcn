@@ -35,7 +35,14 @@ export const Callout = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: "aside[data-callout]" }];
+    // The HTML export puts the emoji beside a `[data-blockcn-content]` wrapper; only the wrapper is content.
+    return [
+      {
+        tag: "aside[data-callout]",
+        contentElement: (element) =>
+          (element as HTMLElement).querySelector(":scope > [data-blockcn-content]") ?? (element as HTMLElement),
+      },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {

@@ -23,7 +23,9 @@ function numberOf(node: JSONContent, ctx: ExportHtmlCtx): number {
 const footnoteReference: NodeSerializer<ExportHtmlCtx> = {
   html(node, ctx) {
     const n = numberOf(node, ctx);
-    return `<sup id="fnref-${n}"><a href="#fn-${n}">${n}</a></sup>`;
+    const id = escapeHtml(String(node.attrs?.id ?? ""));
+    // `data-footnote-ref` and `data-id` let HTML import read it back as a reference.
+    return `<sup id="fnref-${n}" data-footnote-ref="" data-id="${id}"><a href="#fn-${n}">${n}</a></sup>`;
   },
 };
 
@@ -31,7 +33,8 @@ const footnote: NodeSerializer<ExportHtmlCtx> = {
   html(node, ctx) {
     const n = numberOf(node, ctx);
     const body = ctx.renderBlocks(node.content);
-    return `<aside class="blockcn-footnote" id="fn-${n}">${body}<a href="#fnref-${n}">${escapeHtml("Back")}</a></aside>`;
+    const id = escapeHtml(String(node.attrs?.id ?? ""));
+    return `<aside class="blockcn-footnote" id="fn-${n}" data-type="footnote" data-id="${id}"><div data-blockcn-content="">${body}</div><a href="#fnref-${n}">${escapeHtml("Back")}</a></aside>`;
   },
 };
 

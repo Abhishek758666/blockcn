@@ -1,5 +1,6 @@
 import { Extension, type Extensions } from "@tiptap/core";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Superscript } from "lucide-react";
 import { shortcutKeys, type ShortcutBinding } from "../../../editor-core/commands/shortcuts";
 import { SLASH_CATEGORY_ADVANCED, SLASH_CATEGORY_ORDER, type SlashCategory } from "../../../editor-core/slash/items";
@@ -7,6 +8,27 @@ import { bindExportRegistry } from "../../../lib/export/registry";
 import { Footnote, FootnoteReference } from "./nodes";
 import { reconcileFootnotes } from "./numbering";
 import { footnoteSerializers, stampFootnoteNumbers } from "./serialize";
+
+const FOOTNOTE_NODES = new Set(["footnote", "footnoteReference"]);
+
+/**
+ * Whether a step inserts or removes a footnote or a reference. A step that is
+ * not a plain replace (an unknown kind) counts, so it is always checked.
+ */
+function touchesFootnotes(tr: Transaction): boolean {
+  return tr.steps.some((step, index) => {
+    const { from, to, slice } = step as { from?: number; to?: number; slice?: { content: { descendants(f: (node: PMNode) => boolean | void): void } } };
+    if (typeof from !== "number" || typeof to !== "number") return !("pos" in step);
+    let found = false;
+    const check = (node: PMNode) => {
+      if (FOOTNOTE_NODES.has(node.type.name)) found = true;
+      return !found;
+    };
+    slice?.content.descendants(check);
+    if (!found && to > from) tr.docs[index]?.nodesBetween(from, to, check);
+    return found;
+  });
+}
 
 export interface FootnoteOptions {
   /**
@@ -63,11 +85,16 @@ export const Footnotes = Extension.create<FootnoteOptions>({
   },
 
   addProseMirrorPlugins() {
+    // The first change checks the whole document (a loaded one may hold an orphaned note).
+    // After that, typing never adds or removes a footnote, so only those changes walk it.
+    let checked = false;
     return [
       new Plugin({
         key: footnoteKey,
         appendTransaction(transactions, _old, state) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
+          if (checked && !transactions.some((tr) => tr.docChanged && touchesFootnotes(tr))) return null;
+          checked = true;
           if (transactions.some((tr) => tr.getMeta("footnotes"))) return null;
           return reconcileFootnotes(state);
         },

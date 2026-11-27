@@ -147,7 +147,7 @@ describe("serialize: blocks", () => {
     );
     expect(md(doc({ type: "blockquote", content: [p(text("q"))] }))).toBe("> q\n");
     const callout = { type: "callout", attrs: { emoji: "💡" }, content: [p(text("note"))] };
-    expect(html(doc(callout))).toMatch(/<aside style="[^"]*text-align:start/);
+    expect(html(doc(callout))).toMatch(/<aside [^>]*style="[^"]*text-align:start/);
   });
 
   it.each([1, 2, 3, 4])("heading %i", (level) => {

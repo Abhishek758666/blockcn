@@ -32,7 +32,7 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos, selected
       data-word-wrap={wordWrap || undefined}
       data-highlight={highlight || undefined}
     >
-      <div className="code-block-toolbar" contentEditable={false}>
+      <div className="code-block-toolbar" contentEditable={false} data-export="hide">
         {selected ? (
           <input
             aria-label={messages.filename}

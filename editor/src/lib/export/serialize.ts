@@ -220,7 +220,9 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
     const aside = `display:flex;gap:8px;background:${background};padding:12px 14px;border-radius:6px;margin:0 0 16px`;
     const typeAttr = preset ? ` class="callout-${escapeHtml(type)}" data-type="${escapeHtml(type)}"` : "";
-    return `<aside${typeAttr} style="${withAlign(aside, node)}"><span>${emoji}</span><div>${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
+    // `data-callout` and the attributes let HTML import read it back as a callout.
+    const attrs = ` data-callout="" emoji="${emoji}" color="${escapeHtml(color)}"${typeAttr}`;
+    return `<aside${attrs} style="${withAlign(aside, node)}"><span>${emoji}</span><div data-blockcn-content="">${serializeBlocksHtml(node.content, ctx)}</div></aside>`;
   },
   toggle: (node, ctx) => {
     const open = node.attrs?.open !== false;

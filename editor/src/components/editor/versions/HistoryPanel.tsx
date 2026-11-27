@@ -90,7 +90,14 @@ export function HistoryPanel({
     editor,
     selector: ({ editor: current }) => current.isEditable && !isEditorLocked(current.state),
   });
-  const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
+  // The open panel compares against the live document. Closed, it does not follow edits:
+  // that would re-render it (and deep-compare the document) on every keystroke.
+  const doc = useEditorState({
+    editor,
+    selector: ({ editor: current }) => (open ? current.state.doc : null),
+    // Documents are immutable: a new one is a change.
+    equalityFn: Object.is,
+  });
 
   useLayoutEffect(() => {
     if (!open) return;

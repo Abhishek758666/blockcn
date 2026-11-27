@@ -56,7 +56,14 @@ export const Footnote = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'aside[data-type="footnote"]' }];
+    // The HTML export wraps the note in `[data-blockcn-content]` next to a "Back" link, which is not content.
+    return [
+      {
+        tag: 'aside[data-type="footnote"]',
+        contentElement: (element) =>
+          (element as HTMLElement).querySelector(":scope > [data-blockcn-content]") ?? (element as HTMLElement),
+      },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {

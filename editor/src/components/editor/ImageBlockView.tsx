@@ -17,8 +17,8 @@ const ALIGN_CLASS: Record<ImageAlign, string> = {
 };
 
 /**
- * Image block NodeView: empty-state upload / URL embed, selection ring,
- * resize handles, and caption. Align, color, rotate, and replace live in
+ * Image block NodeView: empty-state upload / URL embed, a ring on the
+ * picture, resize handles, and caption. Align, rotate, and replace live in
  * MediaToolbar (BubbleMenu).
  */
 export function ImageBlockView({
@@ -33,7 +33,6 @@ export function ImageBlockView({
   const alt = (node.attrs.alt as string | null) ?? "";
   const width = node.attrs.width as number | null;
   const align = (node.attrs.align as ImageAlign | null) ?? "center";
-  const background = (node.attrs.background as string | null) ?? null;
   const caption = (node.attrs.caption as string | null) ?? "";
   const rotate = Number(node.attrs.rotate) || 0;
   const frame = imageFrameStyle(node.attrs as Record<string, unknown>);
@@ -134,53 +133,68 @@ export function ImageBlockView({
     >
       {/* Full-width row owns alignment; frame shrinks to the image. */}
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
-        <div
-          className={`image-frame relative w-fit max-w-full rounded-md p-2 ${
-            selected ? "is-selected ring-2 ring-ring ring-offset-2" : ""
-          }`}
-          style={{
-            backgroundColor: background ?? undefined,
-          }}
-        >
-          <LazyMount
-            className={quarter && laidOut ? "relative block" : "block max-w-full"}
-            style={quarter && laidOut ? { width: laidOut.height, height: laidOut.width } : undefined}
-            placeholder={
-              <div
-                className="block max-w-full rounded-md bg-muted"
+        <div className="image-frame relative w-fit max-w-full">
+          <div
+            className={`relative w-fit max-w-full rounded-md ${
+              selected ? "is-selected ring-2 ring-ring" : ""
+            }`}
+          >
+            <LazyMount
+              className={quarter && laidOut ? "relative block" : "block max-w-full"}
+              style={quarter && laidOut ? { width: laidOut.height, height: laidOut.width } : undefined}
+              placeholder={
+                <div
+                  className="block max-w-full rounded-md bg-muted"
+                  style={{
+                    width: quarter && laidOut ? laidOut.height : (displayWidth ?? 320),
+                    height: quarter && laidOut ? laidOut.width : 180,
+                  }}
+                />
+              }
+            >
+              <img
+                ref={imgRef}
+                src={src}
+                alt={alt}
+                draggable={false}
+                className="block h-auto rounded-md"
                 style={{
-                  width: quarter && laidOut ? laidOut.height : (displayWidth ?? 320),
-                  height: quarter && laidOut ? laidOut.width : 180,
+                  width: displayWidth ?? (quarter && laidOut ? laidOut.width : "auto"),
+                  maxWidth: quarter && laidOut ? "none" : "100%",
+                  ...frame,
+                  ...(quarter && laidOut
+                    ? {
+                        position: "absolute",
+                        left: "50%",
+                        top: "50%",
+                        transform: `translate(-50%, -50%) rotate(${rotate}deg)`,
+                      }
+                    : null),
+                }}
+                onError={() => setLoadError(true)}
+                onLoad={() => {
+                  setLoadError(false);
+                  setLoadedSrc(src);
                 }}
               />
-            }
-          >
-            <img
-              ref={imgRef}
-              src={src}
-              alt={alt}
-              draggable={false}
-              className="block h-auto rounded-md"
-              style={{
-                width: displayWidth ?? (quarter && laidOut ? laidOut.width : "auto"),
-                maxWidth: quarter && laidOut ? "none" : "100%",
-                ...frame,
-                ...(quarter && laidOut
-                  ? {
-                      position: "absolute",
-                      left: "50%",
-                      top: "50%",
-                      transform: `translate(-50%, -50%) rotate(${rotate}deg)`,
-                    }
-                  : null),
-              }}
-              onError={() => setLoadError(true)}
-              onLoad={() => {
-                setLoadError(false);
-                setLoadedSrc(src);
-              }}
-            />
-          </LazyMount>
+            </LazyMount>
+            {editable && selected && (
+              <>
+                <button
+                  type="button"
+                  aria-label={messages.media.resizeImage}
+                  onPointerDown={(event) => startResize(event, "left")}
+                  className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
+                />
+                <button
+                  type="button"
+                  aria-label={messages.media.resizeImage}
+                  onPointerDown={(event) => startResize(event, "right")}
+                  className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
+                />
+              </>
+            )}
+          </div>
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">
               {messages.media.loadFailed.image}
@@ -206,23 +220,6 @@ export function ImageBlockView({
           ) : caption ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">{caption}</p>
           ) : null}
-
-          {editable && selected && (
-            <>
-              <button
-                type="button"
-                aria-label={messages.media.resizeImage}
-                onPointerDown={(event) => startResize(event, "left")}
-                className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
-              />
-              <button
-                type="button"
-                aria-label={messages.media.resizeImage}
-                onPointerDown={(event) => startResize(event, "right")}
-                className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
-              />
-            </>
-          )}
         </div>
       </div>
     </NodeViewWrapper>

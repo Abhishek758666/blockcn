@@ -51,7 +51,7 @@ function markInfo(mark: Mark, kind: "insert" | "delete"): Omit<SuggestionMarkRan
   };
 }
 
-export function suggestionMarkRanges(doc: PMNode): SuggestionMarkRange[] {
+function suggestionMarkRangesUncached(doc: PMNode): SuggestionMarkRange[] {
   const ranges: SuggestionMarkRange[] = [];
   doc.descendants((node, pos) => {
     const text = node.isText && node.text ? node.text : node.isInline && node.isAtom ? node.type.name : null;
@@ -68,7 +68,7 @@ export function suggestionMarkRanges(doc: PMNode): SuggestionMarkRange[] {
   return ranges;
 }
 
-export function suggestionBlocks(doc: PMNode): SuggestionBlock[] {
+function suggestionBlocksUncached(doc: PMNode): SuggestionBlock[] {
   const blocks: SuggestionBlock[] = [];
   doc.descendants((node, pos) => {
     const suggestion = decodeBlockSuggestion(node.attrs.suggestion);
@@ -79,7 +79,7 @@ export function suggestionBlocks(doc: PMNode): SuggestionBlock[] {
 }
 
 /** Suggestions in document order. Insert and delete marks that share an id are one replacement. */
-export function suggestionItems(doc: PMNode): SuggestionItem[] {
+function suggestionItemsUncached(doc: PMNode): SuggestionItem[] {
   const byId = new Map<string, SuggestionItem>();
   const order: string[] = [];
   const touch = (id: string, from: number) => {
@@ -125,7 +125,7 @@ export function suggestionItems(doc: PMNode): SuggestionItem[] {
   return order.map((id) => byId.get(id)!);
 }
 
-export function blockSuggestionDecorations(doc: PMNode): DecorationSet {
+function blockSuggestionDecorationsUncached(doc: PMNode): DecorationSet {
   const decorations: Decoration[] = [];
   for (const block of suggestionBlocks(doc)) {
     const kind = block.suggestion.kind;
@@ -139,3 +139,26 @@ export function blockSuggestionDecorations(doc: PMNode): DecorationSet {
   }
   return DecorationSet.create(doc, decorations);
 }
+
+/**
+ * Each is a walk of the whole document. The sidebar, the decorations, and the
+ * commands ask for the same document; selection-only transactions keep it.
+ * Results are cached per document and must not be mutated.
+ */
+function cachedByDoc<T>(compute: (doc: PMNode) => T): (doc: PMNode) => T {
+  const cache = new WeakMap<PMNode, T>();
+  return (doc) => {
+    let value = cache.get(doc);
+    if (value === undefined) {
+      value = compute(doc);
+      cache.set(doc, value);
+    }
+    return value;
+  };
+}
+
+export const suggestionMarkRanges = cachedByDoc(suggestionMarkRangesUncached);
+export const suggestionBlocks = cachedByDoc(suggestionBlocksUncached);
+/** Suggestions in document order. Insert and delete marks that share an id are one replacement. */
+export const suggestionItems = cachedByDoc(suggestionItemsUncached);
+export const blockSuggestionDecorations = cachedByDoc(blockSuggestionDecorationsUncached);

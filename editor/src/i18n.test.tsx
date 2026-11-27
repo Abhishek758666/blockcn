@@ -217,6 +217,8 @@ describe("P2: every string in the chrome comes from messages", () => {
       editor.commands.focus();
       editor.commands.setTextSelection(3);
     });
+    // Let the editor's deferred focus land first: focus moving after the menu opens would close it.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
     // The caret's cell shows its grips; the row grip opens the row menu.
     fireEvent.click(await screen.findByRole("button", { name: "§Row options" }), { detail: 0 });
     await screen.findByRole("menu", { name: "§Row options" });
@@ -230,6 +232,42 @@ describe("P2: every string in the chrome comes from messages", () => {
         if (node.type.name === "image") imagePos = offset;
       });
       editor.commands.setNodeSelection(imagePos);
+    });
+    await screen.findByRole("button", { name: "§Alt text" });
+    expect(screen.queryByRole("button", { name: "§Background color" })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("button", { name: "§Alt text" }));
+    fireEvent.click(screen.getByRole("button", { name: "§Alt text" }));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(untranslated()).toEqual([]);
+    act(() => {
+      editor.commands.setContent({
+        type: "doc",
+        content: [
+          { type: "videoBlock", attrs: { src: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
+          { type: "paragraph" },
+        ],
+      });
+      let videoPos = 0;
+      editor.state.doc.forEach((node, offset) => {
+        if (node.type.name === "videoBlock") videoPos = offset;
+      });
+      editor.commands.setNodeSelection(videoPos);
+    });
+    await screen.findByRole("button", { name: "§Align left" });
+    expect(screen.queryByRole("button", { name: "§Background color" })).toBeNull();
+    act(() => {
+      editor.commands.setContent({
+        type: "doc",
+        content: [
+          { type: "audioBlock", attrs: { src: "https://x.test/a.mp3" } },
+          { type: "paragraph" },
+        ],
+      });
+      let audioPos = 0;
+      editor.state.doc.forEach((node, offset) => {
+        if (node.type.name === "audioBlock") audioPos = offset;
+      });
+      editor.commands.setNodeSelection(audioPos);
     });
     await screen.findByRole("button", { name: "§Background color" });
     fireEvent.mouseDown(screen.getByRole("button", { name: "§Background color" }));

@@ -3,8 +3,10 @@ import { attrString, escapeHtml } from "../../../lib/export/html";
 import type { ExportHtmlCtx, NodeSerializer } from "../../../lib/export/registry";
 import { safeUrl } from "../../../lib/mediaUrl";
 
+/** An http(s) or image data URL is a picture; anything else (an emoji) is text, as in the editor's view. */
 function iconHtml(icon: string): string {
-  const url = safeUrl(icon);
+  const looksLikeUrl = /^(https?:\/\/|data:image\/)/i.test(icon.trim());
+  const url = looksLikeUrl ? safeUrl(icon.trim()) : null;
   if (url) return `<img src="${escapeHtml(url)}" alt="" />`;
   const text = icon.trim();
   if (!text || text.length > 8 || /[<>]/.test(text)) return "";

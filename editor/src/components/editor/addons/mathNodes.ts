@@ -235,6 +235,20 @@ export const BlockMath = Node.create<MathNodeOptions>({
     const latex = typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
     return ["$$", latex, "$$"].join("\n");
   },
+  // `$$ … $$` on its own lines, as written above, so Markdown import reads it back as math.
+  markdownTokenizer: {
+    name: "blockMath",
+    level: "block",
+    start: (src: string) => src.indexOf("$$"),
+    tokenize(src: string) {
+      const match = /^\$\$[ \t]*\n([\s\S]*?)\n[ \t]*\$\$[ \t]*(?:\n|$)/.exec(src);
+      if (!match) return undefined;
+      return { type: "blockMath", raw: match[0], text: match[1]!.trim() };
+    },
+  },
+  parseMarkdown(token) {
+    return { type: "blockMath", attrs: { latex: typeof token.text === "string" ? token.text : "" } };
+  },
   addInputRules() {
     return [
       new InputRule({
@@ -353,6 +367,20 @@ export const InlineMath = Node.create<MathNodeOptions>({
   renderMarkdown(node) {
     const latex = typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
     return `$${latex}$`;
+  },
+  // `$…$`. Not `$ ` (a price before a space) and not `$` before a digit, so "$5 and $10" stays text.
+  markdownTokenizer: {
+    name: "inlineMath",
+    level: "inline",
+    start: (src: string) => src.indexOf("$"),
+    tokenize(src: string) {
+      const match = /^\$(?![\s$])([^$\n]+?)(?<!\s)\$(?![\d$])/.exec(src);
+      if (!match) return undefined;
+      return { type: "inlineMath", raw: match[0], text: match[1]! };
+    },
+  },
+  parseMarkdown(token) {
+    return { type: "inlineMath", attrs: { latex: typeof token.text === "string" ? token.text : "" } };
   },
   addInputRules() {
     return [

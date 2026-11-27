@@ -464,7 +464,7 @@ export const defaultMessages = {
     word: "Word (.docx)",
     pdf: "PDF",
     htmlTitle: "HTML export",
-    htmlDescription: "Inline-styled markup for {title}. Copy it or download the file.",
+    htmlDescription: "A standalone page of {title}, with its styles and pictures. Copy it or download the file.",
     thisDocument: "this document",
     copy: "Copy",
     copied: "Copied",

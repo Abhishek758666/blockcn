@@ -86,22 +86,24 @@ export function TableHandleMenu({ editor: editorProp }: { editor?: Editor } = {}
     selector: ({ editor: current }) => current.isEditable && !isEditorLocked(current),
   });
 
+  // On the document: this can mount before the editor's view does. Only this editor's grips count.
   useEffect(() => {
-    if (editor.isDestroyed) return;
-    let dom: HTMLElement;
-    try {
-      dom = editor.view.dom as HTMLElement;
-    } catch {
-      return;
-    }
     const open = (event: Event) => {
+      if (editor.isDestroyed) return;
+      let dom: Element | null = null;
+      try {
+        dom = editor.view.dom;
+      } catch {
+        return;
+      }
+      if (event.target !== dom) return;
       const detail = (event as CustomEvent<TableMenuEventDetail>).detail;
       if (!detail) return;
       setMenu(detail);
       setAnchor(measure(detail.anchor));
     };
-    dom.addEventListener(TABLE_MENU_EVENT, open);
-    return () => dom.removeEventListener(TABLE_MENU_EVENT, open);
+    document.addEventListener(TABLE_MENU_EVENT, open);
+    return () => document.removeEventListener(TABLE_MENU_EVENT, open);
   }, [editor]);
 
   // The grip stays visible while its menu is open, and the menu follows it on scroll.

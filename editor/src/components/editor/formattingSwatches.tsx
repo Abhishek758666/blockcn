@@ -1,6 +1,7 @@
 import { useEditorState } from "@tiptap/react";
 import { Highlighter, Palette } from "lucide-react";
 import { Button } from "./ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Separator as SeparatorRoot } from "./ui/separator";
 import { toggleVariants } from "./ui/toggle";
@@ -86,13 +87,18 @@ export function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly Color
   if (!available) return null;
   return (
     <Popover>
-      <PopoverTrigger
-        className={toggleVariants({ size: "sm" })}
-        aria-label={messages.textColor}
-        aria-pressed={!!color}
-      >
-        <Palette className="size-4" />
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger
+            className={toggleVariants({ size: "sm" })}
+            aria-label={messages.textColor}
+            aria-pressed={!!color}
+          >
+            <Palette className="size-4" />
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="top">{messages.textColor}</TooltipContent>
+      </Tooltip>
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={color} onSelect={apply} />
@@ -144,14 +150,19 @@ export function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: reado
   if (!available) return null;
   return (
     <Popover>
-      <PopoverTrigger
-        className={toggleVariants({ size: "sm" })}
-        aria-label={messages.highlight}
-        aria-pressed={highlight !== null}
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <Highlighter className="size-4" />
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger
+            className={toggleVariants({ size: "sm" })}
+            aria-label={messages.highlight}
+            aria-pressed={highlight !== null}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Highlighter className="size-4" />
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="top">{messages.highlight}</TooltipContent>
+      </Tooltip>
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={highlight} onSelect={apply} />

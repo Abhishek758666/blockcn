@@ -1,5 +1,5 @@
 /* oxlint-disable react/only-export-components -- compound component parts */
-import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import type { LucideIcon } from "lucide-react";
@@ -20,6 +20,7 @@ import {
   Underline,
 } from "lucide-react";
 import { Toggle, toggleVariants } from "./ui/toggle";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { Separator as SeparatorRoot } from "./ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Input } from "./ui/input";
@@ -91,6 +92,23 @@ function keepSelection(event: MouseEvent) {
   event.preventDefault();
 }
 
+/** Label (and shortcut, when the command has one) for an icon-only toolbar button. */
+function IconTooltip({ label, shortcut, children }: { label: string; shortcut?: string; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="top">
+        {label}
+        {shortcut ? (
+          <kbd data-slot="kbd" className="font-sans text-[0.65rem] tracking-tight opacity-80">
+            {shortcut}
+          </kbd>
+        ) : null}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** start/end, resolving physical left/right for the direction. No alignment is "start". */
 function logicalAlign(value: unknown, dir: TextDirection): TextAlign {
   if (value === "left") return dir === "rtl" ? "end" : "start";
@@ -152,16 +170,17 @@ export function MarkToggle({
   });
   if (!available) return null;
   return (
-    <Toggle
-      size="sm"
-      pressed={pressed}
-      aria-label={label}
-      title={shortcut ? `${label} (${shortcut})` : undefined}
-      onMouseDown={keepSelection}
-      onPressedChange={() => editor.chain().focus().toggleMark(mark).run()}
-    >
-      <Icon className="size-4" />
-    </Toggle>
+    <IconTooltip label={label} shortcut={shortcut}>
+      <Toggle
+        size="sm"
+        pressed={pressed}
+        aria-label={label}
+        onMouseDown={keepSelection}
+        onPressedChange={() => editor.chain().focus().toggleMark(mark).run()}
+      >
+        <Icon className="size-4" />
+      </Toggle>
+    </IconTooltip>
   );
 }
 
@@ -202,20 +221,22 @@ export function AlignToggle({
         : AlignRight);
   if (!available) return null;
   return (
-    <Toggle
-      size="sm"
-      pressed={pressed}
-      disabled={!applicable}
-      aria-label={label}
-      onMouseDown={keepSelection}
-      onPressedChange={() =>
-        align === "start"
-          ? editor.chain().focus().unsetTextAlign().run()
-          : editor.chain().focus().setTextAlign(align).run()
-      }
-    >
-      <Icon className="size-4" />
-    </Toggle>
+    <IconTooltip label={label}>
+      <Toggle
+        size="sm"
+        pressed={pressed}
+        disabled={!applicable}
+        aria-label={label}
+        onMouseDown={keepSelection}
+        onPressedChange={() =>
+          align === "start"
+            ? editor.chain().focus().unsetTextAlign().run()
+            : editor.chain().focus().setTextAlign(align).run()
+        }
+      >
+        <Icon className="size-4" />
+      </Toggle>
+    </IconTooltip>
   );
 }
 
@@ -263,13 +284,15 @@ export function LinkPopover() {
         if (next) setDraft(link.href);
       }}
     >
-      <PopoverTrigger
-        className={toggleVariants({ size: "sm" })}
-        aria-pressed={link.active}
-        aria-label={messages.link}
-      >
-        <Link2 className="size-4" />
-      </PopoverTrigger>
+      <IconTooltip label={messages.link}>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-pressed={link.active}
+          aria-label={messages.link}
+        >
+          <Link2 className="size-4" />
+        </PopoverTrigger>
+      </IconTooltip>
       <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{messages.link}</p>
@@ -298,16 +321,18 @@ function ClearFormatting() {
   const editor = useEditorContext();
   const messages = useMessages(editor).toolbar;
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="size-8 px-0"
-      aria-label={messages.clearFormatting}
-      onMouseDown={keepSelection}
-      onClick={() => editor.chain().focus().unsetAllMarks().run()}
-    >
-      <RemoveFormatting className="size-4" />
-    </Button>
+    <IconTooltip label={messages.clearFormatting}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="size-8 px-0"
+        aria-label={messages.clearFormatting}
+        onMouseDown={keepSelection}
+        onClick={() => editor.chain().focus().unsetAllMarks().run()}
+      >
+        <RemoveFormatting className="size-4" />
+      </Button>
+    </IconTooltip>
   );
 }
 
@@ -344,16 +369,18 @@ export function ToolbarButton({
   disabled?: boolean;
 }) {
   return (
-    <Toggle
-      size="sm"
-      pressed={isActive}
-      disabled={disabled}
-      aria-label={label}
-      onMouseDown={keepSelection}
-      onPressedChange={() => onClick()}
-    >
-      <Icon className="size-4" />
-    </Toggle>
+    <IconTooltip label={label}>
+      <Toggle
+        size="sm"
+        pressed={isActive}
+        disabled={disabled}
+        aria-label={label}
+        onMouseDown={keepSelection}
+        onPressedChange={() => onClick()}
+      >
+        <Icon className="size-4" />
+      </Toggle>
+    </IconTooltip>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -40,6 +40,15 @@ import {
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
+
+function IconTooltip({ label, children }: { label: string; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 const ALIGN_OPTIONS: {
   value: MediaAlign;
@@ -132,35 +141,38 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       className="z-50 flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
-        <Toggle
-          key={value}
-          size="sm"
-          pressed={align === value}
-          onPressedChange={() =>
-            editor
-              .chain()
-              .focus()
-              .updateAttributes(nodeType, { align: value })
-              .run()
-          }
-          aria-label={messages.toolbar[label]}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <Icon className="size-4" />
-        </Toggle>
+        <IconTooltip key={value} label={messages.toolbar[label]}>
+          <Toggle
+            size="sm"
+            pressed={align === value}
+            onPressedChange={() =>
+              editor
+                .chain()
+                .focus()
+                .updateAttributes(nodeType, { align: value })
+                .run()
+            }
+            aria-label={messages.toolbar[label]}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Icon className="size-4" />
+          </Toggle>
+        </IconTooltip>
       ))}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
       <Popover>
-        <PopoverTrigger
-          className={toggleVariants({ size: "sm" })}
-          aria-label={messages.media.toolbar.backgroundColor}
-          aria-pressed={!!background}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <Palette className="size-4" />
-        </PopoverTrigger>
+        <IconTooltip label={messages.media.toolbar.backgroundColor}>
+          <PopoverTrigger
+            className={toggleVariants({ size: "sm" })}
+            aria-label={messages.media.toolbar.backgroundColor}
+            aria-pressed={!!background}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Palette className="size-4" />
+          </PopoverTrigger>
+        </IconTooltip>
         <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
@@ -213,13 +225,15 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
           if (open) setUrlDraft(src);
         }}
       >
-        <PopoverTrigger
-          className={toggleVariants({ size: "sm" })}
-          aria-label={format(messages.media.toolbar.replace, { noun })}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <Link2 className="size-4" />
-        </PopoverTrigger>
+        <IconTooltip label={format(messages.media.toolbar.replace, { noun })}>
+          <PopoverTrigger
+            className={toggleVariants({ size: "sm" })}
+            aria-label={format(messages.media.toolbar.replace, { noun })}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Link2 className="size-4" />
+          </PopoverTrigger>
+        </IconTooltip>
         <PopoverContent className="w-80" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">
@@ -243,13 +257,15 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
 
       {nodeType === "image" ? (
         <Popover open={altOpen} onOpenChange={setAltOpen}>
-          <PopoverTrigger
-            className={toggleVariants({ size: "sm" })}
-            aria-label={messages.media.toolbar.alt}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <TextCursorInput className="size-4" />
-          </PopoverTrigger>
+          <IconTooltip label={messages.media.toolbar.alt}>
+            <PopoverTrigger
+              className={toggleVariants({ size: "sm" })}
+              aria-label={messages.media.toolbar.alt}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <TextCursorInput className="size-4" />
+            </PopoverTrigger>
+          </IconTooltip>
           <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
             <label className="flex flex-col gap-1 text-sm font-medium">
               {messages.media.toolbar.alt}
@@ -275,8 +291,8 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
       ) : null}
 
       {nodeType === "image" ? (
-        <Tooltip>
-          <TooltipTrigger
+        <IconTooltip label={messages.media.rotate}>
+          <button
             type="button"
             className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
             aria-label={messages.media.rotate}
@@ -286,15 +302,14 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
             }
           >
             <RotateCw className="size-4" />
-          </TooltipTrigger>
-          <TooltipContent side="top">{messages.media.rotate}</TooltipContent>
-        </Tooltip>
+          </button>
+        </IconTooltip>
       ) : null}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
-      <Tooltip>
-        <TooltipTrigger
+      <IconTooltip label={format(messages.media.toolbar.delete, { noun })}>
+        <button
           type="button"
           className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
           aria-label={format(messages.media.toolbar.delete, { noun })}
@@ -302,9 +317,8 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
           onClick={() => editor.chain().focus().deleteSelection().run()}
         >
           <Trash2 className="size-4" />
-        </TooltipTrigger>
-        <TooltipContent side="top">{format(messages.media.toolbar.delete, { noun })}</TooltipContent>
-      </Tooltip>
+        </button>
+      </IconTooltip>
     </BubbleMenu>
   );
 }

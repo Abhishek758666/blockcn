@@ -1,3 +1,9 @@
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 import { useEffect, type ComponentProps } from "react";
 
 // jsdom's Range has no layout APIs. ProseMirror calls them while scrolling

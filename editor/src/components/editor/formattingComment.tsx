@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { useEditorState } from "@tiptap/react";
 import { MessageSquarePlus } from "lucide-react";
 import { Toggle } from "./ui/toggle";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 
@@ -28,15 +29,20 @@ export function CommentButton() {
     },
   });
   return (
-    <Toggle
-      size="sm"
-      pressed={false}
-      disabled={!enabled}
-      aria-label={label}
-      onMouseDown={keepSelection}
-      onPressedChange={() => editor.commands.startComment?.()}
-    >
-      <MessageSquarePlus className="size-4" />
-    </Toggle>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Toggle
+          size="sm"
+          pressed={false}
+          disabled={!enabled}
+          aria-label={label}
+          onMouseDown={keepSelection}
+          onPressedChange={() => editor.commands.startComment?.()}
+        >
+          <MessageSquarePlus className="size-4" />
+        </Toggle>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
   );
 }

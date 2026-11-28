@@ -59,7 +59,7 @@ async function mount() {
 }
 
 describe("P4: touch", () => {
-  it("shows the block handle for the caret's block, without hover, with 44px targets", async () => {
+  it("shows the block handle for the caret's block, without hover, with 44px-tall targets that fit the gutter", async () => {
     const { editor, container } = await mount();
     act(() => {
       editor.commands.focus();
@@ -72,7 +72,11 @@ describe("P4: touch", () => {
     });
     const buttons = handle.querySelectorAll("button[aria-label]");
     expect(buttons.length).toBeGreaterThanOrEqual(2);
-    for (const button of buttons) expect(button.className).toContain("size-11");
+    // 44px tall, 28px wide: two of them fill the 56px start gutter (the e2e phone spec measures it).
+    for (const button of buttons) {
+      expect(button.className).toContain("h-11");
+      expect(button.className).toContain("w-7");
+    }
     expect(screen.getByRole("button", { name: "Open block menu / drag to reorder" })).toBeTruthy();
   });
 

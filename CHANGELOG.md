@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- On a touch screen the block handle fits the editor's start gutter (two 28×44px buttons), so it no longer covers the start of the text or reaches past the page edge.
+- Columns stack when their layout is narrower than 32rem (a phone or a narrow pane), and sit side by side again where there is room. The stored widths are unchanged.
 - A contents block configured with `toc({ levels })` exports those levels to HTML and Markdown, instead of the levels the exporting viewer last chose in the outline.
 - Footnotes: deleting a reference whose note refers to another footnote removes both notes (one undo restores them). A footnote referenced twice gets unique anchors in HTML export (`fnref-1`, `fnref-1-2`).
 - Suggesting mode tracks code blocks: typing inside one, and a deletion that starts in one and ends in a paragraph, are marked and can be accepted or rejected. Code blocks still take no formatting marks; they accept marks in the new `codeAnnotation` group (`CODE_ANNOTATION_GROUP`).

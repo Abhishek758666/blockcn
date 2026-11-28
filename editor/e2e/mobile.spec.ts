@@ -119,17 +119,15 @@ test.describe("phone", () => {
     await expect(editor(page).locator("p")).toHaveText(["Alpha", "Beta"]);
   });
 
-  test("no horizontal page scroll at 360px, and columns sit side by side", async ({ page }) => {
+  // Columns used to stack by accident (a broken flex layout); now a narrow layout stacks on
+  // purpose ("columns stack on a phone" above) and a wide one keeps them side by side.
+  test("no horizontal page scroll at 360px", async ({ page }) => {
     await page.goto("/");
     await expect(editor(page)).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    const columns = editor(page).locator(".node-column");
-    await expect(columns).toHaveCount(2);
-    const [left, right] = [await columns.nth(0).boundingBox(), await columns.nth(1).boundingBox()];
-    expect(Math.abs(left!.y - right!.y)).toBeLessThan(2);
-    expect(right!.x).toBeGreaterThan(left!.x);
+    await expect(editor(page).locator(".node-column")).toHaveCount(2);
   });
 });

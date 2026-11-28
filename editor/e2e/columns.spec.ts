@@ -111,3 +111,13 @@ test("Backspace in an empty column removes it", async ({ page }) => {
   await expect(editor(page).locator(".node-columns")).toHaveCount(0);
   await expect(editor(page).locator("p").first()).toHaveText("Left");
 });
+
+test("columns sit side by side where there is room", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const columns = editor(page).locator(".node-column");
+  await expect(columns).toHaveCount(2);
+  const [left, right] = [(await columns.nth(0).boundingBox())!, (await columns.nth(1).boundingBox())!];
+  expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+  expect(right.x).toBeGreaterThan(left.x);
+});

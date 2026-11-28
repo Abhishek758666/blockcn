@@ -184,3 +184,30 @@ describe("PDF print", () => {
     vi.runOnlyPendingTimers();
   });
 });
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N4).
+describe("Word export: ordered list numbering", () => {
+  const ordered = (start: number | null, ...items: string[]) => ({
+    type: "orderedList",
+    attrs: start == null ? {} : { start },
+    content: items.map((item) => ({ type: "listItem", content: [p(text(item))] })),
+  });
+  /** The numId of the paragraph that holds `label`. */
+  const numIdOf = (xml: string, label: string) => {
+    const paragraph = xml.split("<w:p>").find((chunk) => chunk.includes(`>${label}<`)) ?? "";
+    return /<w:numId w:val="(\d+)"\/>/.exec(paragraph)?.[1];
+  };
+
+  it("N4 a second ordered list counts from 1 again, and `start` is kept", async () => {
+    const content = doc(ordered(null, "A1", "A2"), p(text("between")), ordered(null, "B1"), ordered(5, "C5"));
+    const { bytes } = await exportDocxDocument(content);
+    const xml = zipText(bytes, "word/document.xml");
+    const [a1, a2, b1, c5] = ["A1", "A2", "B1", "C5"].map((label) => numIdOf(xml, label));
+    expect(a1).toBeDefined();
+    expect(a1).toBe(a2);
+    expect(b1).not.toBe(a1);
+    expect(c5).not.toBe(b1);
+    const numbering = zipText(bytes, "word/numbering.xml");
+    expect(numbering).toMatch(new RegExp(`<w:num w:numId="${c5}"[^]*?<w:startOverride w:val="5"/>`));
+  });
+});

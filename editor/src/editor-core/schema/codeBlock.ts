@@ -1,4 +1,4 @@
-import { findChildren, type Editor } from "@tiptap/core";
+import { callOrReturn, findChildren, flattenExtensions, getExtensionField, type AnyExtension, type Editor } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
@@ -96,7 +96,26 @@ function transactionTouchesCode(tr: Transaction, name: string): boolean {
 
 const codeHighlightKey = new PluginKey("blockcnCodeHighlight");
 
+/**
+ * Marks in this group may sit on code text: annotations such as tracked
+ * changes, never formatting. Code blocks otherwise take no marks.
+ */
+export const CODE_ANNOTATION_GROUP = "codeAnnotation";
+
+function annotatesCode(extension: AnyExtension): boolean {
+  if (extension.type !== "mark") return false;
+  const context = { name: extension.name, options: extension.options, storage: extension.storage };
+  const group: unknown = callOrReturn(getExtensionField(extension, "group", context));
+  return typeof group === "string" && group.split(" ").includes(CODE_ANNOTATION_GROUP);
+}
+
 export const codeBlockExtension = CodeBlockLowlight.extend({
+  // ProseMirror rejects a mark group no installed mark belongs to, so the group
+  // is allowed only when one is installed (the suggestions add-on's marks).
+  marks() {
+    const installed = flattenExtensions(this.editor?.options.extensions ?? []);
+    return installed.some(annotatesCode) ? CODE_ANNOTATION_GROUP : "";
+  },
   addOptions() {
     return {
       ...this.parent?.(),
@@ -297,8 +316,9 @@ function indentCodeLines(editor: Editor, tabSize: number, out: boolean): boolean
       cursor += line.length + 1;
     }
     const blockEnd = start + newLines.join("\n").length;
-    let selFrom = start + newStarts[first]! + fromInLine + lineShift(lines[first]!, tabSize, out);
-    let selTo = start + newStarts[last]! + toInLine + lineShift(lines[last]!, tabSize, out);
+    // An endpoint inside the removed spaces stays at its line's start instead of moving up a line.
+    let selFrom = start + newStarts[first]! + Math.max(0, fromInLine + lineShift(lines[first]!, tabSize, out));
+    let selTo = start + newStarts[last]! + Math.max(0, toInLine + lineShift(lines[last]!, tabSize, out));
     selFrom = Math.max(start, Math.min(selFrom, blockEnd));
     selTo = Math.max(selFrom, Math.min(selTo, blockEnd));
     tr.setSelection(TextSelection.create(tr.doc, selFrom, selTo));

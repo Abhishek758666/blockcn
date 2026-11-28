@@ -4,10 +4,14 @@ import { editor, emptyDocument } from "./helpers";
 test("a callout emoji search finds an emoji outside the starter set", async ({ page }) => {
   await page.goto("/");
   await expect(editor(page)).toBeVisible();
-  await page.locator(".callout-emoji summary").click();
+  // The icon menu shows while the caret is in the callout; emoji are its second tab.
+  const callout = editor(page).locator(".callout").first();
+  await callout.locator(".callout-body p").first().click();
+  await callout.getByRole("button", { name: "Callout icon" }).click();
+  await page.getByRole("tab", { name: "Emoji" }).click();
   await page.getByRole("searchbox", { name: "Search emoji" }).fill("pizza");
   await page.getByRole("option", { name: "pizza", exact: true }).click();
-  await expect(page.locator(".callout-emoji summary")).toHaveText("🍕");
+  await expect(callout.locator(".callout-icon-trigger")).toHaveText("🍕");
 });
 
 test("typing # and a space makes a heading, and undo restores the shortcut", async ({ page }) => {

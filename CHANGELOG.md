@@ -4,6 +4,23 @@
 
 ### Fixed
 
+- Suggesting mode tracks code blocks: typing inside one, and a deletion that starts in one and ends in a paragraph, are marked and can be accepted or rejected. Code blocks still take no formatting marks; they accept marks in the new `codeAnnotation` group (`CODE_ANNOTATION_GROUP`).
+- The formatting toolbar moves below a selection near the top of the window instead of being squeezed until its buttons are cut off.
+- Shift-Tab in a code block keeps the selection on its lines instead of moving its start into the line above.
+- Selected text can be dragged and dropped inside the editor again.
+- HTML export and print write only known colours: a callout's palette name, and plain or palette colours for table cells, highlights and text. A crafted value can no longer add CSS. The Markdown contents list escapes heading text, so a heading that looks like a link or HTML stays text.
+- A read-only or locked editor shows a callout's icon without its icon and colour menus.
+- Word export starts each ordered list at 1, or at its own `start`, instead of numbering on from the previous list.
+- Gallery: adding files no longer drops an image added while they were being read, and alt text typed in the lightbox is kept when the arrows move on or Escape closes it.
+- Markdown export keeps a toggle's heading title as a heading (`<summary data-heading="2">`), and import reads it back.
+
+### Added (keyboard and touch access)
+
+- Inside a column layout, the slash menu offers **Add column**, which adds an empty column beside the caret's column, evens the widths, and moves the caret into it (`insertColumnAfter`). Backspace in an empty column still removes it.
+- Suggesting mode: forward Delete walks forward through the text and extends one deletion instead of deleting the same character again. A deletion across paragraphs keeps them as paragraphs, along with any picture or rule inside, so Reject restores them and Accept joins them. A paste of several paragraphs into a paragraph is tracked, and rejecting it joins the paragraph again. Replace All is tracked.
+- Replace All leaves the caret on the replaced text instead of moving it to the end of the document.
+- A table in a read-only or locked editor shows no add-row or add-column bars and no grips, including after `setEditable(false)`, and they come back when editing is allowed again.
+- HTML and PDF export no longer print the empty line's "Type / for commands" hint.
 - A fresh `shadcn add editor-shell` compiles again: `editor-shell` ships `ShortcutKeys.tsx` (the side menu's shortcut keys), and `editor-ui` ships the `tabs` primitive the callout picker uses.
 - HTML and Word import parse markup in a detached document, so an `onerror` handler in the file does not run. A `data:` image is re-uploaded only when it is a PNG, JPEG, GIF, or WebP. Embeds are https, matching the allowlist comment.
 - Markdown export writes an alignment wrapper only for `end`, `left`, `right`, `center`, or `justify`. Link and image destinations percent-encode spaces and the characters that would close the link. A code fence drops backticks and newlines from the language and the filename.

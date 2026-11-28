@@ -284,16 +284,33 @@ describe("audit round 2: find and replace (known bugs)", () => {
   });
 });
 
-// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V6). `it.fails` until fixed.
-describe("audit round 3: find and replace (known bugs)", () => {
-  it.fails("V6 Replace All keeps the caret where it was", () => {
-    const editor = open("<p>foo bar foo</p>");
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V6). Fixed; kept as regression tests.
+describe("audit round 3: find and replace", () => {
+  it("V6 Replace All keeps the selection on the replaced text", () => {
+    const editor = open("<p>foo bar foo</p><p>tail</p>");
     editor.commands.setTextSelection(4);
     editor.commands.openReplace();
+    // Typing the query selects the first match, 1–4.
     editor.commands.setFindQuery("foo");
     editor.commands.setFindReplacement("X");
     editor.commands.replaceAll();
-    expect(editor.getText()).toBe("X bar X");
-    expect(editor.state.selection.from).toBe(2);
+    expect(editor.getText({ blockSeparator: "|" })).toBe("X bar X|tail");
+    expect([editor.state.selection.from, editor.state.selection.to]).toEqual([1, 2]);
+  });
+
+  it("V6 Replace All over many matches maps the selection by hand", () => {
+    const editor = open(`<p>start</p>${"<p>ab</p>".repeat(400)}`);
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("ab");
+    editor.commands.setFindReplacement("xyz");
+    // The second match: each earlier "ab" grows by one character.
+    const second = editor.state.doc.child(2);
+    const at = 7 + editor.state.doc.child(1).nodeSize + 1;
+    expect(second.textContent).toBe("ab");
+    editor.commands.setTextSelection(at + 1);
+    editor.commands.replaceAll();
+    expect(editor.getText()).not.toContain("ab");
+    // Inside a match, so it goes to the end of that match's replacement.
+    expect(editor.state.selection.from).toBe(at + 1 + 3);
   });
 });

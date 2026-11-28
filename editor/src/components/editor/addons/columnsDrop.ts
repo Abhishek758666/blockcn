@@ -119,6 +119,24 @@ function isWholeColumn(doc: PMNode, from: number, to: number): number | null {
 }
 
 /**
+ * Puts an empty column at `index` of the columns block at `pos` and spreads
+ * the widths evenly. Returns the new column's position.
+ */
+export function insertEmptyColumn(tr: Transaction, pos: number, columns: PMNode, index: number): number {
+  const schema = tr.doc.type.schema;
+  const widths = evenWidths(columns.childCount + 1);
+  let childPos = pos + 1;
+  let at = pos + columns.nodeSize - 1;
+  columns.forEach((child, _offset, childIndex) => {
+    if (childIndex === index) at = childPos;
+    tr.setNodeAttribute(childPos, "width", widths[childIndex < index ? childIndex : childIndex + 1]);
+    childPos += child.nodeSize;
+  });
+  tr.insert(at, schema.nodes.column!.create({ width: widths[index] }, schema.nodes.paragraph!.create()));
+  return at;
+}
+
+/**
  * Removes the column at `pos` and rescales the others' widths. A columns block
  * left with one column becomes that column's blocks.
  */

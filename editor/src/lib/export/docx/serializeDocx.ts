@@ -40,6 +40,10 @@ type Walk = {
   serializers?: SerializerMap;
   rtl: boolean;
   root: JSONContent;
+  /** Ordered lists so far: each is its own numbering instance, so a new list counts from its start again. */
+  lists: number;
+  /** `start` values other than 1, each registered as its own numbering definition. */
+  numberStarts: Set<number>;
 };
 
 const BULLETS = "blockcn-bullets";
@@ -61,9 +65,15 @@ const CALLOUT_FILL: Record<string, string> = {
   grey: "F1F5F9",
 };
 
-function numberingLevels(kind: "bullet" | "decimal") {
+/** The numbering definition for an ordered list that counts from `start`. */
+function numbersReference(start: number): string {
+  return start === 1 ? NUMBERS : `${NUMBERS}-from-${start}`;
+}
+
+function numberingLevels(kind: "bullet" | "decimal", start = 1) {
   return Array.from({ length: 6 }, (_, level) => ({
     level,
+    start,
     format: kind === "bullet" ? LevelFormat.BULLET : LevelFormat.DECIMAL,
     text: kind === "bullet" ? (["•", "◦", "▪"] as const)[level % 3] : `%${level + 1}.`,
     alignment: AlignmentType.START,
@@ -371,7 +381,7 @@ async function blocksOf(nodes: JSONContent[] | undefined, level: number, walk: W
   return out;
 }
 
-async function listItem(node: JSONContent, level: number, walk: Walk, reference: string): Promise<Block[]> {
+async function listItem(node: JSONContent, level: number, walk: Walk, reference: string, instance?: number): Promise<Block[]> {
   const depth = Math.min(level, 5);
   const out: Block[] = [];
   let numbered = false;
@@ -382,7 +392,7 @@ async function listItem(node: JSONContent, level: number, walk: Walk, reference:
       out.push(
         paragraph(child, inline(child.content, undefined, walk.root), {
           bidirectional: walk.rtl || undefined,
-          numbering: { reference, level: depth },
+          numbering: { reference, level: depth, instance },
         }),
       );
       continue;
@@ -390,7 +400,7 @@ async function listItem(node: JSONContent, level: number, walk: Walk, reference:
     out.push(...(await blockOf(child, nested ? depth + 1 : depth, walk)));
   }
   if (!numbered) {
-    out.unshift(new Paragraph({ bidirectional: walk.rtl || undefined, numbering: { reference, level: depth } }));
+    out.unshift(new Paragraph({ bidirectional: walk.rtl || undefined, numbering: { reference, level: depth, instance } }));
   }
   return out;
 }
@@ -508,9 +518,17 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
     return items;
   }
   if (node.type === "orderedList") {
+    const start = Math.max(1, Math.floor(attrNumber(node, "start") ?? 1));
+    if (start !== 1) walk.numberStarts.add(start);
+    walk.lists += 1;
+    const instance = walk.lists;
     const items: Block[] = [];
     for (const item of node.content ?? []) {
-      items.push(...(item.type === "listItem" ? await listItem(item, level, walk, NUMBERS) : await blockOf(item, level, walk)));
+      items.push(
+        ...(item.type === "listItem"
+          ? await listItem(item, level, walk, numbersReference(start), instance)
+          : await blockOf(item, level, walk)),
+      );
     }
     return items;
   }
@@ -617,7 +635,7 @@ export async function serializeDocx(
   doc: JSONContent,
   options: { serializers?: SerializerMap; rtl?: boolean } = {},
 ): Promise<Uint8Array> {
-  const walk: Walk = { serializers: options.serializers, rtl: options.rtl ?? false, root: doc };
+  const walk: Walk = { serializers: options.serializers, rtl: options.rtl ?? false, root: doc, lists: 0, numberStarts: new Set() };
   const children = await blocksOf(doc.type === "doc" ? doc.content : [doc], 0, walk);
   const file = new Document({
     title: documentTitle(doc),
@@ -625,6 +643,7 @@ export async function serializeDocx(
       config: [
         { reference: BULLETS, levels: numberingLevels("bullet") },
         { reference: NUMBERS, levels: numberingLevels("decimal") },
+        ...[...walk.numberStarts].map((start) => ({ reference: numbersReference(start), levels: numberingLevels("decimal", start) })),
       ],
     },
     sections: [{ children: children.length ? children : [new Paragraph({})] }],

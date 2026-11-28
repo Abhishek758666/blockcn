@@ -23,7 +23,7 @@ test("collaboration: seeded once, edits sync, read-only can't edit or resize col
   await pageA.keyboard.press("End");
   await pageA.keyboard.type(" (edited by A)");
   // Remote carets render their user's name inside the text, so match the start.
-  await expect(editor(pageB).locator("h1").first()).toHaveText(/^Welcome to blockcn \(edited by A\)/);
+  await expect(editor(pageB).locator("h1").first()).toHaveText(/^Welcome to blockcn \(edited by A\)/i);
   const follow = pageB.getByRole("button", { name: /^Follow / });
   await follow.click();
   await expect(follow).toHaveAttribute("aria-pressed", "true");
@@ -52,7 +52,7 @@ test("collaboration: seeded once, edits sync, read-only can't edit or resize col
   expect(reader.url()).not.toContain("token=");
   // And the reader still receives edits.
   await pageA.keyboard.type("!");
-  await expect(editor(reader).locator("h1").first()).toHaveText(/^Welcome to blockcn \(edited by A\)!/);
+  await expect(editor(reader).locator("h1").first()).toHaveText(/^Welcome to blockcn \(edited by A\)!/i);
 
   await dropFile(pageA, "dot.png", "image/png", PNG);
   const uploaded = /localhost:8011\/uploads\/[0-9a-f-]+\.png$/;

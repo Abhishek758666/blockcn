@@ -7,41 +7,66 @@ interface Op {
   apply: (tr: Transaction) => void;
 }
 
+/** What this action removes: deletions on accept, insertions on reject. */
+function removedKind(action: "accept" | "reject"): "insert" | "delete" {
+  return action === "accept" ? "delete" : "insert";
+}
+
+/**
+ * Removes the text and blocks this action drops for one id. Pieces separated
+ * only by block boundaries are deleted as one range, so a suggestion that
+ * spanned paragraphs joins them again, as the original edit did.
+ */
+function removalOps(state: EditorState, id: string, action: "accept" | "reject"): Op[] {
+  const kind = removedKind(action);
+  const pieces = [
+    ...suggestionMarkRanges(state.doc).filter((range) => range.id === id && range.kind === kind),
+    ...suggestionBlocks(state.doc)
+      .filter((block) => block.id === id && block.suggestion.kind === kind)
+      .map((block) => ({ from: block.pos, to: block.pos + block.size })),
+  ].sort((a, b) => a.from - b.from);
+  const spans: Array<{ from: number; to: number }> = [];
+  for (const piece of pieces) {
+    const last = spans[spans.length - 1];
+    if (last && piece.from <= last.to) last.to = Math.max(last.to, piece.to);
+    else if (last && state.doc.textBetween(last.to, piece.from, "", "\uFFFC") === "") last.to = piece.to;
+    else spans.push({ from: piece.from, to: piece.to });
+  }
+  return spans.map((span) => ({
+    pos: span.from,
+    apply: (tr: Transaction) => {
+      const from = tr.mapping.map(span.from, 1);
+      const to = tr.mapping.map(span.to, -1);
+      if (to > from) tr.delete(from, to);
+    },
+  }));
+}
+
+/** Clears the marks this action keeps: insertions on accept, deletions on reject. */
 function markOps(state: EditorState, id: string, action: "accept" | "reject"): Op[] {
+  const kind = removedKind(action);
   return suggestionMarkRanges(state.doc)
-    .filter((range) => range.id === id)
-    .map((range) => {
-      const removeText = (action === "accept" && range.kind === "delete") || (action === "reject" && range.kind === "insert");
-      return {
-        pos: range.from,
-        apply: (tr: Transaction) => {
-          const from = tr.mapping.map(range.from, 1);
-          const to = tr.mapping.map(range.to, -1);
-          if (to <= from) return;
-          if (removeText) tr.delete(from, to);
-          else {
-            const type = state.schema.marks[range.kind === "insert" ? "suggestionInsert" : "suggestionDelete"];
-            if (type) tr.removeMark(from, to, type);
-          }
-        },
-      };
-    });
+    .filter((range) => range.id === id && range.kind !== kind)
+    .map((range) => ({
+      pos: range.from,
+      apply: (tr: Transaction) => {
+        const from = tr.mapping.map(range.from, 1);
+        const to = tr.mapping.map(range.to, -1);
+        const type = state.schema.marks[range.kind === "insert" ? "suggestionInsert" : "suggestionDelete"];
+        if (to > from && type) tr.removeMark(from, to, type);
+      },
+    }));
 }
 
 function blockOps(state: EditorState, id: string, action: "accept" | "reject"): Op[] {
+  const kind = removedKind(action);
   return suggestionBlocks(state.doc)
-    .filter((block) => block.id === id)
+    .filter((block) => block.id === id && block.suggestion.kind !== kind)
     .map((block) => ({
       pos: block.pos,
       apply: (tr: Transaction) => {
         const suggestion = block.suggestion;
         const pos = tr.mapping.map(block.pos, 1);
-        const remove = (action === "accept" && suggestion.kind === "delete") || (action === "reject" && suggestion.kind === "insert");
-        if (remove) {
-          const end = tr.mapping.map(block.pos + block.size, -1);
-          if (end > pos) tr.delete(pos, end);
-          return;
-        }
         if (action === "reject" && suggestion.kind === "turn") {
           restoreTurn(tr, pos, suggestion);
           return;
@@ -63,7 +88,7 @@ function restoreTurn(tr: Transaction, pos: number, suggestion: BlockSuggestion) 
 
 /** One transaction that accepts or rejects every id, mapped from the end so positions stay valid. */
 export function applySuggestions(state: EditorState, ids: readonly string[], action: "accept" | "reject"): Transaction | null {
-  const ops = ids.flatMap((id) => [...markOps(state, id, action), ...blockOps(state, id, action)]);
+  const ops = ids.flatMap((id) => [...removalOps(state, id, action), ...markOps(state, id, action), ...blockOps(state, id, action)]);
   if (!ops.length) return null;
   const tr = state.tr.setMeta(SUGGESTION_META, true);
   ops.sort((a, b) => b.pos - a.pos);

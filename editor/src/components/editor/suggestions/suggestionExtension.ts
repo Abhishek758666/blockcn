@@ -150,12 +150,12 @@ export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStora
           const remote = tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined;
           return Boolean(remote?.isChangeOrigin);
         },
-        appendTransaction(transactions, _old, newState) {
+        appendTransaction(transactions, oldState, newState) {
           if (suggestionPluginKey.getState(newState)?.mode !== "suggesting") return null;
           if (!editor.isEditable || isEditorLocked(newState)) return null;
           const user = options.getCurrentUser(editor);
           if (!user) return null;
-          return trackSuggestions(transactions, newState, user);
+          return trackSuggestions(transactions, newState, user, oldState.selection);
         },
         props: {
           decorations(state) {

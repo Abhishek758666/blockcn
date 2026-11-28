@@ -37,3 +37,22 @@ it("exports the painted editor, without editing chrome, and keeps its styles", a
 
   document.head.removeChild(style);
 });
+
+it("leaves out the empty-line placeholder", async () => {
+  const style = document.createElement("style");
+  style.textContent = '.blockcn-editor .is-empty::before{content:attr(data-placeholder)}';
+  document.head.append(style);
+  const editor = document.createElement("div");
+  editor.className = "blockcn-editor ProseMirror";
+  editor.innerHTML = `<p>Text</p><p class="is-empty is-editor-empty" data-placeholder="Type / for commands"><br></p>`;
+  document.body.append(editor);
+
+  const html = await snapshotEditorDocument(editor, { title: "Doc", dir: "ltr" });
+  const body = html.slice(html.indexOf("<body"));
+  expect(body).toContain("Text");
+  expect(body).not.toContain("data-placeholder");
+  expect(body).not.toContain("is-empty");
+  expect(body).not.toContain("Type / for commands");
+
+  document.head.removeChild(style);
+});

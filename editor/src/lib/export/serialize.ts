@@ -3,7 +3,8 @@ import type { MarkdownManager } from "@tiptap/markdown";
 import { markdownManagerFor } from "../../editor-core/markdown/manager";
 import { mergeExportRegistries, serializerFor, type ExportHtmlCtx, type SerializerMap } from "./registry";
 import { DOMSerializer, type Schema } from "@tiptap/pm/model";
-import { resolvePaletteColor } from "../colorPalette";
+import { exportCssColor, resolvePaletteColor } from "../colorPalette";
+import { CALLOUT_COLORS } from "../../editor-core/schema/callout";
 import { mentionColor, mentionExportStyle } from "../mentionColor";
 import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
 import { encodeMarkdownLinks, safeUrl } from "../mediaUrl";
@@ -114,17 +115,14 @@ function wrapHtmlMark(html: string, mark: Mark, schema?: Schema): string {
       return tag("a", CSS.a, html, ` href="${escapeHtml(href)}"`);
     }
     case "highlight": {
-      const color = mark.attrs?.color;
-      const style =
-        typeof color === "string"
-          ? `${CSS.mark};background:${escapeHtml(resolvePaletteColor(color))}`
-          : CSS.mark;
+      const color = exportCssColor(mark.attrs?.color);
+      const style = color ? `${CSS.mark};background:${escapeHtml(color)}` : CSS.mark;
       return tag("mark", style, html);
     }
     case "textStyle": {
-      const color = mark.attrs?.color;
-      if (typeof color !== "string") return html;
-      return tag("span", `color:${escapeHtml(resolvePaletteColor(color))}`, html);
+      const color = exportCssColor(mark.attrs?.color);
+      if (!color) return html;
+      return tag("span", `color:${escapeHtml(color)}`, html);
     }
     default:
       return html;
@@ -214,7 +212,9 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
   },
   callout: (node, ctx) => {
     const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
-    const color = attrString(node, "color") ?? "yellow";
+    // Only the palette's names: the value is written into the style below.
+    const stored = attrString(node, "color");
+    const color = stored && (CALLOUT_COLORS as readonly string[]).includes(stored) ? stored : "yellow";
     const type = attrString(node, "type");
     const preset = type && type !== "custom";
     const background = escapeHtml(resolvePaletteColor(`var(--blockcn-highlight-${color})`));
@@ -256,10 +256,10 @@ function cellBox(style: string, node: JSONContent): string {
   const widths = node.attrs?.colwidth;
   const width = Array.isArray(widths) ? widths.find((value) => typeof value === "number" && value > 0) : undefined;
   let box = typeof width === "number" ? `${style};width:${Math.round(width)}px` : style;
-  const background = node.attrs?.backgroundColor;
-  if (typeof background === "string" && background) box += `;background:${escapeHtml(resolvePaletteColor(background))}`;
-  const color = node.attrs?.textColor;
-  if (typeof color === "string" && color) box += `;color:${escapeHtml(resolvePaletteColor(color))}`;
+  const background = exportCssColor(node.attrs?.backgroundColor);
+  if (background) box += `;background:${escapeHtml(background)}`;
+  const color = exportCssColor(node.attrs?.textColor);
+  if (color) box += `;color:${escapeHtml(color)}`;
   return box;
 }
 
@@ -350,6 +350,11 @@ export function serializeHtmlBody(
  * an HTML block from its `renderHTML`, so it is not dropped. Pass the editor
  * whose schema registered those serializers.
  */
+/** Plain text for a Markdown line: link syntax, emphasis, and raw HTML stay literal. */
+function escapeMarkdownText(text: string): string {
+  return text.replace(/[\\`*_[\]()<>#!|~]/g, (char) => `\\${char}`);
+}
+
 export function serializeMarkdown(
   doc: JSONContent,
   drawings: string[] = [],
@@ -423,7 +428,7 @@ export function serializeMarkdown(
     }
     if (node?.type === "tocBlock") {
       const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
-      return aligned(items.map((item) => `${"  ".repeat(item.depth)}- ${item.text}`).join("\n"));
+      return aligned(items.map((item) => `${"  ".repeat(item.depth)}- ${escapeMarkdownText(item.text)}`).join("\n"));
     }
     if (node?.type && node.type !== "text" && !handlerFor(node.type)) {
       const html = nodeHtmlFromSchema(editor.schema, node);

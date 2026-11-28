@@ -12,6 +12,7 @@ import {
   type CalloutIcon,
   type CalloutType,
 } from "../../../editor-core/schema/calloutTypes";
+import { useCanEdit } from "../editorContext";
 import { focusEditorOnClose } from "../useRovingToolbar";
 import {
   DropdownMenu,
@@ -46,12 +47,14 @@ export function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
   const color = typeof node.attrs.color === "string" ? node.attrs.color : "yellow";
   const type = calloutType(node.attrs.type);
   const icon = CALLOUT_ICONS.find((entry) => entry === node.attrs.icon) ?? null;
+  // A read-only or locked editor shows the icon but offers no menus.
+  const canEdit = useCanEdit(editor);
 
   return (
     <NodeViewWrapper className="callout" data-callout="" data-color={color} data-type={type === "custom" ? undefined : type}>
-      <CalloutIconMenu editor={editor} emoji={emoji} icon={icon} updateAttributes={updateAttributes} />
+      <CalloutIconMenu editor={editor} emoji={emoji} icon={icon} canEdit={canEdit} updateAttributes={updateAttributes} />
       <NodeViewContent className="callout-body" />
-      <CalloutColorMenu editor={editor} color={color} updateAttributes={updateAttributes} />
+      {canEdit ? <CalloutColorMenu editor={editor} color={color} updateAttributes={updateAttributes} /> : null}
     </NodeViewWrapper>
   );
 }
@@ -60,11 +63,13 @@ const CalloutIconMenu = memo(function CalloutIconMenu({
   editor,
   emoji,
   icon,
+  canEdit,
   updateAttributes,
 }: {
   editor: Editor;
   emoji: string;
   icon: CalloutIcon | null;
+  canEdit: boolean;
   updateAttributes: UpdateAttributes;
 }) {
   const messages = useMessages(editor);
@@ -77,6 +82,16 @@ const CalloutIconMenu = memo(function CalloutIconMenu({
     if (!next) return;
     updateAttributes({ icon: next satisfies CalloutIcon, type: next, color: CALLOUT_TYPE_COLOR[next] });
   };
+
+  if (!canEdit) {
+    return (
+      <div className="callout-controls" contentEditable={false}>
+        <span className="callout-icon-trigger" data-icon={icon ?? undefined}>
+          {Icon ? <Icon className="size-4" aria-hidden="true" /> : emoji}
+        </span>
+      </div>
+    );
+  }
 
   return (
       <div className="callout-controls" contentEditable={false}>

@@ -10,10 +10,11 @@ test.describe("phone", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("Beta");
     await page.getByRole("button", { name: "Open block menu / drag to reorder" }).click();
+    // The shortcut is drawn as key icons; the readable chord is the icons' accessible label.
     const moveUp = page.getByRole("menuitem", { name: /Move up/ });
-    await expect(moveUp).toContainText("ArrowUp");
+    await expect(moveUp.locator("[aria-label]")).toHaveAttribute("aria-label", /ArrowUp/);
     const moveDown = page.getByRole("menuitem", { name: /Move down/ });
-    await expect(moveDown).toContainText("ArrowDown");
+    await expect(moveDown.locator("[aria-label]")).toHaveAttribute("aria-label", /ArrowDown/);
     await expect(moveDown).toBeDisabled();
     await moveUp.click();
     await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);

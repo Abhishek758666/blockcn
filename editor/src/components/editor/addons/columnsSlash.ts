@@ -1,5 +1,5 @@
 import type { ResolvedPos } from "@tiptap/pm/model";
-import { Columns2, Columns3, Columns4, type LucideIcon } from "lucide-react";
+import { BetweenVerticalEnd, Columns2, Columns3, Columns4, type LucideIcon } from "lucide-react";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,
@@ -16,11 +16,39 @@ const COLUMN_ICONS: Record<number, LucideIcon> = {
 
 const COLUMN_WORDS = ["", "", "two", "three", "four", "five"];
 
-function insideColumn($pos: ResolvedPos): boolean {
-  for (let depth = $pos.depth; depth > 0; depth -= 1) {
-    if ($pos.node(depth).type.name === "column") return true;
+/** How many columns the layout around `$pos` has, or 0 outside a column. */
+function columnCount($pos: ResolvedPos): number {
+  for (let depth = $pos.depth; depth > 1; depth -= 1) {
+    if ($pos.node(depth).type.name === "column") return $pos.node(depth - 1).childCount;
   }
-  return false;
+  return 0;
+}
+
+function insideColumn($pos: ResolvedPos): boolean {
+  return columnCount($pos) > 0;
+}
+
+/**
+ * Adds a column beside the caret's: the keyboard and touch way to grow a
+ * layout, which otherwise takes a drag. Backspace in an empty column removes it.
+ */
+function addColumnSlashItem(max: number): SlashItem {
+  return {
+    id: "column-add",
+    type: null,
+    label: "Add column",
+    description: "Add an empty column beside this one",
+    keywords: ["column", "columns", "add", "layout"],
+    icon: BetweenVerticalEnd,
+    category: SLASH_CATEGORY_ADVANCED,
+    isAvailable: (editor) => {
+      const count = columnCount(editor.state.selection.$from);
+      return count > 0 && count < max;
+    },
+    command: (editor, range) => {
+      editor.chain().focus().deleteRange(range).insertColumnAfter().run();
+    },
+  };
 }
 
 function columnSlashItem(count: number): SlashItem {
@@ -45,6 +73,7 @@ export function columnsSlashCategory(options?: ColumnsOptions): SlashCategory {
   const { min, max } = columnLimits(options);
   const items: SlashItem[] = [];
   for (let count = min; count <= max; count += 1) items.push(columnSlashItem(count));
+  items.push(addColumnSlashItem(max));
   return {
     id: SLASH_CATEGORY_ADVANCED,
     title: "Advanced",

@@ -13,6 +13,8 @@ import { tableEditor } from "./tableResize";
 export const TABLE_CARET_EVENT = "blockcn-table-caret";
 /** Sent on the table's DOM to focus the row grip of a cell (Alt+F10 from a cell). */
 export const TABLE_FOCUS_GRIP_EVENT = "blockcn-table-focus-grip";
+/** Sent on each table's DOM when the editor turns read-only or editable, or is locked or unlocked. */
+export const TABLE_LOCK_EVENT = "blockcn-table-lock";
 /** Sent on the editor's DOM when a grip is clicked. `TableHandleMenu` opens its menu. */
 export const TABLE_MENU_EVENT = "blockcn-table-menu";
 
@@ -85,6 +87,7 @@ export class BlockcnTableView extends TableView {
     this.dom.addEventListener("mouseleave", this.onPointerLeave);
     this.dom.addEventListener(TABLE_CARET_EVENT, this.onCaret);
     this.dom.addEventListener(TABLE_FOCUS_GRIP_EVENT, this.onFocusGrip);
+    this.dom.addEventListener(TABLE_LOCK_EVENT, this.onLockChange);
     this.scroller.addEventListener("scroll", this.reposition, { passive: true });
     this.renderChrome();
   }
@@ -104,6 +107,7 @@ export class BlockcnTableView extends TableView {
     this.dom.removeEventListener("mouseleave", this.onPointerLeave);
     this.dom.removeEventListener(TABLE_CARET_EVENT, this.onCaret);
     this.dom.removeEventListener(TABLE_FOCUS_GRIP_EVENT, this.onFocusGrip);
+    this.dom.removeEventListener(TABLE_LOCK_EVENT, this.onLockChange);
     this.scroller.removeEventListener("scroll", this.reposition);
   }
 
@@ -165,7 +169,7 @@ export class BlockcnTableView extends TableView {
   private append(edge: "column" | "row") {
     const view = this.editorView;
     const at = this.tablePos();
-    if (!view || at == null) return;
+    if (!view || at == null || this.locked()) return;
     const tr = view.state.tr;
     if (appendTableEdge(view.state, tr, at, edge)) view.dispatch(tr);
   }
@@ -192,6 +196,11 @@ export class BlockcnTableView extends TableView {
     this.caret = (event as CustomEvent<TableCellEventDetail | null>).detail;
     this.dom.toggleAttribute("data-caret", this.caret != null);
     this.reposition();
+  };
+
+  /** Editing turned on or off without a document change, so `update` did not run. */
+  private readonly onLockChange = () => {
+    this.renderChrome();
   };
 
   private readonly onFocusGrip = (event: Event) => {

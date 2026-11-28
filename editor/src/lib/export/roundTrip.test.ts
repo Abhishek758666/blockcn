@@ -143,6 +143,22 @@ describe("Markdown details", () => {
     expect(toggle?.content?.map((node) => outline({ type: "doc", content: [node] }).text)).toEqual(["Question", "Answer"]);
   });
 
+  it("keeps a toggle's heading title as a heading of the same level", async () => {
+    const source = demoEditor(
+      doc({
+        type: "toggle",
+        attrs: { open: true },
+        content: [{ type: "heading", attrs: { level: 2 }, content: [text("Section")] }, para(text("Body"))],
+      }),
+    );
+    const markdown = markdownOf(source);
+    expect(markdown).toContain('<summary data-heading="2">Section</summary>');
+    const back = (await previewImport(demoEditor(doc(para())), { kind: "markdown", text: markdown })).doc;
+    const toggle = back.content?.find((node) => node.type === "toggle");
+    expect(toggle?.content?.[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
+    expect(outline({ type: "doc", content: [toggle!.content![0]!] }).text).toBe("Section");
+  });
+
   it("keeps subscript and superscript as inline HTML, and reads them back", async () => {
     const source = demoEditor(doc(para(text("H"), text("2", [{ type: "subscript" }]), text("O and x"), text("2", [{ type: "superscript" }]))));
     const markdown = markdownOf(source);

@@ -122,10 +122,17 @@ describe("block drop policy", () => {
   });
 });
 
-// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N1). `it.fails` until fixed.
-describe("audit round 3: drop guard (known bugs)", () => {
-  it.fails("N1 lets a plain text drag drop into another paragraph", () => {
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N1). Fixed; kept as regression tests.
+describe("audit round 3: drop guard", () => {
+  it("N1 lets a plain text drag drop into another paragraph", () => {
     const editor = open(doc(p(text("hello")), p(text("world"))));
     expect(refuseBlockDrop(editor.state.doc, 10, editor.state.doc.slice(1, 6))).toBe(false);
+  });
+
+  it("N1 lets text dragged with its paragraph (an open slice) drop", () => {
+    const editor = open(doc(p(text("hello")), p(text("world"))));
+    const dragged = editor.state.doc.slice(1, 6, true);
+    expect(dragged.openStart).toBeGreaterThan(0);
+    expect(refuseBlockDrop(editor.state.doc, 10, dragged)).toBe(false);
   });
 });

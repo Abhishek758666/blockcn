@@ -75,6 +75,26 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
 
   const write = (next: GalleryImage[]) => updateAttributes({ images: next });
 
+  /**
+   * The images in the document now. A file read or an alt edit finishes after
+   * this render, by which time another drop, a remove, or a collaborator may
+   * have changed the list, so writes build on this rather than on `images`.
+   */
+  const currentImages = (): GalleryImage[] => {
+    const pos = getPos();
+    const live = typeof pos === "number" ? editor.state.doc.nodeAt(pos) : null;
+    return live?.type === node.type ? imagesOf(live.attrs.images) : images;
+  };
+
+  const setAlt = (index: number, src: string, alt: string) => {
+    if (editor.isDestroyed) return;
+    const list = currentImages();
+    // The image may have moved while the field was open.
+    const at = list[index]?.src === src ? index : list.findIndex((image) => image.src === src);
+    if (at < 0 || list[at]!.alt === alt) return;
+    write(list.map((image, imageIndex) => (imageIndex === at ? { ...image, alt } : image)));
+  };
+
   const move = (from: number, to: number) => {
     const pos = getPos();
     if (typeof pos !== "number") return;
@@ -93,7 +113,7 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
 
   const addImages = (incoming: GalleryImage[]) => {
     if (incoming.length === 0) return;
-    write([...images, ...incoming]);
+    write([...currentImages(), ...incoming]);
   };
 
   const addFiles = async (files: File[]) => {
@@ -324,10 +344,7 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
                 alt={current.alt}
                 label={messages.toolbar.alt}
                 placeholder={messages.toolbar.altPlaceholder}
-                onCommit={(alt) => {
-                  if (alt === current.alt) return;
-                  write(images.map((image, index) => (index === open ? { ...image, alt } : image)));
-                }}
+                onCommit={(alt) => setAlt(open, current.src, alt)}
               />
             ) : current.alt ? (
               <p className={CAPTION_CLASS}>{current.alt}</p>
@@ -402,6 +419,18 @@ function AltField({
   placeholder: string;
   onCommit: (alt: string) => void;
 }) {
+  // Saved on blur, and also when the field goes away unsaved: the arrows keep
+  // focus here (they hold the mouse down) and Escape closes without a blur.
+  const value = useRef(alt);
+  const saved = useRef(alt);
+  const commit = useRef(onCommit);
+  commit.current = onCommit;
+  useEffect(
+    () => () => {
+      if (value.current !== saved.current) commit.current(value.current);
+    },
+    [],
+  );
   return (
     <Input
       aria-label={label}
@@ -411,7 +440,13 @@ function AltField({
       className={cn(CAPTION_CLASS, "h-auto border-transparent bg-transparent py-1 shadow-none hover:border-input focus-visible:border-input md:text-lg")}
       onMouseDown={stopEditor}
       onKeyDown={stopEditor}
-      onBlur={(event) => onCommit(event.target.value)}
+      onChange={(event) => {
+        value.current = event.target.value;
+      }}
+      onBlur={(event) => {
+        saved.current = event.target.value;
+        onCommit(event.target.value);
+      }}
     />
   );
 }

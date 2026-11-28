@@ -670,9 +670,9 @@ describe("audit round 2: code fence info (known bugs)", () => {
   });
 });
 
-// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N2, N6, N7). `it.fails` until fixed.
-describe("audit round 3: export (known bugs)", () => {
-  it.fails("N2 a callout colour cannot inject CSS into exported HTML", () => {
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N2, N6, N7). N2 and N7 fixed; N6 `it.fails` until fixed.
+describe("audit round 3: export", () => {
+  it("N2 a callout colour cannot inject CSS into exported HTML", () => {
     const callout = {
       type: "callout",
       attrs: { emoji: "💡", color: "x);background-image:url(https://evil.example/t.png" },
@@ -688,11 +688,39 @@ describe("audit round 3: export (known bugs)", () => {
     expect(out).toMatch(/<li[^>]*>Deep<\/li>/);
   });
 
-  it.fails("N7 escapes heading text in the Markdown contents list", () => {
+  it("N7 escapes heading text in the Markdown contents list", () => {
     localStorage.clear();
     const content = doc({ type: "tocBlock" }, h(1, "Go [x](javascript:alert(1)) <b>"));
     const out = md(content, [], [...fullSchemaExtensions, ...tocExtensions]);
-    expect(out).not.toContain("](javascript:");
+    // No live link: every "](" is escaped (the heading line escapes "[" and "]").
+    expect(out).not.toMatch(/(?<!\\)\]\(javascript:/);
     expect(out).not.toContain("<b>");
+    expect(out).toContain("\\[x\\]\\(javascript:alert\\(1\\)\\) \\<b\\>");
+  });
+
+  it("N2 table cell and inline colours cannot inject CSS; palette and plain colours still export", () => {
+    const evil = "red;background-image:url(https://evil.example/t.png)";
+    const table = {
+      type: "table",
+      content: [{ type: "tableRow", content: [
+        { type: "tableCell", attrs: { backgroundColor: evil, textColor: evil }, content: [p(text("a"))] },
+        { type: "tableCell", attrs: { backgroundColor: "#ff0000", textColor: "var(--blockcn-text-blue)" }, content: [p(text("b"))] },
+      ] }],
+    };
+    const marked = p(
+      text("x", [{ type: "highlight", attrs: { color: evil } }]),
+      text("y", [{ type: "textStyle", attrs: { color: evil } }]),
+    );
+    const out = html(doc(table, marked));
+    expect(out).not.toContain("evil.example");
+    expect(out).toContain("background:#ff0000");
+    expect(out).not.toContain("var(--blockcn-text-blue)");
+  });
+
+  it("N2 a callout colour from pasted HTML is kept to the palette", () => {
+    const editor = createEditor('<aside data-callout="" color="x);background:url(//evil)"><p>note</p></aside>');
+    const callout = editor.getJSON().content?.find((node) => node.type === "callout");
+    expect(callout?.attrs?.color).toBe("yellow");
+    editor.destroy();
   });
 });

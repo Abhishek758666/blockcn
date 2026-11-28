@@ -34,8 +34,10 @@ function sliceNodes(slice: Slice): PMNode[] {
 /** True when this internal block drag should be ignored. File drops are left alone. */
 export function refuseBlockDrop(doc: PMNode, pos: number, slice: Slice, sourceParent?: string): boolean {
   if (sourceParent && TABLE_CELLS.has(sourceParent)) return true;
+  // Dragged text is an open slice or bare inline content; only whole blocks are guarded.
+  if (slice.openStart > 0 || slice.openEnd > 0) return false;
   const nodes = sliceNodes(slice);
-  if (nodes.length === 0) return false;
+  if (nodes.length === 0 || nodes.every((node) => node.isInline)) return false;
   const insertAt = dropPoint(doc, pos, slice);
   if (insertAt == null) return true;
   const parent = doc.resolve(insertAt).parent;

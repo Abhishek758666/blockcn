@@ -24,7 +24,7 @@ const EDITING_CHROME = [
 ].join(",");
 
 /** Attributes that only make sense while editing. */
-const EDITING_ATTRIBUTES = ["contenteditable", "draggable", "tabindex", "aria-pressed", "aria-expanded", "aria-haspopup", "aria-controls"];
+const EDITING_ATTRIBUTES = ["contenteditable", "draggable", "data-placeholder", "tabindex", "aria-pressed", "aria-expanded", "aria-haspopup", "aria-controls"];
 
 export interface EditorSnapshotOptions {
   title: string;
@@ -331,6 +331,10 @@ function stripEditingChrome(root: HTMLElement) {
   root.classList.remove("ProseMirror-focused");
   root.querySelectorAll(".ProseMirror-selectednode, .is-selected, .selectedCell").forEach((node) => {
     node.classList.remove("ProseMirror-selectednode", "is-selected", "selectedCell", "ring-2", "ring-ring", "ring-offset-2");
+  });
+  // The empty line's "Type / for commands" hint is drawn from these by the editor's CSS.
+  root.querySelectorAll(".is-empty, .is-editor-empty").forEach((node) => {
+    node.classList.remove("is-empty", "is-editor-empty");
   });
   root.querySelectorAll<HTMLElement>("select").forEach((node) => node.remove());
   root.querySelectorAll<HTMLInputElement>("input").forEach((input) => {

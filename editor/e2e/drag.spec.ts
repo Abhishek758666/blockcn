@@ -2,15 +2,26 @@ import { expect, test } from "@playwright/test";
 import { editor, emptyDocument } from "./helpers";
 
 test("a paragraph can be dragged from a column into a toggle", async ({ page }) => {
-  // Both blocks have to stay on screen. A drag that scrolls the drop target
-  // out from under the pointer never lands in the toggle.
-  await page.setViewportSize({ width: 1280, height: 1500 });
-  await page.goto("/");
-  const left = editor(page).locator(".node-column").first().locator("p").first();
+  // Its own short document, so the column and the toggle are on screen together.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await emptyDocument(page);
+  await editor(page).locator("p").first().click();
+  await page.keyboard.type("/columns");
+  await page.getByRole("option", { name: /^2 columns/ }).click();
+  await page.keyboard.type("Moved text");
+  // The editor keeps an empty paragraph after a trailing layout: the toggle goes there.
+  await editor(page).locator(":scope > p").last().click();
+  await page.keyboard.type("/toggle");
+  await page.getByRole("option", { name: /^Toggle/ }).click();
+  await page.keyboard.type("Summary");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Inside");
+
+  // Inserting columns leaves the caret in the last column, so the text is there.
+  const left = editor(page).locator(".node-column p", { hasText: "Moved text" });
   const toggle = page.locator("[data-toggle]");
-  await toggle.scrollIntoViewIfNeeded();
   await expect(left).toBeInViewport();
-  const before = (await left.innerText()).trim();
+  await expect(toggle).toBeInViewport();
   await left.hover();
   const handle = page.locator(".drag-handle");
   await expect(handle).toHaveCSS("opacity", "1");
@@ -20,7 +31,7 @@ test("a paragraph can be dragged from a column into a toggle", async ({ page }) 
   await handle.dragTo(body, {
     targetPosition: { x: Math.min(48, box.width / 2), y: box.height / 2 },
   });
-  await expect(toggle).toContainText(before);
+  await expect(toggle).toContainText("Moved text");
 });
 
 test("a nested list item's handle can be reached and dragged", async ({ page }) => {

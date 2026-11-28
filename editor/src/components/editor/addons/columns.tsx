@@ -4,19 +4,19 @@ import { useMessages } from "../../../components/editor/messagesContext";
 import { Extension, Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { AttrStep } from "@tiptap/pm/transform";
 import {
   NodeViewContent,
   NodeViewWrapper,
   ReactNodeViewRenderer,
-  useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
 import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
 import { Columns2 } from "lucide-react";
 import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
-import { allowWhileLocked, isEditorLocked } from "../../../editor-core/lock/EditorLock";
+import { allowWhileLocked } from "../../../editor-core/lock/EditorLock";
+import { useCanEdit } from "../editorContext";
 import { useDirection } from "../useDirection";
 import {
   columnLimits,
@@ -29,13 +29,15 @@ import {
   repairEligible,
   type ColumnsOptions,
 } from "./columnsRepair";
-import { columnsDropPlugin, removeEmptyColumnOnBackspace } from "./columnsDrop";
+import { columnsDropPlugin, insertEmptyColumn, removeEmptyColumnOnBackspace } from "./columnsDrop";
 export { columnLimits, evenWidths, isLayoutRepairLeader, MAX_COLUMNS, MIN_COLUMNS, type ColumnsOptions };
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     columns: {
       insertColumns: (count?: number) => ReturnType;
+      /** Adds an empty column after the caret's column, evens the widths, and moves the caret into it. */
+      insertColumnAfter: () => ReturnType;
     };
   }
 }
@@ -76,15 +78,8 @@ function bounds(editor: Editor) {
 export function addColumn(editor: Editor, pos: number): boolean {
   const columns = columnsNodeAt(editor, pos);
   if (!columns || columns.childCount >= bounds(editor).max) return false;
-  const widths = evenWidths(columns.childCount + 1);
   const tr = editor.state.tr;
-  let childPos = pos + 1;
-  columns.forEach((child, _offset, index) => {
-    tr.setNodeAttribute(childPos, "width", widths[index]);
-    childPos += child.nodeSize;
-  });
-  const column = editor.schema.nodes.column.create({ width: widths[widths.length - 1] }, editor.schema.nodes.paragraph.create());
-  tr.insert(pos + columns.nodeSize - 1, column);
+  insertEmptyColumn(tr, pos, columns, columns.childCount);
   editor.view.dispatch(tr);
   return true;
 }
@@ -104,14 +99,6 @@ export function removeLastColumn(editor: Editor, pos: number): boolean {
   }
   editor.view.dispatch(tr);
   return true;
-}
-
-/** Editable and not locked: the only state in which the column chrome shows. */
-function useCanEdit(editor: Editor): boolean {
-  return useEditorState({
-    editor,
-    selector: ({ editor: current }) => current.isEditable && !isEditorLocked(current),
-  });
 }
 
 /** Columns share the row in proportion to their widths (gaps excluded). */
@@ -325,6 +312,21 @@ const Columns = Node.create({
           const { min, max } = bounds(editor);
           const next = Math.min(max, Math.max(min, count));
           return commands.insertContent(editor.schema.nodes.columns.create({}, columnNodes(editor, next)).toJSON());
+        },
+      insertColumnAfter:
+        () =>
+        ({ editor, state, tr, dispatch }) => {
+          const { $from } = state.selection;
+          let depth = $from.depth;
+          while (depth > 0 && $from.node(depth).type.name !== "column") depth -= 1;
+          if (depth < 2) return false;
+          const columns = $from.node(depth - 1);
+          if (columns.childCount >= bounds(editor).max) return false;
+          if (!dispatch) return true;
+          const at = insertEmptyColumn(tr, $from.before(depth - 1), columns, $from.index(depth - 1) + 1);
+          // Inside the new column's empty paragraph.
+          tr.setSelection(TextSelection.create(tr.doc, at + 2));
+          return true;
         },
     };
   },

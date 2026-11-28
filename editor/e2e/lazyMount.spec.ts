@@ -5,7 +5,8 @@ test("an image below the fold stays a placeholder until it scrolls into view", a
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await emptyDocument(page);
   const spacers = Array.from({ length: 80 }, (_, index) => `<p>spacer ${index}</p>`).join("");
-  const html = `${spacers}<img src="https://example.com/below-fold.png" alt="Below the fold">`;
+  // The image first: the paste scrolls to the caret after the last spacer, so the image is off screen.
+  const html = `<img src="https://example.com/below-fold.png" alt="Below the fold">${spacers}`;
   await page.evaluate(async (markup) => {
     await navigator.clipboard.write([
       new ClipboardItem({

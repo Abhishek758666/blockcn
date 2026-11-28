@@ -5,7 +5,8 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { forgetTableEditor, rememberTableEditor, rtlColumnResize } from "./tableResize";
 import { nudgeTableColumn, nudgeTableRow, sortTableColumn, tableAround } from "./tableOps";
-import { TABLE_CARET_EVENT, TABLE_FOCUS_GRIP_EVENT, type TableCellEventDetail } from "./tableView";
+import { isEditorLocked } from "../../editor-core/lock/EditorLock";
+import { TABLE_CARET_EVENT, TABLE_FOCUS_GRIP_EVENT, TABLE_LOCK_EVENT, type TableCellEventDetail } from "./tableView";
 
 function tableDom(view: EditorView, pos: number): HTMLElement | null {
   const dom = view.nodeDOM(pos);
@@ -35,6 +36,32 @@ const tableCaret = new Plugin({
         sync(next);
       },
       destroy: () => emit(current, TABLE_CARET_EVENT, null),
+    };
+  },
+});
+
+/**
+ * Tells each table when editing turns on or off (`setEditable`, `lockEditor`),
+ * so its grips and add bars show only while the table can change. Node views
+ * only update when their node does, and Tiptap adds its plugins after the
+ * first render, so the tables are also told once when this view starts.
+ */
+const tableLock = new Plugin({
+  key: new PluginKey("blockcnTableLock"),
+  view(view) {
+    const lockKey = (next: EditorView) => `${next.editable}|${isEditorLocked(next.state)}`;
+    let last = lockKey(view);
+    const notify = (next: EditorView) => {
+      next.dom.querySelectorAll(".blockcn-table").forEach((table) => table.dispatchEvent(new Event(TABLE_LOCK_EVENT)));
+    };
+    notify(view);
+    return {
+      update: (next) => {
+        const key = lockKey(next);
+        if (key === last) return;
+        last = key;
+        notify(next);
+      },
     };
   },
 });
@@ -119,7 +146,7 @@ const TableChrome = Extension.create({
   },
 
   addProseMirrorPlugins() {
-    return [rtlColumnResize(this.editor), tableCaret];
+    return [rtlColumnResize(this.editor), tableCaret, tableLock];
   },
 });
 

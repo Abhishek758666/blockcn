@@ -1,5 +1,6 @@
 import { Editor } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
+import { Fragment, Slice } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
@@ -25,6 +26,13 @@ function mount(content = "<p>Hello</p>", user: SuggestionAuthor = ada) {
   editors.push(editor);
   editor.commands.setSuggestionMode("suggesting");
   return editor;
+}
+
+/** What a paste of several paragraphs dispatches: an open slice, so the outer ones join the text around the caret. */
+function pasteParagraphs(editor: Editor, ...texts: string[]) {
+  const { schema } = editor.state;
+  const paragraphs = texts.map((value) => schema.nodes.paragraph!.create(null, schema.text(value)));
+  editor.view.dispatch(editor.state.tr.replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1)));
 }
 
 function ids(editor: Editor) {
@@ -278,9 +286,9 @@ describe("audit round 2: suggestion tracking (known bugs)", () => {
   });
 });
 
-// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V1–V5). `it.fails` until fixed.
-describe("audit round 3: suggestion tracking (known bugs)", () => {
-  it.fails("V1 forward Delete moves the caret past the tracked deletion", () => {
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V1–V5). Fixed; kept as regression tests.
+describe("audit round 3: suggestion tracking", () => {
+  it("V1 forward Delete moves the caret past the tracked deletion", () => {
     const editor = mount();
     select(editor, 3);
     const tr = editor.state.tr.delete(3, 4);
@@ -289,7 +297,7 @@ describe("audit round 3: suggestion tracking (known bugs)", () => {
     expect(editor.state.selection.from).toBe(4);
   });
 
-  it.fails("V2 rejecting a cross-paragraph deletion restores both paragraphs", () => {
+  it("V2 rejecting a cross-paragraph deletion restores both paragraphs", () => {
     const editor = mount("<p>Hello</p><p>World</p>");
     select(editor, 3, 10);
     editor.commands.deleteSelection();
@@ -298,21 +306,21 @@ describe("audit round 3: suggestion tracking (known bugs)", () => {
     expect(editor.getText({ blockSeparator: "|" })).toBe("Hello|World");
   });
 
-  it.fails("V3 tracks a multi-paragraph paste in the middle of a paragraph", () => {
+  it("V3 tracks a multi-paragraph paste in the middle of a paragraph", () => {
     const editor = mount();
     select(editor, 3);
     editor.commands.insertContent("<p>One</p><p>Two</p>");
     expect(ids(editor).length).toBeGreaterThan(0);
   });
 
-  it.fails("V4 tracks a deletion from a code block into a paragraph", () => {
+  it("V4 tracks a deletion from a code block into a paragraph", () => {
     const editor = mount("<pre><code>abc</code></pre><p>He<strong>llo</strong></p>");
     select(editor, 2, 10);
     editor.commands.deleteSelection();
     expect(ids(editor).length).toBeGreaterThan(0);
   });
 
-  it.fails("V5 Replace All is tracked in suggesting mode", () => {
+  it("V5 Replace All is tracked in suggesting mode", () => {
     const editor = mount("<p>foo bar</p><p>foo</p>");
     editor.commands.openReplace();
     editor.commands.setFindQuery("foo");
@@ -320,4 +328,141 @@ describe("audit round 3: suggestion tracking (known bugs)", () => {
     editor.commands.replaceAll();
     expect(ids(editor).length).toBeGreaterThan(0);
   });
+
+  it("V1 repeated forward Delete walks forward instead of stacking marks", () => {
+    const editor = mount();
+    select(editor, 3);
+    for (let i = 0; i < 2; i += 1) {
+      const from = editor.state.selection.from;
+      const tr = editor.state.tr.delete(from, from + 1);
+      tr.setSelection(TextSelection.create(tr.doc, from));
+      editor.view.dispatch(tr);
+    }
+    expect(editor.getText()).toBe("Hello");
+    expect(editor.getHTML().match(/<del /g)).toHaveLength(1);
+    expect(editor.getHTML()).toContain(">ll</del>");
+  });
+
+  it("V1 Backspace keeps the caret before the deleted text", () => {
+    const editor = mount();
+    select(editor, 4);
+    const tr = editor.state.tr.delete(3, 4);
+    tr.setSelection(TextSelection.create(tr.doc, 3));
+    editor.view.dispatch(tr);
+    expect(editor.state.selection.from).toBe(3);
+  });
+
+  it("V2 accepting a cross-paragraph deletion joins the paragraphs", () => {
+    const editor = mount("<p>Hello</p><p>World</p>");
+    select(editor, 3, 10);
+    editor.commands.deleteSelection();
+    expect(editor.getText({ blockSeparator: "|" })).toBe("Hello|World");
+    editor.commands.acceptAllSuggestions();
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.getText()).toBe("Herld");
+  });
+
+  it("V2 a rule inside a cross-paragraph deletion survives a reject and goes on accept", () => {
+    const content = "<p>Hello</p><hr><p>World</p>";
+    const rejected = mount(content);
+    select(rejected, 3, 11);
+    rejected.commands.deleteSelection();
+    rejected.commands.rejectAllSuggestions();
+    expect(rejected.getHTML()).toBe(mount(content).getHTML().replace(/ data-suggestion="[^"]*"/g, ""));
+    expect(rejected.state.doc.child(1).type.name).toBe("horizontalRule");
+
+    const accepted = mount(content);
+    select(accepted, 3, 11);
+    accepted.commands.deleteSelection();
+    accepted.commands.acceptAllSuggestions();
+    expect(accepted.state.doc.childCount).toBe(1);
+    expect(accepted.getText()).toBe("Herld");
+  });
+
+  it("V2 Backspace at the start of a paragraph is still a plain join", () => {
+    const editor = mount("<p>Hello</p><p>World</p>");
+    editor.view.dispatch(editor.state.tr.delete(6, 8));
+    expect(editor.getText()).toBe("HelloWorld");
+    expect(ids(editor)).toHaveLength(0);
+  });
+
+  it("V2 deleting your own pasted paragraphs really deletes them", () => {
+    const editor = mount("<p>Hello</p>");
+    select(editor, 3);
+    pasteParagraphs(editor, "One", "Two");
+    expect(editor.getText({ blockSeparator: "|" })).toBe("HeOne|Twollo");
+    // From "One" to just before "llo": only this author's insertion.
+    select(editor, 3, editor.state.doc.child(0).nodeSize + 4);
+    editor.commands.deleteSelection();
+    expect(editor.getText()).toBe("Hello");
+    expect(ids(editor)).toHaveLength(0);
+  });
+
+  it("V3 rejecting a multi-paragraph paste restores the one paragraph; accepting keeps the split", () => {
+    const rejected = mount();
+    select(rejected, 3);
+    pasteParagraphs(rejected, "One", "Mid", "Two");
+    expect(rejected.getText({ blockSeparator: "|" })).toBe("HeOne|Mid|Twollo");
+    expect(ids(rejected)).toHaveLength(1);
+    rejected.commands.rejectAllSuggestions();
+    expect(rejected.state.doc.childCount).toBe(1);
+    expect(rejected.getText()).toBe("Hello");
+
+    const accepted = mount();
+    select(accepted, 3);
+    pasteParagraphs(accepted, "One", "Mid", "Two");
+    accepted.commands.acceptAllSuggestions();
+    expect(accepted.getText({ blockSeparator: "|" })).toBe("HeOne|Mid|Twollo");
+    expect(ids(accepted)).toHaveLength(0);
+  });
+
+  it("V5 Replace All is undone by Reject All", () => {
+    const editor = mount("<p>foo bar</p><p>foo</p>");
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("foo");
+    editor.commands.setFindReplacement("X");
+    editor.commands.replaceAll();
+    editor.commands.rejectAllSuggestions();
+    expect(editor.getText({ blockSeparator: "|" })).toBe("foo bar|foo");
+    expect(ids(editor)).toHaveLength(0);
+  });
+
+  it("V4 a deletion from a code block into a paragraph marks the code part; reject restores it, accept matches a plain delete", () => {
+    const content = "<pre><code>abc</code></pre><p>He<strong>llo</strong></p>";
+    const rejected = mount(content);
+    const original = rejected.getJSON();
+    select(rejected, 2, 10);
+    rejected.commands.deleteSelection();
+    expect(ids(rejected)).toHaveLength(1);
+    expect(rejected.getHTML()).toMatch(/<pre><code[^>]*>a<del [^>]*>bc<\/del><\/code><\/pre>/);
+    rejected.commands.rejectAllSuggestions();
+    expect(rejected.getJSON()).toEqual(original);
+
+    const accepted = mount(content);
+    select(accepted, 2, 10);
+    accepted.commands.deleteSelection();
+    accepted.commands.acceptAllSuggestions();
+    const plain = mount(content);
+    plain.commands.setSuggestionMode("editing");
+    select(plain, 2, 10);
+    plain.commands.deleteSelection();
+    expect(accepted.getJSON()).toEqual(plain.getJSON());
+  });
+
+  it("V4 typing inside a code block is tracked", () => {
+    const editor = mount("<pre><code>abc</code></pre>");
+    editor.commands.insertContentAt(4, "d");
+    expect(ids(editor)).toMatchObject([{ kind: "insert", text: "d" }]);
+    editor.commands.rejectAllSuggestions();
+    expect(editor.state.doc.firstChild!.textContent).toBe("abc");
+  });
+
+  it("V4 code blocks still refuse formatting marks", () => {
+    const editor = mount("<pre><code>abc</code></pre>");
+    editor.commands.setSuggestionMode("editing");
+    select(editor, 1, 4);
+    editor.commands.toggleBold();
+    expect(editor.getHTML()).not.toContain("<strong>");
+  });
 });
+

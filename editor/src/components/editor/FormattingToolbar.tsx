@@ -71,7 +71,10 @@ function FormattingToolbarRoot({
     <EditorContext.Provider value={{ editor }}>
       <BubbleMenu
         editor={editor}
-        options={{ placement: "top", shift: { padding: 8 }, size: popupSize }}
+        // BubbleMenu runs flip before its 8px offset, so flip's padding covers the offset and a
+        // margin. Otherwise a selection near the top fits "on paper", the offset pushes the toolbar
+        // past the edge, and `size` squashes it until its buttons are cut off.
+        options={{ placement: "top", flip: { padding: 16 }, shift: { padding: 8 }, size: popupSize }}
         shouldShow={shouldShow ?? shouldShowTextToolbar}
         className={cn(
           // On a narrow screen the row scrolls sideways instead of overflowing.

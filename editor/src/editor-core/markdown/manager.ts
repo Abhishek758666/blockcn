@@ -129,9 +129,14 @@ function parseBlocks(manager: MarkdownManager, markdown: string, containers: Con
 }
 
 function toggleFrom(manager: MarkdownManager, region: Region, containers: Containers): JSONContent[] {
-  const summary = /^\s*<summary(?:\s[^>]*)?>([\s\S]*?)<\/summary\s*>/i.exec(region.inner);
-  const title = summary ? parsePlain(manager, summary[1]!.trim())[0] : undefined;
-  const titleBlock = title && title.type === "paragraph" ? title : { type: "paragraph", content: title?.content };
+  const summary = /^\s*<summary(\s[^>]*)?>([\s\S]*?)<\/summary\s*>/i.exec(region.inner);
+  const title = summary ? parsePlain(manager, summary[2]!.trim())[0] : undefined;
+  const level = Number(/\sdata-heading\s*=\s*"?([1-6])/i.exec(summary?.[1] ?? "")?.[1]);
+  const titleBlock: JSONContent = level
+    ? { type: "heading", attrs: { level }, content: title?.content }
+    : title && title.type === "paragraph"
+      ? title
+      : { type: "paragraph", content: title?.content };
   const body = parseBlocks(manager, summary ? region.inner.slice(summary[0].length) : region.inner, containers);
   const content = [summary ? titleBlock : emptyParagraph(), ...body];
   if (!containers.toggle) return content;

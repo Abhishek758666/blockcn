@@ -332,16 +332,18 @@ describe("R11: columns under concurrent edits", () => {
 
   it("the slash menu lists each column count, and hides them inside a column", () => {
     const editor = headless(doc(columns(column("a"), column("b")), para("x")));
-    expect(COLUMNS_SLASH_CATEGORY.items.map((item) => item.label)).toEqual(["2 columns", "3 columns", "4 columns", "5 columns"]);
+    const countItems = COLUMNS_SLASH_CATEGORY.items.filter((item) => item.id.startsWith("columns-"));
+    expect(countItems.map((item) => item.label)).toEqual(["2 columns", "3 columns", "4 columns", "5 columns"]);
     editor.commands.setTextSelection(4);
     expect(editor.state.selection.$from.node(2).type.name).toBe("column");
-    for (const item of COLUMNS_SLASH_CATEGORY.items) expect(item.isAvailable?.(editor)).toBe(false);
-    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)).toEqual([]);
+    for (const item of countItems) expect(item.isAvailable?.(editor)).toBe(false);
+    // Inside a column, only "Add column" is offered.
+    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0]?.items.map((item) => item.id)).toEqual(["column-add"]);
     expect(editor.commands.insertColumns(2)).toBe(false);
     expect(widths(editor)).toHaveLength(1);
 
     editor.commands.setTextSelection(editor.state.doc.content.size - 1);
-    for (const item of COLUMNS_SLASH_CATEGORY.items) expect(item.isAvailable?.(editor)).toBe(true);
+    for (const item of countItems) expect(item.isAvailable?.(editor)).toBe(true);
     expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(4);
 
     const four = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "columns-4");
@@ -526,5 +528,32 @@ describe("columns options", () => {
       kit: [...editorExtensions, ...createColumnsExtensions({ resizable: false })],
     });
     expect(container.querySelector(".column-resize")).toBeNull();
+  });
+
+  it("\"Add column\" adds an empty column after the caret's, evens the widths, and is one undo step", () => {
+    const editor = headless(doc(columns(column("a"), column("b")), para("x")));
+    const add = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "column-add")!;
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    expect(add.isAvailable?.(editor)).toBe(false);
+    editor.commands.setTextSelection(4);
+    expect(add.isAvailable?.(editor)).toBe(true);
+    add.command(editor, { from: 4, to: 4 });
+    const layout = (json(editor).content ?? [])[0]!;
+    expect((layout.content ?? []).map((col) => col.content?.[0]?.content?.[0]?.text ?? "")).toEqual(["a", "", "b"]);
+    expect(widths(editor)[0]).toEqual(evenWidths(3));
+    // The caret is in the new, middle column.
+    const $caret = editor.state.selection.$from;
+    expect($caret.node(2).type.name).toBe("column");
+    expect($caret.index(1)).toBe(1);
+    editor.commands.undo();
+    expect(widths(editor)).toEqual([[50, 50]]);
+  });
+
+  it("\"Add column\" is hidden once the layout is full", () => {
+    const editor = headless(doc(columns(column("a", 20), column("b", 20), column("c", 20), column("d", 20), column("e", 20))));
+    editor.commands.setTextSelection(4);
+    const add = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "column-add")!;
+    expect(add.isAvailable?.(editor)).toBe(false);
+    expect(editor.commands.insertColumnAfter()).toBe(false);
   });
 });

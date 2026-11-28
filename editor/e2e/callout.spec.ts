@@ -8,6 +8,8 @@ test("a callout can be turned into a warning", async ({ page }) => {
   await page.keyboard.press("Enter");
   const block = editor(page).locator(".callout");
   await expect(block).toBeVisible();
-  await page.getByRole("combobox", { name: "Callout type" }).selectOption("warning");
+  // Types are the presets in the icon menu.
+  await block.getByRole("button", { name: "Callout icon" }).click();
+  await page.getByRole("listbox", { name: "Presets" }).getByRole("option", { name: "Warning" }).click();
   await expect(block).toHaveAttribute("data-type", "warning");
 });

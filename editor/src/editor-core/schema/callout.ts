@@ -20,7 +20,14 @@ export const Callout = Node.create({
   addAttributes() {
     return {
       emoji: { default: "💡" },
-      color: { default: "yellow" },
+      color: {
+        default: "yellow",
+        // Pasted or imported HTML can carry any string; keep the palette's names only.
+        parseHTML: (element) => {
+          const value = element.getAttribute("color");
+          return value && (CALLOUT_COLORS as readonly string[]).includes(value) ? value : "yellow";
+        },
+      },
       type: {
         default: null,
         parseHTML: (element) => element.getAttribute("data-type") || null,

@@ -99,9 +99,9 @@ describe("audit round 2: code block indent (known bugs)", () => {
   });
 });
 
-// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V7). `it.fails` until fixed.
-describe("audit round 3: code block dedent (known bugs)", () => {
-  it.fails("V7 Shift-Tab keeps the selection start on its own line", () => {
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", V7). Fixed; kept as a regression test.
+describe("audit round 3: code block dedent", () => {
+  it("V7 Shift-Tab keeps the selection start on its own line", () => {
     editor = createEditor(doc({ type: "codeBlock", content: [text("xy\n  abc\n  def")] }));
     editor.commands.setTextSelection({ from: 4, to: 15 });
     press("Tab", true);

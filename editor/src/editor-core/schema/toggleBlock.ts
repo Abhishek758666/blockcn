@@ -96,7 +96,10 @@ export const ToggleBlock = Node.create({
     const textTitle = title && (title.type === "paragraph" || title.type === "heading");
     const summary = textTitle ? helpers.renderChildren(title.content ?? [], "").replace(/\n+/g, " ").trim() : "";
     const body = helpers.renderChildren(textTitle ? rest : (node.content ?? []), "\n\n");
-    const parts = [`<details${open ? " open" : ""}>`, `<summary>${summary}</summary>`];
+    // A heading title keeps its level in `data-heading`, which viewers ignore and import reads back.
+    const level = title?.type === "heading" ? Number(title.attrs?.level) : NaN;
+    const summaryTag = level >= 1 && level <= 6 ? `<summary data-heading="${level}">` : "<summary>";
+    const parts = [`<details${open ? " open" : ""}>`, `${summaryTag}${summary}</summary>`];
     if (body.trim()) parts.push("", body, "");
     parts.push("</details>");
     return parts.join("\n");

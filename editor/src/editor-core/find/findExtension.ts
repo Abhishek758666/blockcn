@@ -127,6 +127,23 @@ function housekeeping(tr: Transaction) {
   return tr;
 }
 
+/**
+ * Replace All makes one step per match up to this many matches. Every step
+ * runs each plugin's per-step work, which is too slow for thousands of them.
+ */
+const STEP_PER_MATCH_LIMIT = 300;
+
+/** Where `pos` lands once every hit is replaced. A position inside a hit goes to the end of its replacement. */
+function mapAcrossHits(sorted: readonly FindHit[], pos: number): number {
+  let delta = 0;
+  for (const hit of sorted) {
+    if (hit.to <= pos) delta += hit.next.length - (hit.to - hit.from);
+    else if (hit.from < pos) return hit.from + delta + hit.next.length;
+    else break;
+  }
+  return pos + delta;
+}
+
 function canReplace(state: EditorState, editor: { isEditable: boolean }): boolean {
   return editor.isEditable && !isEditorLocked(state);
 }
@@ -263,8 +280,30 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
         if (!hits.matches.length || hits.error) return false;
         if (!dispatch) return true;
         const tr = state.tr;
-        const updated = documentWithHits(state.doc, hits.matches);
-        tr.replaceWith(0, state.doc.content.size, updated.content);
+        const sorted = [...hits.matches].sort((a, b) => a.from - b.from);
+        if (sorted.length <= STEP_PER_MATCH_LIMIT) {
+          // One step per match, last first so earlier positions hold. Each is an
+          // ordinary text edit, so suggesting mode tracks it and the caret maps.
+          // The new text takes the marks of the text where the match starts.
+          for (const hit of sorted.reverse()) {
+            const marks = state.doc.nodeAt(hit.from)?.marks ?? [];
+            if (hit.next) tr.replaceWith(hit.from, hit.to, state.schema.text(hit.next, marks));
+            else tr.delete(hit.from, hit.to);
+          }
+        } else {
+          // Thousands of steps are slow to apply, so one step covers the first
+          // match to the last. Nothing outside that range moves; the caret is
+          // mapped by hand, since the step would send it to the range's end.
+          const first = sorted[0]!;
+          const last = sorted[sorted.length - 1]!;
+          const delta = sorted.reduce((sum, hit) => sum + hit.next.length - (hit.to - hit.from), 0);
+          const updated = documentWithHits(state.doc, sorted);
+          tr.replace(first.from, last.to, updated.slice(first.from, last.to + delta));
+          const { from, to } = state.selection;
+          if (state.selection instanceof TextSelection) {
+            tr.setSelection(TextSelection.create(tr.doc, mapAcrossHits(sorted, from), mapAcrossHits(sorted, to)));
+          }
+        }
         const scan = searchDocument(tr.doc, queryOf(current));
         const next = { ...current, matches: scan.matches, index: 0, error: scan.error, capped: scan.capped };
         tr.setMeta(FIND_META, { ...next, decorations: decorate(tr.doc, next) });

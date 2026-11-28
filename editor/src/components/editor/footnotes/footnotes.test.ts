@@ -160,3 +160,47 @@ describe("footnotes", () => {
     expect(placed(right.state.doc, "footnote").map((note) => note.text)).toEqual(["shared"]);
   });
 });
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N8).
+describe("audit round 3: footnotes", () => {
+  const ref = (id: string) => ({ type: "footnoteReference", attrs: { id } });
+  const note = (id: string, ...content: object[]) => ({
+    type: "footnote",
+    attrs: { id },
+    content: [{ type: "paragraph", content: content.length ? content : [{ type: "text", text: `note ${id}` }] }],
+  });
+
+  it("N8 deleting a reference also drops a note referenced only from its note", () => {
+    const editor = createEditor(
+      {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Body" }, ref("a")] },
+          note("a", { type: "text", text: "see " }, ref("b")),
+          note("b"),
+        ],
+      },
+      [...fullSchemaExtensions, ...createFootnoteExtensions()],
+    );
+    editors.push(editor);
+    const [first] = placed(editor.state.doc, "footnoteReference");
+    editor.view.dispatch(editor.state.tr.delete(first!.pos, first!.pos + first!.size));
+    expect(placed(editor.state.doc, "footnote")).toHaveLength(0);
+    expect(placed(editor.state.doc, "footnoteReference")).toHaveLength(0);
+    // One undo brings back the reference and both notes.
+    editor.commands.undo();
+    expect(placed(editor.state.doc, "footnote").map((entry) => entry.id)).toEqual(["a", "b"]);
+  });
+
+  it("N8 a footnote referenced twice gets unique reference ids in HTML", () => {
+    const editor = mount();
+    const json = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "One" }, ref("a"), { type: "text", text: " two" }, ref("a")] }, note("a")],
+    };
+    const html = serializeHtmlBody(json, [], editor.schema, footnoteSerializers);
+    const ids = [...html.matchAll(/ id="(fnref-[^"]+)"/g)].map((match) => match[1]);
+    expect(ids).toEqual(["fnref-1", "fnref-1-2"]);
+    expect(html).toContain('href="#fnref-1"');
+  });
+});

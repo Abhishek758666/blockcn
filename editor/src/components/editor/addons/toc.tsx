@@ -1,4 +1,5 @@
-import { tocExport } from "./tocSerialize";
+import { bindExportRegistry } from "../../../lib/export/registry";
+import { tocExport, tocSerializersFor } from "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
@@ -115,7 +116,8 @@ export function createTocExtensions(options: TocOptions = {}) {
         return { levels: options.levels };
       },
     }),
-    tocExport,
+    // Configured levels go into the export too, so it does not depend on the viewer's saved levels.
+    options.levels ? bindExportRegistry("toc", { serializers: tocSerializersFor(options.levels) }) : tocExport,
   ];
 }
 

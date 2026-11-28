@@ -1,3 +1,4 @@
+import { DOCS_URL, GITHUB_URL } from "@/lib/site";
 import Text from "../ui/text";
 import {
   Accordion,
@@ -51,8 +52,16 @@ export function FaqSection() {
           variant="base"
           className="mt-3 max-w-md"
         >
-          Answers to common questions about blockcn and its features. If you
-          have any other questions, please don&apos;t hesitate to contact us.
+          Answers to common questions about blockcn and its features. Anything
+          else? Read the{" "}
+          <a href={DOCS_URL} className="underline underline-offset-4">
+            docs
+          </a>{" "}
+          or{" "}
+          <a href={`${GITHUB_URL}/issues`} className="underline underline-offset-4">
+            open an issue on GitHub
+          </a>
+          .
         </Text>
       </div>
 

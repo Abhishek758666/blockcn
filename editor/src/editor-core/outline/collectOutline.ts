@@ -23,6 +23,17 @@ export function isHeadingLevel(value: unknown): value is HeadingLevel {
   return value === 1 || value === 2 || value === 3 || value === 4;
 }
 
+/**
+ * The levels a contents block lists: the levels the toc add-on was configured
+ * with, or the viewer's outline levels when it was not.
+ */
+export function tocLevels(editor: { extensionManager?: { extensions: readonly { name: string; options?: unknown }[] } } | null | undefined): HeadingLevel[] {
+  const options = editor?.extensionManager?.extensions.find((entry) => entry.name === "tocBlock")?.options as
+    | { levels?: unknown }
+    | undefined;
+  return Array.isArray(options?.levels) ? options.levels.filter(isHeadingLevel) : readOutlineLevels();
+}
+
 /** Viewer preference. A missing key uses H1 and H2; an explicit empty list is kept. */
 export function readOutlineLevels(): HeadingLevel[] {
   if (typeof localStorage === "undefined") return [...DEFAULT_LEVELS];

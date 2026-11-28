@@ -4,6 +4,34 @@ import { editor, emptyDocument } from "./helpers";
 test.describe("phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
+  test("the touch handle sits in the gutter, on the page and clear of the text", async ({ page }) => {
+    await page.goto("/");
+    const block = editor(page).locator(":scope > p").first();
+    await block.tap();
+    const handle = page.locator(".drag-handle");
+    await expect(handle).toBeVisible();
+    const box = (await handle.boundingBox())!;
+    const text = (await editor(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(text.x + 1);
+    // Each button is still a comfortable touch target.
+    for (const button of await handle.getByRole("button").all()) {
+      const size = (await button.boundingBox())!;
+      expect(size.width).toBeGreaterThanOrEqual(24);
+      expect(size.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("columns stack on a phone", async ({ page }) => {
+    await page.goto("/");
+    const columns = editor(page).locator(".node-column");
+    await columns.first().scrollIntoViewIfNeeded();
+    const [first, second] = [(await columns.nth(0).boundingBox())!, (await columns.nth(1).boundingBox())!];
+    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
+    expect(Math.abs(second.x - first.x)).toBeLessThanOrEqual(1);
+  });
+
   test("the touch handle menu moves a block up", async ({ page }) => {
     await emptyDocument(page);
     await page.keyboard.type("Alpha");

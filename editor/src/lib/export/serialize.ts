@@ -6,7 +6,7 @@ import { DOMSerializer, type Schema } from "@tiptap/pm/model";
 import { exportCssColor, resolvePaletteColor } from "../colorPalette";
 import { CALLOUT_COLORS } from "../../editor-core/schema/callout";
 import { mentionColor, mentionExportStyle } from "../mentionColor";
-import { collectOutline, readOutlineLevels } from "../../editor-core/outline/collectOutline";
+import { collectOutline, tocLevels } from "../../editor-core/outline/collectOutline";
 import { encodeMarkdownLinks, safeUrl } from "../mediaUrl";
 import { CSS, attrNumber, attrString, escapeHtml, tag, withAlign } from "./html";
 import { codeFenceInfo } from "../../components/editor/blocks/codeAttrs";
@@ -427,7 +427,7 @@ export function serializeMarkdown(
       return aligned(out);
     }
     if (node?.type === "tocBlock") {
-      const items = collectOutline(editor.schema.nodeFromJSON(prepared), readOutlineLevels());
+      const items = collectOutline(editor.schema.nodeFromJSON(prepared), tocLevels(editor));
       return aligned(items.map((item) => `${"  ".repeat(item.depth)}- ${escapeMarkdownText(item.text)}`).join("\n"));
     }
     if (node?.type && node.type !== "text" && !handlerFor(node.type)) {

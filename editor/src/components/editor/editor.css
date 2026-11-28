@@ -1019,6 +1019,32 @@ div:has(> .drag-handle) {
 .columns {
   position: relative;
   margin: 0.4em 0;
+  /* Sized by its own width, so a narrow layout stacks even in a wide window. */
+  container: blockcn-columns / inline-size;
+}
+
+/* A layout too narrow for side-by-side text (a phone, a narrow pane) stacks its
+   columns, as Notion does on mobile. The stored widths are kept, so the columns
+   are side by side again where there is room. */
+@container blockcn-columns (max-width: 32rem) {
+  .columns-content > [data-node-view-content-react] {
+    flex-direction: column;
+  }
+
+  .columns-content .node-column {
+    flex: none !important;
+    width: 100%;
+  }
+
+  /* Outranks the side-by-side start padding further down. */
+  .columns .columns-content .node-column .column [data-node-view-content-react] > * {
+    padding-inline-start: 0;
+  }
+
+  .columns-content .node-column + .node-column::before,
+  .columns-content .column-resize {
+    display: none;
+  }
 }
 
 /* The row is the React content wrapper; each column's outer node-view element

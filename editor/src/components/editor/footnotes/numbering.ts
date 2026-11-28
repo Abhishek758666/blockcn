@@ -65,9 +65,24 @@ export function reconcileFootnotes(state: EditorState): Transaction | null {
   const { refs, notes } = collect(state.doc);
   if (refs.length === 0 && notes.length === 0) return null;
   const noteById = new Map(notes.map((note) => [note.id, note]));
-  const wanted = unique(refs.map((ref) => ref.id)).filter((id) => noteById.has(id));
-  const orphanRefs = refs.filter((ref) => !noteById.has(ref.id));
-  const orphanNotes = notes.filter((note) => !wanted.includes(note.id));
+  const inside = (ref: Placed, note: Placed) => ref.pos > note.pos && ref.pos < note.pos + note.node.nodeSize;
+  // A note is kept when a reference in the body reaches it, directly or through
+  // references in other kept notes. One pass, so deleting a reference whose note
+  // holds another reference drops both notes.
+  const reachable = new Set<string>();
+  const queue = refs.filter((ref) => !notes.some((note) => inside(ref, note))).map((ref) => ref.id);
+  while (queue.length) {
+    const id = queue.shift()!;
+    const note = noteById.get(id);
+    if (!note || reachable.has(id)) continue;
+    reachable.add(id);
+    for (const ref of refs) if (inside(ref, note)) queue.push(ref.id);
+  }
+  const orphanNotes = notes.filter((note) => !reachable.has(note.id));
+  // A reference inside a dropped note goes with it.
+  const dropped = (ref: Placed) => orphanNotes.some((note) => inside(ref, note));
+  const wanted = unique(refs.filter((ref) => reachable.has(ref.id) && !dropped(ref)).map((ref) => ref.id));
+  const orphanRefs = refs.filter((ref) => !noteById.has(ref.id) && !dropped(ref));
   const kept = notes.filter((note) => wanted.includes(note.id));
   if (orphanRefs.length === 0 && orphanNotes.length === 0 && isSettled(state.doc, kept, wanted)) return null;
 

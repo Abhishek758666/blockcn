@@ -9,6 +9,7 @@ import { ArrowRight, Layers2 } from "lucide-react";
 import { ScrollArea } from "../ui/scroll-area";
 import { MainButton } from "../ui/main-button";
 import { FlutedBackground } from "../ui/fluted-background";
+import { DOCS_URL } from "@/lib/site";
 
 const HeroEditor = dynamic(
   () => import("@/components/hero-editor").then((mod) => mod.HeroEditor),
@@ -87,6 +88,8 @@ const Hero = () => {
               <Button
                 variant="outline"
                 className="h-10 rounded-full bg-background/70 px-6 text-base backdrop-blur"
+                nativeButton={false}
+                render={<a href={DOCS_URL} />}
               >
                 View Docs <ArrowRight />
               </Button>

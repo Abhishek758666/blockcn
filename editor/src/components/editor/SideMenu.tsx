@@ -499,8 +499,10 @@ function SideMenuControls({
   children?: ReactNode;
 }) {
   const messages = useMessages(editor);
-  // 24px for a mouse; 44px (the minimum comfortable touch target) for touch.
-  const size = touch ? "size-11" : "h-6 w-6";
+  // 24px for a mouse. For touch, 44px tall but 28px wide: the pair is 56px, the
+  // frame's start gutter, so the handle stays beside the text and on the page.
+  // 28×44 is still well over the 24×24 minimum target size.
+  const size = touch ? "h-11 w-7" : "h-6 w-6";
   return (
     <div className="flex items-start">
       <button

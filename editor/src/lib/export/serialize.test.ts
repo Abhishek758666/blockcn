@@ -670,7 +670,7 @@ describe("audit round 2: code fence info (known bugs)", () => {
   });
 });
 
-// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N2, N6, N7). N2 and N7 fixed; N6 `it.fails` until fixed.
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N2, N6, N7). Fixed; kept as regression tests.
 describe("audit round 3: export", () => {
   it("N2 a callout colour cannot inject CSS into exported HTML", () => {
     const callout = {
@@ -681,11 +681,19 @@ describe("audit round 3: export", () => {
     expect(html(doc(callout))).not.toContain("url(https://evil.example");
   });
 
-  it.fails("N6 the exported contents uses the block's configured levels", () => {
+  it("N6 the exported contents uses the block's configured levels", () => {
     localStorage.clear();
     const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(3, "Deep"));
     const out = html(content, [], [...fullSchemaExtensions, ...createTocExtensions({ levels: [1, 2, 3] })]);
     expect(out).toMatch(/<li[^>]*>Deep<\/li>/);
+  });
+
+  it("N6 Markdown contents uses the configured levels too, whatever the viewer saved", () => {
+    localStorage.setItem("blockcn.outline.levels", JSON.stringify([1]));
+    const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(3, "Deep"));
+    const out = md(content, [], [...fullSchemaExtensions, ...createTocExtensions({ levels: [1, 2, 3] })]);
+    expect(out).toContain("- Deep");
+    localStorage.clear();
   });
 
   it("N7 escapes heading text in the Markdown contents list", () => {

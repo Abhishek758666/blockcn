@@ -211,3 +211,15 @@ describe("Word export: ordered list numbering", () => {
     expect(numbering).toMatch(new RegExp(`<w:num w:numId="${c5}"[^]*?<w:startOverride w:val="5"/>`));
   });
 });
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N5).
+describe("Word export: picture size", () => {
+  it("N5 a picture keeps its natural proportions when only a width is stored", async () => {
+    const { bytes } = await exportDocxDocument(doc({ type: "image", attrs: { src: PNG, alt: "dot", width: 300 } }));
+    const xml = zipText(bytes, "word/document.xml");
+    const extent = /<wp:extent cx="(\d+)" cy="(\d+)"\/>/.exec(xml);
+    expect(extent).not.toBeNull();
+    // The PNG is 1×1, so the placed picture is square, not 300×200.
+    expect(extent![1]).toBe(extent![2]);
+  });
+});

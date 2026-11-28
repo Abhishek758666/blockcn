@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- A contents block configured with `toc({ levels })` exports those levels to HTML and Markdown, instead of the levels the exporting viewer last chose in the outline.
+- Footnotes: deleting a reference whose note refers to another footnote removes both notes (one undo restores them). A footnote referenced twice gets unique anchors in HTML export (`fnref-1`, `fnref-1-2`).
 - Suggesting mode tracks code blocks: typing inside one, and a deletion that starts in one and ends in a paragraph, are marked and can be accepted or rejected. Code blocks still take no formatting marks; they accept marks in the new `codeAnnotation` group (`CODE_ANNOTATION_GROUP`).
 - The formatting toolbar moves below a selection near the top of the window instead of being squeezed until its buttons are cut off.
 - Shift-Tab in a code block keeps the selection on its lines instead of moving its start into the line above.

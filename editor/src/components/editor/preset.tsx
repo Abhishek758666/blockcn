@@ -26,7 +26,7 @@ import { HistoryPanel } from "./versions/HistoryPanel";
 import { createVersionExtensions, type VersionsOptions } from "./versions/versions";
 import { SuggestionModeToggle } from "./suggestions/SuggestionModeToggle";
 import { createSuggestionExtensions, type SuggestionsOptions } from "./suggestions/suggestionExtension";
-import { tocSerializers } from "./addons/tocSerialize";
+import { tocSerializersFor } from "./addons/tocSerialize";
 import { createLinkPreviewExtensions, type LinkPreviewOptions } from "./linkPreview/linkPreview";
 import { LinkPreviewMenu } from "./linkPreview/LinkPreviewMenu";
 import { linkPreviewSerializers } from "./linkPreview/serialize";
@@ -206,7 +206,7 @@ export function toc(options?: TocOptions): BlockcnAddon<ReactNode> {
     id: "toc",
     extensions: createTocExtensions(options),
     slash: TOC_SLASH_CATEGORY,
-    serializers: tocSerializers,
+    serializers: tocSerializersFor(options?.levels),
   });
 }
 

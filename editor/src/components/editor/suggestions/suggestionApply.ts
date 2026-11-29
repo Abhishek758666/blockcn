@@ -28,31 +28,42 @@ function removalOps(state: EditorState, id: string, action: "accept" | "reject")
     // A `split` tag is where a paste divided a text block: an empty piece at the
     // start of the second half, so rejecting joins the halves again.
     ...(action === "reject"
-      ? blocks.filter((block) => block.suggestion.kind === "split").map((block) => ({ from: block.pos, to: block.pos, split: true }))
+      ? blocks
+          .filter((block) => block.suggestion.kind === "split")
+          .map((block) => ({ from: block.pos, to: block.pos, split: true, splitAt: block.pos, joinFromBlockId: block.suggestion.joinFromBlockId }))
       : []),
   ].sort((a, b) => a.from - b.from || a.to - b.to);
-  const spans: Array<{ from: number; to: number; split?: boolean }> = [];
+  const spans: Array<{ from: number; to: number; split?: boolean; splitAt?: number; joinFromBlockId?: string }> = [];
   for (const piece of pieces) {
     const last = spans[spans.length - 1];
     const split = "split" in piece && piece.split;
     if (last && piece.from <= last.to) last.to = Math.max(last.to, piece.to);
     else if (last && state.doc.textBetween(last.to, piece.from, "", "\uFFFC") === "") last.to = piece.to;
     else spans.push({ from: piece.from, to: piece.to });
-    if (split) spans[spans.length - 1]!.split = true;
+    if (split) {
+      spans[spans.length - 1]!.split = true;
+      spans[spans.length - 1]!.splitAt = "splitAt" in piece ? piece.splitAt : undefined;
+      spans[spans.length - 1]!.joinFromBlockId = "joinFromBlockId" in piece ? piece.joinFromBlockId : undefined;
+    }
   }
   // Only a span that reaches a `split` tag joins: it is widened into the text
   // block before it and into the tagged half, so the delete merges the two.
   // Without the tag (the half was deleted) no unrelated block is joined.
   for (const span of spans) {
-    if (!span.split) continue;
-    const $from = state.doc.resolve(span.from);
-    const $to = state.doc.resolve(span.to);
-    const from = $from.parent.isTextblock ? span.from : $from.nodeBefore?.isTextblock ? span.from - 1 : null;
-    const to = $to.parent.isTextblock ? span.to : $to.nodeAfter?.isTextblock ? span.to + 1 : null;
-    if (from !== null && to !== null) {
-      span.from = from;
-      span.to = to;
-    }
+    if (!span.split || span.splitAt == null) continue;
+    const $split = state.doc.resolve(span.splitAt);
+    const spanStart = state.doc.resolve(span.from);
+    const joinSource =
+      span.from < span.splitAt
+        ? spanStart.parent.isTextblock ? spanStart.parent : spanStart.nodeBefore?.isTextblock ? spanStart.nodeBefore : null
+        : $split.parent.isTextblock ? $split.parent : $split.nodeBefore?.isTextblock ? $split.nodeBefore : null;
+    if (span.joinFromBlockId && joinSource?.attrs.blockId !== span.joinFromBlockId) continue;
+    const joinedFrom = $split.parent.isTextblock ? span.splitAt : $split.nodeBefore?.isTextblock ? span.splitAt - 1 : null;
+    const joinedTo = $split.parent.isTextblock ? span.splitAt : $split.nodeAfter?.isTextblock ? span.splitAt + 1 : null;
+    const mergedFrom = span.from < span.splitAt && spanStart.nodeBefore?.isTextblock ? span.from - 1 : null;
+    if (mergedFrom !== null) span.from = mergedFrom;
+    else if (joinedFrom !== null && span.from === span.splitAt) span.from = joinedFrom;
+    if (joinedTo !== null) span.to = Math.max(span.to, joinedTo);
   }
   return spans.map((span) => ({
     pos: span.from,

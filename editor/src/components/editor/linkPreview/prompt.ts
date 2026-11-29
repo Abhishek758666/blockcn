@@ -8,11 +8,15 @@ export type LinkPreviewChoice = "link" | "mention" | "bookmark" | "embed";
 
 export interface LinkPrompt {
   url: string;
+  from: number;
+  to: number;
 }
 
 const prompts = new WeakMap<Editor, LinkPrompt | null>();
 const listeners = new WeakMap<Editor, Set<() => void>>();
 const pending = new WeakMap<Editor, boolean>();
+const METADATA_TIMEOUT_MS = 5000;
+const LINK_METADATA_TIMEOUT = Symbol("link-metadata-timeout");
 
 export const linkPreviewKey = new PluginKey("linkPreview");
 
@@ -45,12 +49,18 @@ export function embeddable(editor: Editor, url: string): boolean {
   return allowedEmbedSrc(url, allowlist) != null;
 }
 
-async function loadMetadata(editor: Editor, url: string): Promise<LinkMetadata> {
+async function loadMetadata(editor: Editor, url: string): Promise<LinkMetadata | typeof LINK_METADATA_TIMEOUT> {
   const fallback = emptyMetadata(url);
   const fetchMetadata = fetchMetadataOf(editor);
   if (!fetchMetadata) return fallback;
   try {
-    const meta = await fetchMetadata(url);
+    const meta = await Promise.race([
+      fetchMetadata(url),
+      new Promise<typeof LINK_METADATA_TIMEOUT>((resolve) => {
+        setTimeout(() => resolve(LINK_METADATA_TIMEOUT), METADATA_TIMEOUT_MS);
+      }),
+    ]);
+    if (meta === LINK_METADATA_TIMEOUT) return meta;
     return {
       ...fallback,
       ...meta,
@@ -62,17 +72,17 @@ async function loadMetadata(editor: Editor, url: string): Promise<LinkMetadata> 
   }
 }
 
-function insertChoice(editor: Editor, kind: LinkPreviewChoice, url: string, meta: LinkMetadata | null) {
+function insertChoice(editor: Editor, kind: LinkPreviewChoice, url: string, meta: LinkMetadata | null, range: { from: number; to: number }) {
   const chain = editor.chain().focus();
   if (kind === "link") {
     chain
-      .insertContent({ type: "text", text: url, marks: [{ type: "link", attrs: { href: url } }] })
+      .insertContentAt(range, { type: "text", text: url, marks: [{ type: "link", attrs: { href: url } }] })
       .run();
     return;
   }
   if (kind === "mention") {
     chain
-      .insertContent({
+      .insertContentAt(range, {
         type: "linkMention",
         attrs: { url, title: meta?.title || url, favicon: meta?.favicon || "" },
       })
@@ -81,7 +91,7 @@ function insertChoice(editor: Editor, kind: LinkPreviewChoice, url: string, meta
   }
   if (kind === "bookmark") {
     chain
-      .insertContent({
+      .insertContentAt(range, {
         type: "bookmark",
         attrs: {
           url,
@@ -93,7 +103,7 @@ function insertChoice(editor: Editor, kind: LinkPreviewChoice, url: string, meta
       .run();
     return;
   }
-  chain.insertContent({ type: "embedFrame", attrs: { src: url } }).run();
+  chain.insertContentAt(range, { type: "embedFrame", attrs: { src: url } }).run();
 }
 
 /** Inserts the chosen form. Mention and bookmark wait for metadata first, so undo removes the whole block. */
@@ -102,11 +112,21 @@ export async function chooseLinkPreview(editor: Editor, kind: LinkPreviewChoice)
   if (!prompt || pending.get(editor)) return;
   pending.set(editor, true);
   const url = prompt.url;
+  let range = { from: prompt.from, to: prompt.to };
+  const mapRange = ({ transaction }: { transaction: { mapping: { map: (pos: number, bias?: number) => number } } }) => {
+    range = {
+      from: transaction.mapping.map(range.from, 1),
+      to: transaction.mapping.map(range.to, -1),
+    };
+  };
+  editor.on("transaction", mapRange);
   setLinkPrompt(editor, null);
   try {
     const meta = kind === "mention" || kind === "bookmark" ? await loadMetadata(editor, url) : null;
-    insertChoice(editor, kind, url, meta);
+    if (editor.isDestroyed) return;
+    insertChoice(editor, meta === LINK_METADATA_TIMEOUT ? "link" : kind, url, meta === LINK_METADATA_TIMEOUT ? null : meta, range);
   } finally {
+    editor.off("transaction", mapRange);
     pending.set(editor, false);
   }
 }
@@ -116,7 +136,7 @@ export function dismissLinkPreview(editor: Editor) {
   const prompt = linkPrompt(editor);
   if (!prompt) return;
   setLinkPrompt(editor, null);
-  insertChoice(editor, "link", prompt.url, null);
+  insertChoice(editor, "link", prompt.url, null, { from: prompt.from, to: prompt.to });
 }
 
 export interface LinkPreviewOptions {
@@ -142,7 +162,7 @@ export const LinkPreview = Extension.create<LinkPreviewOptions>({
             const url = loneUrl(event.clipboardData?.getData("text/plain") ?? "");
             if (!url || !editor.isEditable) return false;
             event.preventDefault();
-            setLinkPrompt(editor, { url });
+            setLinkPrompt(editor, { url, from: editor.state.selection.from, to: editor.state.selection.to });
             return true;
           },
         },

@@ -590,5 +590,23 @@ describe("columns options", () => {
     expect(() => editor.view.dispatch(tr)).not.toThrow();
     expect(editor.state.doc.child(0).textContent).toBe("Hd");
   });
+
+  it("re-reads a nested columns node after an inner structural repair changes its size", () => {
+    const editor = headless(doc(columns({ type: "column", attrs: { width: 50 }, content: [columns(column("a"), column("b"))] }, column("right"))));
+    const invalidOuter = editor.schema.nodes.columns.create(null, [
+      editor.schema.nodes.column.create(
+        { width: 30 },
+        editor.schema.nodes.columns.create(
+          null,
+          editor.schema.nodes.column.create({ width: 100 }, editor.schema.nodes.paragraph.create(null, editor.schema.text("only"))),
+        ),
+      ),
+      editor.schema.nodes.column.create({ width: 30 }, editor.schema.nodes.paragraph.create(null, editor.schema.text("right"))),
+    ]);
+    const tr = editor.state.tr.replaceWith(0, editor.state.doc.firstChild!.nodeSize, invalidOuter);
+    expect(() => editor.view.dispatch(tr)).not.toThrow();
+    expect(widths(editor)[0]).toEqual([50, 50]);
+    expect(JSON.stringify(editor.getJSON())).not.toContain('"columns","content":[{"type":"column","attrs":{"width":100}');
+  });
 });
 

@@ -546,6 +546,22 @@ describe("audit round 3: suggestion tracking", () => {
       expect(textblocks(editor)).toBe("He|Next");
     });
 
+    it("K9 joins only with the original first half, not an unrelated paragraph inserted before it", () => {
+      const editor = mount("<p>Hello</p><p>Next</p>");
+      select(editor, 3);
+      pasteList(editor);
+      expect(textblocks(editor)).toBe("He|A|B|llo|Next");
+      editor.commands.setSuggestionMode("editing");
+      let pos = -1;
+      editor.state.doc.forEach((node, offset) => {
+        if (node.textContent === "llo") pos = offset;
+      });
+      editor.view.dispatch(editor.state.tr.insert(pos, editor.schema.nodes.paragraph.create(null, editor.schema.text("Mid"))));
+      expect(textblocks(editor)).toBe("He|A|B|Mid|llo|Next");
+      editor.commands.rejectAllSuggestions();
+      expect(textblocks(editor)).toBe("He|Mid|llo|Next");
+    });
+
     it.each([
       ["text before the list", "x", "", "Hex|A|B|llo"],
       ["text after the list", "", "y", "He|A|B|yllo"],
@@ -567,6 +583,22 @@ describe("audit round 3: suggestion tracking", () => {
       expect(textblocks(accepted)).toBe(pasted);
       expect(ids(accepted)).toHaveLength(0);
       expect(accepted.getHTML()).not.toContain("split");
+    });
+
+    it("K10 splitting the tagged second half keeps that later split after Reject All", () => {
+      const editor = mount();
+      select(editor, 3);
+      pasteList(editor);
+      expect(textblocks(editor)).toBe("He|A|B|llo");
+      let splitPos = -1;
+      editor.state.doc.forEach((node, offset) => {
+        if (node.textContent === "llo") splitPos = offset + 2;
+      });
+      select(editor, splitPos);
+      editor.commands.enter();
+      expect(textblocks(editor)).toBe("He|A|B|l|lo");
+      editor.commands.rejectAllSuggestions();
+      expect(textblocks(editor)).toBe("Hel|lo");
     });
 
     it("the second half is not highlighted as inserted text", () => {

@@ -180,11 +180,36 @@ function identity(author: SuggestionAuthor, createdAt: number): BlockSuggestion 
   };
 }
 
+function copiedSuggestionSplitPos(transactions: readonly Transaction[], finalDoc: PMNode, previous: Selection, current: Selection): number[] {
+  if (!previous.empty || !transactions.some((transaction) => !skip(transaction) && transaction.docChanged)) return [];
+  const $before = previous.$from;
+  if (!$before.parent.isTextblock || $before.parentOffset <= 0 || $before.parentOffset >= $before.parent.content.size) return [];
+  const suggestion = decodeBlockSuggestion($before.parent.attrs.suggestion);
+  if (!suggestion) return [];
+  const pos = current.from;
+  const $after = finalDoc.resolve(pos);
+  const left = $after.nodeBefore;
+  const right = $after.nodeAfter;
+  if (!left?.isTextblock || !right?.isTextblock) return [];
+  if (left.type !== right.type) return [];
+  if (left.attrs.suggestion !== right.attrs.suggestion) return [];
+  return [pos];
+}
+
 function storedAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
   const copy = { ...attrs };
   delete copy.suggestion;
   delete copy.blockId;
   return copy;
+}
+
+function previousTextblockPos(doc: PMNode, pos: number): number | null {
+  let found: number | null = null;
+  doc.forEach((node, offset) => {
+    if (offset >= pos) return;
+    if (node.isTextblock) found = offset;
+  });
+  return found;
 }
 
 /**
@@ -213,6 +238,8 @@ function trackStructural(
   // Content pasted inside one text block splits it in two. The second half gets a
   // `split` tag with this id, so rejecting the paste joins exactly these halves.
   const $from = before.resolve(step.from);
+  const joinFromBlockId =
+    typeof $from.parent.attrs.blockId === "string" && $from.parent.attrs.blockId ? $from.parent.attrs.blockId : newSuggestionId();
   // Enter (two empty open paragraphs) splits too, but brings nothing; it stays untracked.
   const splitsTextblock =
     openStart > 0 &&
@@ -225,7 +252,7 @@ function trackStructural(
     const start = step.from - openStart + offset;
     const open = (index === 0 && openStart > 0) || (index === content.childCount - 1 && openEnd > 0);
     if (splitsTextblock && index === content.childCount - 1) {
-      changes.push({ kind: "blockInsert", pos: map(start, 1), suggestion: { ...identity(author, createdAt), id, kind: "split" } });
+      changes.push({ kind: "blockInsert", pos: map(start, 1), suggestion: { ...identity(author, createdAt), id, kind: "split", joinFromBlockId } });
     }
     if (open || child.isInline) {
       const from = Math.max(start, step.from);
@@ -391,7 +418,9 @@ export function trackSuggestions(
   const schema = state.schema;
   const insertType = schema.marks[INSERT_MARK];
   const changes = collect(transactions, state.doc, author, previous);
-  if (!changes.length || !insertType) return null;
+  const stripped = copiedSuggestionSplitPos(transactions, state.doc, previous, state.selection).sort((a, b) => b - a);
+  if (!changes.length && stripped.length === 0) return null;
+  if (changes.length && !insertType) return null;
   const tr = state.tr;
   tr.setMeta(SUGGESTION_META, true);
   const ordered = [...changes].sort((a, b) => {
@@ -451,7 +480,17 @@ export function trackSuggestions(
     if (!node) continue;
     // A split tag never replaces another suggestion on that block; without it, reject keeps the split.
     if (change.suggestion.kind === "split" && (!node.isTextblock || node.attrs.suggestion)) continue;
+    if (change.suggestion.kind === "split" && change.suggestion.joinFromBlockId) {
+      const beforePos = previousTextblockPos(tr.doc, change.pos);
+      const before = beforePos == null ? null : tr.doc.nodeAt(beforePos);
+      if (beforePos != null && before?.isTextblock && before.attrs.blockId !== change.suggestion.joinFromBlockId) {
+        tr.setNodeAttribute(beforePos, "blockId", change.suggestion.joinFromBlockId);
+      }
+    }
     tr.setNodeAttribute(change.pos, "suggestion", encodeBlockSuggestion(change.suggestion));
+  }
+  for (const pos of stripped) {
+    if (tr.doc.nodeAt(pos)?.attrs.suggestion) tr.setNodeAttribute(pos, "suggestion", null);
   }
   return tr.steps.length ? tr : null;
 }

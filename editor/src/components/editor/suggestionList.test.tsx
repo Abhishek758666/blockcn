@@ -120,3 +120,57 @@ describe("L17: the highlighted mention survives an update with the same people",
     expect(JSON.stringify(editor.getJSON())).toContain('"id":"grace"');
   });
 });
+
+describe("K8: Enter while mention results are loading", () => {
+  it("does not insert the previous person while a new async query is still loading", async () => {
+    const pending = new Map<string, (items: Array<{ id: string; label: string }>) => void>();
+
+    function AsyncHarness({ onEditor }: { onEditor: (editor: Editor) => void }) {
+      const editor = useEditor({
+        extensions: [
+          ...editorExtensions,
+          ...createMentionExtensions({
+            fetchMentions: (query) =>
+              new Promise<Array<{ id: string; label: string }>>((resolve) => {
+                pending.set(query, resolve);
+              }),
+          }),
+        ],
+        content: "<p></p>",
+      });
+      useEffect(() => {
+        if (editor) onEditor(editor);
+      }, [editor, onEditor]);
+      return editor ? <EditorContent editor={editor} /> : null;
+    }
+
+    let editor!: Editor;
+    render(<AsyncHarness onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.commands.focus();
+      type(editor, "@");
+    });
+    await act(async () => {
+      pending.get("")?.([{ id: "ada", label: "Ada" }]);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(document.querySelector('.suggestion-list [aria-selected="true"]')?.textContent).toContain("Ada"));
+
+    act(() => {
+      type(editor, "gr");
+    });
+    expect(document.querySelector('.suggestion-list [aria-selected="true"]')?.textContent).toContain("Ada");
+    press(editor, "Enter");
+    expect(editor.getText()).toBe("@gr");
+
+    await act(async () => {
+      pending.get("g")?.([]);
+      pending.get("gr")?.([{ id: "grace", label: "Grace" }]);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(document.querySelector('.suggestion-list [aria-selected="true"]')?.textContent).toContain("Grace"));
+    press(editor, "Enter");
+    expect(JSON.stringify(editor.getJSON())).toContain('"id":"grace"');
+  });
+});

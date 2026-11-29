@@ -86,6 +86,7 @@ function allowOutsideCode({ state, range }: { state: Editor["state"]; range: { f
 export function createMentionExtensions({ fetchMentions, renderItem, trigger = "@" }: MentionExtensionsOptions) {
   warnMissingFetchMentions(fetchMentions);
   const resolveMentions = fetchMentions ?? emptyFetchMentions;
+  let mentionLoads = 0;
   const mention = MentionNode.configure({
     HTMLAttributes: { class: "mention" },
     renderHTML({ options, node, suggestion }) {
@@ -100,7 +101,14 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
       pluginKey: new PluginKey("mentionSuggestion"),
       char: trigger,
       allow: allowOutsideCode,
-      items: async ({ query }) => (await resolveMentions(query)).slice(0, 8),
+      items: async ({ query }) => {
+        mentionLoads += 1;
+        try {
+          return (await resolveMentions(query)).slice(0, 8);
+        } finally {
+          mentionLoads -= 1;
+        }
+      },
       command: ({ editor, range, props }) => {
         editor
           .chain()
@@ -115,6 +123,7 @@ export function createMentionExtensions({ fetchMentions, renderItem, trigger = "
         userData: true,
         listLabel: (messages) => messages.mention.list,
         color: (item) => mentionColor(item.id),
+        isLoading: () => mentionLoads > 0,
       }),
     },
   }).extend({

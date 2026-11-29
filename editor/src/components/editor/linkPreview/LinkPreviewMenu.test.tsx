@@ -15,7 +15,7 @@ it("moves with the arrow keys and has no serious axe violations", async () => {
     ...createEditorExtensions(),
     ...createLinkPreviewExtensions({ fetchMetadata: async () => ({ title: "Example" }) }),
   ]);
-  setLinkPrompt(editor, { url: "https://example.com/hello" });
+  setLinkPrompt(editor, { url: "https://example.com/hello", from: 1, to: 1 });
   render(
     <EditorContext.Provider value={{ editor }}>
       <div data-editor-frame="">

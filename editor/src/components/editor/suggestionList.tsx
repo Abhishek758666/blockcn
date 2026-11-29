@@ -39,6 +39,8 @@ const SuggestionList = forwardRef<
   {
     items: SuggestionEntry[];
     command: (item: SuggestionEntry, tone: number) => void;
+    loading?: boolean;
+    isLoading?: () => boolean;
     noResults: string;
     userData?: boolean;
     /** Accessible name of the listbox. */
@@ -49,7 +51,7 @@ const SuggestionList = forwardRef<
     /** Paints a row. The emoji list uses this so a tone change updates the glyph. */
     paint?: (item: SuggestionEntry, tone: number) => string;
   }
->(function SuggestionList({ items, command, noResults, userData, listLabel, editor, tones, paint }, ref) {
+>(function SuggestionList({ items, command, loading = false, isLoading, noResults, userData, listLabel, editor, tones, paint }, ref) {
   const firstSelectable = () => {
     const index = items.findIndex((item) => !item.heading);
     return index < 0 ? 0 : index;
@@ -113,6 +115,7 @@ const SuggestionList = forwardRef<
         return true;
       }
       if (event.key === "Enter") {
+        if (loading || isLoading?.()) return true;
         const item = items[index];
         if (item && !item.heading) command(item, tone);
         return true;
@@ -212,6 +215,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     tones,
     paint,
     glyph,
+    isLoading,
   }: {
     userData?: boolean;
     listLabel?: (messages: Messages) => string;
@@ -219,6 +223,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     tones?: (messages: Messages) => ToneControl;
     paint?: (item: T, tone: number, messages: Messages) => string;
     glyph?: (item: T, tone: number) => string;
+    isLoading?: () => boolean;
   } = {},
 ) {
   return () => {
@@ -226,6 +231,11 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     let anchor: HTMLElement | null = null;
     /** Rows on screen, so a loading update (no items yet) can keep them. */
     let shown = 0;
+    let listed: ReturnType<typeof entries> = [];
+    let shownQuery = "";
+
+    const sameEntries = (a: ReturnType<typeof entries>, b: ReturnType<typeof entries>) =>
+      a.length === b.length && a.every((item, index) => item.id === b[index]?.id && item.heading === b[index]?.heading);
 
     const entries = (props: SuggestionProps<T>) =>
       props.items.map((item) => ({
@@ -238,8 +248,10 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         item,
       }));
 
-    const listProps = (props: SuggestionProps<T>, listed: ReturnType<typeof entries>) => ({
-      items: listed,
+    const listProps = (props: SuggestionProps<T>, current: ReturnType<typeof entries>, loading = false) => ({
+      items: current,
+      loading,
+      isLoading,
       noResults: noResults(getMessages(props.editor)),
       listLabel: listLabel?.(getMessages(props.editor)),
       userData,
@@ -247,12 +259,12 @@ export function suggestionRenderer<T extends SuggestionEntry>(
       tones: tones?.(getMessages(props.editor)),
       paint: paint
         ? (entry: SuggestionEntry, tone: number) => {
-            const match = listed.find((item) => item.id === entry.id);
+            const match = current.find((item) => item.id === entry.id);
             return match ? paint(match.item, tone, getMessages(props.editor)) : entry.label;
           }
         : undefined,
       command: (entry: SuggestionEntry, tone: number) => {
-        const match = listed.find((item) => item.id === entry.id);
+        const match = current.find((item) => item.id === entry.id);
         if (!match || match.heading) return;
         const next = glyph ? glyph(match.item, tone) : match.item.emoji;
         props.command(next && match.item.emoji ? { ...match.item, emoji: next } : match.item);
@@ -265,8 +277,9 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         anchor.className = "suggestion-anchor";
         anchor.dir = editorDirection(props.editor);
         document.body.appendChild(anchor);
-        const listed = entries(props);
+        listed = entries(props);
         shown = listed.length;
+        shownQuery = props.query;
         component = new ReactRenderer(SuggestionList, {
           editor: props.editor,
           props: listProps(props, listed),
@@ -278,12 +291,18 @@ export function suggestionRenderer<T extends SuggestionEntry>(
       onUpdate: (props: SuggestionProps<T>) => {
         const rect = props.clientRect?.();
         if (rect && anchor) position(anchor, rect);
+        const next = entries(props);
+        const queryChanged = props.query !== shownQuery;
         // @tiptap/suggestion sends `loading: true` with no items before every async fetch, then
         // the results. Keep the rows on screen meanwhile, or each update (a collaborator's edit
         // moving the "@") flashes "No matches" and sends the highlight back to the first row.
-        if ((props as SuggestionProps<T> & { loading?: boolean }).loading && shown > 0) return;
-        const listed = entries(props);
+        if ((((props as SuggestionProps<T> & { loading?: boolean }).loading) || (queryChanged && shown > 0 && (next.length === 0 || sameEntries(next, listed))))) {
+          component?.updateProps(listProps(props, listed, true));
+          return;
+        }
+        listed = next;
         shown = listed.length;
+        shownQuery = props.query;
         component?.updateProps(listProps(props, listed));
       },
       onKeyDown: (props: SuggestionKeyDownProps) => component?.ref?.onKeyDown(props) ?? false,

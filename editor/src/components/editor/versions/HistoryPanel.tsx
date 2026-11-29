@@ -7,7 +7,7 @@ import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
-import { documentText } from "./versionDiff";
+import { diffDocuments, documentText } from "./versionDiff";
 import { versionsOf } from "./versionExtension";
 import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import "./versions.css";
 const EMPTY: VersionMeta[] = [];
 const PANEL_WIDTH = 320;
 const PANEL_MARGIN = 8;
+const DIFF_DEBOUNCE_MS = 150;
 
 /** Keep the list on screen, beside the button, even when a sidebar clips overflow. */
 function placeHistoryPanel(button: HTMLElement, panel: HTMLElement) {
@@ -69,6 +70,7 @@ export function HistoryPanel({
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const cacheRef = useRef(new Map<string, JSONContent | null>());
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [compare, setCompare] = useState<string>("current");
@@ -125,24 +127,57 @@ export function HistoryPanel({
   useEffect(() => {
     if (!open || !versions || !selected) {
       setPreview(null);
-      setParts(null);
       return;
     }
     let cancelled = false;
-    void versions.read(selected).then((json) => {
+    const readVersion = async (id: string) => {
+      if (cacheRef.current.has(id)) return cacheRef.current.get(id) ?? null;
+      const json = await versions.read(id);
+      cacheRef.current.set(id, json);
+      return json;
+    };
+    void readVersion(selected).then((json) => {
       if (!cancelled) setPreview(json);
     }).catch(() => {
       if (!cancelled) setPreview(null);
     });
-    void versions.diff(selected, compare === "current" ? null : compare).then((diff) => {
-      if (!cancelled) setParts(diff);
-    }).catch(() => {
-      if (!cancelled) setParts(null);
-    });
     return () => {
       cancelled = true;
     };
-  }, [open, versions, selected, compare, metas, doc]);
+  }, [open, versions, selected, metas]);
+
+  useEffect(() => {
+    if (!open || !versions || !selected || !preview) {
+      setParts(null);
+      return;
+    }
+    let cancelled = false;
+    let timer = 0;
+    const readVersion = async (id: string) => {
+      if (cacheRef.current.has(id)) return cacheRef.current.get(id) ?? null;
+      const json = await versions.read(id);
+      cacheRef.current.set(id, json);
+      return json;
+    };
+    const compute = async () => {
+      try {
+        const to = compare === "current" ? (doc?.toJSON() as JSONContent | null) : await readVersion(compare);
+        if (cancelled || !to) {
+          if (!cancelled) setParts(null);
+          return;
+        }
+        if (!cancelled) setParts(diffDocuments(preview, to));
+      } catch {
+        if (!cancelled) setParts(null);
+      }
+    };
+    if (compare === "current") timer = window.setTimeout(() => void compute(), DIFF_DEBOUNCE_MS);
+    else void compute();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, versions, selected, compare, preview, metas, doc]);
 
   if (!versions) return null;
 

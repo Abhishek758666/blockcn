@@ -183,23 +183,26 @@ export function normalizeColumns(
   to: number,
   limits: { min: number; max: number } = { min: MIN_COLUMNS, max: MAX_COLUMNS },
 ): boolean {
-  const fixes: { pos: number; node: PMNode }[] = [];
+  const fixes: number[] = [];
   tr.doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.name !== "columns") return true;
-    fixes.push({ pos, node });
+    fixes.push(pos);
     return true;
   });
   let changed = false;
   // Last first, so earlier positions stay valid.
-  for (const { pos, node } of fixes.reverse()) {
+  for (const pos of fixes.reverse()) {
+    const currentPos = tr.mapping.map(pos, 1);
+    const node = tr.doc.nodeAt(currentPos);
+    if (!node || node.type.name !== "columns") continue;
     const { schema } = tr.doc.type;
     if (node.childCount === 0) {
-      tr.delete(pos, pos + node.nodeSize);
+      tr.delete(currentPos, currentPos + node.nodeSize);
       changed = true;
       continue;
     }
     if (node.childCount === 1 && limits.min > 1) {
-      tr.replaceWith(pos, pos + node.nodeSize, node.child(0).content);
+      tr.replaceWith(currentPos, currentPos + node.nodeSize, node.child(0).content);
       changed = true;
       continue;
     }
@@ -223,7 +226,7 @@ export function normalizeColumns(
     if (children.length === node.childCount && !widthsChanged) continue;
     if (children.length === node.childCount) {
       // Only widths changed: set them in place, so the caret and other mapped positions stay put.
-      let childPos = pos + 1;
+      let childPos = currentPos + 1;
       node.forEach((child, _offset, index) => {
         if (child.attrs.width !== fixed[index]) tr.setNodeAttribute(childPos, "width", fixed[index]);
         childPos += child.nodeSize;
@@ -235,7 +238,7 @@ export function normalizeColumns(
       node.attrs,
       children.map((child, index) => child.type.create({ ...child.attrs, width: fixed[index] }, child.content, child.marks)),
     );
-    tr.replaceWith(pos, pos + node.nodeSize, next);
+    tr.replaceWith(currentPos, currentPos + node.nodeSize, next);
     changed = true;
   }
   return changed;

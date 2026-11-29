@@ -14,17 +14,20 @@ import { HistoryPanel } from "./HistoryPanel";
 import { versionsOf } from "./versionExtension";
 import { createVersionExtensions } from "./versionExtension";
 import { createMemoryVersionStore } from "./versionStore";
+import type { VersionStorage } from "./versionTypes";
 
 afterEach(() => cleanup());
 
 function Harness({
   editable = true,
+  storage: storageProp,
   onEditor,
 }: {
   editable?: boolean;
+  storage?: VersionStorage;
   onEditor: (editor: EditorInstance) => void;
 }) {
-  const storage = useMemo(() => createMemoryVersionStore(), []);
+  const storage = useMemo(() => storageProp ?? createMemoryVersionStore(), [storageProp]);
   const editor = useEditor({
     extensions: [
       ...editorExtensions,
@@ -103,5 +106,33 @@ describe("history panel", () => {
     const results = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
     const serious = results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
     expect(serious).toEqual([]);
+  });
+
+  it("K14 reuses the selected version JSON instead of reading it again on each live edit", async () => {
+    const base = createMemoryVersionStore();
+    let gets = 0;
+    const storage: VersionStorage = {
+      list: () => base.list(),
+      get: async (id) => {
+        gets += 1;
+        return base.get(id);
+      },
+      save: (version) => base.save(version),
+      delete: (id) => base.delete(id),
+      checkout: (id) => base.checkout?.(id) ?? base.get(id),
+    };
+    let editor!: EditorInstance;
+    render(<Harness storage={storage} onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(editor).toBeDefined());
+    await versionsOf(editor)!.save();
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Ada/ }));
+    await screen.findByRole("region", { name: "Version preview" });
+    expect(gets).toBe(1);
+
+    editor.commands.focus();
+    editor.commands.insertContent(" world");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(gets).toBe(1);
   });
 });

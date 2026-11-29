@@ -1,5 +1,5 @@
 import { Slice } from "@tiptap/pm/model";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEditor, fullSchemaExtensions } from "../../../test/editor";
 import { serializeHtmlBody } from "../../../lib/export/serialize";
 import { createMediaExtensions } from "../mediaExtensions";
@@ -82,6 +82,75 @@ describe("link preview paste", () => {
     expect(html.includes("javascript:")).toBe(false);
     editor.commands.undo();
     expect(editor.getText()).toBe("");
+  });
+
+  it("K12 times out a hanging metadata fetch and falls back to a plain link", async () => {
+    vi.useFakeTimers();
+    try {
+      const editor = mount([
+        ...fullSchemaExtensions,
+        ...createLinkPreviewExtensions({
+          fetchMetadata: () => new Promise(() => {}),
+        }),
+      ]);
+      paste(editor, "https://example.com/hello");
+      const choosing = chooseLinkPreview(editor, "bookmark");
+      await vi.advanceTimersByTimeAsync(5000);
+      await choosing;
+      expect(editor.getHTML()).toContain('href="https://example.com/hello"');
+      expect(editor.getJSON().content?.some((node) => node.type === "bookmark")).toBe(false);
+
+      paste(editor, "https://example.com/next");
+      dismissLinkPreview(editor);
+      expect(editor.getHTML()).toContain('href="https://example.com/next"');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("K13 does nothing if the editor is destroyed before metadata resolves", async () => {
+    let resolve!: (value: { title: string }) => void;
+    const editor = mount([
+      ...fullSchemaExtensions,
+      ...createLinkPreviewExtensions({
+        fetchMetadata: () =>
+          new Promise((done) => {
+            resolve = done;
+          }),
+      }),
+    ]);
+    paste(editor, "https://example.com/hello");
+    const choosing = chooseLinkPreview(editor, "bookmark");
+    editor.destroy();
+    resolve({ title: "Example" });
+    await expect(choosing).resolves.toBeUndefined();
+  });
+
+  it("K13 inserts at the pasted URL's mapped position, not the current caret", async () => {
+    let resolve!: (value: { title: string }) => void;
+    const editor = mount([
+      ...fullSchemaExtensions,
+      ...createLinkPreviewExtensions({
+        fetchMetadata: () =>
+          new Promise((done) => {
+            resolve = done;
+          }),
+      }),
+    ]);
+    editor.commands.setContent("<p>Hello world</p>");
+    editor.commands.setTextSelection(7);
+    paste(editor, "https://example.com/hello");
+    const choosing = chooseLinkPreview(editor, "bookmark");
+    editor.commands.setTextSelection(1);
+    editor.commands.insertContent("Start ");
+    resolve({ title: "Example" });
+    await choosing;
+    const blocks = editor.getJSON().content ?? [];
+    expect(blocks[0]?.type).toBe("paragraph");
+    expect(blocks[0]?.content?.[0]?.text).toBe("Start Hello ");
+    expect(blocks[1]?.type).toBe("bookmark");
+    expect(blocks[2]?.type).toBe("paragraph");
+    expect(blocks[2]?.content?.[0]?.text).toBe("world");
   });
 
   it("L1 an upload-style transaction does not drop the pasted URL", () => {

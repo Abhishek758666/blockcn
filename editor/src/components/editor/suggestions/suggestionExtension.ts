@@ -1,5 +1,6 @@
 import { Extension, type Editor, type JSONContent } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { TRACKS_EDITS } from "../../../editor-core/changeMeta";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { applySuggestions } from "./suggestionApply";
 import { blockSuggestionDecorations, suggestionItems } from "./suggestionModel";
@@ -137,6 +138,8 @@ export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStora
     return [
       new Plugin<SuggestionPluginState>({
         key: suggestionPluginKey,
+        // Replace All and similar commands make one step per change while suggesting, so each is tracked.
+        [TRACKS_EDITS]: (state: EditorState) => suggestionPluginKey.getState(state)?.mode === "suggesting",
         state: {
           init: () => ({ mode: options.mode ?? "editing" }),
           apply(tr, value) {

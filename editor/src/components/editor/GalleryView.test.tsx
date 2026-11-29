@@ -78,3 +78,21 @@ it("alt text typed in the lightbox is kept when the arrows move on or Escape clo
   await waitFor(() => expect(screen.queryByPlaceholderText("Describe the image")).toBeNull());
   expect(images(editor)[1]!.alt).toBe("second");
 });
+
+it("an alt edit open when the gallery is deleted is dropped without an error", async () => {
+  const editor = await mount(gallery(one, two));
+  fireEvent.click(screen.getByRole("button", { name: "one" }));
+  const field = await screen.findByPlaceholderText("Describe the image");
+  fireEvent.change(field, { target: { value: "late" } });
+  const errors: unknown[] = [];
+  const onError = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", onError);
+  // A collaborator removes the gallery while the lightbox is open.
+  act(() => {
+    editor.view.dispatch(editor.state.tr.delete(0, editor.state.doc.firstChild!.nodeSize));
+  });
+  await waitFor(() => expect(screen.queryByPlaceholderText("Describe the image")).toBeNull());
+  window.removeEventListener("error", onError);
+  expect(errors).toEqual([]);
+  expect(editor.state.doc.firstChild!.type.name).not.toBe("gallery");
+});

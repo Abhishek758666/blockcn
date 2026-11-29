@@ -381,3 +381,16 @@ The round 8 fixes for the block API, comments R4, upload `allowWhileLocked`, Ask
 - [x] N8 **L** Footnotes: deleting a reference whose note contains another reference leaves an orphan second-level note, because reconcile runs one pass and skips its own follow-up (`footnotes/footnotes.ts:76`, `numbering.ts:66`). The same id referenced twice gives duplicate `id="fnref-1"` in HTML (`footnotes/serialize.ts:26`). Fixed 2026-11-28: reconcile keeps only notes reachable from body references (through references in kept notes), in one pass, and drops references inside dropped notes with them. A repeated reference gets `fnref-N-2`, `fnref-N-3`; the note links back to the first.
 
 Housekeeping: the round 8 test headers still said "`it.fails` until fixed" after the tests were flipped. They now say "Fixed; kept as regression tests."
+
+# Pre-launch review (2026-11-28)
+
+Independent review of 0064064..74cd4c8. All fixed with tests.
+
+- [x] P1 **Blocker** Accept could throw `RangeError: Position N outside of fragment`, so Accept did nothing. `transactionTouchesCode` (`schema/codeBlock.ts`) looked up each step's position in the final doc; `applySuggestions` applies from the end, so an attribute step could sit past it. Each step now resolves against `tr.docs[i]`. The same mistake in the columns layout repair (`addons/columns.tsx`, `newState.doc.nodeAt(step.pos)`) also threw; it now uses `transform.docs[index]`. Tests: `suggestions.test.ts` (paste over a long selection; Accept All after a deletion and a rule), `columns.test.tsx`.
+- [x] P2 Replace All over 300 matches in suggesting mode was one cross-block step, recorded as a single replacement of the whole range. `editsAreTracked(state)` (`editor-core/changeMeta.ts`, plugin spec field `TRACKS_EDITS`) is true while the suggestions add-on is suggesting; Replace All then makes one step per match. Test: 320 matches, 320 suggestions.
+- [x] P3 Rejecting a list (or table, image) pasted mid-paragraph left the paragraph split. Such inserts carry `splitText` on their block suggestion; reject widens the removal into both halves so the delete joins them. Accept keeps the split; a list inserted between paragraphs does not join them.
+- [x] P4 A schema built without an editor (`getSchema`, `generateJSON`) refused suggestion marks in code blocks, because `marks()` read `editor.options.extensions`. Code blocks now always allow `codeAnnotation`; `codeBlockExtension` adds a never-applied `codeAnnotationAnchor` mark so the group is never empty.
+- [x] P5 Replace All copied the marks where a match started, including another author's deletion, so accepting that deletion removed the replacement. Annotation marks (`isAnnotationMark`) are dropped from the replacement on both paths; formatting still carries.
+- [x] P6 A gallery alt edit or file read finishing after the gallery was deleted wrote to a missing node. `write` skips when `getPos()` is not a number or the editor is destroyed.
+- [x] P7 Export wrote pending suggestions as plain text, though the docs promised `<ins>`/`<del>`. HTML now writes `<ins>`/`<del>` with "Suggested by …"; Markdown writes inline `<ins>`/`<del>`.
+- Main-chunk budget raised to 400 KB (owner decision): the fixes put it at 390.37 KB. Whole-document screenshots allow 64 pixels (`DOCUMENT_JITTER`): the edge of a masked media block lands a pixel apart between runs.

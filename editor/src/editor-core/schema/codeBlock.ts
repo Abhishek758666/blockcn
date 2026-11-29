@@ -1,4 +1,4 @@
-import { callOrReturn, findChildren, flattenExtensions, getExtensionField, type AnyExtension, type Editor } from "@tiptap/core";
+import { findChildren, Mark, type Editor } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
@@ -55,10 +55,14 @@ function highlightDecorations(
 
 function transactionTouchesCode(tr: Transaction, name: string): boolean {
   if (tr.selection.$head.parent.type.name === name) return true;
-  for (const step of tr.steps) {
-    const replace = step as { from?: number; to?: number; pos?: number; slice?: { content: Transaction["doc"]["content"] } };
-    if (typeof replace.pos === "number") {
-      const node = tr.doc.nodeAt(replace.pos);
+  for (let index = 0; index < tr.steps.length; index += 1) {
+    const replace = tr.steps[index] as { from?: number; to?: number; pos?: number; slice?: { content: Transaction["doc"]["content"] } };
+    // Each step's positions are in the document as it was when that step ran,
+    // not the final one: a later deletion can leave them past its end.
+    const before = tr.docs[index] ?? tr.before;
+    const size = before.content.size;
+    if (typeof replace.pos === "number" && replace.pos >= 0 && replace.pos < size) {
+      const node = before.nodeAt(replace.pos);
       if (node?.type.name === name) return true;
     }
     if (replace.slice) {
@@ -73,15 +77,11 @@ function transactionTouchesCode(tr: Transaction, name: string): boolean {
       if (hit) return true;
     }
     if (typeof replace.from === "number" && typeof replace.to === "number" && replace.from < replace.to) {
-      // A later step in the same transaction uses positions in the doc so far,
-      // which can sit past `tr.before`. Clamping keeps the highlight scan from
-      // throwing and aborting undo.
-      const size = tr.before.content.size;
       const from = Math.max(0, Math.min(replace.from, size));
       const to = Math.max(from, Math.min(replace.to, size));
       if (from >= to) continue;
       let hit = false;
-      tr.before.nodesBetween(from, to, (node) => {
+      before.nodesBetween(from, to, (node) => {
         if (node.type.name === name) {
           hit = true;
           return false;
@@ -102,19 +102,27 @@ const codeHighlightKey = new PluginKey("blockcnCodeHighlight");
  */
 export const CODE_ANNOTATION_GROUP = "codeAnnotation";
 
-function annotatesCode(extension: AnyExtension): boolean {
-  if (extension.type !== "mark") return false;
-  const context = { name: extension.name, options: extension.options, storage: extension.storage };
-  const group: unknown = callOrReturn(getExtensionField(extension, "group", context));
-  return typeof group === "string" && group.split(" ").includes(CODE_ANNOTATION_GROUP);
+/** An annotation (a tracked change), not formatting: copied text should not take it over. */
+export function isAnnotationMark(mark: { type: { spec: { group?: string } } }): boolean {
+  return String(mark.type.spec.group ?? "").split(" ").includes(CODE_ANNOTATION_GROUP);
 }
 
+/**
+ * Never applied: it keeps the group non-empty, which ProseMirror requires, so a
+ * code block can allow the group in every schema, with or without an editor
+ * (`getSchema`, `generateJSON`) and whether or not the suggestions add-on is in.
+ */
+const CodeAnnotationAnchor = Mark.create({
+  name: "codeAnnotationAnchor",
+  group: CODE_ANNOTATION_GROUP,
+  parseHTML: () => [],
+  renderHTML: () => ["span", 0],
+});
+
 export const codeBlockExtension = CodeBlockLowlight.extend({
-  // ProseMirror rejects a mark group no installed mark belongs to, so the group
-  // is allowed only when one is installed (the suggestions add-on's marks).
-  marks() {
-    const installed = flattenExtensions(this.editor?.options.extensions ?? []);
-    return installed.some(annotatesCode) ? CODE_ANNOTATION_GROUP : "";
+  marks: CODE_ANNOTATION_GROUP,
+  addExtensions() {
+    return [...(this.parent?.() ?? []), CodeAnnotationAnchor];
   },
   addOptions() {
     return {

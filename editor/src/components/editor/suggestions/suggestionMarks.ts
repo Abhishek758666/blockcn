@@ -31,6 +31,10 @@ function suggestionMark(name: string, tag: "ins" | "del", className: string) {
         style: color ? `--blockcn-suggestion-color: ${color}` : undefined,
       }), 0];
     },
+    // Markdown has no syntax for a pending change; inline HTML shows it, as for <sub> and <sup>.
+    renderMarkdown(node, helpers) {
+      return `<${tag}>${helpers.renderChildren(node)}</${tag}>`;
+    },
   });
 }
 

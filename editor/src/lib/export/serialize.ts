@@ -114,6 +114,15 @@ function wrapHtmlMark(html: string, mark: Mark, schema?: Schema): string {
       if (!href) return html;
       return tag("a", CSS.a, html, ` href="${escapeHtml(href)}"`);
     }
+    // Pending suggestions stay visible as changes, not as plain text.
+    case "suggestionInsert":
+    case "suggestionDelete": {
+      const name = typeof mark.attrs?.authorName === "string" ? mark.attrs.authorName : "";
+      const title = name ? ` title="${escapeHtml(`Suggested by ${name}`)}"` : "";
+      return mark.type === "suggestionInsert"
+        ? tag("ins", "background:#dcfce7;text-decoration:underline", html, title)
+        : tag("del", "background:#fee2e2;text-decoration:line-through", html, title);
+    }
     case "highlight": {
       const color = exportCssColor(mark.attrs?.color);
       const style = color ? `${CSS.mark};background:${escapeHtml(color)}` : CSS.mark;

@@ -3,9 +3,10 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { NOT_AN_EDIT_META } from "../changeMeta";
+import { editsAreTracked, NOT_AN_EDIT_META } from "../changeMeta";
 import { bindShortcuts, resolveShortcuts, type ResolvedShortcuts } from "../commands/shortcuts";
 import { isEditorLocked } from "../lock/EditorLock";
+import { isAnnotationMark } from "../schema/codeBlock";
 import { TOGGLE_OPEN_META } from "../schema/toggleBlock";
 import { documentWithHits, searchDocument, searchTextblock, type FindHit, type FindQuery } from "./findMatch";
 
@@ -281,12 +282,16 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
         if (!dispatch) return true;
         const tr = state.tr;
         const sorted = [...hits.matches].sort((a, b) => a.from - b.from);
-        if (sorted.length <= STEP_PER_MATCH_LIMIT) {
+        // While edits are tracked (suggesting mode) every match is its own step, however many,
+        // or the batch below would be recorded as one replacement of the whole range.
+        if (sorted.length <= STEP_PER_MATCH_LIMIT || editsAreTracked(state)) {
           // One step per match, last first so earlier positions hold. Each is an
           // ordinary text edit, so suggesting mode tracks it and the caret maps.
           // The new text takes the marks of the text where the match starts.
           for (const hit of sorted.reverse()) {
-            const marks = state.doc.nodeAt(hit.from)?.marks ?? [];
+            // Formatting carries over; annotations such as tracked changes do not, or text
+            // replaced inside someone's deletion would be deleted when that is accepted.
+            const marks = (state.doc.nodeAt(hit.from)?.marks ?? []).filter((mark) => !isAnnotationMark(mark));
             if (hit.next) tr.replaceWith(hit.from, hit.to, state.schema.text(hit.next, marks));
             else tr.delete(hit.from, hit.to);
           }

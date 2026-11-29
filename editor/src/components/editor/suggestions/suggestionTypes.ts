@@ -20,6 +20,8 @@ export interface BlockSuggestion {
   fromType?: string;
   /** Attributes to restore on reject, without `suggestion` or `blockId`. */
   fromAttrs?: Record<string, unknown>;
+  /** The inserted blocks split a text block in two; rejecting them joins the halves again. */
+  splitText?: boolean;
 }
 
 export { SUGGESTION_META } from "../../../editor-core/changeMeta";
@@ -59,6 +61,7 @@ export function decodeBlockSuggestion(value: unknown): BlockSuggestion | null {
       color: typeof parsed.color === "string" ? parsed.color : PALETTE[0]!,
       fromType: typeof parsed.fromType === "string" ? parsed.fromType : undefined,
       fromAttrs: parsed.fromAttrs && typeof parsed.fromAttrs === "object" ? parsed.fromAttrs : undefined,
+      splitText: parsed.splitText === true ? true : undefined,
     };
   } catch {
     return null;

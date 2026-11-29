@@ -1,4 +1,5 @@
 import { Fragment, Mark, type Node as PMNode } from "@tiptap/pm/model";
+import { isAnnotationMark } from "../schema/codeBlock";
 
 /** Stop after this many hits so a broad query cannot mark a whole large document. */
 export const FIND_MATCH_CAP = 1000;
@@ -178,7 +179,10 @@ export function documentWithHits(doc: PMNode, hits: readonly FindHit[]): PMNode 
         const start = Math.max(hit.from, childPos);
         const end = Math.min(hit.to, textEnd);
         if (start - childPos > local) pushText(out, schema, text.slice(local, start - childPos), child.marks);
-        if (hit.from >= childPos && hit.from < textEnd) pushText(out, schema, hit.next, child.marks);
+        // The replacement keeps formatting but not annotations (tracked changes), as Replace All's per-match path does.
+        if (hit.from >= childPos && hit.from < textEnd) {
+          pushText(out, schema, hit.next, child.marks.filter((mark) => !isAnnotationMark(mark)));
+        }
         local = end - childPos;
         if (hit.to <= textEnd) index += 1;
         else break;

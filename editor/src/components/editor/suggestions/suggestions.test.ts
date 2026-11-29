@@ -1,4 +1,4 @@
-import { Editor } from "@tiptap/core";
+import { Editor, getSchema } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createFootnoteExtensions } from "../footnotes/footnotes";
+import { serializeHtmlBody, serializeMarkdown } from "../../../lib/export/serialize";
 import { suggestionItems } from "./suggestionModel";
 import { createSuggestionExtensions, suggestionMode } from "./suggestionExtension";
 import type { SuggestionAuthor } from "./suggestionTypes";
@@ -33,6 +34,15 @@ function pasteParagraphs(editor: Editor, ...texts: string[]) {
   const { schema } = editor.state;
   const paragraphs = texts.map((value) => schema.nodes.paragraph!.create(null, schema.text(value)));
   editor.view.dispatch(editor.state.tr.replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1)));
+}
+
+/** The text of each text block, joined with "|" (list wrappers add no separator of their own). */
+function textblocks(editor: Editor): string {
+  const out: string[] = [];
+  editor.state.doc.descendants((node) => {
+    if (node.isTextblock) out.push(node.textContent);
+  });
+  return out.join("|");
 }
 
 function ids(editor: Editor) {
@@ -463,6 +473,117 @@ describe("audit round 3: suggestion tracking", () => {
     select(editor, 1, 4);
     editor.commands.toggleBold();
     expect(editor.getHTML()).not.toContain("<strong>");
+  });
+
+  // Pre-launch review, finding 1: Accept applied its steps from the end of the document, and the code
+  // highlighter read an attribute step's position in the final document, which could be past its end.
+  it("accepting a paste over a long selection does not throw", () => {
+    const editor = mount("<p>Hello wonderful world of very many words here</p>");
+    select(editor, 3, 44);
+    pasteParagraphs(editor, "One", "Mid", "Two");
+    const id = ids(editor)[0]!.id;
+    expect(() => editor.commands.acceptSuggestion(id)).not.toThrow();
+    expect(editor.getText({ blockSeparator: "|" })).toBe("HeOne|Mid|Twore");
+    expect(ids(editor)).toHaveLength(0);
+  });
+
+  it("Accept All after a deletion and an inserted rule does not throw", () => {
+    const editor = mount("<p>Hello wonderful world</p><p>tail</p>");
+    select(editor, 2, 21);
+    editor.commands.deleteSelection();
+    editor.commands.insertContentAt(editor.state.doc.content.size, "<hr>");
+    expect(() => editor.commands.acceptAllSuggestions()).not.toThrow();
+    expect(ids(editor)).toHaveLength(0);
+    expect(editor.getText({ blockSeparator: "|" })).toMatch(/^Hd\|tail/);
+  });
+
+  // Pre-launch review, finding 2: above 300 matches Replace All batched into one cross-block step,
+  // which suggesting mode recorded as a single replacement of the whole document.
+  it("Replace All over more than 300 matches records one suggestion per match", () => {
+    const editor = mount("<p>foo</p>".repeat(320));
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("foo");
+    editor.commands.setFindReplacement("X");
+    editor.commands.replaceAll();
+    expect(editor.state.doc.childCount).toBe(320);
+    expect(ids(editor)).toHaveLength(320);
+    expect(() => editor.commands.acceptAllSuggestions()).not.toThrow();
+    expect(editor.state.doc.textContent).toBe("X".repeat(320));
+  }, 60_000);
+
+  // Pre-launch review, finding 3: blocks pasted mid-paragraph split it with no new text to mark,
+  // so rejecting them left "He" and "llo" apart.
+  it("rejecting a list pasted into a paragraph joins the paragraph again; accepting keeps the split", () => {
+    const paste = (editor: Editor) => {
+      const { schema } = editor.state;
+      const item = (value: string) => schema.nodes.listItem!.create(null, schema.nodes.paragraph!.create(null, schema.text(value)));
+      const list = schema.nodes.bulletList!.create(null, ["A", "B", "C"].map(item));
+      const slice = new Slice(Fragment.from([schema.nodes.paragraph!.create(), list, schema.nodes.paragraph!.create()]), 1, 1);
+      editor.view.dispatch(editor.state.tr.replaceSelection(slice));
+    };
+    const rejected = mount();
+    select(rejected, 3);
+    paste(rejected);
+    expect(textblocks(rejected)).toBe("He|A|B|C|llo");
+    rejected.commands.rejectAllSuggestions();
+    expect(rejected.state.doc.childCount).toBe(1);
+    expect(rejected.getText()).toBe("Hello");
+
+    const accepted = mount();
+    select(accepted, 3);
+    paste(accepted);
+    accepted.commands.acceptAllSuggestions();
+    expect(textblocks(accepted)).toBe("He|A|B|C|llo");
+    expect(ids(accepted)).toHaveLength(0);
+  });
+
+  it("rejecting a list inserted between paragraphs does not join them", () => {
+    const editor = mount("<p>One</p><p>Two</p>");
+    editor.commands.insertContentAt(5, "<ul><li><p>A</p></li></ul>");
+    expect(textblocks(editor)).toBe("One|A|Two");
+    editor.commands.rejectAllSuggestions();
+    expect(textblocks(editor)).toBe("One|Two");
+  });
+
+  // Pre-launch review, finding 4: a schema built without an editor (getSchema, generateJSON) used to
+  // refuse suggestion marks in code blocks.
+  it("a schema built without an editor lets code hold suggestion marks, still not formatting", () => {
+    const withSuggestions = getSchema([...createEditorExtensions(), ...createSuggestionExtensions({ getCurrentUser: () => ada })]);
+    const code = withSuggestions.nodes.codeBlock!;
+    expect(code.allowsMarkType(withSuggestions.marks.suggestionDelete!)).toBe(true);
+    expect(code.allowsMarkType(withSuggestions.marks.bold!)).toBe(false);
+    // Without the add-on the schema is still valid, and code still takes no formatting.
+    const plain = getSchema(createEditorExtensions());
+    expect(plain.nodes.codeBlock!.allowsMarkType(plain.marks.bold!)).toBe(false);
+  });
+
+  // Pre-launch review, finding 5: the replacement copied the marks where each match started,
+  // including another author's deletion, so accepting that deletion removed the new text.
+  it("Replace All inside someone else's deletion does not inherit the deletion", () => {
+    const editor = mount("<p>keep foo here</p>", grace);
+    select(editor, 6, 9);
+    editor.commands.deleteSelection();
+    editor.commands.setSuggestionMode("editing");
+    editor.commands.openReplace();
+    editor.commands.setFindQuery("foo");
+    editor.commands.setFindReplacement("bar");
+    editor.commands.replaceAll();
+    editor.commands.acceptAllSuggestions();
+    expect(editor.getText()).toBe("keep bar here");
+  });
+
+  // Pre-launch review, finding 7: export wrote pending suggestions out as plain text.
+  it("HTML and Markdown export show pending suggestions as changes", () => {
+    const editor = mount("<p>Hello world</p>");
+    select(editor, 7, 12);
+    editor.commands.insertContent("there");
+    const json = editor.getJSON();
+    const html = serializeHtmlBody(json, [], editor.schema);
+    expect(html).toMatch(/<ins [^>]*title="Suggested by Ada"[^>]*>there<\/ins>/);
+    expect(html).toMatch(/<del [^>]*>world<\/del>/);
+    const markdown = serializeMarkdown(json, [], editor);
+    expect(markdown).toContain("<del>world</del>");
+    expect(markdown).toContain("<ins>there</ins>");
   });
 });
 

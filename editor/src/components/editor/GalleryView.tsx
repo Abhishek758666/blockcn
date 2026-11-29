@@ -73,7 +73,12 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
     if (images.length === 0 && selected && editable) setAddOpen(true);
   }, [images.length, selected, editable]);
 
-  const write = (next: GalleryImage[]) => updateAttributes({ images: next });
+  // A file read or an alt edit can finish after the gallery was deleted (by a collaborator, or
+  // undo); there is nothing to write to then.
+  const write = (next: GalleryImage[]) => {
+    if (editor.isDestroyed || typeof getPos() !== "number") return;
+    updateAttributes({ images: next });
+  };
 
   /**
    * The images in the document now. A file read or an alt edit finishes after
@@ -87,7 +92,6 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
   };
 
   const setAlt = (index: number, src: string, alt: string) => {
-    if (editor.isDestroyed) return;
     const list = currentImages();
     // The image may have moved while the field was open.
     const at = list[index]?.src === src ? index : list.findIndex((image) => image.src === src);

@@ -556,4 +556,14 @@ describe("columns options", () => {
     expect(add.isAvailable?.(editor)).toBe(false);
     expect(editor.commands.insertColumnAfter()).toBe(false);
   });
+
+  // Pre-launch review: the layout repair read an attribute step's position in the final document.
+  it("a column attribute change followed by a deletion before it does not throw", () => {
+    const editor = headless(doc(para("Hello wonderful world"), columns(column("a"), column("b"))));
+    const colPos = editor.state.doc.child(0).nodeSize + 1 + editor.state.doc.child(1).child(0).nodeSize;
+    const tr = editor.state.tr.setNodeAttribute(colPos, "width", 50).delete(2, 21);
+    expect(() => editor.view.dispatch(tr)).not.toThrow();
+    expect(editor.state.doc.child(0).textContent).toBe("Hd");
+  });
 });
+

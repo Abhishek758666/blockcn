@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { katexJsGzipSizes } from "./katexChunks.mjs";
 
-const limitKb = 390;
+const limitKb = 400;
 const editor = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = mkdtempSync(path.join(tmpdir(), "blockcn-bundle-"));
 

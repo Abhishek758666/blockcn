@@ -210,6 +210,15 @@ function trackStructural(
   const inserted: Array<[number, number]> = [];
   const { content, openStart, openEnd } = step.slice;
   const regionEnd = step.from + step.slice.size;
+  // Blocks pasted into the middle of a text block split it, with no new text on
+  // either side to mark. The blocks carry that, so rejecting them joins the halves.
+  const splitText =
+    openStart > 0 &&
+    openEnd > 0 &&
+    content.childCount > 2 &&
+    content.firstChild!.content.size === 0 &&
+    content.lastChild!.content.size === 0 &&
+    before.resolve(step.from).parent.isTextblock;
   content.forEach((child, offset, index) => {
     const start = step.from - openStart + offset;
     const open = (index === 0 && openStart > 0) || (index === content.childCount - 1 && openEnd > 0);
@@ -221,7 +230,11 @@ function trackStructural(
     }
     // StarterKit's trailing paragraph is housekeeping, not a suggestion.
     if (child.type.name !== "paragraph" || child.textContent.length > 0) {
-      changes.push({ kind: "blockInsert", pos: map(start, 1), suggestion: { ...identity(author, createdAt), id, kind: "insert" } });
+      changes.push({
+        kind: "blockInsert",
+        pos: map(start, 1),
+        suggestion: { ...identity(author, createdAt), id, kind: "insert", ...(splitText ? { splitText: true } : {}) },
+      });
     }
   });
 

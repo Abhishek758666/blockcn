@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Accepting a suggestion no longer fails with "Position … outside of fragment" (after a paste over a long selection, or Accept All after a deletion and an inserted block). The column layout repair had the same fault and no longer throws.
+- Suggesting mode: Replace All over many matches records one suggestion per match; rejecting a list, table, or picture pasted into a paragraph joins the paragraph again; text replaced inside someone else's deletion does not inherit it.
+- Code blocks accept tracked changes in every schema, including one built without an editor (`getSchema`, `generateJSON`).
+- HTML and Markdown export show pending suggestions as `<ins>` and `<del>`.
 - On a touch screen the block handle fits the editor's start gutter (two 28×44px buttons), so it no longer covers the start of the text or reaches past the page edge.
 - Columns stack when their layout is narrower than 32rem (a phone or a narrow pane), and sit side by side again where there is room. The stored widths are unchanged.
 - A contents block configured with `toc({ levels })` exports those levels to HTML and Markdown, instead of the levels the exporting viewer last chose in the outline.

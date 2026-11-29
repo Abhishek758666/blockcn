@@ -23,14 +23,27 @@ function removalOps(state: EditorState, id: string, action: "accept" | "reject")
     ...suggestionMarkRanges(state.doc).filter((range) => range.id === id && range.kind === kind),
     ...suggestionBlocks(state.doc)
       .filter((block) => block.id === id && block.suggestion.kind === kind)
-      .map((block) => ({ from: block.pos, to: block.pos + block.size })),
+      .map((block) => ({ from: block.pos, to: block.pos + block.size, splitText: block.suggestion.splitText === true })),
   ].sort((a, b) => a.from - b.from);
-  const spans: Array<{ from: number; to: number }> = [];
+  const spans: Array<{ from: number; to: number; splitText?: boolean }> = [];
   for (const piece of pieces) {
     const last = spans[spans.length - 1];
+    const splitText = "splitText" in piece && piece.splitText;
     if (last && piece.from <= last.to) last.to = Math.max(last.to, piece.to);
     else if (last && state.doc.textBetween(last.to, piece.from, "", "\uFFFC") === "") last.to = piece.to;
     else spans.push({ from: piece.from, to: piece.to });
+    if (splitText) spans[spans.length - 1]!.splitText = true;
+  }
+  // Removing blocks that split a text block (a list pasted mid-paragraph) also
+  // removes the split: the span reaches into the halves, so the delete joins them.
+  for (const span of spans) {
+    if (action !== "reject" || !span.splitText) continue;
+    const before = state.doc.resolve(span.from).nodeBefore;
+    const after = state.doc.resolve(span.to).nodeAfter;
+    if (before?.isTextblock && after?.isTextblock) {
+      span.from -= 1;
+      span.to += 1;
+    }
   }
   return spans.map((span) => ({
     pos: span.from,

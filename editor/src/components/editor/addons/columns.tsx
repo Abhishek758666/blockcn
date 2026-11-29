@@ -400,9 +400,10 @@ const Columns = Node.create({
           const transform = combineTransactionSteps(oldState.doc, [...transactions]);
           // Attribute steps (setNodeAttribute) have empty step maps, so they show up in no changed range.
           // Only a column or columns target can change the layout, so other attrs skip the full walk.
-          const columnAttr = transform.steps.some((step) => {
+          const columnAttr = transform.steps.some((step, index) => {
             if (!(step instanceof AttrStep)) return false;
-            const node = newState.doc.nodeAt(step.pos);
+            // The step's position is in the doc as it was then; a later deletion can put it past the end.
+            const node = transform.docs[index]?.nodeAt(step.pos);
             return node?.type.name === "column" || node?.type.name === "columns";
           });
           if (columnAttr) {

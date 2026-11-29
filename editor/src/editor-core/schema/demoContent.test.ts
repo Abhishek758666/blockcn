@@ -20,10 +20,11 @@ const extensions = [
 ];
 
 /**
- * Wrappers for content this schema does not know, which are not examples, and
- * the table of contents, which the starter document leaves out on purpose.
+ * Wrappers for content this schema does not know, which are not examples, the
+ * table of contents, which the starter document leaves out on purpose, and the
+ * code-annotation anchor mark, which is never applied.
  */
-const SKIP = new Set(["doc", "unknownBlock", "unknownInline", "tocBlock"]);
+const SKIP = new Set(["doc", "unknownBlock", "unknownInline", "tocBlock", "codeAnnotationAnchor"]);
 
 function collect(node: JSONContent, found: Set<string>) {
   if (node.type) found.add(node.type);

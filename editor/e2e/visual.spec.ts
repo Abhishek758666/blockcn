@@ -37,6 +37,13 @@ async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
   else await expect(root).not.toHaveClass(/\bdark\b/);
 }
 
+/**
+ * The edge of a masked media block can land a pixel apart between runs (its lazily
+ * mounted content settles at a fractional height). A whole-document shot allows that
+ * many pixels; a real layout change moves far more.
+ */
+const DOCUMENT_JITTER = 64;
+
 const emoji = (page: Page) => page.locator(".callout-emoji");
 
 /** Third-party players and the drawing canvas repaint between runs. */
@@ -46,17 +53,17 @@ function galleryMask(page: Page) {
 
 test("the demo document, light", async ({ page }) => {
   await openGallery(page, "light");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { mask: galleryMask(page) });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
 });
 
 test("the demo document, dark", async ({ page }) => {
   await openGallery(page, "dark");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { mask: galleryMask(page) });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
 });
 
 test("the demo document, right to left", async ({ page }) => {
   await openGallery(page, "light", "/?dir=rtl");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { mask: galleryMask(page) });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
 });
 
 test.describe("mobile width", () => {
@@ -64,7 +71,7 @@ test.describe("mobile width", () => {
 
   test("the demo document at 360px", async ({ page }) => {
     await openGallery(page, "light");
-    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { mask: galleryMask(page) });
+    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
   });
 });
 

@@ -34,6 +34,12 @@ export interface AskAIAction {
    * Review actions set this false so the result is inserted below.
    */
   rewrites?: boolean;
+  /** Send the whole document as `text` instead of the selection. */
+  usesDocument?: boolean;
+  /** Preview the rewrite as a word diff. */
+  diff?: boolean;
+  /** Generate actions get a slash item unless this is false. */
+  slash?: boolean;
 }
 
 /** One row in the Ask AI menu, after `params` have been expanded. */
@@ -73,7 +79,7 @@ export const ASK_AI_LANGUAGE_OPTIONS = [
 /** Built-in actions. Pass a replacement list to `AskAI` and `aiSlashItems`. */
 export const ASK_AI_ACTIONS: AskAIAction[] = [
   { id: "improve", label: "Improve writing", icon: Wand2, group: "Edit", needsSelection: true },
-  { id: "fix-grammar", label: "Fix spelling & grammar", icon: SpellCheck2, group: "Edit", needsSelection: true },
+  { id: "fix-grammar", label: "Fix spelling & grammar", icon: SpellCheck2, group: "Edit", needsSelection: true, diff: true },
   { id: "longer", label: "Make longer", icon: ArrowUpWideNarrow, group: "Edit", needsSelection: true },
   { id: "shorter", label: "Make shorter", icon: ArrowDownWideNarrow, group: "Edit", needsSelection: true },
   { id: "simplify", label: "Simplify language", icon: Eraser, group: "Edit", needsSelection: true },
@@ -97,6 +103,15 @@ export const ASK_AI_ACTIONS: AskAIAction[] = [
   { id: "action-items", label: "Find action items", icon: ListChecks, group: "Review", needsSelection: true, rewrites: false },
   { id: "summarize", label: "Summarize", icon: FileText, group: "Review", needsSelection: true, rewrites: false },
   { id: "continue", label: "Continue writing", icon: PenLine, group: "Generate", needsSelection: false },
+  {
+    id: "summarize-document",
+    label: "Summarize document",
+    icon: FileText,
+    group: "Generate",
+    needsSelection: false,
+    usesDocument: true,
+    slash: false,
+  },
   { id: "brainstorm", label: "Brainstorm ideas", icon: Lightbulb, group: "Generate", needsSelection: false },
   { id: "outline", label: "Outline", icon: ListTree, group: "Generate", needsSelection: false },
   { id: "blog-post", label: "Blog post", icon: Newspaper, group: "Generate", needsSelection: false },
@@ -104,6 +119,16 @@ export const ASK_AI_ACTIONS: AskAIAction[] = [
 
 export function actionRewrites(action: Pick<AskAIAction, "needsSelection" | "rewrites">): boolean {
   return action.rewrites ?? action.needsSelection;
+}
+
+/** Selection text, or the whole document when the action says so. */
+export function textForAction(
+  action: Pick<AskAIAction, "usesDocument"> | undefined,
+  selected: string,
+  documentText: string,
+): string | undefined {
+  if (action?.usesDocument) return documentText || undefined;
+  return selected || undefined;
 }
 
 /**

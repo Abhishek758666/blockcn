@@ -14,7 +14,7 @@
   padding: 0.1rem 0.375rem;
   border-radius: 0.25rem;
   border-end-start-radius: 0;
-  color: #fff;
+  color: var(--blockcn-caret-label, #fff);
   font-size: 0.75rem;
   font-style: normal;
   font-weight: 600;

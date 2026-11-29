@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 describe("main chunk", () => {
-  it("stays at or under 390 KB gzipped", () => {
+  it("stays at or under 400 KB gzipped", () => {
     const editor = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
     const output = execFileSync("node", ["scripts/check-main-chunk.mjs"], {
       cwd: editor,

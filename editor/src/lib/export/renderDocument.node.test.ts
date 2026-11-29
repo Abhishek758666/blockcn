@@ -1,8 +1,9 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { registerSerializer } from "./registry";
 import { renderDocument } from "./serialize";
+
+const banner = { type: "doc", content: [{ type: "banner", attrs: { label: "Hi" } }] };
 
 describe("renderDocument in Node", () => {
   it("returns HTML without a DOM", () => {
@@ -19,24 +20,11 @@ describe("renderDocument in Node", () => {
     expect(html).toContain("Unsupported block");
   });
 
-  it("runs an add-on serializer before rendering", () => {
-    let called = false;
-    const html = renderDocument(
-      { type: "doc", content: [{ type: "banner", attrs: { label: "Hi" } }] },
-      {
-        addons: [
-          {
-            serializer() {
-              called = true;
-              registerSerializer("banner", {
-                html: (node) => `<section>${String(node.attrs?.label ?? "")}</section>`,
-              });
-            },
-          },
-        ],
-      },
-    );
-    expect(called).toBe(true);
+  it("uses the add-on's serializers for this render only", () => {
+    const html = renderDocument(banner, {
+      addons: [{ serializers: { banner: { html: (node) => `<section>${String(node.attrs?.label ?? "")}</section>` } } }],
+    });
     expect(html).toContain("<section>Hi</section>");
+    expect(renderDocument(banner)).not.toContain("<section>");
   });
 });

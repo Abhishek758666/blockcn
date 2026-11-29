@@ -1,12 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
-import { createBlockcnEditor, demoAddons } from "@/components/editor/preset";
+import { buildDemoKit } from "@/demo/kit";
+import { readDemoParams } from "@/demo/params";
+import { sampleLocale } from "@/demo/sampleLocale";
+import { loadDemo } from "@/demo/storage";
 import { EditorPage } from "@/demo/EditorPage";
 import {
   useCollaboration,
   type CollaborationSession,
   type UseCollaborationResult,
 } from "@/components/editor/collaboration/useCollaboration";
+import { useSyncStatus } from "@/components/editor/collaboration/syncStatus";
+import { SyncStatus } from "@/components/editor/collaboration/SyncStatus";
 import {
   createCollaborationExtensions,
   createRandomCollaborationUser,
@@ -23,17 +28,17 @@ export default function CollaborativeEditorPage({
   room,
   url,
   token,
-  dir,
 }: {
   room: string;
   url: string;
   token?: string;
-  dir?: TextDirection;
 }) {
+  const params = useMemo(() => readDemoParams(window.location.search), []);
   const collaboration = useCollaboration({
     url,
     room,
     token,
+    gc: params.addons.has("versions") ? false : true,
     onAuthenticationFailed: (reason) =>
       console.warn(`Collaboration: the server rejected the connection (${reason}).`),
   });
@@ -43,7 +48,11 @@ export default function CollaborativeEditorPage({
   return (
     <CollaborativeEditor
       room={room}
-      dir={dir}
+      dir={params.dir}
+      lang={params.lang}
+      readOnly={params.readOnly}
+      seed={params.seed}
+      addons={params.addons}
       user={user}
       session={collaboration.session}
       collaboration={collaboration}
@@ -54,43 +63,81 @@ export default function CollaborativeEditorPage({
 function CollaborativeEditor({
   room,
   dir,
+  lang,
+  readOnly,
+  seed,
+  addons,
   user,
   session,
   collaboration,
 }: {
   room: string;
   dir?: TextDirection;
+  lang?: "de";
+  readOnly: boolean;
+  seed: boolean;
+  addons: ReturnType<typeof readDemoParams>["addons"];
   user: CollaborationUser;
   session: CollaborationSession;
   collaboration: UseCollaborationResult;
 }) {
+  const kit = useMemo(() => buildDemoKit(addons, { history: false }), [addons]);
   const extensions = useMemo(
-    () => [
-      ...createBlockcnEditor({ history: false, addons: demoAddons() }).extensions,
-      ...createCollaborationExtensions(session, user),
-    ],
-    [session, user],
+    () => [...kit.extensions, ...createCollaborationExtensions(session, user)],
+    [kit, session, user],
   );
   // Read-only tokens can't edit; the server drops their changes anyway.
-  const editable = !collaboration.readOnly && collaboration.connection !== "unauthorized";
+  const editable = !readOnly && !collaboration.readOnly && collaboration.connection !== "unauthorized";
   // New rooms get their starter content from the server (COLLAB_SEED=demo), once.
+  // seed=1 replaces that with the snapshot saved when Collaborate was pressed.
   const editor = useEditor({ extensions, content: "", editable }, [extensions]);
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current || !seed || !editor || !collaboration.synced) return;
+    applied.current = true;
+    const json = loadDemo(room);
+    if (json && editor.isEditable) editor.commands.setContent(json);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("seed");
+    window.history.replaceState(null, "", url);
+  }, [seed, editor, collaboration.synced, room]);
+
+  // Built once per connection change, not per render, so the memoized page above can skip work.
+  const header = useMemo(
+    () => (
+      <div className="flex items-center gap-3">
+        <CollaborationPresence
+          session={session}
+          status={collaboration.status}
+          connection={collaboration.connection}
+          readOnly={collaboration.readOnly}
+          editor={editor}
+        />
+        <LiveSyncStatus collaboration={collaboration} />
+        <span className="text-xs text-muted-foreground">Room: {room}</span>
+      </div>
+    ),
+    [session, collaboration, editor, room],
+  );
 
   return (
     <EditorPage
       editor={editor}
       dir={dir}
-      headerStart={
-        <div className="flex items-center gap-3">
-          <CollaborationPresence
-            session={session}
-            status={collaboration.status}
-            connection={collaboration.connection}
-            readOnly={collaboration.readOnly}
-          />
-          <span className="text-xs text-muted-foreground">Room: {room}</span>
-        </div>
-      }
+      messages={lang === "de" ? sampleLocale : undefined}
+      chrome={kit.chrome}
+      comments={addons.has("comments")}
+      storageId={room}
+      headerStart={header}
     />
   );
+}
+
+/**
+ * The sync badge on its own: the pending count changes with every edit, and only
+ * this badge should repaint for it, not the whole page.
+ */
+function LiveSyncStatus({ collaboration }: { collaboration: UseCollaborationResult }) {
+  const sync = useSyncStatus(collaboration);
+  return <SyncStatus status={sync.status} pendingChanges={sync.pendingChanges} />;
 }

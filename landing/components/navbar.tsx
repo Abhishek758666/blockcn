@@ -1,17 +1,19 @@
 "use client";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { cn } from "@/lib/utils";
-import { Menu, X } from "lucide-react";
+import { Github, Menu, X } from "lucide-react";
+import { DOCS_URL, GITHUB_URL } from "@/lib/site";
 import Link from "next/link";
 import React from "react";
 import { Logo } from "./Blocks/logo";
 import { MainButton } from "./ui/main-button";
 
+// Plain links: the anchors are on this page, and the docs are a separate app on this host.
 const menuItems = [
   { name: "Features", href: "#features" },
-  { name: "How it works", href: "#how-it-works" },
   { name: "Add-ons", href: "#addons" },
   { name: "FAQ", href: "#faq" },
+  { name: "Docs", href: DOCS_URL },
 ];
 
 export const Navbar = () => {
@@ -46,7 +48,7 @@ export const Navbar = () => {
             >
               <Logo />
               <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                blockcn
+                Blockcn
               </span>
             </Link>
 
@@ -64,12 +66,12 @@ export const Navbar = () => {
             <ul className="flex gap-8 text-sm">
               {menuItems.map((item, index) => (
                 <li key={index}>
-                  <Link
+                  <a
                     href={item.href}
                     className="text-muted-foreground hover:text-accent-foreground block duration-150"
                   >
                     <span>{item.name}</span>
-                  </Link>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -80,21 +82,31 @@ export const Navbar = () => {
               <ul className="space-y-6">
                 {menuItems.map((item, index) => (
                   <li key={index}>
-                    <Link
+                    <a
                       href={item.href}
                       className="text-muted-foreground hover:text-accent-foreground block duration-150"
                     >
                       <span>{item.name}</span>
-                    </Link>
+                    </a>
                   </li>
                 ))}
               </ul>
             </div>
             <div className="flex gap-4 w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
             <AnimatedThemeToggler />
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="blockcn on GitHub"
+                className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Github className="size-4" />
+              </a>
               <MainButton
-                className={"lg:inline-flex rounded-full h-8 px-3 text-sm"}
-                render={<Link href="#how-it-works" />}
+                size="sm"
+                className="rounded-full text-sm px-3!"
+                render={<a href={DOCS_URL} />}
               >
                 Get Started
               </MainButton>

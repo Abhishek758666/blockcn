@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useEffect, useId, useState } from "react";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { ChevronRight } from "lucide-react";
 import { TOGGLE_OPEN_META } from "../../../editor-core/schema/toggleBlock";
@@ -14,6 +14,7 @@ import { TOGGLE_OPEN_META } from "../../../editor-core/schema/toggleBlock";
  */
 export function ToggleView({ node, editor, getPos }: NodeViewProps) {
   const messages = useMessages(editor).toggle;
+  const bodyId = useId();
   const defaultOpen = node.attrs.open !== false;
   const [open, setOpen] = useState(defaultOpen);
 
@@ -23,8 +24,14 @@ export function ToggleView({ node, editor, getPos }: NodeViewProps) {
 
   useEffect(() => {
     const onTransaction = ({ transaction }: { transaction: { getMeta(key: string): unknown } }) => {
-      const meta = transaction.getMeta(TOGGLE_OPEN_META) as { pos: number; open: boolean } | undefined;
-      if (meta && meta.pos === getPos()) setOpen(meta.open);
+      const meta = transaction.getMeta(TOGGLE_OPEN_META) as
+        | { pos: number; open: boolean }
+        | { pos: number; open: boolean }[]
+        | undefined;
+      const events = Array.isArray(meta) ? meta : meta ? [meta] : [];
+      for (const event of events) {
+        if (event.pos === getPos()) setOpen(event.open);
+      }
     };
     editor.on("transaction", onTransaction);
     return () => {
@@ -39,13 +46,14 @@ export function ToggleView({ node, editor, getPos }: NodeViewProps) {
         className="toggle-chevron"
         contentEditable={false}
         aria-expanded={open}
+        aria-controls={bodyId}
         aria-label={open ? messages.collapse : messages.expand}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen((current) => !current)}
       >
         <ChevronRight className="size-4" />
       </button>
-      <NodeViewContent className="toggle-body" />
+      <NodeViewContent id={bodyId} className="toggle-body" />
     </NodeViewWrapper>
   );
 }

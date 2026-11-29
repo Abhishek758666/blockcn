@@ -1,9 +1,10 @@
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, File } from "lucide-react";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { fileNameFromUrl, isPdfFile, safeUrl } from "../../lib/mediaUrl";
 import { formatFileSize } from "../../lib/mediaUpload";
+import { LazyMount } from "../../components/editor/LazyMount";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -69,7 +70,7 @@ export function FileBlockView({
     >
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div
-          className={`flex w-full max-w-xl items-center gap-3 rounded-md border border-border p-2 ${
+          className={`flex w-full items-center gap-3 rounded-md border border-border p-2 ${
             selected ? "ring-2 ring-ring ring-offset-2" : ""
           }`}
           style={{
@@ -90,7 +91,7 @@ export function FileBlockView({
           <a
             href={src}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={messages.media.openFile}
             onMouseDown={(event) => event.stopPropagation()}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm hover:bg-muted"
@@ -100,11 +101,18 @@ export function FileBlockView({
         </div>
       </div>
       {pdfSrc ? (
-        <iframe
-          src={pdfSrc}
-          title={messages.media.pdfPreview}
-          className="mt-2 h-96 w-full rounded-md border border-border"
-        />
+        <LazyMount
+          className="mt-2 h-96 w-full"
+          placeholder={<div className="size-full rounded-md border border-border bg-muted" />}
+        >
+          <iframe
+            src={pdfSrc}
+            title={messages.media.pdfPreview}
+            sandbox="allow-popups allow-downloads"
+            referrerPolicy="no-referrer"
+            className="size-full rounded-md border border-border"
+          />
+        </LazyMount>
       ) : null}
     </NodeViewWrapper>
   );

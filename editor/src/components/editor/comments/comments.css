@@ -1,0 +1,31 @@
+/* Comment highlights. Decorations add these classes to open threads only,
+   so a resolved thread has no highlight. Override the two tokens to theme them. */
+:root {
+  --blockcn-comment: rgb(250 204 21 / 26%);
+  --blockcn-comment-active: rgb(250 204 21 / 55%);
+}
+
+.dark {
+  --blockcn-comment: rgb(250 204 21 / 18%);
+  --blockcn-comment-active: rgb(250 204 21 / 38%);
+}
+
+.blockcn-comment {
+  background-color: var(--blockcn-comment);
+  border-block-end: 2px solid var(--blockcn-comment-active);
+  cursor: pointer;
+}
+
+.blockcn-comment.is-active,
+.blockcn-comment.is-pending {
+  background-color: var(--blockcn-comment-active);
+}
+
+@media (forced-colors: active) {
+  .blockcn-comment {
+    border-block-end-color: Highlight;
+  }
+  .blockcn-comment.is-active {
+    outline: 1px solid Highlight;
+  }
+}

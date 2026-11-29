@@ -22,6 +22,8 @@ export interface AskAIRequest {
   param?: string;
   /** Surrounding document text, capped by the panel's context budget. */
   context?: AskAIContext;
+  /** Sent with every request from this panel. Your backend decides how to use it. */
+  systemPrompt?: string;
 }
 
 /**

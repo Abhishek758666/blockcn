@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -8,6 +8,7 @@ import {
   AlignRight,
   Link2,
   Palette,
+  RotateCw,
   TextCursorInput,
   Trash2,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import {
 } from "./ui/popover";
 import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import { format } from "../../editor-core/i18n/messages";
@@ -39,6 +40,15 @@ import {
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
+
+function IconTooltip({ label, children }: { label: string; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 const ALIGN_OPTIONS: {
   value: MediaAlign;
@@ -74,6 +84,64 @@ const MEDIA_COPY: Record<MediaNodeType, { kind: MediaKind }> = {
 
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase() + value.slice(1);
 
+function MediaBackgroundButton({
+  editor,
+  nodeType,
+  background,
+}: {
+  editor: Editor;
+  nodeType: MediaNodeType;
+  background: string | null;
+}) {
+  const messages = useMessages(editor);
+  return (
+    <Popover>
+      <IconTooltip label={messages.media.toolbar.backgroundColor}>
+        <PopoverTrigger
+          className={toggleVariants({ size: "sm" })}
+          aria-label={messages.media.toolbar.backgroundColor}
+          aria-pressed={!!background}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <Palette className="size-4" />
+        </PopoverTrigger>
+      </IconTooltip>
+      <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {COLOR_OPTIONS.map((color) => {
+              const active = background === color.value;
+              const name = messages.colors[color.label.toLowerCase()] ?? color.label;
+              return (
+                <button
+                  key={color.label}
+                  type="button"
+                  title={name}
+                  aria-label={name}
+                  aria-pressed={active}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() =>
+                    editor.chain().focus().updateAttributes(nodeType, { background: color.value }).run()
+                  }
+                  className={`size-6 rounded-full border border-border transition-shadow ${
+                    active ? "ring-2 ring-ring ring-offset-1" : ""
+                  } ${
+                    color.value == null
+                      ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
+                      : ""
+                  }`}
+                  style={color.value != null ? { backgroundColor: color.swatch } : undefined}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 interface MediaToolbarProps {
   editor: Editor;
   nodeType: MediaNodeType;
@@ -91,7 +159,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
   const messages = useMessages(editor);
   const noun = messages.media.kinds[copy.kind].noun;
 
-  const { align, background, src, alt } = useEditorState({
+  const { align, background, src, alt, rotate } = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       const attrs = current.getAttributes(nodeType);
@@ -100,6 +168,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         background: (attrs.background as string | null) ?? null,
         src: (attrs.src as string | null) ?? "",
         alt: (attrs.alt as string | null) ?? "",
+        rotate: Number(attrs.rotate) || 0,
       };
     },
   });
@@ -127,81 +196,33 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         current.isActive(nodeType) &&
         !!current.getAttributes(nodeType).src
       }
-      className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
+      className="z-50 flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
     >
       {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
-        <Toggle
-          key={value}
-          size="sm"
-          pressed={align === value}
-          onPressedChange={() =>
-            editor
-              .chain()
-              .focus()
-              .updateAttributes(nodeType, { align: value })
-              .run()
-          }
-          aria-label={messages.toolbar[label]}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <Icon className="size-4" />
-        </Toggle>
+        <IconTooltip key={value} label={messages.toolbar[label]}>
+          <Toggle
+            size="sm"
+            pressed={align === value}
+            onPressedChange={() =>
+              editor
+                .chain()
+                .focus()
+                .updateAttributes(nodeType, { align: value })
+                .run()
+            }
+            aria-label={messages.toolbar[label]}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Icon className="size-4" />
+          </Toggle>
+        </IconTooltip>
       ))}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
-      <Popover>
-        <PopoverTrigger
-          className={toggleVariants({ size: "sm" })}
-          aria-label={messages.media.toolbar.backgroundColor}
-          aria-pressed={!!background}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <Palette className="size-4" />
-        </PopoverTrigger>
-        <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {COLOR_OPTIONS.map((color) => {
-                const active = background === color.value;
-                const name = messages.colors[color.label.toLowerCase()] ?? color.label;
-                return (
-                  <button
-                    key={color.label}
-                    type="button"
-                    title={name}
-                    aria-label={name}
-                    aria-pressed={active}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() =>
-                      editor
-                        .chain()
-                        .focus()
-                        .updateAttributes(nodeType, {
-                          background: color.value,
-                        })
-                        .run()
-                    }
-                    className={`size-6 rounded-full border border-border transition-shadow ${
-                      active ? "ring-2 ring-ring ring-offset-1" : ""
-                    } ${
-                      color.value == null
-                        ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
-                        : ""
-                    }`}
-                    style={
-                      color.value != null
-                        ? { backgroundColor: color.swatch }
-                        : undefined
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
+      {nodeType === "image" || nodeType === "videoBlock" ? null : (
+        <MediaBackgroundButton editor={editor} nodeType={nodeType} background={background} />
+      )}
 
       <Popover
         open={urlOpen}
@@ -211,13 +232,15 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
           if (open) setUrlDraft(src);
         }}
       >
-        <PopoverTrigger
-          className={toggleVariants({ size: "sm" })}
-          aria-label={format(messages.media.toolbar.replace, { noun })}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <Link2 className="size-4" />
-        </PopoverTrigger>
+        <IconTooltip label={format(messages.media.toolbar.replace, { noun })}>
+          <PopoverTrigger
+            className={toggleVariants({ size: "sm" })}
+            aria-label={format(messages.media.toolbar.replace, { noun })}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Link2 className="size-4" />
+          </PopoverTrigger>
+        </IconTooltip>
         <PopoverContent className="w-80" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">
@@ -241,13 +264,15 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
 
       {nodeType === "image" ? (
         <Popover open={altOpen} onOpenChange={setAltOpen}>
-          <PopoverTrigger
-            className={toggleVariants({ size: "sm" })}
-            aria-label={messages.media.toolbar.alt}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <TextCursorInput className="size-4" />
-          </PopoverTrigger>
+          <IconTooltip label={messages.media.toolbar.alt}>
+            <PopoverTrigger
+              className={toggleVariants({ size: "sm" })}
+              aria-label={messages.media.toolbar.alt}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <TextCursorInput className="size-4" />
+            </PopoverTrigger>
+          </IconTooltip>
           <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
             <label className="flex flex-col gap-1 text-sm font-medium">
               {messages.media.toolbar.alt}
@@ -272,10 +297,26 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         </Popover>
       ) : null}
 
+      {nodeType === "image" ? (
+        <IconTooltip label={messages.media.rotate}>
+          <button
+            type="button"
+            className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
+            aria-label={messages.media.rotate}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() =>
+              editor.chain().focus().updateAttributes("image", { rotate: (rotate + 90) % 360 }).run()
+            }
+          >
+            <RotateCw className="size-4" />
+          </button>
+        </IconTooltip>
+      ) : null}
+
       <Separator orientation="vertical" className="mx-0.5 h-5" />
 
-      <Tooltip>
-        <TooltipTrigger
+      <IconTooltip label={format(messages.media.toolbar.delete, { noun })}>
+        <button
           type="button"
           className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
           aria-label={format(messages.media.toolbar.delete, { noun })}
@@ -283,9 +324,8 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
           onClick={() => editor.chain().focus().deleteSelection().run()}
         >
           <Trash2 className="size-4" />
-        </TooltipTrigger>
-        <TooltipContent side="top">{format(messages.media.toolbar.delete, { noun })}</TooltipContent>
-      </Tooltip>
+        </button>
+      </IconTooltip>
     </BubbleMenu>
   );
 }

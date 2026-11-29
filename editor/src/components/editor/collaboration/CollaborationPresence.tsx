@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Editor } from "@tiptap/core";
 import { WebSocketStatus } from "@hocuspocus/provider";
 import { Eye } from "lucide-react";
 import {
@@ -6,15 +7,18 @@ import {
   type CollaborationConnection,
   type CollaborationSession,
 } from "./useCollaboration";
-import type { CollaborationUser } from "./collaborationExtensions";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
 import { cn } from "@/lib/utils";
-
-interface PresentUser extends CollaborationUser {
-  clientId: number;
-  isSelf: boolean;
-}
+import {
+  blockNameAtCursor,
+  isPresenceIdle,
+  nextFollow,
+  readPresentUsers,
+  scrollCaretIntoView,
+  shouldStopFollow,
+  type PresentUser,
+} from "./presenceUsers";
 
 interface CollaborationPresenceProps {
   session: CollaborationSession;
@@ -26,6 +30,14 @@ interface CollaborationPresenceProps {
   className?: string;
   /** Avatars shown before collapsing the rest into a "+N" chip. */
   max?: number;
+  /** Scrolls to a remote caret and keeps following it. */
+  editor?: Editor | null;
+  /** Avatars fade after this long without a caret move. Defaults to five minutes. */
+  idleAfterMs?: number;
+  /** Clock for idle checks. Tests pass a fixed time. */
+  now?: number;
+  /** Shows "{name} is editing {block}" for the remote user who last moved. */
+  showEditing?: boolean;
 }
 
 // Connection labels come from `messages.collaboration.status` (full, for the
@@ -39,17 +51,7 @@ const CONNECTION_DOT: Record<CollaborationConnection, string> = {
   unauthorized: "bg-destructive",
 };
 
-function readUsers(session: CollaborationSession): PresentUser[] {
-  const awareness = session.provider.awareness;
-  if (!awareness) return [];
-  const users: PresentUser[] = [];
-  awareness.getStates().forEach((state, clientId) => {
-    const user = state.user as CollaborationUser | undefined;
-    if (!user?.name) return;
-    users.push({ ...user, clientId, isSelf: clientId === awareness.clientID });
-  });
-  return users.sort((a, b) => Number(b.isSelf) - Number(a.isSelf));
-}
+const DEFAULT_IDLE_MS = 5 * 60 * 1000;
 
 /** Avatars of everyone in the room plus a connection-status dot. */
 export function CollaborationPresence({
@@ -59,6 +61,10 @@ export function CollaborationPresence({
   readOnly = false,
   className,
   max = 4,
+  editor = null,
+  idleAfterMs = DEFAULT_IDLE_MS,
+  now,
+  showEditing = true,
 }: CollaborationPresenceProps) {
   // Without `connection`, fall back to the socket status alone.
   const connection =
@@ -72,19 +78,71 @@ export function CollaborationPresence({
   const messages = useMessages().collaboration;
   const label = messages.status[connection];
   const text = messages.short[connection];
-  const [users, setUsers] = useState<PresentUser[]>(() => readUsers(session));
+  const [users, setUsers] = useState<PresentUser[]>([]);
+  const [following, setFollowing] = useState<number | null>(null);
+  const seen = useRef(new Map<number, number>());
+  const cursorKey = useRef(new Map<number, string>());
+  const [clock, setClock] = useState(now ?? 0);
 
   useEffect(() => {
     const awareness = session.provider.awareness;
     if (!awareness) return;
-    const update = () => setUsers(readUsers(session));
+    const update = () => {
+      const time = now ?? Date.now();
+      setClock(time);
+      const next = readPresentUsers(awareness.getStates(), awareness.clientID);
+      for (const user of next) {
+        const key = JSON.stringify(user.cursor ?? null);
+        if (cursorKey.current.get(user.clientId) !== key) {
+          cursorKey.current.set(user.clientId, key);
+          seen.current.set(user.clientId, time);
+        }
+      }
+      setUsers(next);
+    };
     update();
     awareness.on("change", update);
     return () => awareness.off("change", update);
-  }, [session]);
+  }, [session, now]);
+
+  useEffect(() => {
+    if (now != null) return;
+    const delay = Math.min(Math.max(idleAfterMs, 1_000), 30_000);
+    const timer = window.setInterval(() => setClock(Date.now()), delay);
+    return () => window.clearInterval(timer);
+  }, [now, idleAfterMs]);
+
+  useEffect(() => {
+    if (following == null) return;
+    const user = users.find((entry) => entry.clientId === following && !entry.isSelf);
+    if (!user) {
+      setFollowing(null);
+      return;
+    }
+    if (editor) scrollCaretIntoView(editor.view.dom, user);
+    const stop = (event: KeyboardEvent) => {
+      const inEditor = editor ? editor.view.dom.contains(event.target as Node) : false;
+      if (event.key === "Escape" || (inEditor && shouldStopFollow(event.key))) setFollowing(null);
+    };
+    document.addEventListener("keydown", stop);
+    return () => document.removeEventListener("keydown", stop);
+  }, [following, users, editor]);
 
   const visible = users.slice(0, max);
   const hidden = users.length - visible.length;
+  const editing = showEditing
+    ? users
+        .filter((user) => !user.isSelf && user.cursor && !isPresenceIdle(seen.current.get(user.clientId) ?? clock, clock, idleAfterMs))
+        .sort((a, b) => (seen.current.get(b.clientId) ?? 0) - (seen.current.get(a.clientId) ?? 0))[0]
+    : undefined;
+  const editingBlock = editing ? blockNameAtCursor(session.doc, editing.cursor) : null;
+  const editingText =
+    editing && editingBlock
+      ? format(messages.editing, {
+          name: editing.name,
+          block: messages.blocks[editingBlock] ?? editingBlock,
+        })
+      : null;
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -105,17 +163,35 @@ export function CollaborationPresence({
           {messages.readOnly}
         </span>
       )}
+      {editingText ? <span className="text-xs text-muted-foreground">{editingText}</span> : null}
       <div className="flex -space-x-2">
-        {visible.map((user) => (
-          <span
-            key={user.clientId}
-            title={user.isSelf ? `${user.name} (${messages.you})` : user.name}
-            className="flex size-7 items-center justify-center rounded-full border-2 border-background text-xs font-semibold text-white"
-            style={{ backgroundColor: user.color }}
-          >
-            {user.name.charAt(0).toUpperCase()}
-          </span>
-        ))}
+        {visible.map((user) => {
+          const idle = !user.isSelf && isPresenceIdle(seen.current.get(user.clientId) ?? clock, clock, idleAfterMs);
+          const name = user.isSelf ? `${user.name} (${messages.you})` : user.name;
+          return (
+            <button
+              key={user.clientId}
+              type="button"
+              title={name}
+              aria-label={user.isSelf ? name : format(messages.follow, { name: user.name })}
+              aria-pressed={following === user.clientId}
+              disabled={user.isSelf}
+              data-idle={idle ? "true" : undefined}
+              className={cn(
+                "flex size-7 items-center justify-center rounded-full border-2 border-background text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring",
+                idle && "opacity-40",
+              )}
+              style={{ backgroundColor: user.color }}
+              onClick={() => {
+                const next = nextFollow(following, user.clientId);
+                setFollowing(next);
+                if (next != null && editor) scrollCaretIntoView(editor.view.dom, user);
+              }}
+            >
+              {user.name.charAt(0).toUpperCase()}
+            </button>
+          );
+        })}
         {hidden > 0 && (
           <span
             className="flex size-7 items-center justify-center rounded-full border-2 border-background bg-muted text-xs font-medium text-muted-foreground"

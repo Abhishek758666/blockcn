@@ -5,6 +5,7 @@ import { dropPoint } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 import { createObjectUrlUpload, mediaNodeTypeForFile, type ObjectUrlUpload, type UploadFileFn } from "../../lib/mediaUpload";
 import { getMessages } from "../../editor-core/i18n/I18n";
+import { insertDataUrlImages, insertObjectUrlImages, splitPastedImages, type PasteImagesAs } from "./pasteImages";
 import { CLEARED_UPLOAD_ATTRS } from "./placeholderStatus";
 import { UploadManager, createUploadId, isCollaborativeEditor, type UploadErrorHandler } from "./uploadManager";
 
@@ -102,8 +103,21 @@ export function insertMediaFiles(
   }
   view.dispatch(tr.scrollIntoView());
 
-  for (const { id, file } of placeholders) manager.start(id, file, true);
+  // A locked editor or suggestion viewing drops the insert. Don't start an
+  // upload whose placeholder never landed.
+  for (const { id, file } of placeholders) {
+    if (uploadInDocument(view.state.doc, id)) manager.start(id, file, true);
+  }
   return true;
+}
+
+function uploadInDocument(doc: PMNode, id: string): boolean {
+  let found = false;
+  doc.descendants((node) => {
+    if (node.attrs.uploadId === id) found = true;
+    return !found;
+  });
+  return found;
 }
 
 function filesFrom(data: DataTransfer | null): File[] {
@@ -276,6 +290,10 @@ export interface MediaUploadOptions {
   accept?: readonly string[] | null;
   /** Largest file in bytes. Defaults to 10 MB with `createUploadFile` (like the example server), otherwise `null` (no limit). */
   maxSize?: number | null;
+  /** `upload` keeps the placeholder path. `dataUrl` and `objectUrl` insert images directly. */
+  pasteImagesAs?: PasteImagesAs;
+  /** Data URLs larger than this are skipped. Defaults to 1 MB. */
+  dataUrlMaxBytes?: number;
   /**
    * Called for each file that fails, before upload (type, size) or from
    * `uploadFile`. The block keeps an error state with Retry and Remove either way.
@@ -301,6 +319,8 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
       accept: undefined,
       maxSize: undefined,
       onUploadError: undefined,
+      pasteImagesAs: undefined,
+      dataUrlMaxBytes: undefined,
     };
   },
 
@@ -342,6 +362,8 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
   addProseMirrorPlugins() {
     const manager = () => this.storage.manager;
     const editor = this.editor;
+    const pasteAs = this.options.pasteImagesAs;
+    const dataUrlMaxBytes = this.options.dataUrlMaxBytes;
     return [
       new Plugin({
         key: mediaUploadPluginKey,
@@ -365,11 +387,16 @@ export const MediaUpload = Extension.create<MediaUploadOptions, MediaUploadStora
             const files = filesFrom(event.clipboardData);
             const current = manager();
             if (!files.length || !current || prefersText(event.clipboardData, files)) return false;
+            const { images, rest } = splitPastedImages(files, pasteAs);
+            if (images.length && pasteAs === "objectUrl") insertObjectUrlImages(view, images);
+            if (images.length && pasteAs === "dataUrl") void insertDataUrlImages(view, images, dataUrlMaxBytes);
+            if (!rest.length && images.length) return true;
+            const queued = rest.length ? rest : files;
             if (current.unavailableReason) {
-              current.notify(getMessages(editor).media.unavailable, files);
+              current.notify(getMessages(editor).media.unavailable, queued);
               return true;
             }
-            return insertMediaFiles(view, current, files);
+            return insertMediaFiles(view, current, queued);
           },
           handleDrop(view, event, _slice, moved) {
             const files = filesFrom(event.dataTransfer);

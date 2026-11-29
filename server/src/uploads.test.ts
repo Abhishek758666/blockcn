@@ -121,6 +121,26 @@ describe("uploads: quota", () => {
   });
 });
 
+describe("uploads: content sniffing", () => {
+  it("rejects an image/png whose body is SVG and leaves nothing on disk", async () => {
+    const app = await start({ allowAnonymous: false });
+    try {
+      const token = await signCollabToken({ permission: "upload" }, SECRET);
+      const form = new FormData();
+      form.append("file", new Blob(["<svg onload=\"alert(1)\"></svg>"], { type: "image/png" }), "a.png");
+      const res = await fetch(`${app.base}/api/upload`, {
+        method: "POST",
+        body: form,
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      assert.equal(res.status, 415);
+      assert.deepEqual(readdirSync(app.dir), []);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe("uploads: serving", () => {
   it("serves PDFs inline without the CSP sandbox (Chrome won't render a sandboxed PDF), everything else sandboxed", async () => {
     const app = await start({ allowAnonymous: false });

@@ -8,17 +8,19 @@ icon: Package
   The [Quick start](/docs/quick-start) covers the same steps with less detail. This page explains what each step does.
 </Callout>
 
-blockcn is published as a shadcn registry at `https://blockycn.vercel.app/r`. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a blockcn package.
+blockcn is published as a shadcn registry at `https://blockcn.dev/r`. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a blockcn package.
 
 ## Requirements
 
 | Requirement | Why |
 | --- | --- |
-| React 19 | The editor components use React 19 APIs. |
+| React 18.3 or 19 | Both are installed and rendered in CI. See [Supported stack](/docs/support). |
 | Tailwind CSS **v4** | The editor styles use v4 utilities and your theme tokens. |
 | A `src/` directory | Every registry file targets `src/…`. |
 | The `@/*` → `src/*` alias | The source imports `@/components/…`, `@/editor-core/…` and `@/lib/…`. |
 | shadcn initialized | Provides the theme CSS variables and `src/lib/utils.ts` (`cn`). |
+| `"node"` in `compilerOptions.types` | Vite's `tsconfig.app.json` lists only `vite/client`, so `process.env.NODE_ENV` does not typecheck until you add `"node"`. `shadcn init` already installs `@types/node`. |
+| npm, pnpm, yarn, or bun, with default settings | Each registry item lists every Tiptap package it needs at `3.29.0`, including the ones Tiptap only declares as peers (such as `yjs` for the drag handle), so `shadcn add` installs one matching set. No `.npmrc` changes. Keep those versions when you update other packages; see [Supported stack](/docs/support). |
 
 ## Install
 
@@ -63,7 +65,7 @@ npx shadcn@latest init
 ### Add the editor
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json
+npx shadcn@latest add https://blockcn.dev/r/editor-shell.json
 ```
 
 `editor-shell` pulls in its dependencies automatically:
@@ -71,7 +73,8 @@ npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json
 | Item | Contents |
 | --- | --- |
 | `editor-shell` | `Editor`, `useEditor`, side menu, formatting toolbar, outline, `editor.css` |
-| `editor-core` | Document schema, slash menu, block commands, editor context |
+| `editor-core` | Document schema, slash menu, block commands. No React. |
+| `editor-vanilla` | `mountBlockcnEditor(element)` : a DOM toolbar and slash menu for non-React pages. Depends on `editor-core` only. |
 | `editor-ui` | The Radix primitives the editor uses, under `components/editor/ui` |
 
 </Step>
@@ -79,47 +82,36 @@ npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json
 
 ### Add optional features (any time)
 
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/export-menu.json
-```
+Each add-on is its own registry item. Add the ones you need:
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/media-blocks.json
+npx shadcn@latest add https://blockcn.dev/r/<item>.json
 ```
 
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/excalidraw-block.json
-```
+| Item | Adds | Docs |
+| --- | --- | --- |
+| `table-toolbar` | Tables with row and column grips | [Blocks](/docs/blocks) |
+| `media-blocks` | Image, video, audio, file, embed, and gallery blocks, with uploads | [Blocks](/docs/blocks) |
+| `excalidraw-block` | Whiteboard block | [Blocks](/docs/blocks) |
+| `math` | KaTeX block and inline math | [Blocks](/docs/blocks) |
+| `columns` | 2–5 column layouts | [Blocks](/docs/blocks) |
+| `mentions` | `@` mentions | [Mentions recipe](/docs/recipes/mentions) |
+| `toc` | Table-of-contents block | [Blocks](/docs/blocks) |
+| `pages` | Links to your app's pages (`[[`) | [Page links](/docs/page-links) |
+| `link-preview` | Link, mention, bookmark, or embed for a pasted URL | [Link previews](/docs/link-preview) |
+| `export-menu` | HTML, Markdown, Word, and PDF export; Markdown, HTML, and Word import | [Content](/docs/content) |
+| `ai-menu` | Ask AI panel, slash actions, autocomplete | [AI](/docs/ai) |
+| `collaboration` | Real-time editing with Yjs, carets, presence | [Collaboration](/docs/collaboration) |
+| `comments` | Comment threads on text | [Comments](/docs/comments) |
+| `suggestions` | Suggesting mode (tracked changes) | [Suggestions](/docs/suggestions) |
+| `versions` | Version history | [Version history](/docs/versions) |
+| `editor-vanilla` | `mountBlockcnEditor(element)` for pages without React | [Basic editor](/docs/basic) |
 
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
-```
-
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json
-```
-
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/collaboration.json
-```
-
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/math.json
-```
-
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/columns.json
-```
-
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/mentions.json
-```
-
-```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/toc.json
-```
+Each add-on's factory (`table()`, `math()`, …) comes from its own item; [Custom blocks](/docs/custom-blocks) lists the import paths. Versions and the exact command for every item are on [Registry](/docs/registry).
 
 Installing a feature only copies its files. It appears in the editor once you register it, which each guide explains.
+
+Mermaid, which the whiteboard uses, imports KaTeX 0.16. The math add-on imports KaTeX 0.19. In Vite, add `katex` to `resolve.dedupe` so both resolve to the copy your app installed. The demo does this. Without it, a pnpm install keeps both, about 77 KB gzip each. Mermaid calls `renderToString` with `output: "mathml"` or `"htmlAndMathml"`, which 0.19 still supports.
 
 </Step>
 </Steps>
@@ -162,6 +154,8 @@ Installing a feature only copies its files. It appears in the editor once you re
       <File name="mediaUrl.ts" />
       <File name="mediaUpload.ts" />
       <File name="emoji.ts" />
+      <File name="emojiData.ts" />
+      <File name="emojiMeta.ts" />
       <File name="colorPalette.ts" />
       <File name="utils.ts (from shadcn init)" />
     </Folder>

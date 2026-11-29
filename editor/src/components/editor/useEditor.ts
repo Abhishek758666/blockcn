@@ -5,7 +5,7 @@ import {
 } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
-import { editorExtensions } from "../../editor-core/schema/extensions";
+import { editorExtensions } from "./reactExtensions";
 import { DEFAULT_EDITOR_CONTENT } from "../../editor-core/schema/demoContent";
 import { NOT_AN_EDIT_META } from "../../editor-core/changeMeta";
 
@@ -141,7 +141,7 @@ function useResolvedEditor(
   useEffect(() => {
     const previous = seenExtensions.current;
     seenExtensions.current = extensions;
-    if (!import.meta.env.DEV || !omittedDeps || previous === null) return;
+    if (process.env.NODE_ENV === "production" || !omittedDeps || previous === null) return;
     if (previous !== extensions) {
       console.warn(
         "useEditor: extensions changed between renders without deps. The editor is created once; pass deps to recreate it when extensions change.",

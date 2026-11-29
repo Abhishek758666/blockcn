@@ -37,6 +37,7 @@ import {
   ASK_AI_ACTIONS,
   actionRewrites,
   groupAskAIActions,
+  textForAction,
   type AskAIAction,
   type AskAIActionId,
 } from "./actions";
@@ -47,9 +48,10 @@ import type {
   HttpTransportOptions,
 } from "./transport";
 import { collectAskAIContext, type AskAIContextOptions } from "./documentContext";
+import { writingAllowed } from "./writingAllowed";
 import { useTypewriter } from "./useTypewriter";
-import { useMessages } from "../../../editor-core/i18n/context";
-import { useDirection } from "../../../editor-core/direction";
+import { useMessages } from "../../../components/editor/messagesContext";
+import { useDirection } from "../useDirection";
 import "./ai.css";
 
 export interface AskAIPanelProps {
@@ -70,6 +72,8 @@ export interface AskAIPanelProps {
   context?: AskAIContextOptions | false;
   /** Menu actions. Defaults to the built-in list. The server must know each id. */
   actions?: readonly AskAIAction[];
+  /** Sent on every request as `systemPrompt`. */
+  systemPrompt?: string;
 }
 
 const FLOATING_MIDDLEWARE = [offset(8), flip(), shift({ padding: 8 })];
@@ -153,6 +157,7 @@ export function AskAIPanel({
   headers,
   context,
   actions = ASK_AI_ACTIONS,
+  systemPrompt,
 }: AskAIPanelProps) {
   const aiState = useEditorState({
     editor,
@@ -295,6 +300,16 @@ export function AskAIPanel({
     });
   }, [open, previewing, mode, from, to, editor]);
 
+  // The preview is in the document at the caret. Bring it into view once,
+  // so a short window doesn't leave the loading state below the fold.
+  useEffect(() => {
+    if (!open || !previewing) return;
+    const frame = requestAnimationFrame(() => {
+      editor.storage.askAI.previewElement?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, previewing, editor]);
+
   // Preview phase: follow the preview block every frame as it grows.
   useEffect(() => {
     if (!open || !previewing || !panelRef.current) return;
@@ -321,11 +336,13 @@ export function AskAIPanel({
   };
 
   const previewTarget = (actionId: string): AskAIPreview => {
+    const diff = actions.find((entry) => entry.id === actionId)?.diff && selectedText ? selectedText : undefined;
     if (mode === "selection" && selectedText) {
       return {
         placement: rewritesSelection(actionId) ? "replace" : "below",
         from,
         to,
+        ...(diff ? { diff } : {}),
       };
     }
     // Generating on an empty line fills that line instead of adding below it.
@@ -339,10 +356,15 @@ export function AskAIPanel({
   };
 
   const runRequest = (base: AskAIRequest) => {
-    const request: AskAIRequest =
-      context === false
-        ? base
-        : { ...base, context: collectAskAIContext(editor.state.doc, from, to, context) };
+    if (!writingAllowed(editor)) return;
+    const action = actions.find((entry) => entry.id === base.action);
+    const documentText = editor.state.doc.textBetween(0, editor.state.doc.content.size, "\n\n");
+    const request: AskAIRequest = {
+      ...base,
+      text: textForAction(action, base.text ?? "", documentText),
+      ...(systemPrompt ? { systemPrompt } : {}),
+      ...(context === false ? {} : { context: collectAskAIContext(editor.state.doc, from, to, context) }),
+    };
     lastRequestRef.current = request;
     editor
       .chain()

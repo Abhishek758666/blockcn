@@ -39,8 +39,20 @@ export const BLOCK_TYPE_META: Record<BlockType, BlockTypeMeta> = {
   heading4: {
     type: "heading4",
     label: "Heading 4",
-    description: "Smallest section heading",
+    description: "Smaller section heading",
     keywords: ["h4", "heading", "basic"],
+  },
+  heading5: {
+    type: "heading5",
+    label: "Heading 5",
+    description: "Small section heading",
+    keywords: ["h5", "heading", "basic"],
+  },
+  heading6: {
+    type: "heading6",
+    label: "Heading 6",
+    description: "Smallest section heading",
+    keywords: ["h6", "heading", "basic"],
   },
   bulletList: {
     type: "bulletList",

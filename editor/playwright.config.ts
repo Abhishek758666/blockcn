@@ -14,7 +14,16 @@ const data = mkdtempSync(path.join(os.tmpdir(), "blockcn-e2e-"));
 export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // One worker. The functional suite should finish within 4 minutes; the
+  // measured time is recorded on the Q1 line in FIX_PROGRESS.md.
+  expect: {
+    timeout: 10_000,
+    toHaveScreenshot: {
+      animations: "disabled",
+      caret: "hide",
+      scale: "css",
+    },
+  },
   fullyParallel: false,
   workers: 1,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",

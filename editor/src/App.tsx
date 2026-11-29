@@ -1,15 +1,18 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { DEFAULT_EDITOR_CONTENT, useEditor } from "@/components/editor/useEditor";
-import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
+import { useEditor } from "@/components/editor/useEditor";
+import { useAutosave } from "@/components/editor/useAutosave";
+import { EditorPage } from "@/demo/EditorPage";
+import { buildDemoKit } from "@/demo/kit";
+import { readDemoParams } from "@/demo/params";
+import { sampleLocale } from "@/demo/sampleLocale";
+import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
+import { loadDemo, saveDemo } from "@/demo/storage";
 import { takeUrlParam } from "@/demoUrlToken";
 
 // Collaboration (Yjs, Hocuspocus) is only downloaded for ?room= pages.
 const CollaborativeEditorPage = lazy(() => import("@/demo/CollaborativeEditorPage"));
-
-// Open /?dir=rtl to check right-to-left layout.
-const DIR = new URLSearchParams(window.location.search).get("dir") === "rtl" ? "rtl" : undefined;
 
 const COLLAB_URL =
   import.meta.env.VITE_COLLAB_URL ?? "ws://localhost:8001/collaboration";
@@ -28,7 +31,7 @@ function App() {
       <TooltipProvider>
         {room ? (
           <Suspense fallback={null}>
-            <CollaborativeEditorPage room={room} url={COLLAB_URL} token={COLLAB_TOKEN} dir={DIR} />
+            <CollaborativeEditorPage room={room} url={COLLAB_URL} token={COLLAB_TOKEN} />
           </Suspense>
         ) : (
           <LocalEditorPage />
@@ -39,8 +42,24 @@ function App() {
 }
 
 function LocalEditorPage() {
-  const editor = useEditor({ extensions: LOCAL_EXTENSIONS, content: DEFAULT_EDITOR_CONTENT });
-  return <EditorPage editor={editor} dir={DIR} />;
+  const params = useMemo(() => readDemoParams(window.location.search), []);
+  const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
+  const [initial] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
+  const editor = useEditor(
+    { extensions: kit.extensions, content: initial, editable: !params.readOnly },
+    [kit.extensions, params.readOnly],
+  );
+  useAutosave(editor, (json) => saveDemo("local", json));
+  useEffect(() => startBelowCover(editor), [editor]);
+  return (
+    <EditorPage
+      editor={editor}
+      dir={params.dir}
+      messages={params.lang === "de" ? sampleLocale : undefined}
+      chrome={kit.chrome}
+      comments={params.addons.has("comments")}
+    />
+  );
 }
 
 // A collaboration token from ?token= (handy for trying read-only links) or VITE_COLLAB_TOKEN.

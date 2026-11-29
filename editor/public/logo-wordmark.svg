@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="24" viewBox="0 0 112 24" fill="none" role="img" aria-label="blockcn">
+  <style>
+    .tx { fill: #171717 }
+    @media (prefers-color-scheme: dark) { .tx { fill: #fafafa } }
+  </style>
+  <rect x="2" y="2" width="9" height="9" rx="2.5" fill="#437cfc"/>
+  <rect x="13" y="2" width="9" height="9" rx="2.5" fill="#437cfc" fill-opacity=".55"/>
+  <rect x="2" y="13" width="20" height="9" rx="2.5" fill="#437cfc" fill-opacity=".3"/>
+  <text class="tx" x="32" y="17.5" font-family="'Geist Variable', Geist, ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="600" letter-spacing="-0.4">blockcn</text>
+</svg>

@@ -8,6 +8,7 @@ import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
 import { mentionExtensions } from "@/components/editor/addons/mentions";
 import { tocExtensions } from "@/components/editor/addons/toc";
+import { createPageExtensions } from "@/components/editor/pages/pages";
 import { createEditor, fullSchemaExtensions } from "@/test/editor";
 // The example server's seeding code and template (server/src/collab).
 import { jsonToYXmlFragment } from "../../../../../server/src/collab/seed";
@@ -19,13 +20,19 @@ const extensions = [
   ...mathExtensions,
   ...mentionExtensions,
   ...tocExtensions,
+  ...createPageExtensions({ fetchPages: () => [] }),
 ];
 
-/** What an editor makes of `content`: schema defaults filled in. */
+/**
+ * What an editor makes of `content`: schema defaults filled in. Copied as
+ * JSON because under jsdom an attribute array (the gallery's images) comes
+ * back from another realm, and Yjs rejects values whose constructor is not
+ * this realm's Array or Object. A real seed is plain JSON anyway.
+ */
 function normalized(content: unknown) {
   const editor = createEditor(content as never, extensions);
   try {
-    return editor.getJSON();
+    return JSON.parse(JSON.stringify(editor.getJSON()));
   } finally {
     editor.destroy();
   }

@@ -6,7 +6,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 
 afterEach(() => cleanup());
 
@@ -53,6 +53,7 @@ describe("toggle open state is local view state", () => {
     fireEvent.click(chevron());
     await waitFor(() => expect(toggle().dataset.open).toBe("false"));
     expect(chevron().getAttribute("aria-expanded")).toBe("false");
+    expect(chevron().getAttribute("aria-controls")).toBe(document.querySelector(".toggle-body")?.id);
     expect(editor.getJSON()).toEqual(before);
     expect(docChanges).toBe(0);
     expect(editor.can().undo()).toBe(false);

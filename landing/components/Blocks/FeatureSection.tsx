@@ -2,45 +2,74 @@
 
 import { cn } from "@/lib/utils";
 import {
+  Check,
+  Code2,
+  FileText,
   Heading1,
   ImageIcon,
+  Languages,
   LayoutGrid,
   ListTodo,
+  type LucideIcon,
+  Slash,
   Sparkles,
+  Table2,
   Users,
+  Wand2,
+  X,
+  AlignLeft,
+  Share2,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Logo } from "./logo";
 import Text from "../ui/text";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const features: {
   title: string;
   description: string;
+  icon: LucideIcon;
   visual: ReactNode;
+  /** Wide cards fill half the row on desktop; the rest share a row in thirds. */
+  wide?: boolean;
 }[] = [
-  {
-    title: "Ask AI",
-    description:
-      "Rewrite, summarize, or translate in the page. Bring your own model, then accept or reject the result.",
-    visual: <AskAIVisual />,
-  },
   {
     title: "Live collaboration",
     description:
       "Edit together with live cursors, names, and presence. Self-host it, or point it at the cloud.",
+    icon: Users,
     visual: <CollabVisual />,
+    wide: true,
+  },
+  {
+    title: "Ask AI",
+    description:
+      "Rewrite, summarize, or translate in the page. Bring your own model, then accept or reject the result.",
+    icon: Sparkles,
+    visual: <AskAIVisual />,
+    wide: true,
   },
   {
     title: "Slash commands",
-    description:
-      "Type / to insert a block, then drag the handle to reorder it.",
+    description: "Type / to insert a block, then drag the handle to reorder it.",
+    icon: Slash,
     visual: <SlashVisual />,
   },
   {
     title: "Media and tables",
     description:
       "Images, real tables, and whiteboards live in the page with the rest of the document.",
+    icon: Table2,
     visual: <MediaVisual />,
+  },
+  {
+    title: "HTML and Markdown export",
+    description:
+      "Turn any page into clean HTML or Markdown for your API, CMS, or repo.",
+    icon: Share2,
+    visual: <ExportVisual />,
   },
 ];
 
@@ -48,23 +77,22 @@ export function FeaturesSection() {
   return (
     <section
       id="features"
-      className="w-full scroll-mt-24 border-x border-b px-6"
+      className="relative border-x border-b w-full scroll-mt-24 -mt-2"
     >
-      <div className="border-x px-10 relative">
-        <div
-              className="w-10 h-full absolute top-0 left-0 scroll-mt-24 border-r bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
+     
+      <div className="relative isolate overflow-hidden">
+        {/* Soft primary wash behind the cards */}
+        {/* <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_40%_at_15%_10%,color-mix(in_oklab,var(--primary)_12%,transparent),transparent),radial-gradient(ellipse_50%_40%_at_90%_60%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent)]"
+        /> */}
 
-        />
-          <div
-              className="w-10 h-full absolute top-0 right-0 scroll-mt-24 border-l bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
-
-        />
         <motion.div
-          className="px-6 pt-16 pb-14 text-center"
+          className="px-6 pt-16 pb-12 text-center border-b"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.5, ease: EASE }}
         >
           <Text variant="heading2" className="mx-auto">
             Everything a real editor needs.
@@ -75,7 +103,7 @@ export function FeaturesSection() {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 gap-px border-t bg-border md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 p-6 pb-16 md:grid-cols-6">
           {features.map((feature, index) => (
             <FeatureCard key={feature.title} {...feature} index={index} />
           ))}
@@ -88,93 +116,205 @@ export function FeaturesSection() {
 function FeatureCard({
   title,
   description,
+  icon: Icon,
   visual,
+  wide,
   index,
-}: {
-  title: string;
-  description: string;
-  visual: ReactNode;
-  index: number;
-}) {
+}: (typeof features)[number] & { index: number }) {
   const reduce = useReducedMotion() === true;
 
   return (
     <motion.div
-      className="flex h-full flex-col bg-background"
-      initial={{ opacity: reduce ? 1 : 0 }}
-      whileInView={{ opacity: 1 }}
+      // Same glass bezel as the hero editor
+      className={cn(
+        "rounded-[22px] bg-white/60 p-1.5 shadow-[0_12px_32px_-16px] shadow-primary/25 ring-1 ring-border/70 backdrop-blur-md dark:bg-white/5 dark:ring-white/10",
+        wide ? "md:col-span-3" : "md:col-span-2",
+      )}
+      initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
       transition={{
         duration: reduce ? 0 : 0.5,
         delay: reduce ? 0 : index * 0.08,
-        ease: [0.22, 1, 0.36, 1],
+        ease: EASE,
       }}
     >
-      <div className="flex min-h-72 flex-1 items-center justify-center px-8 py-10">
-        {visual}
-      </div>
-      <div className="px-8 pb-10">
-        <h3 className="text-base font-semibold tracking-tight text-foreground">
-          {title}
-        </h3>
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+      <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-linear-to-b from-primary/[0.07] to-card to-60% ring-1 ring-black/5 dark:ring-white/10">
+        <div className="px-7 pt-7">
+          {wide && (
+            <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-background shadow-[0_6px_16px_-6px_rgba(0,0,0,0.2)] ring-1 ring-border">
+              <Icon className="size-5 text-primary" />
+            </div>
+          )}
+          <h3 className="text-lg font-medium tracking-tight text-foreground">
+            {title}
+          </h3>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        </div>
+        <div
+          className={cn(
+            "flex flex-1 items-end justify-center px-7 pt-8",
+            wide ? "min-h-72 pb-0" : "min-h-56 pb-7",
+          )}
+        >
+          {visual}
+        </div>
       </div>
     </motion.div>
   );
 }
 
-function AskAIVisual() {
+/** Small primary disc with the blockcn mark, used as the hub in the visuals. */
+function BrandDisc({ className }: { className?: string }) {
   return (
-    <div className="flex w-full max-w-md flex-col gap-3">
-      <div className="flex items-end justify-end gap-2">
-        <div className="max-w-[16rem] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-6 text-primary-foreground">
-          Rewrite this paragraph so it reads shorter.
-        </div>
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-medium text-white dark:bg-neutral-200 dark:text-neutral-900">
-          A
-        </div>
-      </div>
-      <div className="flex items-end gap-2">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background">
-          <Sparkles className="size-3.5 text-primary" />
-        </div>
-        <div className="max-w-[18rem] rounded-2xl rounded-bl-md border bg-background px-4 py-3 text-sm leading-6 text-muted-foreground shadow-sm">
-          Here’s a tighter version. Accept it to drop the text into the page.
-        </div>
+    <div className={cn("rounded-full p-2", className)}>
+      <div className="flex size-16 items-center justify-center rounded-full bg-white shadow-lg shadow-primary/40">
+        {/* The logo is drawn in var(--primary); repaint only the logo white */}
+        <span className="flex" style={{ "--primary": "white" } as CSSProperties}>
+          <Logo size={28} aria-hidden />
+        </span>
       </div>
     </div>
   );
 }
 
 function CollabVisual() {
+  // Positions on a 400×200 canvas, arcs centred on (200, 200)
   const people = [
-    { name: "L", color: "bg-sky-500", position: "top-[8%] left-1/2 -translate-x-1/2" },
-    { name: "M", color: "bg-indigo-400", position: "top-1/2 right-[6%] -translate-y-1/2" },
-    { name: "K", color: "bg-emerald-500", position: "bottom-[10%] left-[12%]" },
+    { initial: "L", color: "bg-sky-500", x: 44, y: 110 },
+    { initial: "M", color: "bg-indigo-500", x: 290, y: 44 },
+    { initial: "K", color: "bg-emerald-500", x: 372, y: 150 },
+    { initial: "R", color: "bg-rose-500", x: 130, y: 100 },
+    { initial: "S", color: "bg-amber-500", x: 300, y: 125 },
   ];
 
   return (
-    <div className="relative size-56">
-      <div className="absolute inset-0 rounded-full border border-neutral-200 dark:border-white/10" />
-      <div className="absolute inset-8 rounded-full border border-neutral-200 dark:border-white/10" />
-      <div className="absolute inset-[4.5rem] rounded-full border border-neutral-200 dark:border-white/10" />
-      <div className="absolute top-1/2 left-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <Users className="size-5" />
-      </div>
+    <div className="relative aspect-[2/1] w-full max-w-md">
+      <svg
+        viewBox="0 0 400 200"
+        className="absolute inset-0 size-full"
+        fill="none"
+        aria-hidden
+      >
+        <path
+          d="M 20 200 A 180 180 0 0 1 380 200"
+          stroke="var(--border)"
+          strokeWidth={2}
+        />
+        <path
+          d="M 80 200 A 120 120 0 0 1 320 200"
+          stroke="var(--border)"
+          strokeWidth={2}
+        />
+        {/* Highlighted stretches of each arc */}
+        <path
+          d="M 20 200 A 180 180 0 0 1 380 200"
+          pathLength={1}
+          strokeDasharray="0.18 0.32 0.14 1"
+          strokeDashoffset={-0.22}
+          stroke="var(--primary)"
+          strokeOpacity={0.6}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+        <path
+          d="M 80 200 A 120 120 0 0 1 320 200"
+          pathLength={1}
+          strokeDasharray="0.16 0.4 0.12 1"
+          strokeDashoffset={-0.12}
+          stroke="var(--primary)"
+          strokeOpacity={0.6}
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+      </svg>
+
       {people.map((person) => (
         <div
-          key={person.name}
+          key={person.initial}
           className={cn(
-            "absolute flex size-8 items-center justify-center rounded-full text-[11px] font-medium text-white",
+            "absolute flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-medium text-white shadow-md ring-4 ring-background",
             person.color,
-            person.position,
           )}
+          style={{ left: `${person.x / 4}%`, top: `${person.y / 2}%` }}
         >
-          {person.name}
+          {person.initial}
         </div>
       ))}
+
+      {/* A live cursor with its name tag */}
+      <div
+        className="absolute flex items-start"
+        style={{ left: "58%", top: "62%" }}
+      >
+        <svg viewBox="0 0 16 16" className="size-4 text-indigo-500" aria-hidden>
+          <path d="M1 1l5 14 2-6 6-2z" fill="currentColor" />
+        </svg>
+        <span className="mt-3 rounded-md bg-indigo-500 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          Maya
+        </span>
+      </div>
+
+      <BrandDisc className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/3" />
+    </div>
+  );
+}
+
+function AskAIVisual() {
+  return (
+    <div className="relative h-60 w-full max-w-md">
+      {/* The page being edited */}
+      <div className="absolute top-0 bottom-0 left-0 w-[78%] rounded-t-xl border border-b-0 bg-background p-5 shadow-sm">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <AlignLeft className="size-4 text-muted-foreground" />
+          Launch notes
+        </div>
+        <div className="mt-4 space-y-2.5">
+          <div className="h-2 w-full rounded-full bg-muted" />
+          <div className="h-2 w-11/12 rounded-full bg-muted" />
+          {/* The selection the AI is working on */}
+          <div className="h-2 w-4/5 rounded-full bg-primary/30" />
+          <div className="h-2 w-3/5 rounded-full bg-primary/30" />
+          <div className="h-2 w-5/6 rounded-full bg-muted" />
+          <div className="h-2 w-2/3 rounded-full bg-muted" />
+        </div>
+      </div>
+
+      {/* Floating Ask AI menu */}
+      <div className="absolute top-14 right-0 w-52 rounded-xl border bg-background p-1.5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.35)]">
+        <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-primary">
+          <Sparkles className="size-3.5" />
+          Ask AI
+        </div>
+        {[
+          { icon: Wand2, label: "Improve writing", active: true },
+          { icon: AlignLeft, label: "Summarize" },
+          { icon: Languages, label: "Translate" },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className={cn(
+              "flex items-center gap-2 rounded-md px-2 py-1.5 text-xs",
+              item.active
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground",
+            )}
+          >
+            <item.icon className="size-3.5 shrink-0" />
+            {item.label}
+          </div>
+        ))}
+        <div className="mt-1.5 flex gap-1.5 border-t px-1 pt-2 pb-0.5">
+          <span className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-1 text-[11px] font-medium text-primary-foreground">
+            <Check className="size-3" /> Accept
+          </span>
+          <span className="flex flex-1 items-center justify-center gap-1 rounded-md border py-1 text-[11px] font-medium text-muted-foreground">
+            <X className="size-3" /> Reject
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -213,7 +353,7 @@ function MediaVisual() {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <div className="relative h-28 overflow-hidden rounded-xl border bg-linear-to-br from-primary/25 via-sky-100 to-background shadow-sm dark:via-primary/15 dark:to-background">
+      <div className="relative h-24 overflow-hidden rounded-xl border bg-linear-to-br from-primary/25 via-sky-100 to-background shadow-sm dark:via-primary/15 dark:to-background">
         <svg
           viewBox="0 0 120 48"
           className="absolute inset-x-4 top-5 h-10 text-primary/70"
@@ -242,6 +382,45 @@ function MediaVisual() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function ExportVisual() {
+  return (
+    <div className="relative flex h-40 w-full max-w-sm items-center justify-between">
+      <svg
+        viewBox="0 0 320 160"
+        className="absolute inset-0 size-full"
+        preserveAspectRatio="none"
+        fill="none"
+        aria-hidden
+      >
+        <path d="M 0 30 Q 160 -10 320 30" stroke="var(--border)" strokeWidth={2} />
+        <path d="M 0 130 Q 160 170 320 130" stroke="var(--border)" strokeWidth={2} />
+        <path
+          d="M 50 80 L 270 80"
+          stroke="var(--primary)"
+          strokeOpacity={0.35}
+          strokeWidth={2}
+          strokeDasharray="4 6"
+        />
+      </svg>
+
+      <ExportChip icon={FileText} label=".md" />
+      <BrandDisc className="relative" />
+      <ExportChip icon={Code2} label=".html" />
+    </div>
+  );
+}
+
+function ExportChip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <div className="relative flex flex-col items-center gap-1.5">
+      <div className="flex size-12 items-center justify-center rounded-full bg-background shadow-[0_6px_16px_-6px_rgba(0,0,0,0.2)] ring-1 ring-border">
+        <Icon className="size-5 text-primary" />
+      </div>
+      <span className="font-mono text-[11px] text-muted-foreground">{label}</span>
     </div>
   );
 }

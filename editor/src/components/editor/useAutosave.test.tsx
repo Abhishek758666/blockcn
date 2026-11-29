@@ -77,7 +77,7 @@ describe("useAutosave", () => {
 
   it("goes idle → dirty → saving → saved, after the debounce", async () => {
     let finish!: () => void;
-    const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const save = vi.fn((_json: JSONContent) => new Promise<void>((resolve) => (finish = resolve)));
     const { editor, result } = setup(save);
     expect(result.current.status).toBe("idle");
     act(() => {
@@ -378,5 +378,32 @@ describe("R3: autosave across editor swaps", () => {
     expect(warning).not.toMatch(/unmounted|Can't perform a React state update/i);
     spy.mockRestore();
     editor.destroy();
+  });
+});
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", C1).
+describe("audit 2026-11-15: autosave", () => {
+  it("C1 saves the last edit when the hook unmounts before the editor is destroyed mid-save", async () => {
+    let finish: () => void = () => {};
+    const save = vi.fn((_json: JSONContent) => new Promise<void>((resolve) => (finish = resolve)));
+    const editor = createEditor(doc(p(text("a"))));
+    const { unmount } = renderHook(() => useAutosave(editor, save, { debounceMs: 10 }));
+    act(() => {
+      type(editor, "b");
+    });
+    await act(async () => vi.advanceTimersByTime(20));
+    expect(save).toHaveBeenCalledTimes(1);
+    act(() => {
+      type(editor, "c");
+    });
+    unmount();
+    editor.destroy();
+    await act(async () => {
+      finish();
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    finish();
+    await act(async () => vi.advanceTimersByTimeAsync(100));
+    expect(JSON.stringify(save.mock.calls.at(-1)?.[0])).toContain("abc");
   });
 });

@@ -67,8 +67,10 @@ it("Mod-a selects the current block, and the next press selects every block", ()
   editor.commands.setTextSelection(1);
   press("Mod-a");
   expect(selectedTopLevelBlocks(editor.state)).toHaveLength(1);
+  expect(editor.state.selection.visible).toBe(true);
   press("Mod-a");
   expect(selectedTopLevelBlocks(editor.state)).toHaveLength(5);
+  expect(editor.state.selection.visible).toBe(true);
 });
 
 it("deletes five selected blocks in one undo step", () => {

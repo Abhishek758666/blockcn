@@ -24,6 +24,8 @@ export const CSS = {
   h2: "font-size:1.5em;line-height:1.25;margin:20px 0 12px;font-weight:700",
   h3: "font-size:1.25em;line-height:1.25;margin:16px 0 8px;font-weight:600",
   h4: "font-size:1.1em;line-height:1.25;margin:16px 0 8px;font-weight:600",
+  h5: "font-size:1em;line-height:1.25;margin:16px 0 8px;font-weight:600",
+  h6: "font-size:0.875em;line-height:1.25;margin:16px 0 8px;font-weight:600",
   p: "margin:0 0 16px",
   ul: "margin:0 0 16px;padding-left:24px",
   ol: "margin:0 0 16px;padding-left:24px",
@@ -60,12 +62,52 @@ export function withAlign(style: string, node: JSONContent): string {
 
 const MEDIA_MARGIN = { left: "0 auto 0 0", center: "0 auto", right: "0 0 0 auto" } as const;
 
+function percent(value: number | null, fallback: number): number {
+  if (value == null || Number.isNaN(value)) return fallback;
+  return Math.min(100, Math.max(0, value));
+}
+
+/** Non-destructive crop and rotation. Empty when the image is uncropped and unrotated. */
+export function imageFrameCss(node: JSONContent): string {
+  const rotate = attrNumber(node, "rotate") ?? 0;
+  const cropX = attrNumber(node, "cropX");
+  const cropY = attrNumber(node, "cropY");
+  const cropWidth = attrNumber(node, "cropWidth");
+  const cropHeight = attrNumber(node, "cropHeight");
+  const parts: string[] = [];
+  if (rotate) parts.push(`transform:rotate(${Math.round(rotate)}deg)`);
+  // Any one value crops. A missing or 0 offset cuts nothing; a missing or 0 size keeps the full edge.
+  const cropped = [cropX, cropY, cropWidth, cropHeight].some((value) => value != null && value > 0);
+  if (cropped) {
+    const x = percent(cropX != null && cropX > 0 ? cropX : null, 0);
+    const y = percent(cropY != null && cropY > 0 ? cropY : null, 0);
+    const width = percent(cropWidth != null && cropWidth > 0 ? cropWidth : null, 100);
+    const height = percent(cropHeight != null && cropHeight > 0 ? cropHeight : null, 100);
+    const right = percent(100 - x - width, 0);
+    const bottom = percent(100 - y - height, 0);
+    parts.push(`clip-path:inset(${y}% ${right}% ${bottom}% ${x}%)`);
+  }
+  return parts.join(";");
+}
+
+/** The crop and rotate declarations as separate style fields, for the live image view. */
+export function imageFrameStyle(attrs: Record<string, unknown>): { transform?: string; clipPath?: string } {
+  const style: { transform?: string; clipPath?: string } = {};
+  for (const part of imageFrameCss({ attrs }).split(";")) {
+    const [key, value] = part.split(":");
+    if (key === "transform" && value) style.transform = value;
+    if (key === "clip-path" && value) style.clipPath = value;
+  }
+  return style;
+}
+
 export function mediaBoxStyle(node: JSONContent, base: string): string {
   const align = attrString(node, "align");
   const margin = MEDIA_MARGIN[align === "left" || align === "right" ? align : "center"];
   const width = attrNumber(node, "width");
   const widthStyle = width && width > 0 ? `;width:${Math.round(width)}px` : "";
-  return `${base};margin:${margin}${widthStyle}`;
+  const frame = imageFrameCss(node);
+  return `${base};margin:${margin}${widthStyle}${frame ? `;${frame}` : ""}`;
 }
 
 export function figure(inner: string, caption: string | null): string {

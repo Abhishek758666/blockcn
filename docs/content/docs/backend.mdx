@@ -11,6 +11,7 @@ Ask AI and collaboration ship as clients only. This repo includes one Express se
 | `POST /api/ai` | Ask AI. Streams plain text (or SSE) from Gemini, Claude or OpenAI. |
 | `ws://<host>/collaboration` | Collaboration. A Hocuspocus WebSocket. |
 | `POST /api/upload` | Media uploads. Off unless `ENABLE_UPLOADS=true`. |
+| `/api/versions/:room` | Version history. Read tokens list and preview; write tokens save, delete, and restore. |
 
 Each room is saved as a Yjs file under `data/` (or in SQLite), so documents survive a restart.
 
@@ -140,7 +141,8 @@ Browsers on `localhost` can call the server directly. For anything else, list yo
 ## How it behaves
 
 - **Ask AI:** `POST /api/ai` with `{ action, text?, instruction?, param?, context? }` ([full contract](/docs/ai#backend-contract)). Unknown actions, a missing or malformed `param` and bad JSON return `400`. Errors are JSON `{ error }`. A successful response is `text/plain`, written in chunks as the model streams, with the header `X-Blockcn-Stream: v1`; send `Accept: text/event-stream` (what `sseTransport` does) to get `data: {"text": …}` events instead. If the provider fails after text has been sent, the response doesn't just end: plain text ends with a trailer, `\n\u0000BLOCKCN_ERROR:{"error":"…","reason":"…"}`, and SSE with `event: error` and the same JSON, with no `[DONE]`. `reason` is `max_tokens` (hit the output cap), `refusal` (the model declined) or `error`. With Gemini, any finish reason other than `STOP` counts: `RECITATION`, `OTHER` and reasons added later are reported as `error` (stopped early), never as a finished answer. Failures before any text are `502` with `{ error, reason }`. The editor's transports read both and show the response as cut off. The selection and document context go in the user message inside tags with a random per-request token, and the system prompt tells the model to treat them as data. Provider errors are logged on the server and returned as a generic message.
-- **Collaboration:** the room name passed to `useCollaboration` is the document name. The server checks the name, then the token, before it loads anything. It writes the document back a couple of seconds after edits stop. On `SIGINT`/`SIGTERM` it stops accepting connections, closes open ones, and waits for every pending write (up to `COLLAB_SHUTDOWN_TIMEOUT_MS`) before exiting. [Deployment checklist](/docs/collaboration#deploy).
+- **Collaboration:** the room name passed to `useCollaboration` is the document name. The server checks the name, then the token, before it loads anything. It writes the document back a couple of seconds after edits stop. On `SIGINT`/`SIGTERM` it stops accepting connections, closes open ones, and waits for every pending write (up to `COLLAB_SHUTDOWN_TIMEOUT_MS`) before exiting. [Deployment checklist](/docs/collaboration#deploy). `COLLAB_GC=off` keeps deleted text in the room file so a [version snapshot](/docs/versions) can be restored after a restart. The file then grows with every edit.
+- **Versions:** `/api/versions/:room` stores snapshots beside the room. A read token can list and fetch; a write token can save, delete, and `POST /:id/restore`. See [Version history](/docs/versions).
 
 ## Uploads
 

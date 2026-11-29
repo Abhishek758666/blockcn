@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeUrl } from "@/lib/mediaUrl";
+import { allowedEmbedSrc, safeUrl } from "@/lib/mediaUrl";
 
 describe("safeUrl", () => {
   it.each([
@@ -44,5 +44,12 @@ describe("safeUrl", () => {
   it("rejects non-strings", () => {
     expect(safeUrl(null)).toBeNull();
     expect(safeUrl(42)).toBeNull();
+  });
+});
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", S3).
+describe("audit 2026-11-15: embeds", () => {
+  it("S3 allowedEmbedSrc rejects plain http, as its doc comment says", () => {
+    expect(allowedEmbedSrc("http://www.youtube.com/embed/x", ["youtube.com"])).toBeNull();
   });
 });

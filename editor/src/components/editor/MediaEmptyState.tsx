@@ -10,7 +10,7 @@ import {
 } from "./ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { format, type Messages } from "../../editor-core/i18n/messages";
 import { acceptForKind, validateUploadFile } from "../../lib/mediaUpload";
 import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
@@ -54,9 +54,17 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
   const messages = useMessages(editor).media;
   const name = { name: task.file.name };
   const failed = task.status === "error";
+  const bucket = Math.floor(task.progress / 25) * 25;
+  const [spoken, setSpoken] = useState("");
+  useEffect(() => {
+    setSpoken(failed ? "" : format(messages.uploadingProgress, { name: task.file.name, progress: bucket }));
+  }, [failed, bucket, messages, task.file.name]);
 
   return (
-    <div className={cn(BOX_CLASS, "flex-col items-stretch gap-2")} role="status">
+    <div className={cn(BOX_CLASS, "flex-col items-stretch gap-2")}>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {spoken}
+      </div>
       <div className="flex items-center gap-2">
         {failed ? (
           <AlertCircle className="size-4 shrink-0 text-destructive" />

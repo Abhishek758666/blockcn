@@ -4,31 +4,25 @@ interface LogoProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
 }
 
-export function Logo({ size, width = 78, height = 32, ...props }: LogoProps) {
+/** blockcn mark: three rounded blocks (top-left, top-right, bottom bar). */
+export function Logo({ size, width = 24, height = 24, ...props }: LogoProps) {
+  const w = size ?? width;
+  const h = size ?? height;
+  const labelled =
+    props["aria-label"] != null || props["aria-labelledby"] != null || props.role === "img";
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width={size ?? width}
-      height={size ? undefined : height}
-      viewBox="0 0 78 32"
+      viewBox="0 0 24 24"
+      width={w}
+      height={h}
       fill="none"
+      aria-hidden={labelled ? undefined : true}
       {...props}
     >
-      <g>
-        <path d="M55.5 0H77.5L58.5 32H36.5L55.5 0Z" fill="var(--primary)" />
-
-        <path
-          d="M35.5 0H51.5L32.5 32H16.5L35.5 0Z"
-          fill="var(--primary)"
-          opacity="0.75"
-        />
-
-        <path
-          d="M19.5 0H31.5L12.5 32H0.5L19.5 0Z"
-          fill="var(--primary)"
-          opacity="0.5"
-        />
-      </g>
+      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" />
+      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" opacity="0.55" />
+      <rect x="2" y="13" width="20" height="9" rx="2.5" fill="var(--primary)" opacity="0.3" />
     </svg>
   );
 }

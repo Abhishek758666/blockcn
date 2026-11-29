@@ -1,6 +1,7 @@
-import "./mediaSerialize";
+import { mediaExport } from "./mediaSerialize";
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+import { withBlockBoundary } from "../../components/editor/blockErrorBoundary";
 import { ImageBlockView } from "./ImageBlockView";
 import { VideoBlockView } from "./VideoBlockView";
 import { AudioBlockView } from "./AudioBlockView";
@@ -19,6 +20,24 @@ import {
   type MediaUploadOptions,
 } from "./mediaUpload";
 import { EmbedFrame } from "./embedFrame";
+import { Gallery } from "./gallery";
+import { GalleryView } from "./GalleryView";
+import { markdownDestination, markdownLabel } from "../../lib/mediaUrl";
+
+function numberAttr(name: string) {
+  return {
+    default: null as number | null,
+    parseHTML: (element: HTMLElement) => {
+      const value = Number(element.getAttribute(`data-${name}`));
+      return Number.isFinite(value) ? value : null;
+    },
+    renderHTML: (attributes: Record<string, unknown>) => {
+      const key = name === "crop-x" ? "cropX" : name === "crop-y" ? "cropY" : name === "crop-width" ? "cropWidth" : "cropHeight";
+      const value = attributes[key];
+      return typeof value === "number" ? { [`data-${name}`]: String(value) } : {};
+    },
+  };
+}
 
 const ImageBlock = Image.extend({
   addStorage() {
@@ -53,21 +72,31 @@ const ImageBlock = Image.extend({
         renderHTML: (attributes) =>
           attributes.caption ? { "data-caption": attributes.caption } : {},
       },
+      rotate: {
+        default: 0,
+        parseHTML: (element) => Number(element.getAttribute("data-rotate")) || 0,
+        renderHTML: (attributes) => (attributes.rotate ? { "data-rotate": String(attributes.rotate) } : {}),
+      },
+      cropX: numberAttr("crop-x"),
+      cropY: numberAttr("crop-y"),
+      cropWidth: numberAttr("crop-width"),
+      cropHeight: numberAttr("crop-height"),
       ...uploadAttributes,
     };
   },
   renderMarkdown(node) {
     const src = node.attrs?.src;
     if (typeof src !== "string" || !src) return "";
-    const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
+    const alt = typeof node.attrs?.alt === "string" ? markdownLabel(node.attrs.alt) : "";
+    const dest = markdownDestination(src);
     const title = node.attrs?.title || node.attrs?.caption;
     if (typeof title === "string" && title) {
-      return `![${alt}](${src} "${title.replace(/(["\\])/g, "\\$1")}")`;
+      return `![${alt}](${dest} "${title.replace(/(["\\])/g, "\\$1")}")`;
     }
-    return `![${alt}](${src})`;
+    return `![${alt}](${dest})`;
   },
   addNodeView() {
-    return ReactNodeViewRenderer(ImageBlockView);
+    return ReactNodeViewRenderer(withBlockBoundary(ImageBlockView));
   },
 }).configure({
   inline: false,
@@ -75,25 +104,25 @@ const ImageBlock = Image.extend({
 
 const VideoBlockViewExt = VideoBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(VideoBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(VideoBlockView), { as: "div" });
   },
 });
 
 const AudioBlockViewExt = AudioBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(AudioBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(AudioBlockView), { as: "div" });
   },
 });
 
 const FileBlockViewExt = FileBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(FileBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(FileBlockView), { as: "div" });
   },
 });
 
 const LinkBlockViewExt = LinkBlock.extend({
   addNodeView() {
-    return ReactNodeViewRenderer(LinkBlockView, { as: "div" });
+    return ReactNodeViewRenderer(withBlockBoundary(LinkBlockView), { as: "div" });
   },
 });
 
@@ -112,12 +141,18 @@ export type MediaExtensionsOptions = MediaUploadOptions & {
 export function createMediaExtensions({ embedAllowlist = [], ...upload }: MediaExtensionsOptions = {}) {
   return [
     ImageBlock,
+    Gallery.extend({
+      addNodeView() {
+        return ReactNodeViewRenderer(withBlockBoundary(GalleryView), { as: "div" });
+      },
+    }),
     VideoBlockViewExt,
     AudioBlockViewExt,
     FileBlockViewExt,
     LinkBlockViewExt,
     EmbedFrame.configure({ allowlist: embedAllowlist }),
     MediaUpload.configure(upload),
+    mediaExport,
   ];
 }
 

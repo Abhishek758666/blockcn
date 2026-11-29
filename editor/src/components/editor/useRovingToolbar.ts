@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useDirection } from "../../editor-core/direction";
+import { useDirection } from "./useDirection";
 
 const ITEM_SELECTOR = "button:not([disabled]), input:not([disabled]), select:not([disabled])";
 

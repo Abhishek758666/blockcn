@@ -54,7 +54,7 @@ This adds your theme tokens, `tw-animate-css` and `src/lib/utils.ts`. The editor
 ### Add the editor
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json
+npx shadcn@latest add https://blockcn.dev/r/editor-shell.json
 ```
 
 This copies the editor into `src/` and installs Tiptap and the other packages it needs.
@@ -70,7 +70,7 @@ Create `src/components/block-editor.tsx`:
 "use client";
 
 import { Editor } from "@/components/editor/Editor";
-import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
+import { useEditor } from "@/components/editor/useEditor";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 
 // Keep this outside the component. The editor is created once; pass deps
@@ -78,7 +78,8 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
 const extensions = createEditorExtensions();
 
 export function BlockEditor() {
-  const editor = useEditor({ extensions, content: DEFAULT_EDITOR_CONTENT });
+  // Your saved document (Tiptap JSON or HTML). Omit `content` to start empty.
+  const editor = useEditor({ extensions, content: "<h1>Untitled</h1><p>Type / for blocks.</p>" });
 
   return (
     <Editor editor={editor}>
@@ -91,6 +92,8 @@ export function BlockEditor() {
   );
 }
 ```
+
+To try every block first, pass `DEFAULT_EDITOR_CONTENT` (also from `@/components/editor/useEditor`), the demo document. Swap it out before you ship: it adds about 280 lines of sample text to your bundle.
 
 </Step>
 <Step>

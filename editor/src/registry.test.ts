@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import registry from "../registry.json";
+import editorPackage from "../package.json";
 
 // Every source file, keyed by repo-relative path ("src/…").
 const sources = Object.fromEntries(
@@ -19,6 +21,7 @@ type Item = {
   name: string;
   registryDependencies?: string[];
   dependencies?: string[];
+  meta?: { version?: string };
   files: { path: string }[];
 };
 const items = registry.items as Item[];
@@ -54,6 +57,27 @@ function resolve(spec: string, from: string): string | null {
   return null;
 }
 
+/** Every file in any registry item's install closure. */
+function registrySources(): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const item of items) {
+    for (const path of closure(item)) {
+      const source = sources[path];
+      if (source !== undefined) files.set(path, source);
+    }
+  }
+  return files;
+}
+
+function demoEnvViolations(files: Map<string, string>): string[] {
+  const hits: string[] = [];
+  for (const [path, source] of files) {
+    if (source.includes("import.meta.env")) hits.push(`${path} reads import.meta.env`);
+    if (source.includes("src/demo")) hits.push(`${path} references src/demo`);
+  }
+  return hits;
+}
+
 describe("registry.json", () => {
   it.each(items.map((item) => [item.name, item] as const))(
     "%s ships every @/ file its files import (directly or via registryDependencies)",
@@ -78,9 +102,11 @@ describe("registry.json", () => {
     },
   );
 
-  it("editor-shell's install closure excludes export, media, Excalidraw, mermaid, cytoscape, and yjs", () => {
+  // yjs is not excluded: @tiptap/extension-drag-handle imports @tiptap/y-tiptap, whose peer is yjs,
+  // so editor-shell declares both or the app does not build (npm skips peers with legacy-peer-deps).
+  it("editor-shell's install closure excludes export, media, Excalidraw, mermaid, and cytoscape", () => {
     const forbiddenItems = new Set(["export-menu", "media-blocks", "excalidraw-block"]);
-    const forbiddenPackages = new Set(["@excalidraw/excalidraw", "mermaid", "cytoscape", "yjs"]);
+    const forbiddenPackages = new Set(["@excalidraw/excalidraw", "mermaid", "cytoscape"]);
     const seen = new Set<string>();
     const walk = (name: string) => {
       if (seen.has(name)) return;
@@ -111,12 +137,212 @@ describe("registry.json", () => {
     expect(installed).toEqual([]);
     expect(pulled).toEqual([]);
   });
+
+  // In a Base UI project `shadcn add` rewrites JSX `asChild`: an element child becomes `render`,
+  // and `asChild` over `{children}` is dropped, which nests one button in another. Shipped editor
+  // code passes `render` to the editor/ui triggers instead, and those pass `asChild` to Radix in a
+  // spread object, so nothing is rewritten.
+  it("shipped editor files do not use the asChild JSX attribute (Base UI installs rewrite it)", () => {
+    const hits: string[] = [];
+    for (const [path, source] of registrySources()) {
+      if (!path.endsWith(".tsx")) continue; // editor/ui too: the rewrite also strips asChild inside the primitives
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      for (const match of code.matchAll(/<([A-Z][\w.]*)\b[^<>]*?\basChild\b/gs)) hits.push(`${path}: <${match[1]} asChild>`);
+    }
+    expect(hits).toEqual([]);
+  });
+
+  // Two items shipping one file overwrite each other's copy once their versions differ.
+  it("each file is shipped by one item only", () => {
+    const owners = new Map<string, string[]>();
+    for (const item of items) for (const file of item.files) owners.set(file.path, [...(owners.get(file.path) ?? []), item.name]);
+    expect([...owners].filter(([, names]) => names.length > 1)).toEqual([]);
+  });
+
+  it("registry files do not read import.meta.env or src/demo", () => {
+    expect(demoEnvViolations(registrySources())).toEqual([]);
+  });
+
+  it("flags an import.meta.env read put back into a registry file", () => {
+    const files = registrySources();
+    const [path, source] = [...files.entries()][0]!;
+    files.set(path, `${source}\nconst leaked = import.meta.env.DEV;\n`);
+    expect(demoEnvViolations(files).some((line) => line.includes("import.meta.env"))).toBe(true);
+    files.set(path, `${source}\nimport { demo } from "src/demo/addons";\n`);
+    expect(demoEnvViolations(files).some((line) => line.includes("src/demo"))).toBe(true);
+  });
+
+  it("pins each dependency to the version the editor is tested with", () => {
+    const declared = editorPackage.dependencies as Record<string, string>;
+    const problems: string[] = [];
+    for (const item of items) {
+      expect(item.meta?.version, item.name).toMatch(/^\d+\.\d+\.\d+$/);
+      for (const dep of item.dependencies ?? []) {
+        const name = packageName(dep);
+        const range = declared[name];
+        const pinned = dep.slice(name.length + 1);
+        const installed = installedVersions(name);
+        if (SHARED_WITH_SHADCN.has(name)) {
+          // A caret, never an exact pin: the app already has these, and `npm install x@1.2.3`
+          // downgrades a newer copy (radix-ui 1.6.6 under shadcn's 1.8.1 bundled ~40 nested copies).
+          if (!/^\^\d+\.\d+\.\d+$/.test(pinned)) problems.push(`${item.name} pins ${dep}; use a caret range`);
+          else if (!installed.some((version) => rangeAllows(pinned, version))) problems.push(`${dep} does not match installed ${installed.join(", ")}`);
+          continue;
+        }
+        if (!installed.includes(pinned)) problems.push(`${item.name} has ${dep}, installed ${installed.join(", ") || "nowhere"}`);
+        else if (range && !rangeAllows(range, pinned)) problems.push(`${dep} is outside package.json ${range}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it.each(items.map((item) => [item.name, item] as const))(
+    "%s does not pull another item's packages",
+    (_name, item) => {
+      const seen = new Set<string>();
+      const walk = (name: string) => {
+        if (seen.has(name)) return;
+        seen.add(name);
+        const next = byName.get(name);
+        if (!next) return;
+        for (const dep of next.registryDependencies ?? []) {
+          const child = /\/r\/([^/]+)\.json$/.exec(dep)?.[1];
+          if (child) walk(child);
+        }
+      };
+      walk(item.name);
+      const pulled = new Set<string>();
+      for (const name of seen) {
+        for (const dep of byName.get(name)?.dependencies ?? []) pulled.add(packageName(dep));
+      }
+      const foreign = [...pulled].filter((pkg) => {
+        const owners = OWNED_BY[pkg];
+        return owners !== undefined && !owners.some((owner) => seen.has(owner));
+      });
+      expect(foreign).toEqual([]);
+    },
+  );
 });
 
+/**
+ * Packages that belong to specific registry items. Other items must not install them.
+ * yjs and y-tiptap are not listed: every install needs them through editor-shell's drag handle.
+ */
+const OWNED_BY: Record<string, readonly string[]> = {
+  "@excalidraw/excalidraw": ["excalidraw-block"],
+  mermaid: ["excalidraw-block"],
+  cytoscape: ["excalidraw-block"],
+  "@hocuspocus/provider": ["collaboration"],
+  katex: ["math"],
+};
+
+/** Every shadcn app already has these (`shadcn init` installs them); items declare a minimum, not a pin. */
+const SHARED_WITH_SHADCN = new Set(["radix-ui", "lucide-react"]);
+
+/** Supplied by every React app the registry installs into. */
+const HOST_PACKAGES = new Set(["react", "react-dom"]);
+
+function itemClosure(name: string, seen = new Set<string>()): Set<string> {
+  if (seen.has(name)) return seen;
+  seen.add(name);
+  for (const dep of byName.get(name)?.registryDependencies ?? []) {
+    const child = /\/r\/([^/]+)\.json$/.exec(dep)?.[1];
+    if (child) itemClosure(child, seen);
+  }
+  return seen;
+}
+
+/** Bare package imports (static and dynamic) in an item's own files that no item in its closure declares. */
+export function undeclaredImports(
+  item: Item,
+  read: (path: string) => string | undefined = (path) => sources[path],
+): string[] {
+  const declared = new Set<string>();
+  for (const name of itemClosure(item.name)) {
+    for (const dep of byName.get(name)?.dependencies ?? []) declared.add(packageName(dep));
+  }
+  const missing: string[] = [];
+  for (const file of item.files) {
+    if (!/\.(ts|tsx)$/.test(file.path)) continue;
+    // Comments can quote an import (`await import("docx")` in a JSDoc example).
+    const source = (read(file.path) ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g)) {
+      const spec = match[1]!;
+      if (spec.startsWith(".") || spec.startsWith("@/")) continue;
+      const pkg = packageName(spec);
+      if (HOST_PACKAGES.has(pkg) || declared.has(pkg)) continue;
+      missing.push(`${file.path} imports ${pkg}`);
+    }
+  }
+  return missing;
+}
+
+describe("registry dependencies", () => {
+  it.each(items.map((item) => [item.name, item] as const))(
+    "%s declares every package its files import (itself or via registryDependencies)",
+    (_name, item) => {
+      expect(undeclaredImports(item)).toEqual([]);
+    },
+  );
+
+  it("flags a lazily imported package that the item does not declare (how versions missed yjs)", () => {
+    // math's closure (math, editor-core) declares no yjs, so a lazy import of it must be reported.
+    const math = byName.get("math")!;
+    const probe: Item = { ...math, files: [{ path: "probe.ts" }] };
+    const read = () => 'export async function load() {\n  return import("yjs");\n}\n';
+    expect(undeclaredImports(probe, read)).toEqual(["probe.ts imports yjs"]);
+  });
+});
+
+function installedVersions(name: string): string[] {
+  const found = new Set<string>();
+  for (const file of [`node_modules/${name}/package.json`, `../node_modules/${name}/package.json`]) {
+    try {
+      found.add(JSON.parse(readFileSync(file, "utf8")).version as string);
+    } catch {
+      // Not hoisted here.
+    }
+  }
+  const slug = name.replace("/", "+");
+  for (const store of ["node_modules/.pnpm", "../node_modules/.pnpm"]) {
+    let dirs: string[] = [];
+    try {
+      dirs = readdirSync(store);
+    } catch {
+      continue;
+    }
+    for (const dir of dirs) {
+      if (!dir.startsWith(`${slug}@`)) continue;
+      const version = dir.slice(slug.length + 1).split("_")[0];
+      if (version) found.add(version);
+    }
+  }
+  return [...found];
+}
+
+/** package.json ranges are exact or caret. The installed version has to fit. */
+function rangeAllows(range: string, version: string): boolean {
+  if (range === version || range === `^${version}`) return true;
+  const caret = /^[\^~]?(\d+)\.(\d+)\.(\d+)/.exec(range);
+  const got = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!caret || !got) return false;
+  const min = caret.slice(1).map(Number);
+  const cur = got.slice(1).map(Number);
+  if (range.startsWith("^") && min[0] !== cur[0]) return false;
+  if (range.startsWith("^") && min[0] === 0 && min[1] !== cur[1]) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (cur[i]! > min[i]!) return true;
+    if (cur[i]! < min[i]!) return false;
+  }
+  return true;
+}
+
 function packageName(spec: string): string {
-  if (spec.startsWith("@")) {
-    const [scope, name] = spec.split("/");
+  const atVersion = spec.startsWith("@") ? spec.slice(1).lastIndexOf("@") : spec.lastIndexOf("@");
+  const bare = atVersion === -1 ? spec : spec.startsWith("@") ? `@${spec.slice(1, atVersion + 1)}` : spec.slice(0, atVersion);
+  if (bare.startsWith("@")) {
+    const [scope, name] = bare.split("/");
     return `${scope}/${name}`;
   }
-  return spec.split("/")[0];
+  return bare.split("/")[0] ?? bare;
 }

@@ -14,7 +14,7 @@ import {
 import type { ReactNode } from 'react';
 import { CopyCommand } from '@/components/copy-command';
 
-const INSTALL = 'npx shadcn@latest add https://blockycn.vercel.app/r/editor-shell.json';
+const INSTALL = 'npx shadcn@latest add https://blockcn.dev/r/editor-shell.json';
 
 const steps = [
   {

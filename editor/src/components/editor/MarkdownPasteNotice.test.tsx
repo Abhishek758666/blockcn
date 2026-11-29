@@ -36,9 +36,10 @@ describe("MarkdownPasteNotice", () => {
       paste(editor, GROCERIES);
     });
 
-    const live = screen.getByRole("status");
-    expect(live.getAttribute("aria-live")).toBe("polite");
-    expect(live.textContent).toContain("Paste as Markdown");
+    const live = document.querySelector("[data-markdown-paste-live]");
+    expect(live).not.toBeNull();
+    expect(live!.getAttribute("aria-live")).toBe("polite");
+    expect(live!.textContent).toContain("Paste as Markdown");
 
     const convert = screen.getByRole("button", { name: "Paste as Markdown" });
     expect(convert.tabIndex).toBeGreaterThanOrEqual(0);

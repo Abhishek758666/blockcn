@@ -8,7 +8,9 @@ import {
   serializeMarkdown,
 } from "@/lib/export/serialize";
 import { createEditor, doc, fullSchemaExtensions, h, p, text } from "@/test/editor";
-import { tocExtensions } from "@/components/editor/addons/toc";
+import { createTocExtensions, tocExtensions } from "@/components/editor/addons/toc";
+import { mediaSerializers } from "@/components/editor/mediaSerialize";
+import { exportRegistryOf } from "@/lib/export/registry";
 
 /** Round-trips content through a headless editor so the JSON carries real schema defaults. */
 function editorJson(content: JSONContent): JSONContent {
@@ -21,7 +23,7 @@ function editorJson(content: JSONContent): JSONContent {
 const html = (content: JSONContent, drawings?: string[], extensions?: Extensions) => {
   const editor = createEditor(content, extensions);
   try {
-    return serializeHtmlBody(editor.getJSON(), drawings, editor.schema);
+    return serializeHtmlBody(editor.getJSON(), drawings, editor.schema, exportRegistryOf(editor)?.serializers);
   } finally {
     editor.destroy();
   }
@@ -139,6 +141,13 @@ describe("serialize: blocks", () => {
     const centered = { type: "paragraph", attrs: { textAlign: "center" }, content: [text("x")] };
     expect(html(doc(centered))).toContain("text-align:center");
     expect(html(doc(p(text("x"))))).toContain("text-align:start");
+    expect(md(doc(centered))).toContain('style="text-align:center"');
+    expect(md(doc({ type: "blockquote", attrs: { textAlign: "end" }, content: [p(text("q"))] }))).toContain(
+      'style="text-align:end"',
+    );
+    expect(md(doc({ type: "blockquote", content: [p(text("q"))] }))).toBe("> q\n");
+    const callout = { type: "callout", attrs: { emoji: "💡" }, content: [p(text("note"))] };
+    expect(html(doc(callout))).toMatch(/<aside [^>]*style="[^"]*text-align:start/);
   });
 
   it.each([1, 2, 3, 4])("heading %i", (level) => {
@@ -203,9 +212,10 @@ describe("serialize: blocks", () => {
     expect(md(doc(code))).toBe("````\n```\ninner\n```\n````\n");
   });
 
-  it("clamps heading levels outside 1-4 in HTML", () => {
+  it("clamps heading levels outside 1-6 in HTML", () => {
     const raw = (level: number) => doc({ type: "heading", attrs: { level }, content: [text("x")] });
-    expect(serializeHtmlBody(raw(6))).toMatch(/^<h4 /);
+    expect(serializeHtmlBody(raw(6))).toMatch(/^<h6 /);
+    expect(serializeHtmlBody(raw(7))).toMatch(/^<h6 /);
     expect(serializeHtmlBody(raw(0))).toMatch(/^<h1 /);
   });
 
@@ -361,15 +371,15 @@ describe("serialize: blocks", () => {
   });
 
   it.each(evil)("renders an unsafe link/file block %j as plain text", (src) => {
-    expect(serializeHtmlBody(doc({ type: "linkBlock", attrs: { src } }))).not.toMatch(/<a\b/);
-    const file = serializeHtmlBody(doc({ type: "fileBlock", attrs: { src, name: "Report.pdf" } }));
+    expect(serializeHtmlBody(doc({ type: "linkBlock", attrs: { src } }), [], undefined, mediaSerializers)).not.toMatch(/<a\b/);
+    const file = serializeHtmlBody(doc({ type: "fileBlock", attrs: { src, name: "Report.pdf" } }), [], undefined, mediaSerializers);
     expect(file).not.toMatch(/<a\b/);
     expect(file).toContain("Report.pdf");
   });
 
   it.each(["image", "videoBlock", "audioBlock"])("skips %s with an unsafe src", (type) => {
     for (const src of evil) {
-      expect(serializeHtmlBody(doc({ type, attrs: { src } }))).toBe("");
+      expect(serializeHtmlBody(doc({ type, attrs: { src } }), [], undefined, mediaSerializers)).toBe("");
     }
   });
 
@@ -394,8 +404,8 @@ describe("serialize: blocks", () => {
       expect(serializeHtmlBody(doc(p(text("x", [{ type: "link", attrs: { href } }]))))).toContain(`href="${href}"`);
     }
     const png = "data:image/png;base64,AAAA";
-    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: png } }))).toContain(`src="${png}"`);
-    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: "data:image/svg+xml,<svg/>" } }))).toBe("");
+    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: png } }), [], undefined, mediaSerializers)).toContain(`src="${png}"`);
+    expect(serializeHtmlBody(doc({ type: "image", attrs: { src: "data:image/svg+xml,<svg/>" } }), [], undefined, mediaSerializers)).toBe("");
   });
 
   it("link block escapes the URL in HTML", () => {
@@ -613,5 +623,112 @@ describe("R15: HTML export keeps direction and alignment", () => {
   it("buildHtmlPreview passes the direction through", async () => {
     const preview = await buildHtmlPreview(doc(p(text("x"))), {}, undefined, "rtl");
     expect(preview.content).toContain('dir="rtl"');
+  });
+});
+
+// Audit 2026-11-15 (FIX_PROGRESS "Round 7 audit", E1–E3).
+describe("audit 2026-11-15: Markdown export escaping", () => {
+  it("E1 escapes textAlign in the Markdown alignment wrapper", () => {
+    const out = md(
+      doc({ type: "paragraph", attrs: { textAlign: 'center"><img src=x onerror=alert(1)><div x="' }, content: [text("hi")] }),
+    );
+    expect(out).not.toContain("<img");
+  });
+
+  it("E2 keeps a link destination containing `)` inside one link", () => {
+    const out = md(doc(p(text("t", [{ type: "link", attrs: { href: "https://x.com) [y](javascript:alert(1)" } }]))));
+    expect(out).not.toContain("](javascript:");
+  });
+
+  it("E2 keeps a link destination containing a space as a link", () => {
+    const out = md(doc(p(text("t", [{ type: "link", attrs: { href: "https://a.com/a b" } }]))));
+    expect(out).not.toContain("(https://a.com/a b)");
+  });
+
+  it("E3 keeps a backtick in the code filename from breaking the fence", () => {
+    const out = md(
+      doc({ type: "codeBlock", attrs: { language: "js", filename: "a`b.js" }, content: [text("<img src=x onerror=alert(1)>")] }),
+    );
+    const opener = out.split("\n").find((line) => line.startsWith("```")) ?? "";
+    expect(opener.slice(3)).not.toContain("`");
+  });
+
+  it("E3 keeps a newline in the code language out of the code body", () => {
+    const out = md(doc({ type: "codeBlock", attrs: { language: "js\n<b>injected</b>" }, content: [text("x")] }));
+    expect(out.split("\n")[1]).toBe("x");
+  });
+});
+
+// Audit 2026-11-15 round 2 (FIX_PROGRESS "Round 8 audit", R2). Fixed; kept as regression tests.
+describe("audit round 2: code fence info (known bugs)", () => {
+  it("R2 keeps a backtick in highlightLines from breaking the fence", () => {
+    const out = md(
+      doc({ type: "codeBlock", attrs: { language: "js", highlightLines: "1`2" }, content: [text("<img src=x onerror=alert(1)>")] }),
+    );
+    const opener = out.split("\n").find((line) => line.startsWith("```")) ?? "";
+    expect(opener.slice(3)).not.toContain("`");
+  });
+});
+
+// Audit 2026-11-15 round 3 (FIX_PROGRESS "Round 9 audit", N2, N6, N7). Fixed; kept as regression tests.
+describe("audit round 3: export", () => {
+  it("N2 a callout colour cannot inject CSS into exported HTML", () => {
+    const callout = {
+      type: "callout",
+      attrs: { emoji: "💡", color: "x);background-image:url(https://evil.example/t.png" },
+      content: [p(text("note"))],
+    };
+    expect(html(doc(callout))).not.toContain("url(https://evil.example");
+  });
+
+  it("N6 the exported contents uses the block's configured levels", () => {
+    localStorage.clear();
+    const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(3, "Deep"));
+    const out = html(content, [], [...fullSchemaExtensions, ...createTocExtensions({ levels: [1, 2, 3] })]);
+    expect(out).toMatch(/<li[^>]*>Deep<\/li>/);
+  });
+
+  it("N6 Markdown contents uses the configured levels too, whatever the viewer saved", () => {
+    localStorage.setItem("blockcn.outline.levels", JSON.stringify([1]));
+    const content = doc({ type: "tocBlock" }, h(1, "Intro"), h(3, "Deep"));
+    const out = md(content, [], [...fullSchemaExtensions, ...createTocExtensions({ levels: [1, 2, 3] })]);
+    expect(out).toContain("- Deep");
+    localStorage.clear();
+  });
+
+  it("N7 escapes heading text in the Markdown contents list", () => {
+    localStorage.clear();
+    const content = doc({ type: "tocBlock" }, h(1, "Go [x](javascript:alert(1)) <b>"));
+    const out = md(content, [], [...fullSchemaExtensions, ...tocExtensions]);
+    // No live link: every "](" is escaped (the heading line escapes "[" and "]").
+    expect(out).not.toMatch(/(?<!\\)\]\(javascript:/);
+    expect(out).not.toContain("<b>");
+    expect(out).toContain("\\[x\\]\\(javascript:alert\\(1\\)\\) \\<b\\>");
+  });
+
+  it("N2 table cell and inline colours cannot inject CSS; palette and plain colours still export", () => {
+    const evil = "red;background-image:url(https://evil.example/t.png)";
+    const table = {
+      type: "table",
+      content: [{ type: "tableRow", content: [
+        { type: "tableCell", attrs: { backgroundColor: evil, textColor: evil }, content: [p(text("a"))] },
+        { type: "tableCell", attrs: { backgroundColor: "#ff0000", textColor: "var(--blockcn-text-blue)" }, content: [p(text("b"))] },
+      ] }],
+    };
+    const marked = p(
+      text("x", [{ type: "highlight", attrs: { color: evil } }]),
+      text("y", [{ type: "textStyle", attrs: { color: evil } }]),
+    );
+    const out = html(doc(table, marked));
+    expect(out).not.toContain("evil.example");
+    expect(out).toContain("background:#ff0000");
+    expect(out).not.toContain("var(--blockcn-text-blue)");
+  });
+
+  it("N2 a callout colour from pasted HTML is kept to the palette", () => {
+    const editor = createEditor('<aside data-callout="" color="x);background:url(//evil)"><p>note</p></aside>');
+    const callout = editor.getJSON().content?.find((node) => node.type === "callout");
+    expect(callout?.attrs?.color).toBe("yellow");
+    editor.destroy();
   });
 });

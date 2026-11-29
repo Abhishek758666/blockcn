@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { mediaSerializers } from "../components/editor/mediaSerialize";
 import { serializeHtmlBody } from "./export/serialize";
 import { allowedEmbedSrc, isPdfFile } from "./mediaUrl";
-import "../components/editor/embedFrame";
 
 describe("embeds", () => {
   it("allows a host on the list and rejects the rest", () => {
@@ -14,10 +14,15 @@ describe("embeds", () => {
   });
 
   it("keeps an embed URL as text instead of an iframe", () => {
-    const html = serializeHtmlBody({
-      type: "doc",
-      content: [{ type: "embedFrame", attrs: { src: "https://www.youtube.com/embed/abc" } }],
-    });
+    const html = serializeHtmlBody(
+      {
+        type: "doc",
+        content: [{ type: "embedFrame", attrs: { src: "https://www.youtube.com/embed/abc" } }],
+      },
+      [],
+      undefined,
+      mediaSerializers,
+    );
     expect(html).toContain("youtube.com/embed/abc");
     expect(html).not.toContain("<iframe");
   });

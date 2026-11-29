@@ -9,9 +9,19 @@ import {
   getTopLevelBlockAt,
   type TopLevelBlock,
 } from "../commands/blockCommands";
+import { stampAnnouncement } from "../a11y/announce";
+import { getMessages } from "../i18n/I18n";
+import { format } from "../i18n/messages";
 import { clearBlockId } from "../schema/blockId";
+import { coreBlockAvailable } from "../schema/coreAvailability";
+import { bindShortcuts, resolveShortcuts, shortcutKeys, type ResolvedShortcuts } from "../commands/shortcuts";
 
 const key = new PluginKey("blockcnMultiBlock");
+
+// A node-range selection is marked invisible, so the editor clears the
+// browser highlight and Ctrl+A (one block, then the whole document) shows
+// no selection color. Leave it visible so the browser paints its own.
+NodeRangeSelection.prototype.visible = true;
 
 /** Top-level blocks covered by a node-range selection, in document order. */
 export function selectedTopLevelBlocks(state: EditorState): TopLevelBlock[] {
@@ -204,6 +214,11 @@ export function deleteSelectedBlocks(editor: Editor, hovered: TopLevelBlock | nu
   if (tr.doc.childCount === 0 && editor.schema.nodes.paragraph) {
     tr.insert(0, editor.schema.nodes.paragraph.create());
   }
+  const messages = getMessages(editor).announcements;
+  stampAnnouncement(
+    tr,
+    blocks.length > 1 ? format(messages.deletedMany, { count: blocks.length }) : messages.deleted,
+  );
   const pos = Math.min(1, tr.doc.content.size);
   const $pos = tr.doc.resolve(Math.max(1, pos));
   tr.setSelection(TextSelection.near($pos));
@@ -241,6 +256,7 @@ export function moveSelectedBlocks(editor: Editor, direction: 1 | -1): boolean {
     const slice = doc.slice(first.pos, last.end);
     const tr = editor.state.tr.delete(first.pos, last.end).insert(prevPos, slice.content);
     tr.setSelection(blockSelection(tr.doc, prevPos, prevPos + size));
+    stampAnnouncement(tr, getMessages(editor).announcements.movedUp);
     editor.view.dispatch(tr);
     return true;
   }
@@ -251,13 +267,14 @@ export function moveSelectedBlocks(editor: Editor, direction: 1 | -1): boolean {
   const insertAt = first.pos + next.nodeSize;
   tr.insert(insertAt, slice.content);
   tr.setSelection(blockSelection(tr.doc, insertAt, insertAt + size));
+  stampAnnouncement(tr, getMessages(editor).announcements.movedDown);
   editor.view.dispatch(tr);
   return true;
 }
 
 /** True when `id` is valid for every block in the set. */
 export function canApplyTurnInto(editor: Editor, id: string, blocks: readonly TopLevelBlock[]): boolean {
-  if (!blocks.length) return false;
+  if (!blocks.length || !coreBlockAvailable(editor, id)) return false;
   if (id === "blockquote" || id === "callout" || id === "toggle") return true;
   return blocks.every((block) => canConvertText(editor, block));
 }
@@ -333,24 +350,32 @@ function selectSpanAt(view: EditorView, startY: number, currentY: number) {
  * Escape does the same once a block is already selected. The gutter drag
  * selects every block the pointer crosses.
  */
-export const MultiBlockSelection = Extension.create({
+export const MultiBlockSelection = Extension.create<{ shortcuts: ResolvedShortcuts }>({
   name: "multiBlockSelection",
   priority: 1000,
+  addOptions() {
+    return { shortcuts: resolveShortcuts() };
+  },
   addKeyboardShortcuts() {
-    const shift = (direction: 1 | -1, fallback: "Shift-ArrowDown" | "Shift-ArrowUp") => {
-      return ({ editor }: { editor: Editor }) => {
-        if (!atBlockEdge(editor.state, direction)) {
-          runDefaultShift(editor.view, fallback);
-          return true;
+    const shortcuts = this.options.shortcuts;
+    const extend = (direction: 1 | -1, fallback: "Shift-ArrowDown" | "Shift-ArrowUp") => () => {
+      const editor = this.editor;
+      if (!atBlockEdge(editor.state, direction)) {
+        if (!shortcutKeys(shortcuts[direction === 1 ? "extendSelectionDown" : "extendSelectionUp"]).includes(fallback)) {
+          return false;
         }
-        return dispatch(editor.view, extendBlockSelection(editor.state, direction));
-      };
+        runDefaultShift(editor.view, fallback);
+        return true;
+      }
+      return dispatch(editor.view, extendBlockSelection(editor.state, direction));
     };
-    return {
-      "Shift-ArrowDown": shift(1, "Shift-ArrowDown"),
-      "Shift-ArrowUp": shift(-1, "Shift-ArrowUp"),
-      "Mod-a": ({ editor }) => dispatch(editor.view, widenBlockSelection(editor.state) ?? selectAllBlocks(editor.state)),
-      Escape: ({ editor }) => {
+    return bindShortcuts(shortcuts, {
+      extendSelectionDown: extend(1, "Shift-ArrowDown"),
+      extendSelectionUp: extend(-1, "Shift-ArrowUp"),
+      selectAllBlocks: () =>
+        dispatch(this.editor.view, widenBlockSelection(this.editor.state) ?? selectAllBlocks(this.editor.state)),
+      escapeSelection: () => {
+        const editor = this.editor;
         const selected = selectedTopLevelBlocks(editor.state);
         if (!selected.length) return false;
         if (selected.length < editor.state.doc.childCount) {
@@ -362,13 +387,11 @@ export const MultiBlockSelection = Extension.create({
         editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(pos))));
         return true;
       },
-      "Alt-Shift-ArrowDown": ({ editor }) => moveSelectedBlocks(editor, 1),
-      "Alt-Shift-ArrowUp": ({ editor }) => moveSelectedBlocks(editor, -1),
-      Backspace: ({ editor }) =>
-        selectedTopLevelBlocks(editor.state).length > 1 ? deleteSelectedBlocks(editor) : false,
-      Delete: ({ editor }) =>
-        selectedTopLevelBlocks(editor.state).length > 1 ? deleteSelectedBlocks(editor) : false,
-    };
+      moveSelectionDown: () => moveSelectedBlocks(this.editor, 1),
+      moveSelectionUp: () => moveSelectedBlocks(this.editor, -1),
+      deleteSelection: () =>
+        selectedTopLevelBlocks(this.editor.state).length > 1 ? deleteSelectedBlocks(this.editor) : false,
+    });
   },
   addProseMirrorPlugins() {
     return [

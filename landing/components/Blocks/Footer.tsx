@@ -1,15 +1,22 @@
 import { REGISTRY_URL } from "@/lib/registry";
-import { GripIcon } from "@/components/icons";
 import Link from "next/link";
+import { Logo } from "./logo";
+import { DOCS_URL, GITHUB_URL } from "@/lib/site";
 
 const linkClass =
   "text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors";
 
 const sections = [
   { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it works" },
   { href: "#addons", label: "Add-ons" },
   { href: "#faq", label: "FAQ" },
+];
+
+/** Outside this app: plain links, so the browser loads them. */
+const resources = [
+  { href: DOCS_URL, label: "Docs" },
+  { href: GITHUB_URL, label: "GitHub" },
+  { href: `${GITHUB_URL}/blob/main/CHANGELOG.md`, label: "Changelog" },
 ];
 
 const registryItems = [
@@ -22,14 +29,11 @@ const registryItems = [
 
 export const Footer = () => {
   return (
-    <footer className="border-x px-6">
-      <div className="border-x px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer className="relative border-x w-full">
+        <div className="grid grid-cols-1 md:grid-cols-5 p-6 gap-8">
           <div className="col-span-1 md:col-span-2">
             <div className="mb-4 flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <GripIcon className="size-4" />
-              </span>
+                <Logo />
               <h3 className="text-xl font-bold text-gray-900 dark:text-white">
                 blockcn
               </h3>
@@ -50,6 +54,21 @@ export const Footer = () => {
                   <Link href={link.href} className={linkClass}>
                     {link.label}
                   </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">
+              Resources
+            </h4>
+            <ul className="space-y-2">
+              {resources.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href} className={linkClass}>
+                    {link.label}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -82,7 +101,6 @@ export const Footer = () => {
             shadcn/ui.
           </p>
         </div>
-      </div>
     </footer>
   );
 };

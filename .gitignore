@@ -1,1 +1,12 @@
 node_modules
+dist
+dist-ssr
+dist-size
+*.tsbuildinfo
+.next
+coverage
+test-results
+playwright-report
+editor/src/editor-core/perf-latest.json
+.env
+.env.local

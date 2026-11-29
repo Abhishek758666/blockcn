@@ -1,0 +1,11 @@
+{
+  "tolerance": 0.75,
+  "ratios": {
+    "keystroke1k": 4,
+    "keystroke3k": 1.3,
+    "keystroke10k": 1.12,
+    "paste2k": 1.48,
+    "load3k": 4,
+    "selectAllDelete3k": 28.73
+  }
+}

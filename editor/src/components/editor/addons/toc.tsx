@@ -1,15 +1,18 @@
-import "./tocSerialize";
+import { bindExportRegistry } from "../../../lib/export/registry";
+import { tocExport, tocSerializersFor } from "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from "@tiptap/react";
+import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
 import { ListTree } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import { useMemo, useSyncExternalStore } from "react";
-import { useMessages } from "../../../editor-core/i18n/context";
+import { useMessages } from "../../../components/editor/messagesContext";
 import {
   collectOutline,
   getOutlineLevels,
   subscribeOutlineLevels,
+  type HeadingLevel,
 } from "../../../editor-core/outline/collectOutline";
 import {
   SLASH_CATEGORY_ADVANCED,
@@ -26,8 +29,12 @@ declare module "@tiptap/core" {
 }
 
 function TocView({ editor }: NodeViewProps) {
+  const configured = editor.extensionManager.extensions.find((entry) => entry.name === "tocBlock")?.options.levels as
+    | HeadingLevel[]
+    | undefined;
   // Shared with OutlineNav, so changing the levels there updates this block at once.
-  const levels = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const shared = useSyncExternalStore(subscribeOutlineLevels, getOutlineLevels, getOutlineLevels);
+  const levels = configured ?? shared;
   const doc = useEditorState({ editor, selector: ({ editor: current }) => current.state.doc });
   const items = useMemo(() => collectOutline(doc, levels), [doc, levels]);
   const messages = useMessages(editor).toc;
@@ -89,7 +96,7 @@ const TocBlock = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(TocView);
+    return ReactNodeViewRenderer(withBlockBoundary(TocView));
   },
 
   onCreate() {
@@ -97,7 +104,24 @@ const TocBlock = Node.create({
   },
 });
 
-export const tocExtensions = [TocBlock];
+export interface TocOptions {
+  /** Heading levels this block lists. Omit it to follow the outline's levels. */
+  levels?: HeadingLevel[];
+}
+
+export function createTocExtensions(options: TocOptions = {}) {
+  return [
+    TocBlock.extend({
+      addOptions() {
+        return { levels: options.levels };
+      },
+    }),
+    // Configured levels go into the export too, so it does not depend on the viewer's saved levels.
+    options.levels ? bindExportRegistry("toc", { serializers: tocSerializersFor(options.levels) }) : tocExport,
+  ];
+}
+
+export const tocExtensions = createTocExtensions();
 
 /** The block is replaced outright, so only an empty block (or another contents block) qualifies. */
 const canTurnIntoToc = (_editor: Editor, block: TopLevelBlock) =>

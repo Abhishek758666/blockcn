@@ -32,6 +32,7 @@ export const defaultMessages = {
       media: "Media",
       advanced: "Advanced",
       ai: "AI",
+      recent: "Recently used",
     } as Record<string, string>,
     /** Translated keywords are searched along with the item's own (English) ones. */
     items: {
@@ -39,7 +40,9 @@ export const defaultMessages = {
       heading1: { label: "Heading 1", description: "Big section heading" },
       heading2: { label: "Heading 2", description: "Medium section heading" },
       heading3: { label: "Heading 3", description: "Small section heading" },
-      heading4: { label: "Heading 4", description: "Smallest section heading" },
+      heading4: { label: "Heading 4", description: "Smaller section heading" },
+      heading5: { label: "Heading 5", description: "Small section heading" },
+      heading6: { label: "Heading 6", description: "Smallest section heading" },
       bulletList: { label: "Bullet list", description: "Create a simple bullet list" },
       orderedList: { label: "Numbered list", description: "Create a list with numbering" },
       taskList: { label: "To-do list", description: "Track tasks with checkboxes" },
@@ -54,14 +57,20 @@ export const defaultMessages = {
       file: { label: "File", description: "Embed a file from a URL" },
       link: { label: "Link", description: "Embed a bookmark from a URL" },
       embed: { label: "Embed", description: "Embed a page from an allowed site" },
+      gallery: { label: "Gallery", description: "A grid of images", keywords: ["gallery", "album", "photos"] },
       table: { label: "Table", description: "Insert a table" },
       excalidraw: { label: "Excalidraw", description: "Draw diagrams and wireframes" },
-      columns: { label: "Columns", description: "Two to four resizable columns" },
+      columns: { label: "Columns", description: "Two to five resizable columns" },
+      "columns-2": { label: "2 columns", description: "Create two columns of blocks" },
+      "columns-3": { label: "3 columns", description: "Create three columns of blocks" },
+      "columns-4": { label: "4 columns", description: "Create four columns of blocks" },
+      "columns-5": { label: "5 columns", description: "Create five columns of blocks" },
       inlineMath: { label: "Inline math", description: "A KaTeX expression in the line" },
       blockMath: { label: "Math block", description: "A KaTeX block" },
       mention: { label: "Mention", description: "Mention someone with @" },
       emoji: { label: "Emoji", description: "Insert an emoji with :" },
       tocBlock: { label: "Table of contents", description: "A list of headings in this page" },
+      pageLink: { label: "Page", description: "Link to another page" },
       "ask-ai": { label: "Ask AI", description: "Write, brainstorm, or continue with AI" },
     } as Record<string, { label?: string; description?: string; keywords?: string[] }>,
   },
@@ -91,7 +100,11 @@ export const defaultMessages = {
   sideMenu: {
     insertBelow: "Insert block below",
     openMenu: "Open block menu / drag to reorder",
+    /** Accessible name of the block menu itself. */
+    menu: "Block menu",
     duplicate: "Duplicate",
+    moveUp: "Move up",
+    moveDown: "Move down",
     color: "Color",
     copyLink: "Copy link to block",
     addSection: "Add as section",
@@ -116,9 +129,6 @@ export const defaultMessages = {
     alignEnd: "Align end",
     textColor: "Text color",
     highlight: "Highlight",
-    custom: "Custom",
-    customTextColor: "Custom text color",
-    customHighlightColor: "Custom highlight color",
     clearColor: "Clear color",
     clearHighlight: "Clear highlight",
     link: "Link",
@@ -127,6 +137,7 @@ export const defaultMessages = {
     removeLink: "Remove link",
     clearFormatting: "Clear formatting",
     askAI: "Ask AI",
+    comment: "Add comment",
   },
 
   colors: {
@@ -163,6 +174,8 @@ export const defaultMessages = {
     uploading: "Uploading {name}…",
     /** Accessible name of the progress bar. */
     uploadingLabel: "Uploading {name}",
+    /** Spoken as progress crosses 0, 25, 50, 75, and 100. */
+    uploadingProgress: "Uploading {name}, {progress} percent",
     uploadFailed: "Couldn’t upload {name}",
     retry: "Retry",
     remove: "Remove",
@@ -198,6 +211,19 @@ export const defaultMessages = {
     vimeoVideo: "Vimeo video",
     caption: "Image caption",
     captionPlaceholder: "Add a caption",
+    rotate: "Rotate image",
+    galleryAdd: "Add image URL",
+    galleryEmpty: "Add images",
+    galleryNone: "No images",
+    galleryRemove: "Remove image",
+    /** `{current}` and `{total}` are image positions in the lightbox. */
+    galleryPosition: "{current} of {total}",
+    galleryPrevious: "Previous image",
+    galleryNext: "Next image",
+    galleryClose: "Close",
+    galleryMoveStart: "Move image toward the start",
+    galleryMoveEnd: "Move image toward the end",
+    lightbox: "Gallery image",
     resizeImage: "Resize image",
     resizeVideo: "Resize video",
     openFile: "Open file",
@@ -217,8 +243,25 @@ export const defaultMessages = {
       title: "Embedded page",
       blocked: "This site is not on the embed allowlist.",
       empty: "Add a URL from an allowed site.",
+      /** Accessible name of the URL field in an empty embed block. */
+      field: "Page to embed",
+      placeholder: "https://…",
+      submit: "Embed",
+      /** Lists the allowlist under the field. */
+      allowed: "Allowed sites: {sites}",
+      /** No allowlist was configured, so nothing can be embedded. */
+      noneAllowed: "No sites are allowed. Pass embedAllowlist to the media add-on.",
     },
     pdfPreview: "PDF preview",
+  },
+
+  math: {
+    /** Accessible name of the LaTeX field that opens when a formula is clicked. */
+    field: "LaTeX formula",
+    /** Shown under the field. */
+    hint: "Enter to save · Esc to cancel",
+    /** Shown under the block math field, where Shift+Enter adds a line. */
+    blockHint: "Enter to save · Shift+Enter for a new line · Esc to cancel",
   },
 
   table: {
@@ -232,11 +275,33 @@ export const defaultMessages = {
     splitCell: "Split cell",
     headerRow: "Header row",
     headerColumn: "Header column",
+    moveColumnStart: "Move column to the start",
+    moveColumnEnd: "Move column to the end",
+    moveRowUp: "Move row up",
+    moveRowDown: "Move row down",
+    sortAscending: "Sort ascending",
+    sortDescending: "Sort descending",
+    rowOptions: "Row options",
+    columnOptions: "Column options",
+    /** Tooltip on the row and column grips. */
+    gripHint: "Drag to move · Click for options",
+    insertAbove: "Insert above",
+    insertBelow: "Insert below",
+    insertLeft: "Insert left",
+    insertRight: "Insert right",
+    duplicate: "Duplicate",
+    clearContents: "Clear contents",
+    color: "Color",
+    textColor: "Text color",
+    backgroundColor: "Background color",
+    addColumnAfter: "Add column after",
+    addRowBelow: "Add row below",
     cellBackground: "Cell background",
     clearBackground: "Clear cell background",
   },
 
   columns: {
+    menu: "Columns menu",
     add: "Add column",
     remove: "Remove column",
     resize: "Resize column",
@@ -264,24 +329,98 @@ export const defaultMessages = {
     collapse: "Collapse toggle",
   },
 
+  task: {
+    done: "Done",
+    notDone: "Not done",
+    empty: "Empty to-do",
+    /** Accessible name of a to-do checkbox. */
+    checkbox: "{state}, {text}",
+  },
+
+  blockError: {
+    failed: "This block failed to render",
+    retry: "Retry",
+    copy: "Copy JSON",
+  },
+
+  announcements: {
+    movedUp: "Block moved up",
+    movedDown: "Block moved down",
+    deleted: "Block deleted",
+    deletedMany: "{count} blocks deleted",
+    turnedInto: "Turned into {name}",
+  },
+
   callout: {
     emoji: "Callout emoji",
     emojiList: "Emoji",
     color: "Callout colour",
+    type: "Callout type",
+    icons: "Callout icon",
+    presets: "Presets",
+    types: {
+      info: "Info",
+      warning: "Warning",
+      success: "Success",
+      danger: "Danger",
+      note: "Note",
+      custom: "Custom",
+    },
+    iconLabels: {
+      info: "Info icon",
+      warning: "Warning icon",
+      success: "Success icon",
+      danger: "Danger icon",
+      note: "Note icon",
+    },
   },
 
   code: {
     language: "Code language",
     plainText: "Plain text",
     copy: "Copy code",
+    filename: "Filename",
+    lineNumbers: "Line numbers",
+    wrap: "Wrap lines",
+    highlight: "Highlight lines",
+    highlightPlaceholder: "2, 4-6",
   },
 
   mention: {
     noResults: "No matches",
+    /** Accessible name of the mention list. */
+    list: "Mentions",
   },
 
   emoji: {
     noResults: "No matches",
+    /** Accessible name of the emoji list. */
+    list: "Emoji",
+    search: "Search emoji",
+    categories: "Emoji categories",
+    all: "All",
+    recent: "Recent",
+    skinTone: "Skin tone",
+    skinTones: {
+      default: "Default",
+      light: "Light",
+      mediumLight: "Medium-light",
+      medium: "Medium",
+      mediumDark: "Medium-dark",
+      dark: "Dark",
+    } as Record<string, string>,
+    groups: {
+      recent: "Recent",
+      smileys: "Smileys",
+      people: "People",
+      animals: "Animals",
+      food: "Food",
+      travel: "Travel",
+      activities: "Activities",
+      objects: "Objects",
+      symbols: "Symbols",
+      flags: "Flags",
+    } as Record<string, string>,
     /** Display names (and extra search words) by emoji id. */
     names: {
       smile: "smile",
@@ -311,12 +450,20 @@ export const defaultMessages = {
     trigger: "File",
     exporting: "Exporting…",
     import: "Import…",
-    importLabel: "Import a Markdown or HTML file",
+    paste: "Paste",
+    importLabel: "Import a Markdown, HTML, or Word file",
+    importTitle: "Import",
+    importDescription: "{blocks} blocks, {unknown} unknown, {images} images to re-upload.",
+    replace: "Replace document",
+    insert: "Insert at cursor",
+    cancel: "Cancel",
     export: "Export",
     html: "HTML",
     markdown: "Markdown (.md)",
+    word: "Word (.docx)",
+    pdf: "PDF",
     htmlTitle: "HTML export",
-    htmlDescription: "Inline-styled markup for {title}. Copy it or download the file.",
+    htmlDescription: "A standalone page of {title}, with its styles and pictures. Copy it or download the file.",
     thisDocument: "this document",
     copy: "Copy",
     copied: "Copied",
@@ -338,6 +485,8 @@ export const defaultMessages = {
     tryAgain: "Try again",
     reject: "Reject",
     failed: "Something went wrong",
+    /** Screen-reader hint on ghost-text autocomplete. */
+    autocompleteHint: "Suggestion. Tab to accept, Escape to dismiss",
     /** Description of the slash items that run a generate action. */
     generateWithAI: "Generate with AI",
     /** A slash item for an action with a param: "Change tone: Casual". */
@@ -355,6 +504,7 @@ export const defaultMessages = {
       "action-items": "Find action items",
       summarize: "Summarize",
       continue: "Continue writing",
+      "summarize-document": "Summarize document",
       brainstorm: "Brainstorm ideas",
       outline: "Outline",
       "blog-post": "Blog post",
@@ -402,6 +552,143 @@ export const defaultMessages = {
     readOnlyTitle: "You can view this document but not edit it",
     you: "you",
     more: "{count} more",
+    follow: "Follow {name}",
+    editing: "{name} is editing {block}",
+    blocks: {
+      paragraph: "a paragraph",
+      heading: "a heading",
+      codeBlock: "a code block",
+      callout: "a callout",
+      blockquote: "a quote",
+      table: "a table",
+    } as Record<string, string>,
+    sync: {
+      connecting: "Connecting…",
+      connected: "Connected",
+      offline: "Offline",
+      saving: "Saving {count}",
+      saved: "Saved",
+    },
+  },
+
+  comments: {
+    /** Accessible name of the sidebar and its heading. */
+    title: "Comments",
+    add: "Add comment",
+    placeholder: "Add a comment…",
+    replyPlaceholder: "Reply…",
+    submit: "Comment",
+    reply: "Reply",
+    suggestReply: "Suggest a reply",
+    suggesting: "Suggesting a reply…",
+    suggestFailed: "Could not suggest a reply",
+    cancel: "Cancel",
+    save: "Save",
+    edit: "Edit",
+    delete: "Delete",
+    resolve: "Resolve",
+    reopen: "Reopen",
+    resolved: "Resolved",
+    edited: "edited",
+    /** `{name}` is the quoted text. */
+    threadLabel: "Comment thread on “{quote}”",
+    composerLabel: "New comment",
+    actions: "Comment actions",
+    replies: "{count} replies",
+    oneReply: "1 reply",
+    empty: "No comments yet. Select text and press Comment.",
+    emptyResolved: "No resolved comments.",
+    showOpen: "Open",
+    showResolved: "Resolved",
+    mentionList: "People",
+    created: "Comment added",
+    deleted: "Comment deleted",
+    resolvedNotice: "Thread resolved",
+    reopened: "Thread reopened",
+    justNow: "just now",
+    minutesAgo: "{count} min ago",
+    hoursAgo: "{count} h ago",
+  },
+
+  versions: {
+    /** Opens the history panel. */
+    open: "History",
+    title: "Version history",
+    close: "Close history",
+    list: "Versions",
+    /** `{name}`, `{time}`, and `{authors}` describe one version. */
+    versionLabel: "{name}, {time}, {authors}",
+    unnamed: "Untitled version",
+    unknownAuthor: "Unknown author",
+    empty: "No versions yet.",
+    compare: "Compare with",
+    current: "Current document",
+    previewRegion: "Version preview",
+    diff: "Changes",
+    noChanges: "No changes",
+    inserted: "Inserted",
+    removed: "Removed",
+    restore: "Restore",
+    restored: "Version restored",
+    delete: "Delete version",
+    deleted: "Version deleted",
+    nameLabel: "Version name",
+    nameAction: "Name this version",
+    named: "Version named",
+    readOnly: "You can view versions but not restore them",
+    failed: "Couldn't save this version.",
+  },
+
+  suggestions: {
+    modeLabel: "Editing mode",
+    editing: "Editing",
+    suggesting: "Suggesting",
+    viewing: "Viewing",
+    title: "Suggestions",
+    accept: "Accept",
+    reject: "Reject",
+    acceptAll: "Accept all",
+    rejectAll: "Reject all",
+    empty: "No suggestions.",
+    added: "Added",
+    deleted: "Deleted",
+    replaced: "Replaced",
+    /** `{type}` is the previous block type. */
+    turned: "Turned into a block from {type}",
+    /** `{action}` is added, deleted, or replaced. `{name}` is the author. */
+    byAuthor: "{action} by {name}",
+  },
+
+  find: {
+    title: "Find",
+    find: "Find",
+    replace: "Replace",
+    replaceAll: "Replace all",
+    previous: "Previous match",
+    next: "Next match",
+    close: "Close find",
+    matchCase: "Match case",
+    wholeWord: "Whole word",
+    regex: "Regular expression",
+    /** `{current}` and `{count}` are match numbers. */
+    count: "{current} of {count}",
+    /** Shown when the search stopped at its match cap. */
+    countMore: "{current} of {count}+",
+    noMatches: "No matches",
+    invalid: "Invalid regular expression",
+  },
+
+  stats: {
+    /** `{count}` is the number of words. */
+    words: "{count} words",
+    /** `{count}` is the number of characters. */
+    characters: "{count} characters",
+    /** `{count}` is minutes, rounded up, at 200 words per minute. */
+    readingTime: "{count} min read",
+    /** `{count}` is characters or words still allowed. */
+    remaining: "{count} remaining",
+    /** `{count}` is the number of words in the selection. */
+    selection: "{count} words selected",
   },
 
   notices: {
@@ -412,6 +699,29 @@ export const defaultMessages = {
     /** Announced when an ambiguous paste is kept as plain text. */
     ambiguous: "Pasted as plain text. Paste as Markdown.",
     asMarkdown: "Paste as Markdown",
+  },
+
+  linkPreview: {
+    /** Accessible name of the menu shown after a URL is pasted. */
+    menu: "Link preview",
+    link: "Link",
+    mention: "Mention",
+    bookmark: "Bookmark",
+    embed: "Embed",
+  },
+
+  pages: {
+    /** Accessible name of the `[[` page list. */
+    list: "Pages",
+    noResults: "No pages",
+    /** `{title}` is the name the user typed. */
+    create: "Create “{title}”",
+    /** `{title}` is the cached page title. Accessible name of a page chip. */
+    open: "Open {title}",
+    missing: "Missing page",
+    /** `{title}` is the last known title. */
+    missingNamed: "Missing page, {title}",
+    untitled: "Untitled",
   },
 };
 

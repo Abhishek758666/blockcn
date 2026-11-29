@@ -1,8 +1,8 @@
-import "./mathSerialize";
-import "katex/dist/katex.min.css";
-import { Mathematics } from "@tiptap/extension-mathematics";
+import { mathExport } from "./mathSerialize";
+import { type Editor } from "@tiptap/core";
+import type { KatexOptions } from "katex";
 import { Sigma } from "lucide-react";
-import type { Editor } from "@tiptap/core";
+import { BlockMath, findMathNear, InlineMath, openMathEditor } from "./mathNodes";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {
   SLASH_CATEGORY_ADVANCED,
@@ -24,6 +24,20 @@ function replaceWithBlockMath(editor: Editor, block: TopLevelBlock) {
       attrs: { latex },
     })
     .run();
+  openInserted(editor, block.pos, "blockMath");
+}
+
+/**
+ * Opens the LaTeX field of a just-inserted math node. Waits a frame so the
+ * slash menu finishes closing first; focusing the field mid-command would
+ * blur the editor while the menu still holds the old range.
+ */
+function openInserted(editor: Editor, near: number, typeName: string) {
+  requestAnimationFrame(() => {
+    if (editor.isDestroyed) return;
+    const pos = findMathNear(editor, near, typeName);
+    if (pos != null) openMathEditor(editor, pos);
+  });
 }
 
 const MATH_TURN_INTO: TurnIntoItem[] = [
@@ -37,15 +51,25 @@ const MATH_TURN_INTO: TurnIntoItem[] = [
   },
 ];
 
-export const mathExtensions = [
-  Mathematics.configure({
-    katexOptions: { throwOnError: false },
-  }).extend({
-    onCreate() {
-      this.editor.commands.registerTurnInto?.(MATH_TURN_INTO);
-    },
-  }),
-];
+export interface MathOptions {
+  /** Merged over `{ throwOnError: false }`. */
+  katexOptions?: KatexOptions;
+}
+
+export function createMathExtensions(options: MathOptions = {}) {
+  const katexOptions = { throwOnError: false, ...options.katexOptions };
+  return [
+    BlockMath.configure({ katexOptions }).extend({
+      onCreate() {
+        this.editor.commands.registerTurnInto?.(MATH_TURN_INTO);
+      },
+    }),
+    InlineMath.configure({ katexOptions }),
+    mathExport,
+  ];
+}
+
+export const mathExtensions = createMathExtensions();
 
 export const MATH_SLASH_CATEGORY: SlashCategory = {
   id: SLASH_CATEGORY_ADVANCED,
@@ -62,6 +86,7 @@ export const MATH_SLASH_CATEGORY: SlashCategory = {
       category: SLASH_CATEGORY_ADVANCED,
       command: (editor, range) => {
         editor.chain().focus().deleteRange(range).insertInlineMath({ latex: "x" }).run();
+        openInserted(editor, range.from, "inlineMath");
       },
     },
     {
@@ -74,6 +99,7 @@ export const MATH_SLASH_CATEGORY: SlashCategory = {
       category: SLASH_CATEGORY_ADVANCED,
       command: (editor, range) => {
         editor.chain().focus().deleteRange(range).insertBlockMath({ latex: "E = mc^2" }).run();
+        openInserted(editor, range.from, "blockMath");
       },
     },
   ],

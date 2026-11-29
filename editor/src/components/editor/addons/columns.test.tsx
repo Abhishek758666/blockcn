@@ -25,6 +25,7 @@ import * as Y from "yjs";
 import {
   addColumn,
   columnsExtensions,
+  createColumnsExtensions,
   COLUMNS_SLASH_CATEGORY,
   COLUMNS_TURN_INTO,
   evenWidths,
@@ -32,7 +33,9 @@ import {
   removeLastColumn,
 } from "@/components/editor/addons/columns";
 import { availableSlashCategories } from "@/editor-core/slash/items";
-import { createEditorExtensions, editorExtensions } from "@/editor-core/schema/extensions";
+import { normalizeWidths } from "@/components/editor/addons/columnsRepair";
+import { editorExtensions } from "@/components/editor/reactExtensions";
+import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor } from "@/test/editor";
 
 const extensions = [...editorExtensions, ...columnsExtensions];
@@ -66,29 +69,29 @@ function setBadWidths(editor: Editor, meta?: Record<string, unknown>) {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 describe("C8: columns layout constraints", () => {
-  it("the schema only allows 2-4 columns", () => {
+  it("the schema only allows 2-5 columns", () => {
     const editor = headless(doc(para("x")));
     const { schema } = editor;
     const col = () => schema.nodes.column.create({ width: 50 }, schema.nodes.paragraph.create());
     expect(() => schema.nodes.columns.createChecked({}, [col()])).toThrow();
-    expect(() => schema.nodes.columns.createChecked({}, [col(), col(), col(), col(), col()])).toThrow();
-    expect(() => schema.nodes.columns.createChecked({}, [col(), col(), col(), col()])).not.toThrow();
+    expect(() => schema.nodes.columns.createChecked({}, [col(), col(), col(), col(), col(), col()])).toThrow();
+    expect(() => schema.nodes.columns.createChecked({}, [col(), col(), col(), col(), col()])).not.toThrow();
   });
 
-  it("unwraps a lone column and folds a fifth into the fourth when content is loaded", () => {
+  it("unwraps a lone column and folds a sixth into the fifth when content is loaded", () => {
     const editor = headless(doc(para("start")));
     editor.commands.setContent(
       doc(
         columns(column("only", 100)),
-        columns(column("a", 20), column("b", 20), column("c", 20), column("d", 20), column("e", 20)),
+        columns(column("a", 20), column("b", 20), column("c", 20), column("d", 20), column("e", 10), column("f", 10)),
       ),
     );
     const blocks = json(editor).content ?? [];
     expect(blocks[0]).toEqual(expect.objectContaining({ type: "paragraph" }));
     expect(blocks[0].content?.[0].text).toBe("only");
     expect(blocks[1].type).toBe("columns");
-    expect(blocks[1].content).toHaveLength(4);
-    expect(blocks[1].content?.[3].content?.map((block) => block.content?.[0].text)).toEqual(["d", "e"]);
+    expect(blocks[1].content).toHaveLength(5);
+    expect(blocks[1].content?.[4].content?.map((block) => block.content?.[0].text)).toEqual(["e", "f"]);
     expect((widths(editor)[0] as number[]).reduce((a, b) => a + b, 0)).toBe(100);
   });
 
@@ -96,6 +99,30 @@ describe("C8: columns layout constraints", () => {
     const editor = headless(doc(para("start")));
     editor.commands.setContent(doc(columns(column("a", 10), column("b", 10), column("c", 10))));
     expect((widths(editor)[0] as number[]).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it("L13 tiny widths beside a wide one stay at least 1 and still sum to 100", () => {
+    const fixed = normalizeWidths([0.1, 0.1, 0.1, 0.1, 100]);
+    expect(fixed.every((width) => width >= 1)).toBe(true);
+    expect(fixed.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(fixed[4]).toBe(96);
+    // Ordinary inputs keep their previous result, so stored layouts do not shift.
+    expect(normalizeWidths([30, 50])).toEqual([37, 63]);
+    expect(normalizeWidths([10, 10, 10])).toEqual([34, 33, 33]);
+  });
+
+  it("L10 repairing widths keeps the caret where it was", () => {
+    const editor = headless(doc(columns(column("left"), column("right text"))));
+    let caret = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "right text") caret = pos + "right".length;
+    });
+    editor.commands.setTextSelection(caret);
+    // Widths 30 + 50 = 80: the layout repair rescales them in the same tick.
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(1, "width", 30));
+    expect(widths(editor)[0]).toEqual([37, 63]);
+    expect(editor.state.selection.from).toBe(caret);
+    expect(editor.state.doc.textBetween(caret - "right".length, caret)).toBe("right");
   });
 
   it("Turn into → Columns does not nest columns", () => {
@@ -116,7 +143,7 @@ describe("C8: columns layout constraints", () => {
 
 describe("C7: add/remove column is one transaction", () => {
   it("evenWidths always sums to 100", () => {
-    for (const n of [2, 3, 4]) expect(evenWidths(n).reduce((a, b) => a + b, 0)).toBe(100);
+    for (const n of [2, 3, 4, 5]) expect(evenWidths(n).reduce((a, b) => a + b, 0)).toBe(100);
     expect(evenWidths(3)).toEqual([34, 33, 33]);
   });
 
@@ -142,23 +169,24 @@ describe("C7: add/remove column is one transaction", () => {
     expect(widths(editor)[0]).toEqual([34, 33, 33]);
   });
 
-  it("refuses a fifth column", () => {
-    const editor = headless(doc(columns(column("a", 25), column("b", 25), column("c", 25), column("d", 25))));
+  it("refuses a sixth column", () => {
+    const editor = headless(doc(columns(column("a", 20), column("b", 20), column("c", 20), column("d", 20), column("e", 20))));
     expect(addColumn(editor, 0)).toBe(false);
-    expect(widths(editor)[0]).toHaveLength(4);
+    expect(widths(editor)[0]).toHaveLength(5);
   });
 });
 
-function Harness({ content, editable = true, collab, onEditor }: {
+function Harness({ content, editable = true, collab, kit, onEditor }: {
   content: JSONContent;
   editable?: boolean;
   collab?: Y.Doc;
+  kit?: typeof extensions;
   onEditor: (editor: Editor) => void;
 }) {
   const editor = useEditor({
     extensions: collab
       ? [...createEditorExtensions({ history: false }), ...columnsExtensions, Collaboration.configure({ document: collab })]
-      : extensions,
+      : (kit ?? extensions),
     content: collab ? undefined : content,
     editable,
   });
@@ -176,23 +204,26 @@ async function mount(props: Omit<Parameters<typeof Harness>[0], "onEditor">) {
 }
 
 describe("C5: read-only and locked editors", () => {
-  it("hides the toolbar and resize handle when not editable, and shows them when editable again", async () => {
+  it("hides the resize handle when not editable, and shows it when editable again", async () => {
     const { editor, container } = await mount({ content: doc(columns(column("a"), column("b"))), editable: false });
-    expect(container.querySelector(".columns-toolbar")).toBeNull();
     expect(container.querySelector(".column-resize")).toBeNull();
     act(() => editor.setEditable(true));
-    await waitFor(() => expect(container.querySelector(".columns-toolbar")).not.toBeNull());
-    expect(container.querySelector(".column-resize")).not.toBeNull();
+    await waitFor(() => expect(container.querySelector(".column-resize")).not.toBeNull());
+  });
+
+  it("has no menu or toolbar of its own, as in Notion", async () => {
+    const { container } = await mount({ content: doc(columns(column("a"), column("b"))) });
+    expect(container.querySelector(".columns-toolbar")).toBeNull();
+    expect(container.querySelector("[aria-label='Columns menu']")).toBeNull();
   });
 
   it("hides them while EditorLock is active", async () => {
     const { editor, container } = await mount({ content: doc(columns(column("a"), column("b"))) });
-    expect(container.querySelector(".columns-toolbar")).not.toBeNull();
+    expect(container.querySelector(".column-resize")).not.toBeNull();
     act(() => {
       editor.commands.lockEditor("ai");
     });
-    await waitFor(() => expect(container.querySelector(".columns-toolbar")).toBeNull());
-    expect(container.querySelector(".column-resize")).toBeNull();
+    await waitFor(() => expect(container.querySelector(".column-resize")).toBeNull());
   });
 });
 
@@ -324,19 +355,29 @@ describe("R11: columns under concurrent edits", () => {
     expect(widths(editor)).toEqual([[50, 50]]);
   });
 
-  it("the slash menu has no Columns inside a column, and insertColumns refuses there", () => {
+  it("the slash menu lists each column count, and hides them inside a column", () => {
     const editor = headless(doc(columns(column("a"), column("b")), para("x")));
-    const item = COLUMNS_SLASH_CATEGORY.items[0];
+    const countItems = COLUMNS_SLASH_CATEGORY.items.filter((item) => item.id.startsWith("columns-"));
+    expect(countItems.map((item) => item.label)).toEqual(["2 columns", "3 columns", "4 columns", "5 columns"]);
     editor.commands.setTextSelection(4);
     expect(editor.state.selection.$from.node(2).type.name).toBe("column");
-    expect(item.isAvailable?.(editor)).toBe(false);
-    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)).toEqual([]);
+    for (const item of countItems) expect(item.isAvailable?.(editor)).toBe(false);
+    // Inside a column, only "Add column" is offered.
+    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0]?.items.map((item) => item.id)).toEqual(["column-add"]);
     expect(editor.commands.insertColumns(2)).toBe(false);
     expect(widths(editor)).toHaveLength(1);
 
     editor.commands.setTextSelection(editor.state.doc.content.size - 1);
-    expect(item.isAvailable?.(editor)).toBe(true);
-    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(1);
+    for (const item of countItems) expect(item.isAvailable?.(editor)).toBe(true);
+    expect(availableSlashCategories([COLUMNS_SLASH_CATEGORY], editor)[0].items).toHaveLength(4);
+
+    const four = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "columns-4");
+    four?.command(editor, { from: editor.state.selection.from, to: editor.state.selection.to });
+    const counts: number[] = [];
+    editor.state.doc.forEach((node) => {
+      if (node.type.name === "columns") counts.push(node.childCount);
+    });
+    expect(counts).toContain(4);
   });
 });
 
@@ -493,3 +534,79 @@ describe("R2: only editable clients repair column layout", () => {
     warn.mockRestore();
   });
 });
+
+describe("columns options", () => {
+  it("min and max change the schema, and a short layout is padded on load", () => {
+    const editor = createEditor(doc(para("x")), [...editorExtensions, ...createColumnsExtensions({ min: 3, max: 3 })]);
+    editors.push(editor);
+    const col = () => editor.schema.nodes.column.create({ width: 50 }, editor.schema.nodes.paragraph.create());
+    expect(() => editor.schema.nodes.columns.createChecked({}, [col(), col()])).toThrow();
+    expect(() => editor.schema.nodes.columns.createChecked({}, [col(), col(), col()])).not.toThrow();
+    editor.commands.setContent(doc(columns(column("a"), column("b"))));
+    expect(json(editor).content?.[0].content).toHaveLength(3);
+    expect(addColumn(editor, 0)).toBe(false);
+  });
+
+  it("resizable: false hides the divider", async () => {
+    const { container } = await mount({
+      content: doc(columns(column("a"), column("b"))),
+      kit: [...editorExtensions, ...createColumnsExtensions({ resizable: false })],
+    });
+    expect(container.querySelector(".column-resize")).toBeNull();
+  });
+
+  it("\"Add column\" adds an empty column after the caret's, evens the widths, and is one undo step", () => {
+    const editor = headless(doc(columns(column("a"), column("b")), para("x")));
+    const add = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "column-add")!;
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    expect(add.isAvailable?.(editor)).toBe(false);
+    editor.commands.setTextSelection(4);
+    expect(add.isAvailable?.(editor)).toBe(true);
+    add.command(editor, { from: 4, to: 4 });
+    const layout = (json(editor).content ?? [])[0]!;
+    expect((layout.content ?? []).map((col) => col.content?.[0]?.content?.[0]?.text ?? "")).toEqual(["a", "", "b"]);
+    expect(widths(editor)[0]).toEqual(evenWidths(3));
+    // The caret is in the new, middle column.
+    const $caret = editor.state.selection.$from;
+    expect($caret.node(2).type.name).toBe("column");
+    expect($caret.index(1)).toBe(1);
+    editor.commands.undo();
+    expect(widths(editor)).toEqual([[50, 50]]);
+  });
+
+  it("\"Add column\" is hidden once the layout is full", () => {
+    const editor = headless(doc(columns(column("a", 20), column("b", 20), column("c", 20), column("d", 20), column("e", 20))));
+    editor.commands.setTextSelection(4);
+    const add = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "column-add")!;
+    expect(add.isAvailable?.(editor)).toBe(false);
+    expect(editor.commands.insertColumnAfter()).toBe(false);
+  });
+
+  // Pre-launch review: the layout repair read an attribute step's position in the final document.
+  it("a column attribute change followed by a deletion before it does not throw", () => {
+    const editor = headless(doc(para("Hello wonderful world"), columns(column("a"), column("b"))));
+    const colPos = editor.state.doc.child(0).nodeSize + 1 + editor.state.doc.child(1).child(0).nodeSize;
+    const tr = editor.state.tr.setNodeAttribute(colPos, "width", 50).delete(2, 21);
+    expect(() => editor.view.dispatch(tr)).not.toThrow();
+    expect(editor.state.doc.child(0).textContent).toBe("Hd");
+  });
+
+  it("re-reads a nested columns node after an inner structural repair changes its size", () => {
+    const editor = headless(doc(columns({ type: "column", attrs: { width: 50 }, content: [columns(column("a"), column("b"))] }, column("right"))));
+    const invalidOuter = editor.schema.nodes.columns.create(null, [
+      editor.schema.nodes.column.create(
+        { width: 30 },
+        editor.schema.nodes.columns.create(
+          null,
+          editor.schema.nodes.column.create({ width: 100 }, editor.schema.nodes.paragraph.create(null, editor.schema.text("only"))),
+        ),
+      ),
+      editor.schema.nodes.column.create({ width: 30 }, editor.schema.nodes.paragraph.create(null, editor.schema.text("right"))),
+    ]);
+    const tr = editor.state.tr.replaceWith(0, editor.state.doc.firstChild!.nodeSize, invalidOuter);
+    expect(() => editor.view.dispatch(tr)).not.toThrow();
+    expect(widths(editor)[0]).toEqual([50, 50]);
+    expect(JSON.stringify(editor.getJSON())).not.toContain('"columns","content":[{"type":"column","attrs":{"width":100}');
+  });
+});
+

@@ -1,11 +1,13 @@
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
+import type { DragHandleRule } from "@tiptap/extension-drag-handle";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
 
 const DragHandle = lazy(() => import("@tiptap/extension-drag-handle-react"));
 import { GripVertical, Plus } from "lucide-react";
+import { BlockIconView } from "./coreIcons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,18 +26,22 @@ import {
 } from "../../editor-core/commands/blockCommands";
 import { insertParagraphAndOpenSlash } from "../../editor-core/commands/editorCommands";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
-import { EditorContext, useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
-import { useDirection, type TextDirection } from "../../editor-core/direction";
+import { EditorContext, useEditorContext } from "../../components/editor/editorContext";
+import { DEFAULT_SHORTCUTS } from "../../editor-core/commands/shortcuts";
+import { ShortcutKeys } from "./ShortcutKeys";
+import { useMessages } from "../../components/editor/messagesContext";
+import type { TextDirection } from "../../editor-core/direction";
+import { useDirection } from "./useDirection";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import {
   defaultSideMenuItems,
+  resolveSideMenuItems,
   SideMenuBlockContext,
   type SideMenuItem,
 } from "./sideMenuItems";
-import { extendBlockSelectionTo } from "../../editor-core/selection/multiBlock";
+import { TouchGrip } from "./touchDragHandle";
 
-export { defaultSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
+export { defaultSideMenuItems, resolveSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
 /** The handle sits on the start side of the block: left in LTR, right in RTL. */
 export function sideMenuPlacement(dir: TextDirection): "left-start" | "right-start" {
@@ -47,6 +53,195 @@ const COMPUTE_POSITION = {
   rtl: { placement: sideMenuPlacement("rtl"), strategy: "absolute" as const },
 };
 
+const LIST_TAGS = new Set(["UL", "OL"]);
+
+/** The outermost list around an item, so nested items share that list's gutter. */
+export function outermostList(item: HTMLElement): HTMLElement | null {
+  const parent = item.parentElement;
+  if (!parent || !LIST_TAGS.has(parent.tagName)) return null;
+  let list = parent;
+  while (
+    list.parentElement?.tagName === "LI" &&
+    list.parentElement.parentElement &&
+    LIST_TAGS.has(list.parentElement.parentElement.tagName)
+  ) {
+    list = list.parentElement.parentElement;
+  }
+  return list;
+}
+
+/**
+ * The list an item sits in. A nested item's handle goes beside its own list,
+ * indented with it: under the parent's handle it would be unreachable, since
+ * the pointer crosses the parent item on the way and the handle moves there.
+ */
+export function ownList(item: HTMLElement): HTMLElement | null {
+  const parent = item.parentElement;
+  return parent && LIST_TAGS.has(parent.tagName) ? parent : null;
+}
+
+/**
+ * Widen a list item out to its list. The marker sits in the list padding,
+ * and the item box starts inward of every other block.
+ */
+export function listItemReferenceRect(item: DOMRect, list: DOMRect, dir: TextDirection): DOMRect {
+  if (dir === "rtl") {
+    return new DOMRect(item.left, item.top, Math.max(0, list.right - item.left), item.height);
+  }
+  return new DOMRect(list.left, item.top, Math.max(0, item.right - list.left), item.height);
+}
+
+/** Matches the 1.5rem start padding on a column after the first, until it can be measured. */
+const COLUMN_HANDLE_INSET = 24;
+
+/**
+ * Shift a column handle in from the column's start edge so the grip sits on
+ * that column's line. The rest of the handle hangs in the gap before it.
+ * On a divider, the pointer is over the previous column and that column's
+ * handle takes over. The first column has no start padding, so its inset is 0.
+ */
+export function columnHandleReferenceRect(base: DOMRect, dir: TextDirection, inset: number): DOMRect {
+  if (inset <= 0) return base;
+  if (dir === "rtl") return new DOMRect(base.left, base.top, Math.max(0, base.width - inset), base.height);
+  return new DOMRect(base.left + inset, base.top, Math.max(0, base.width - inset), base.height);
+}
+
+function columnHandleInset(container: HTMLElement): number {
+  if (!container.hasAttribute("data-column")) return 0;
+  const block = container.querySelector<HTMLElement>("[data-node-view-content-react] > *");
+  const padding = block ? Number.parseFloat(getComputedStyle(block).paddingInlineStart) : Number.NaN;
+  return Number.isFinite(padding) ? padding : COLUMN_HANDLE_INSET;
+}
+
+function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
+  if (node.type.name !== "listItem" && node.type.name !== "taskItem") return null;
+  const dom = editor.view.nodeDOM(pos);
+  if (!(dom instanceof HTMLElement)) return null;
+  const list = ownList(dom);
+  if (!list) return null;
+  return {
+    getBoundingClientRect: () => listItemReferenceRect(dom.getBoundingClientRect(), list.getBoundingClientRect(), dir),
+  };
+}
+
+/**
+ * Pull a block inside a callout, toggle, or column out to that container's edge,
+ * so its handle sits on the container. A column with start padding shifts the
+ * handle in by that amount; with no gutter the handle stays on the edge.
+ */
+function containerGutterElement(editor: Editor, node: PMNode, pos: number, dir: TextDirection) {
+  if (node.type.name === "callout" || node.type.name === "toggle" || node.type.name === "column" || node.type.name === "columns") return null;
+  const dom = editor.view.nodeDOM(pos);
+  if (!(dom instanceof HTMLElement)) return null;
+  const container = dom.closest<HTMLElement>("[data-callout], [data-toggle], [data-column]");
+  if (!container || container === dom) return null;
+  const inset = columnHandleInset(container);
+  return {
+    getBoundingClientRect: () =>
+      columnHandleReferenceRect(
+        listItemReferenceRect(dom.getBoundingClientRect(), container.getBoundingClientRect(), dir),
+        dir,
+        inset,
+      ),
+  };
+}
+
+/**
+ * A quote is one block. The paragraph inside it is not its own drag target,
+ * so hovering the quote text and the quote padding use the same handle.
+ */
+export const quoteParagraphRule: DragHandleRule = {
+  id: "quoteParagraph",
+  evaluate: ({ node, parent }) =>
+    parent?.type.name === "blockquote" && node.type.name === "paragraph" ? 1000 : 0,
+};
+
+/**
+ * Blocks inside a table cell get no handle of their own. The table has row and
+ * column grips, so hovering a cell hands the side handle to the table itself.
+ */
+export const tableContentRule: DragHandleRule = {
+  id: "tableContent",
+  evaluate: ({ $pos, depth }) => {
+    for (let level = depth - 1; level > 0; level -= 1) {
+      const name = $pos.node(level).type.name;
+      if (name === "tableCell" || name === "tableHeader") return 1000;
+    }
+    return 0;
+  },
+};
+
+/**
+ * Blocks inside a callout get no handle of their own. Hovering anywhere in the
+ * callout shows the callout's handle, as with a quote.
+ */
+export const calloutContentRule: DragHandleRule = {
+  id: "calloutContent",
+  evaluate: ({ $pos, depth }) => {
+    for (let level = depth - 1; level > 0; level -= 1) {
+      if ($pos.node(level).type.name === "callout") return 1000;
+    }
+    return 0;
+  },
+};
+
+/** The last pointer position over the page. Drag-handle rules do not receive it. */
+let lastPointer: { x: number; y: number } | null = null;
+
+/** Keeps {@link lastPointer} current while a side menu is mounted. */
+function trackPointer(): () => void {
+  const onMove = (event: MouseEvent) => {
+    lastPointer = { x: event.clientX, y: event.clientY };
+  };
+  document.addEventListener("mousemove", onMove, { capture: true, passive: true });
+  return () => document.removeEventListener("mousemove", onMove, { capture: true });
+}
+
+/**
+ * A list item with nested items is only the target beside its own first line.
+ * Beside a nested row (including over that row's bullet, which ProseMirror maps
+ * into the parent's text), the parent is skipped, so the nested item keeps the
+ * handle while the pointer travels to it.
+ */
+export const nestedListRowRule: DragHandleRule = {
+  id: "nestedListRow",
+  evaluate: ({ node, pos, view }) => {
+    if ((node.type.name !== "listItem" && node.type.name !== "taskItem") || !lastPointer || node.childCount < 2) return 0;
+    let nested = false;
+    node.forEach((child) => {
+      if (child.type.name === "bulletList" || child.type.name === "orderedList" || child.type.name === "taskList") nested = true;
+    });
+    if (!nested) return 0;
+    const first = view.nodeDOM(pos + 1);
+    if (!(first instanceof HTMLElement)) return 0;
+    const box = first.getBoundingClientRect();
+    return lastPointer.y >= box.top && lastPointer.y <= box.bottom ? 0 : 1000;
+  },
+};
+
+/**
+ * Containers whose inner blocks keep their own handle, including at the left
+ * edge. A nested list item is inside its parent item: without this, reaching
+ * for its handle crosses its left edge and the handle jumps to the parent.
+ */
+const NESTED_HANDLE_CONTAINERS = new Set(["toggle", "column", "listItem", "taskItem"]);
+
+/**
+ * A block inside a toggle, column, or list item keeps its own handle. The handle
+ * sits on the block's left edge, and edge detection deducts 500 points per depth
+ * there, which hands the handle to the outer block. Cancel that penalty so the
+ * inner block stays the target and can be dragged.
+ */
+export const calloutChildRule: DragHandleRule = {
+  id: "calloutChild",
+  evaluate: ({ $pos, depth }) => {
+    for (let level = depth - 1; level > 0; level -= 1) {
+      if (NESTED_HANDLE_CONTAINERS.has($pos.node(level).type.name)) return -(500 * depth);
+    }
+    return 0;
+  },
+};
+
 interface SideMenuProps {
   /** Overrides the editor from context. */
   editor?: Editor;
@@ -54,6 +249,12 @@ interface SideMenuProps {
   turnInto?: TurnIntoItem[];
   /** Replaces the default block dropdown items. */
   menuItems?: SideMenuItem[] | ((editor: Editor, block: TopLevelBlock | null) => SideMenuItem[]);
+  /** Order and subset of the menu item ids. Ignored when `children` is set. */
+  items?: readonly string[];
+  /** Drops items from `items`, or from the defaults when `items` is omitted. */
+  filterItems?: (item: SideMenuItem, editor: Editor, block: TopLevelBlock | null) => boolean;
+  /** Replaces one row. Return `undefined` to keep the default row. */
+  renderItem?: (item: SideMenuItem, editor: Editor, block: TopLevelBlock | null) => ReactNode | undefined;
   /** Replaces the dropdown contents. Use `useSideMenuBlock` to read the hovered block. */
   children?: ReactNode;
   /** Replaces the + button. Defaults to a new paragraph with the slash menu open. */
@@ -64,16 +265,24 @@ function SideMenuEntries({
   items,
   editor,
   block,
+  renderItem,
 }: {
   items: SideMenuItem[];
   editor: Editor;
   block: TopLevelBlock | null;
+  renderItem?: SideMenuProps["renderItem"];
 }) {
   const messages = useMessages(editor);
   const visible = items.filter((item) => item.when?.(editor, block) ?? true);
   return visible.map((item, index) => {
-    const Icon = item.icon;
+    const custom = renderItem?.(item, editor, block);
+    if (custom !== undefined) {
+      return <Fragment key={item.id}>{custom}</Fragment>;
+    }
     const label = item.localize?.(messages) ?? item.label;
+    const binding = item.shortcutId
+      ? (editor.storage.editorCommands?.shortcuts?.[item.shortcutId] ?? DEFAULT_SHORTCUTS[item.shortcutId])
+      : undefined;
     return (
       <Fragment key={item.id}>
         {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
@@ -81,17 +290,20 @@ function SideMenuEntries({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              <SideMenuEntries items={item.items} editor={editor} block={block} />
+              <SideMenuEntries items={item.items} editor={editor} block={block} renderItem={renderItem} />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ) : (
           <DropdownMenuItem
+            className="whitespace-nowrap"
             variant={item.variant}
+            disabled={item.disabled?.(editor, block) ?? false}
             aria-current={item.isActive?.(editor) ? "true" : undefined}
             onClick={() => block && item.onSelect?.(editor, block)}
           >
-            {Icon ? <Icon /> : null}
+            <BlockIconView icon={item.icon} />
             {label}
+            <ShortcutKeys binding={binding} />
           </DropdownMenuItem>
         )}
       </Fragment>
@@ -104,7 +316,7 @@ function SideMenuEntries({
  * positioning + HTML5 drag-reorder; we only render + / grip / block menu.
  * Hidden entirely while the editor is locked (e.g. pending AI content).
  */
-function SideMenuView({ editor: editorProp, turnInto, menuItems, children, onAdd }: SideMenuProps) {
+function SideMenuView({ editor: editorProp, turnInto, menuItems, items, filterItems, renderItem, children, onAdd }: SideMenuProps) {
   const editor = useEditorContext(editorProp);
   const locked = useEditorState({
     editor,
@@ -114,7 +326,7 @@ function SideMenuView({ editor: editorProp, turnInto, menuItems, children, onAdd
   if (locked) return null;
   return (
     <EditorContext.Provider value={{ editor }}>
-      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} onAdd={onAdd} touch={touch}>
+      <SideMenuHandle editor={editor} turnInto={turnInto} menuItems={menuItems} items={items} filterItems={filterItems} renderItem={renderItem} onAdd={onAdd} touch={touch}>
         {children}
       </SideMenuHandle>
     </EditorContext.Provider>
@@ -142,6 +354,9 @@ function SideMenuHandle({
   editor,
   turnInto,
   menuItems,
+  items: itemIds,
+  filterItems,
+  renderItem,
   children,
   onAdd,
   touch,
@@ -149,12 +364,19 @@ function SideMenuHandle({
   editor: Editor;
   turnInto?: TurnIntoItem[];
   menuItems?: SideMenuProps["menuItems"];
+  items?: readonly string[];
+  filterItems?: SideMenuProps["filterItems"];
+  renderItem?: SideMenuProps["renderItem"];
   children?: ReactNode;
   onAdd?: SideMenuProps["onAdd"];
   touch: boolean;
 }) {
   const dir = useDirection(editor);
   const [hovered, setHovered] = useState<TopLevelBlock | null>(null);
+  const hoveredNode = useRef<{ node: PMNode; pos: number } | null>(null);
+  const gutterFor = useRef<(node: PMNode, pos: number) => ReturnType<typeof listItemVirtualElement>>(() => null);
+  gutterFor.current = (node, pos) =>
+    listItemVirtualElement(editor, node, pos, dir) ?? containerGutterElement(editor, node, pos, dir);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRequest = useEditorState({
     editor,
@@ -172,6 +394,7 @@ function SideMenuHandle({
 
   const onNodeChange = useCallback(
     ({ node, pos }: { node: PMNode | null; pos: number }) => {
+      hoveredNode.current = node ? { node, pos } : null;
       if (!node) {
         setHovered(null);
         return;
@@ -180,6 +403,14 @@ function SideMenuHandle({
     },
     [],
   );
+
+  useEffect(() => trackPointer(), []);
+
+  const getReferencedVirtualElement = useCallback(() => {
+    const current = hoveredNode.current;
+    if (!current) return null;
+    return gutterFor.current(current.node, current.pos);
+  }, []);
 
   const setMenuOpenLocked = useCallback((open: boolean) => {
     setMenuOpen(open);
@@ -197,10 +428,11 @@ function SideMenuHandle({
   }, [editor, menuRequest, setMenuOpenLocked, touch, dir]);
 
   const registered = editor.storage.editorCommands?.turnInto ?? [];
-  const items =
+  const source =
     typeof menuItems === "function"
       ? menuItems(editor, current)
       : (menuItems ?? defaultSideMenuItems({ turnInto: mergeTurnIntoItems(registered, turnInto ?? []) }));
+  const items = resolveSideMenuItems(source, { items: itemIds, filterItems, editor, block: current });
 
   const controls = (
     <SideMenuControls
@@ -212,6 +444,7 @@ function SideMenuHandle({
       setMenuOpen={setMenuOpenLocked}
       touch={touch}
       dir={dir}
+      renderItem={renderItem}
     >
       {children}
     </SideMenuControls>
@@ -227,8 +460,10 @@ function SideMenuHandle({
         <Suspense fallback={null}>
           <DragHandle
             editor={editor}
+            nested={{ rules: [quoteParagraphRule, calloutContentRule, calloutChildRule, nestedListRowRule, tableContentRule] }}
             className="drag-handle pe-1"
             computePositionConfig={COMPUTE_POSITION[dir]}
+            getReferencedVirtualElement={getReferencedVirtualElement}
             onNodeChange={onNodeChange}
           >
             {controls}
@@ -249,6 +484,7 @@ function SideMenuControls({
   setMenuOpen,
   touch,
   dir,
+  renderItem,
   children,
 }: {
   editor: Editor;
@@ -259,11 +495,14 @@ function SideMenuControls({
   setMenuOpen: (open: boolean) => void;
   touch: boolean;
   dir: TextDirection;
+  renderItem?: SideMenuProps["renderItem"];
   children?: ReactNode;
 }) {
   const messages = useMessages(editor);
-  // 24px for a mouse; 44px (the minimum comfortable touch target) for touch.
-  const size = touch ? "size-11" : "h-6 w-6";
+  // 24px for a mouse. For touch, 44px tall but 28px wide: the pair is 56px, the
+  // frame's start gutter, so the handle stays beside the text and on the page.
+  // 28×44 is still well over the 24×24 minimum target size.
+  const size = touch ? "h-11 w-7" : "h-6 w-6";
   return (
     <div className="flex items-start">
       <button
@@ -280,32 +519,17 @@ function SideMenuControls({
       </button>
 
       <div>
-        <button
-          type="button"
+        <TouchGrip
+          editor={editor}
+          block={block}
+          touch={touch}
+          menuOpen={menuOpen}
+          label={messages.sideMenu.openMenu}
           className={`${touch ? "cursor-pointer" : "cursor-grab"} flex items-center justify-center active:cursor-grabbing ${size} hover:bg-muted rounded-sm`}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          aria-label={messages.sideMenu.openMenu}
-          onMouseDown={(event) => {
-            if (!touch && !event.shiftKey) return;
-            event.preventDefault();
-          }}
-          onClick={(event) => {
-            if (event.shiftKey && block) {
-              event.preventDefault();
-              extendBlockSelectionTo(editor, block);
-              return;
-            }
-            setMenuOpen(true);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            setMenuOpen(true);
-          }}
+          onOpen={() => setMenuOpen(true)}
         >
           <GripVertical className="size-4" />
-        </button>
+        </TouchGrip>
 
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger
@@ -316,9 +540,11 @@ function SideMenuControls({
           <DropdownMenuContent
             align="start"
             side={dir === "rtl" ? "left" : "right"}
+            className="w-max min-w-56"
+            aria-label={messages.sideMenu.menu}
             onCloseAutoFocus={focusEditorOnClose(editor)}
           >
-            {children ?? <SideMenuEntries items={items} editor={editor} block={block} />}
+            {children ?? <SideMenuEntries items={items} editor={editor} block={block} renderItem={renderItem} />}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -356,7 +582,7 @@ function TouchHandle({
   return (
     <div
       ref={ref}
-      className="drag-handle drag-handle-touch absolute start-0 z-10"
+      className="drag-handle drag-handle-touch absolute start-0"
       data-touch=""
       dir={dir}
     >

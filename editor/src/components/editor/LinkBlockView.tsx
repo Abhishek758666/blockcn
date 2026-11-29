@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { MediaUrlFields } from "./MediaUrlFields";
@@ -113,7 +113,7 @@ export function LinkBlockView({
     >
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div
-          className={`flex w-full max-w-xl items-center gap-3 rounded-md border border-border p-2 ${
+          className={`flex w-full items-center gap-3 rounded-md border border-border p-2 ${
             selected ? "ring-2 ring-ring ring-offset-2" : ""
           }`}
           style={{
@@ -132,7 +132,7 @@ export function LinkBlockView({
           <a
             href={src}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={messages.media.openLink}
             onMouseDown={(event) => event.stopPropagation()}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm hover:bg-muted"

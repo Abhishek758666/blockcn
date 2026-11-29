@@ -144,6 +144,17 @@ export async function authenticateUpload(
 }
 
 /**
+ * Checks a token for `GET /api/unfurl`. Reading a public page needs `read`,
+ * `write`, or `upload`. Anything else is `forbidden`.
+ */
+export async function authenticateUnfurl(token: string, config: CollabAuthConfig): Promise<void> {
+  const payload = await verifyToken(token, config);
+  if (payload.permission !== "read" && payload.permission !== "write" && payload.permission !== "upload") {
+    throw new CollabAuthError("forbidden", 'Unfurl needs a token with "read", "write", or "upload" permission.');
+  }
+}
+
+/**
  * Mints a token. Your app's backend does this for a signed-in user; it is
  * here for the `collab:token` script and tests.
  */

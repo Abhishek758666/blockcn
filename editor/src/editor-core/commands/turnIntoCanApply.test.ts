@@ -2,7 +2,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
-import { createMentionExtensions } from "@/components/editor/addons/mentions";
+import { mentionExtensions } from "@/components/editor/addons/mentions";
 import { tocExtensions } from "@/components/editor/addons/toc";
 import { defaultSideMenuItems } from "@/components/editor/sideMenuItems";
 import {
@@ -21,7 +21,7 @@ function setup(...content: JSONContent[]) {
     ...fullSchemaExtensions,
     ...columnsExtensions,
     ...mathExtensions,
-    ...createMentionExtensions(),
+    ...mentionExtensions,
     ...tocExtensions,
   ]);
   return editor;

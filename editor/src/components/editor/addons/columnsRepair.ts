@@ -5,7 +5,22 @@ import type { Transaction } from "@tiptap/pm/state";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 
 export const MIN_COLUMNS = 2;
-export const MAX_COLUMNS = 4;
+export const MAX_COLUMNS = 5;
+
+export interface ColumnsOptions {
+  /** Fewest columns. Defaults to 2. A single column is still unwrapped. */
+  min?: number;
+  /** Most columns. Defaults to 5, as in Notion. Extras fold into the last one. */
+  max?: number;
+  /** Divider between columns. Defaults to true. */
+  resizable?: boolean;
+}
+
+export function columnLimits(options?: ColumnsOptions) {
+  const min = Math.max(1, Math.floor(options?.min ?? MIN_COLUMNS));
+  const max = Math.max(min, Math.floor(options?.max ?? MAX_COLUMNS));
+  return { min, max, resizable: options?.resizable !== false };
+}
 
 /** `count` integer widths that sum to 100, larger ones first: 3 → [34, 33, 33]. */
 export function evenWidths(count: number): number[] {
@@ -21,7 +36,28 @@ export function normalizeWidths(widths: unknown[]): number[] {
   if (valid.some((width) => width === 0) || sum <= 0) return evenWidths(widths.length);
   const scaled = valid.map((width) => Math.max(1, Math.round((width / sum) * 100)));
   scaled[0] += 100 - scaled.reduce((a, b) => a + b, 0);
-  return scaled;
+  if (scaled[0] >= 1) return scaled;
+  // Many tiny columns beside a wide one: raising each to 1 overshoots 100, and the
+  // correction above would push the first below 1 ([0.1 ×4, 100] gave [-3, 1, 1, 1, 100]).
+  return largestRemainder(valid.map((width) => (width / sum) * 100));
+}
+
+/** Integers ≥ 1 summing to 100, as close to `shares` (which sum to 100) as the minimum allows. */
+function largestRemainder(shares: number[]): number[] {
+  const result = shares.map((share) => Math.max(1, Math.floor(share)));
+  let rest = 100 - result.reduce((a, b) => a + b, 0);
+  const byRemainder = shares
+    .map((share, index) => ({ index, remainder: share - Math.floor(share), raised: Math.floor(share) < 1 }))
+    .filter((entry) => !entry.raised)
+    .sort((a, b) => b.remainder - a.remainder);
+  for (let i = 0; rest > 0 && byRemainder.length > 0; i += 1, rest -= 1) result[byRemainder[i % byRemainder.length]!.index]! += 1;
+  while (rest < 0) {
+    const largest = result.indexOf(Math.max(...result));
+    if (result[largest]! <= 1) break;
+    result[largest]! -= 1;
+    rest += 1;
+  }
+  return result;
 }
 
 interface RepairAwarenessState {
@@ -102,20 +138,23 @@ export function isLayoutRepairLeader(editor: Editor): boolean {
 /**
  * Fixes layouts the schema alone can't keep valid when content arrives from
  * outside (setContent, JSON import, older documents): a lone column is
- * unwrapped, columns past the fourth are folded into the fourth, and widths
+ * unwrapped, columns past the limit are folded into the last one, and widths
  * are rescaled to sum to 100. Returns whether it changed anything.
  */
 /** Same rules as `normalizeColumns`, on JSON, so the content check sees a valid layout. */
-function repairColumnsJson(json: JSONContent): JSONContent[] {
-  const content = json.content?.flatMap((child) => repairColumnsJson(child));
+function repairColumnsJson(json: JSONContent, limits: { min: number; max: number }): JSONContent[] {
+  const content = json.content?.flatMap((child) => repairColumnsJson(child, limits));
   const node = content ? { ...json, content } : json;
   if (node.type !== "columns" || !node.content) return [node];
   if (node.content.length === 0) return [];
-  if (node.content.length === 1) return node.content[0]?.content ?? [];
+  if (node.content.length === 1 && limits.min > 1) return node.content[0]?.content ?? [];
   let columns = node.content;
-  if (columns.length > MAX_COLUMNS) {
-    const kept = columns.slice(0, MAX_COLUMNS - 1);
-    const rest = columns.slice(MAX_COLUMNS - 1);
+  while (columns.length > 1 && columns.length < limits.min) {
+    columns = [...columns, { type: "column", content: [{ type: "paragraph" }] }];
+  }
+  if (columns.length > limits.max) {
+    const kept = columns.slice(0, limits.max - 1);
+    const rest = columns.slice(limits.max - 1);
     const merged = rest.flatMap((column) => column.content ?? []);
     const host = rest[0] ?? { type: "column" };
     columns = [...kept, { ...host, content: merged }];
@@ -132,34 +171,49 @@ function repairColumnsJson(json: JSONContent): JSONContent[] {
   ];
 }
 
-registerContentPreparer((json) => repairColumnsJson(json)[0] ?? { type: "doc", content: [] });
+registerContentPreparer((json, editor) => {
+  const options = editor?.extensionManager.extensions.find((entry) => entry.name === "columns")?.options;
+  const repaired = repairColumnsJson(json, columnLimits(options))[0];
+  return repaired ?? { type: "doc", content: [] };
+});
 
-export function normalizeColumns(tr: Transaction, from: number, to: number): boolean {
-  const fixes: { pos: number; node: PMNode }[] = [];
+export function normalizeColumns(
+  tr: Transaction,
+  from: number,
+  to: number,
+  limits: { min: number; max: number } = { min: MIN_COLUMNS, max: MAX_COLUMNS },
+): boolean {
+  const fixes: number[] = [];
   tr.doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.name !== "columns") return true;
-    fixes.push({ pos, node });
+    fixes.push(pos);
     return true;
   });
   let changed = false;
   // Last first, so earlier positions stay valid.
-  for (const { pos, node } of fixes.reverse()) {
+  for (const pos of fixes.reverse()) {
+    const currentPos = tr.mapping.map(pos, 1);
+    const node = tr.doc.nodeAt(currentPos);
+    if (!node || node.type.name !== "columns") continue;
     const { schema } = tr.doc.type;
     if (node.childCount === 0) {
-      tr.delete(pos, pos + node.nodeSize);
+      tr.delete(currentPos, currentPos + node.nodeSize);
       changed = true;
       continue;
     }
-    if (node.childCount === 1) {
-      tr.replaceWith(pos, pos + node.nodeSize, node.child(0).content);
+    if (node.childCount === 1 && limits.min > 1) {
+      tr.replaceWith(currentPos, currentPos + node.nodeSize, node.child(0).content);
       changed = true;
       continue;
     }
     let children: PMNode[] = [];
     node.forEach((child) => children.push(child));
-    if (children.length > MAX_COLUMNS) {
-      const kept = children.slice(0, MAX_COLUMNS - 1);
-      const rest = children.slice(MAX_COLUMNS - 1);
+    while (children.length > 1 && children.length < limits.min) {
+      children.push(schema.nodes.column.create({ width: 1 }, schema.nodes.paragraph.create()));
+    }
+    if (children.length > limits.max) {
+      const kept = children.slice(0, limits.max - 1);
+      const rest = children.slice(limits.max - 1);
       const merged = rest.reduce<PMNode[]>((acc, child) => {
         child.forEach((block) => acc.push(block));
         return acc;
@@ -170,11 +224,21 @@ export function normalizeColumns(tr: Transaction, from: number, to: number): boo
     const fixed = normalizeWidths(widths);
     const widthsChanged = fixed.some((width, index) => width !== widths[index]);
     if (children.length === node.childCount && !widthsChanged) continue;
+    if (children.length === node.childCount) {
+      // Only widths changed: set them in place, so the caret and other mapped positions stay put.
+      let childPos = currentPos + 1;
+      node.forEach((child, _offset, index) => {
+        if (child.attrs.width !== fixed[index]) tr.setNodeAttribute(childPos, "width", fixed[index]);
+        childPos += child.nodeSize;
+      });
+      changed = true;
+      continue;
+    }
     const next = node.type.create(
       node.attrs,
       children.map((child, index) => child.type.create({ ...child.attrs, width: fixed[index] }, child.content, child.marks)),
     );
-    tr.replaceWith(pos, pos + node.nodeSize, next);
+    tr.replaceWith(currentPos, currentPos + node.nodeSize, next);
     changed = true;
   }
   return changed;

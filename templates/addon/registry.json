@@ -1,0 +1,30 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "banner",
+  "type": "registry:component",
+  "title": "Banner",
+  "description": "A starter add-on: a banner node, a slash item, a toolbar button, and an HTML serializer.",
+  "files": [
+    {
+      "path": "src/node.ts",
+      "type": "registry:lib",
+      "target": "src/banner/node.ts"
+    },
+    {
+      "path": "src/addon.tsx",
+      "type": "registry:component",
+      "target": "src/banner/addon.tsx"
+    }
+  ],
+  "registryDependencies": [
+    "https://blockcn.dev/r/editor-shell.json"
+  ],
+  "dependencies": [
+    "@tiptap/core@3.29.0",
+    "@tiptap/react@3.29.0",
+    "lucide-react@^1.26.0"
+  ],
+  "meta": {
+    "version": "0.1.0"
+  }
+}

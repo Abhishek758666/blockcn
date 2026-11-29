@@ -1,0 +1,6 @@
+{
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/only-export-components": "off"
+  }
+}

@@ -97,7 +97,7 @@ export function useAutosave(
           if (current.mounted) setStatus("saving");
           try {
             await saveRef.current(json, instance);
-            if (instance.isDestroyed) current.final = null;
+            if (instance.isDestroyed && !current.dirty) current.final = null;
             if (current.mounted) {
               setLastSavedAt(new Date());
               setError(null);
@@ -158,6 +158,9 @@ export function useAutosave(
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("visibilitychange", onVisibility);
       current.mounted = false;
+      // The editor often outlives this hook. Capture now: destroy has not run, and this cleanup
+      // removes the destroy listener that would have captured it.
+      if (flushOnUnmount && current.dirty && !editor.isDestroyed) current.final = editor.getJSON();
       if (flushOnUnmount) void runSave(editor);
       else if (current.timer) {
         clearTimeout(current.timer);

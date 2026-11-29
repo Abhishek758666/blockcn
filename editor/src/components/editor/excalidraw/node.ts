@@ -1,5 +1,6 @@
 import { mergeAttributes } from "@tiptap/core";
 import { defineBlockcnNode } from "../../../editor-core/schema/blockcnNode";
+import { markdownDestination } from "../../../lib/mediaUrl";
 
 const alignAttribute = {
   default: "center",
@@ -60,7 +61,7 @@ export const ExcalidrawBlockNode = defineBlockcnNode({
 
   renderMarkdown(node) {
     const src = node.attrs?.exportSrc;
-    if (typeof src === "string" && src) return `![Drawing](${src})`;
+    if (typeof src === "string" && src) return `![Drawing](${markdownDestination(src)})`;
     return "*[Drawing]*";
   },
 });

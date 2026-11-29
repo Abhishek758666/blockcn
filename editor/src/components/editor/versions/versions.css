@@ -1,0 +1,27 @@
+/* Highlights for the history diff. Override the tokens to theme them. */
+:root {
+  --blockcn-version-insert: rgb(34 197 94 / 28%);
+  --blockcn-version-delete: rgb(239 68 68 / 28%);
+}
+
+.dark {
+  --blockcn-version-insert: rgb(34 197 94 / 22%);
+  --blockcn-version-delete: rgb(239 68 68 / 22%);
+}
+
+.blockcn-version-insert {
+  background-color: var(--blockcn-version-insert);
+  text-decoration: none;
+}
+
+.blockcn-version-delete {
+  background-color: var(--blockcn-version-delete);
+}
+
+@media (forced-colors: active) {
+  .blockcn-version-insert,
+  .blockcn-version-delete {
+    background: transparent;
+    outline: 1px solid Highlight;
+  }
+}

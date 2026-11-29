@@ -1,7 +1,7 @@
 .blockcn-editor {
   outline: none;
   min-height: 70vh;
-  color: var(--foreground);
+  color: var(--blockcn-foreground);
   font-size: 16px;
   line-height: 1.65;
 }
@@ -18,11 +18,19 @@
 }
 
 /* TipTap DragHandle portal root (positioned by floating-ui).
-   Smooth "magic motion" when top/left jump between blocks — CSS only. */
+   Smooth "magic motion" when top/left jump between blocks — CSS only.
+   The plugin sets z-index: 10 inline on the wrapper around this element.
+   !important lifts that wrapper above sticky chrome and block overlays.
+   Portaled menus stay at 50 and paint above the handle. */
+.drag-handle,
+div:has(> .drag-handle) {
+  z-index: 50 !important;
+}
+
 .drag-handle {
-  z-index: 10;
   display: flex;
   align-items: center;
+  color: var(--blockcn-handle);
   opacity: 0;
   transition:
     top 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -39,8 +47,8 @@
    controls, the block handle, popups and the outline. */
 :where([data-editor-frame], .blockcn-popup, .suggestion-anchor, nav[data-outline])
   :is(button, select, input, summary, a, [tabindex]):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  /* outline: 2px solid var(--ring);
+  outline-offset: 2px; */
 }
 
 /* Body-level popups (slash menu, suggestions) never overflow a phone screen. */
@@ -60,8 +68,24 @@
   opacity: 0;
 }
 
+.ProseMirror .blockcn-find-match {
+  background-color: var(--blockcn-find-match);
+  border-radius: 2px;
+}
+
+.ProseMirror .blockcn-find-match.is-current {
+  background-color: var(--blockcn-find-current);
+}
+
+@media (forced-colors: active) {
+  .ProseMirror .blockcn-find-match {
+    background: transparent;
+    outline: 1px solid Highlight;
+  }
+}
+
 .ProseMirror .block-link-target {
-  box-shadow: inset 0 0 0 2px Highlight;
+  box-shadow: inset 0 0 0 2px var(--blockcn-selection);
 }
 
 .ProseMirror-selectednode,
@@ -69,22 +93,50 @@
   position: relative;
 }
 
-.ProseMirror-selectednode::before,
-.ProseMirror-selectednoderange::before {
+/* A single selected atom (image, divider) has no text for the browser
+   highlight to paint, so draw a wash on the node itself. z-index keeps
+   that wash above the page and behind the node's content. */
+.ProseMirror-selectednode {
+  z-index: 0;
+}
+
+.ProseMirror-selectednode::before {
   content: "";
   position: absolute;
   inset: -0.15rem -0.35rem;
   border-radius: 0.35rem;
-  background: Highlight;
+  background: var(--blockcn-selection);
   opacity: 0.35;
   pointer-events: none;
   z-index: -1;
 }
 
-/* Media NodeViews draw their own selection ring on the frame. */
+/* Images, video, code blocks, and callouts draw one ring on the block. The node
+   outline sits further out, so it stays off. */
+.react-renderer.node-image.ProseMirror-selectednode,
+.ProseMirror-selectednode:has(> .image-block),
+.ProseMirror-selectednode.image-block,
+.react-renderer.node-videoBlock.ProseMirror-selectednode,
+.ProseMirror-selectednode:has(> .video-block),
+.ProseMirror-selectednode.video-block,
+.react-renderer.node-codeBlock.ProseMirror-selectednode,
+.react-renderer.node-callout.ProseMirror-selectednode {
+  outline: none !important;
+}
+
+.react-renderer.node-codeBlock.ProseMirror-selectednode > [data-node-view-wrapper],
+.react-renderer.node-callout.ProseMirror-selectednode > [data-node-view-wrapper] {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
 .ProseMirror-selectednode:has(> .image-block)::before,
 .ProseMirror-selectednode.image-block::before,
 .react-renderer.node-image.ProseMirror-selectednode::before,
+.react-renderer.node-codeBlock.ProseMirror-selectednode::before,
+.react-renderer.node-callout.ProseMirror-selectednode::before,
+.ProseMirror-selectednode:has(> .gallery)::before,
+.ProseMirror-selectednode.gallery::before,
+.react-renderer.node-gallery.ProseMirror-selectednode::before,
 .ProseMirror-selectednode:has(> .video-block)::before,
 .ProseMirror-selectednode.video-block::before,
 .react-renderer.node-videoBlock.ProseMirror-selectednode::before,
@@ -159,19 +211,19 @@
   flex: 1;
 }
 .blockcn-editor ul[data-type="taskList"] li[data-checked="true"] > div {
-  color: var(--muted-foreground);
+  color: var(--blockcn-muted);
   text-decoration: line-through;
 }
 
 .blockcn-editor blockquote {
-  border-inline-start: 3px solid var(--border);
+  border-inline-start: 3px solid var(--blockcn-border);
   padding-inline-start: 0.75rem;
-  color: var(--muted-foreground);
+  color: var(--blockcn-muted);
   font-style: italic;
 }
 
 .blockcn-editor pre {
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
   overflow-x: auto;
@@ -183,7 +235,7 @@
   padding: 0;
 }
 .blockcn-editor code {
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
   border-radius: 0.25rem;
   padding: 0.15em 0.35em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -209,21 +261,27 @@
   top: 50%;
   inset-inline: 0;
   height: 1px;
-  background: var(--border);
+  background: var(--blockcn-border);
   transform: translateY(-50%);
 }
 
 .blockcn-editor a {
-  color: var(--primary);
+  color: var(--blockcn-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* A plain click opens a link here; while editing it takes Ctrl/⌘+click. */
+.ProseMirror[data-locked] a,
+.ProseMirror[contenteditable="false"] a {
+  cursor: pointer;
 }
 
 .blockcn-editor .is-empty::before {
   content: attr(data-placeholder);
   float: inline-start;
   height: 0;
-  color: var(--muted-foreground);
+  color: var(--blockcn-muted);
   pointer-events: none;
 }
 
@@ -240,7 +298,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  border: 1px solid var(--border) !important;
+  border: 1px solid var(--blockcn-border) !important;
 }
 
 .ProseMirror table td,
@@ -249,17 +307,18 @@
 .blockcn-editor table th {
   position: relative;
   min-width: 6rem;
-  height: 2.25rem;
-  border: 1px solid var(--border) !important;
-  padding: 0.5rem 0.65rem !important;
+  height: 2.0625rem;
+  border: 1px solid var(--blockcn-border) !important;
+  padding: 0.4375rem 0.5625rem !important;
+  font-size: 0.875rem;
+  line-height: 1.5;
   vertical-align: top;
   box-sizing: border-box;
 }
 
 .ProseMirror table th,
 .blockcn-editor table th {
-  background: var(--muted) !important;
-  font-weight: 600;
+  font-weight: 500;
   text-align: start;
 }
 
@@ -275,21 +334,273 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(59 130 246 / 12%);
+  background: var(--blockcn-cell-selection);
   pointer-events: none;
   z-index: 2;
 }
 
-/* physical: prosemirror-tables measures the resize handle from the cell's right edge. */
 .ProseMirror table .column-resize-handle,
 .blockcn-editor table .column-resize-handle {
   position: absolute;
   top: 0;
+  /* physical: prosemirror-tables measures the cell's right edge. */
   right: -2px;
   bottom: -2px;
   width: 4px;
-  background-color: #3b82f6;
+  background-color: var(--blockcn-column-resize);
   pointer-events: none;
+}
+
+/* physical: in RTL the inline end is the left edge, and tableResize.ts drags that side. */
+[dir="rtl"] .ProseMirror table .column-resize-handle,
+[dir="rtl"] .blockcn-editor table .column-resize-handle {
+  right: auto;
+  left: -2px;
+}
+
+/* The table scrolls inside .table-scroll, which pads room below it for the
+   add-row bar, so neither the wrapper nor the scroller gets a vertical
+   scrollbar. The add-column bar hangs in the gutter past the wrapper's end
+   edge, so the table keeps the full width. The negative margin keeps the
+   spacing below the table the same as other blocks.
+   isolation keeps the cells' z-indexes below floating toolbars and menus. */
+.ProseMirror .blockcn-table,
+.blockcn-editor .blockcn-table {
+  --table-add-room: 1.75rem;
+  --table-grip-room: 0.5rem;
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  margin-block: calc(0.75rem - var(--table-grip-room)) calc(0.75rem - var(--table-add-room));
+}
+
+/* The top padding leaves room for the column grip, which straddles the table's top edge. */
+.table-scroll {
+  overflow-x: auto;
+  padding-block: var(--table-grip-room) var(--table-add-room);
+}
+
+.table-frame {
+  position: relative;
+  width: fit-content;
+  min-width: 100%;
+}
+
+/* Spans the table itself: the scroller pads above it for the column grip and below it for the add-row bar. */
+.table-edge {
+  position: absolute;
+  top: var(--table-grip-room);
+  bottom: var(--table-add-room);
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+/* A phone has no gutter to hang the bar in, so it takes room from the table. */
+@media (max-width: 639px) {
+  .ProseMirror .blockcn-table,
+  .blockcn-editor .blockcn-table {
+    padding-inline-end: var(--table-add-room);
+  }
+
+  .table-edge {
+    inset-inline-end: var(--table-add-room);
+  }
+}
+
+.table-chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Holds the row grip, outside the scroller so it can hang over the table's start edge. */
+.table-rail {
+  position: absolute;
+  top: 0;
+  bottom: var(--table-add-room);
+  inset-inline-start: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+/* Row and column grips: six dots straddling the table's start and top edges.
+   tableView.ts sets the row grip's top and the column grip's left (physical, measured). */
+.table-grip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--blockcn-border);
+  border-radius: 0.25rem;
+  background: var(--blockcn-surface);
+  color: var(--blockcn-muted);
+  box-shadow: 0 1px 2px var(--blockcn-shadow);
+  cursor: grab;
+  pointer-events: auto;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.table-grip[hidden] {
+  display: none;
+}
+
+.table-grip svg {
+  fill: currentColor;
+}
+
+.table-grip-row {
+  width: 0.875rem;
+  height: 1.25rem;
+  inset-inline-start: -0.4375rem;
+  transform: translateY(-50%);
+}
+
+.table-grip-row svg {
+  width: 0.5rem;
+  height: 0.8rem;
+}
+
+.table-grip-column {
+  top: -0.4375rem;
+  width: 1.25rem;
+  height: 0.875rem;
+  transform: translateX(-50%);
+}
+
+.table-grip-column svg {
+  width: 0.8rem;
+  height: 0.5rem;
+}
+
+.blockcn-table:hover .table-grip,
+.blockcn-table[data-dragging] .table-grip,
+.table-grip:focus-visible,
+.table-grip[data-open] {
+  opacity: 1;
+}
+
+.table-grip:hover {
+  background: var(--blockcn-surface-muted);
+  color: var(--blockcn-foreground);
+}
+
+.table-grip[data-open],
+.blockcn-table[data-dragging] .table-grip {
+  border-color: var(--blockcn-column-resize);
+  background: var(--blockcn-column-resize);
+  color: var(--blockcn-surface);
+}
+
+.table-grip:focus-visible {
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 2px;
+}
+
+.blockcn-table[data-dragging],
+.blockcn-table[data-dragging] * {
+  cursor: grabbing !important;
+}
+
+/* Touch screens have no hover: the caret's row and column show their grips. */
+@media (hover: none) {
+  .blockcn-table[data-caret] .table-grip {
+    opacity: 1;
+  }
+}
+
+/* Where a dragged row or column lands. */
+.table-drop-line {
+  position: absolute;
+  z-index: 4;
+  background: var(--blockcn-column-resize);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.table-drop-line[hidden] {
+  display: none;
+}
+
+.table-drop-line[data-axis="row"] {
+  inset-inline: 0;
+  height: 3px;
+  transform: translateY(-50%);
+}
+
+.table-drop-line[data-axis="column"] {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
+}
+
+.table-add {
+  pointer-events: auto;
+  opacity: 0;
+  border: 0;
+  background: var(--blockcn-surface-muted);
+  color: var(--blockcn-muted);
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.blockcn-table:hover .table-add,
+.blockcn-table:focus-within .table-add {
+  opacity: 1;
+}
+
+/* Full-length bars along the table's end and bottom, like a ghost row and column. */
+.table-add {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.table-add:hover {
+  background: var(--blockcn-border);
+  color: var(--blockcn-foreground);
+}
+
+.table-add svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.table-add-column {
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0.25rem;
+  width: 1.25rem;
+}
+
+.table-add-row {
+  inset-inline: 0;
+  bottom: calc(-1 * var(--table-add-room) + 0.25rem);
+  height: 1.25rem;
+}
+
+.table-add:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-add,
+  .table-grip {
+    transition: none;
+  }
 }
 
 .ProseMirror.resize-cursor,
@@ -297,10 +608,34 @@
   cursor: col-resize;
 }
 
-/* Named text and highlight colours. Marks store var(--blockcn-text-red), so
-   switching theme repaints the document. Light values match colorPalette.ts
-   export colours (HTML export is a white page). */
+/* Named text and highlight colours, plus the chrome tokens. Marks store
+   var(--blockcn-text-red), so switching theme repaints the document. Light
+   values match colorPalette.ts export colours (HTML export is a white page).
+   Chrome tokens fall back to the shadcn variables. */
 :root {
+  --blockcn-surface: var(--background);
+  --blockcn-surface-muted: var(--muted);
+  --blockcn-foreground: var(--foreground);
+  --blockcn-muted: var(--muted-foreground);
+  --blockcn-border: var(--border);
+  --blockcn-ring: var(--ring);
+  --blockcn-primary: var(--primary);
+  --blockcn-popover: var(--popover);
+  --blockcn-popover-foreground: var(--popover-foreground);
+  --blockcn-selection: Highlight;
+  --blockcn-find-match: rgb(250 204 21 / 55%);
+  --blockcn-find-current: rgb(251 146 60 / 75%);
+  --blockcn-cell-selection: rgb(59 130 246 / 12%);
+  --blockcn-column-resize: #3b82f6;
+  --blockcn-drop-cursor: var(--primary);
+  --blockcn-handle: var(--foreground);
+  --blockcn-caret-label: #fff;
+  --blockcn-shadow: rgb(0 0 0 / 12%);
+  --blockcn-code-keyword: #d73a49;
+  --blockcn-code-string: #032f62;
+  --blockcn-code-comment: #6a737d;
+  --blockcn-code-literal: #005cc5;
+  --blockcn-code-function: #6f42c1;
   --blockcn-text-gray: #787774;
   --blockcn-text-brown: #9f6b53;
   --blockcn-text-orange: #d9730d;
@@ -322,6 +657,13 @@
 }
 
 .dark {
+  --blockcn-find-match: rgb(250 204 21 / 32%);
+  --blockcn-find-current: rgb(251 146 60 / 55%);
+  --blockcn-code-keyword: #ff7b72;
+  --blockcn-code-string: #a5d6ff;
+  --blockcn-code-comment: #8b949e;
+  --blockcn-code-literal: #79c0ff;
+  --blockcn-code-function: #d2a8ff;
   --blockcn-text-gray: #9b9a97;
   --blockcn-text-brown: #ba856f;
   --blockcn-text-orange: #ffa344;
@@ -351,35 +693,126 @@
   margin: 0;
   padding: 2.25rem 0.9rem 0.75rem;
   border-radius: 6px;
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
   overflow-x: auto;
 }
 
 .code-block-toolbar {
   position: absolute;
   top: 6px;
-  inset-inline-end: 6px;
+  inset-inline: 6px;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
+  justify-content: flex-end;
 }
 
 .code-block-toolbar select,
-.code-block-toolbar button {
+.code-block-toolbar button,
+.code-block-toolbar input {
   font-size: 12px;
-  border: 1px solid var(--border);
-  background: var(--background);
+  border: 1px solid var(--blockcn-border);
+  background: var(--blockcn-surface);
   border-radius: 4px;
   padding: 2px 6px;
 }
 
-.callout {
+.code-block-toolbar input {
+  width: 7rem;
+}
+
+.code-block:has(.code-block-toolbar input) pre {
+  padding-top: 4.25rem;
+}
+
+.code-block:has(.code-block-toolbar input) .code-gutter {
+  top: 4.25rem;
+}
+
+.code-block-toolbar button[aria-pressed="true"] {
+  background: var(--blockcn-primary);
+  color: var(--blockcn-surface);
+}
+
+.code-block-toolbar button:focus-visible,
+.code-block-toolbar input:focus-visible,
+.code-block-toolbar select:focus-visible {
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 2px;
+}
+
+.code-block-body {
+  position: relative;
+}
+
+.code-block[data-line-numbers] .code-block-body,
+.code-block[data-highlight] .code-block-body {
+  background: var(--blockcn-surface-muted);
+  border-radius: 6px;
+}
+
+.code-block[data-line-numbers] pre,
+.code-block[data-highlight] pre {
+  background: transparent;
+}
+
+.code-gutter {
+  position: absolute;
+  z-index: 0;
+  top: 2.25rem;
+  inset-inline: 0;
   display: flex;
-  gap: 8px;
-  padding: 10px 12px;
+  flex-direction: column;
+  pointer-events: none;
+  color: var(--blockcn-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.code-gutter span {
+  position: relative;
+  display: block;
+  line-height: 1.65;
+  padding-inline-start: 0.4rem;
+}
+
+.code-gutter span.is-highlighted::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--blockcn-primary) 16%, transparent);
+}
+
+.code-block[data-line-numbers] pre {
+  padding-inline-start: 2.6rem;
+}
+
+.code-block[data-word-wrap] pre {
+  white-space: pre-wrap;
+  overflow-x: hidden;
+}
+
+.callout {
+  display: block;
+  position: relative;
+  padding: 10px 28px 10px 0;
   border-radius: 6px;
   margin: 0.4em 0;
   background: var(--blockcn-highlight-yellow);
+}
+
+.callout-body {
+  min-width: 0;
+}
+
+/* The inner blocks reach the callout's left edge, so the gutter beside a
+   line belongs to that line. The icon sits on top of the first line. */
+.callout-body [data-node-view-content-react] > * {
+  padding-inline-start: 2.25rem;
 }
 
 .callout[data-color="gray"] { background: var(--blockcn-highlight-gray); }
@@ -392,11 +825,27 @@
 .callout[data-color="pink"] { background: var(--blockcn-highlight-pink); }
 .callout[data-color="red"] { background: var(--blockcn-highlight-red); }
 
+.callout-type {
+  font-size: 12px;
+  border: 1px solid var(--blockcn-border);
+  background: var(--blockcn-surface);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
 .callout-controls {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 8px;
+  top: 10px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  gap: 4px;
   align-items: center;
+}
+
+.callout-emoji {
+  position: relative;
 }
 
 .callout-emoji summary {
@@ -405,60 +854,154 @@
   font-size: 1.1rem;
 }
 
-.callout-emoji-grid {
+.callout-emoji-panel {
   position: absolute;
   z-index: 20;
-  display: grid;
-  grid-template-columns: repeat(4, 1.75rem);
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 16.5rem;
   padding: 6px;
-  background: var(--popover);
-  border: 1px solid var(--border);
+  background: var(--blockcn-popover);
+  border: 1px solid var(--blockcn-border);
   border-radius: 6px;
 }
 
-.callout-colors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  width: 2.4rem;
+.callout-emoji-search {
+  width: 100%;
+  border: 1px solid var(--blockcn-border);
+  border-radius: 4px;
+  background: var(--blockcn-surface);
+  color: var(--blockcn-foreground);
+  padding-inline: 6px;
+  padding-block: 2px;
+  font-size: 0.75rem;
 }
 
-.callout-colors button {
-  width: 10px;
-  height: 10px;
+.callout-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1.75rem);
+  gap: 2px;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.callout-emoji-empty {
+  margin: 0;
+  color: var(--blockcn-muted);
+  font-size: 0.75rem;
+}
+
+.callout-icon-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.callout-icon-trigger:hover {
+  background: color-mix(in srgb, var(--blockcn-foreground) 8%, transparent);
+}
+
+.callout-icon-trigger[data-icon="info"],
+.callout-preset[data-icon="info"] { color: var(--blockcn-text-blue); }
+.callout-icon-trigger[data-icon="warning"],
+.callout-preset[data-icon="warning"] { color: var(--blockcn-text-orange); }
+.callout-icon-trigger[data-icon="success"],
+.callout-preset[data-icon="success"] { color: var(--blockcn-text-green); }
+.callout-icon-trigger[data-icon="danger"],
+.callout-preset[data-icon="danger"] { color: var(--blockcn-text-red); }
+.callout-icon-trigger[data-icon="note"],
+.callout-preset[data-icon="note"] { color: var(--blockcn-text-gray); }
+
+.callout-color-dot {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 14px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: none;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  padding: 0;
+  cursor: pointer;
+  background: var(--blockcn-text-yellow);
 }
 
-.callout-colors button[data-color="gray"] { background: var(--blockcn-highlight-gray); }
-.callout-colors button[data-color="brown"] { background: var(--blockcn-highlight-brown); }
-.callout-colors button[data-color="orange"] { background: var(--blockcn-highlight-orange); }
-.callout-colors button[data-color="yellow"] { background: var(--blockcn-highlight-yellow); }
-.callout-colors button[data-color="green"] { background: var(--blockcn-highlight-green); }
-.callout-colors button[data-color="blue"] { background: var(--blockcn-highlight-blue); }
-.callout-colors button[data-color="purple"] { background: var(--blockcn-highlight-purple); }
-.callout-colors button[data-color="pink"] { background: var(--blockcn-highlight-pink); }
-.callout-colors button[data-color="red"] { background: var(--blockcn-highlight-red); }
+.callout-color-dot:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blockcn-foreground) 16%, transparent);
+}
 
-.callout-colors button[aria-pressed="true"] {
-  outline: 2px solid var(--foreground);
+.callout-emoji-panel.is-embedded {
+  position: static;
+  z-index: auto;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: var(--blockcn-popover);
+}
+
+.callout-color-dot[data-color="gray"],
+.callout-swatch[data-color="gray"] { background: var(--blockcn-text-gray); }
+.callout-color-dot[data-color="brown"],
+.callout-swatch[data-color="brown"] { background: var(--blockcn-text-brown); }
+.callout-color-dot[data-color="orange"],
+.callout-swatch[data-color="orange"] { background: var(--blockcn-text-orange); }
+.callout-color-dot[data-color="yellow"],
+.callout-swatch[data-color="yellow"] { background: var(--blockcn-text-yellow); }
+.callout-color-dot[data-color="green"],
+.callout-swatch[data-color="green"] { background: var(--blockcn-text-green); }
+.callout-color-dot[data-color="blue"],
+.callout-swatch[data-color="blue"] { background: var(--blockcn-text-blue); }
+.callout-color-dot[data-color="purple"],
+.callout-swatch[data-color="purple"] { background: var(--blockcn-text-purple); }
+.callout-color-dot[data-color="pink"],
+.callout-swatch[data-color="pink"] { background: var(--blockcn-text-pink); }
+.callout-color-dot[data-color="red"],
+.callout-swatch[data-color="red"] { background: var(--blockcn-text-red); }
+
+.callout-swatch {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--blockcn-text-yellow);
 }
 
 .toggle {
-  display: flex;
-  gap: 4px;
+  display: block;
+  position: relative;
   margin: 0.2em 0;
 }
 
 .toggle-chevron {
-  margin-top: 0.2rem;
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 8px;
+  top: 0.15rem;
   height: 1.5rem;
   width: 1.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
+}
+
+/* The summary reaches the toggle's left edge, so the gutter sample beside it
+   lands on the summary rather than the chevron. */
+.toggle-body [data-node-view-content-react] > * {
+  padding-inline-start: 2.25rem;
 }
 
 .toggle-chevron svg {
@@ -474,45 +1017,113 @@
 }
 
 .columns {
+  position: relative;
   margin: 0.4em 0;
+  /* Sized by its own width, so a narrow layout stacks even in a wide window. */
+  container: blockcn-columns / inline-size;
 }
 
-.columns-toolbar {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 4px;
-}
+/* A layout too narrow for side-by-side text (a phone, a narrow pane) stacks its
+   columns, as Notion does on mobile. The stored widths are kept, so the columns
+   are side by side again where there is room. */
+@container blockcn-columns (max-width: 32rem) {
+  .columns-content > [data-node-view-content-react] {
+    flex-direction: column;
+  }
 
-.columns-toolbar button {
-  font-size: 12px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 2px 6px;
+  .columns-content .node-column {
+    flex: none !important;
+    width: 100%;
+  }
+
+  /* Outranks the side-by-side start padding further down. */
+  .columns .columns-content .node-column .column [data-node-view-content-react] > * {
+    padding-inline-start: 0;
+  }
+
+  .columns-content .node-column + .node-column::before,
+  .columns-content .column-resize {
+    display: none;
+  }
 }
 
 /* The row is the React content wrapper; each column's outer node-view element
    is a flex item whose `flex` (from the column width) is set inline. */
 .columns-content > [data-node-view-content-react] {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: stretch;
+}
+
+/* The divider sits on the shared edge. The resize handle covers that edge,
+   so the line itself does not take the hit. */
+.columns-content .node-column + .node-column::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--blockcn-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+/* As in Notion, the line shows only while the edge itself is hovered, focused, or dragged. */
+.columns-content .node-column:has(.column-resize:hover) + .node-column::before,
+.columns-content .node-column:has(.column-resize:active) + .node-column::before,
+.columns-content .node-column:has(.column-resize:focus-visible) + .node-column::before {
+  opacity: 1;
+}
+
+/* A block dragged to a block's side makes columns: a vertical line marks the spot,
+   and the horizontal drop cursor hides. */
+.columns-drop-indicator {
+  position: fixed;
+  z-index: 60;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--blockcn-drop-cursor);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+:root:has(.blockcn-column-drop) .notion-dropcursor {
+  display: none;
+}
+
+/* The first column starts flush with the page. Later columns keep start
+   padding so their text stays off the divider, and a grip sits in that padding. */
+.columns-content .column [data-node-view-content-react] > * {
+  padding-inline-start: 1.5rem;
+}
+
+.columns-content .node-column:first-child .column [data-node-view-content-react] > * {
+  padding-inline-start: 0;
 }
 
 .columns-content .node-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .column {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 100%;
 }
 
 .column-resize {
   position: absolute;
+  z-index: 2;
   top: 0;
-  inset-inline-end: -6px;
-  width: 8px;
-  height: 100%;
+  bottom: 0;
+  inset-inline-end: -16px;
+  width: 16px;
+  height: auto;
   cursor: col-resize;
   border: 0;
   background: transparent;
@@ -525,13 +1136,53 @@
 .mention {
   border-radius: 4px;
   padding: 0 4px;
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
+}
+
+.mention[data-color="blue"] {
+  background: var(--blockcn-highlight-blue);
+  color: var(--blockcn-text-blue);
+}
+
+.mention[data-color="green"] {
+  background: var(--blockcn-highlight-green);
+  color: var(--blockcn-text-green);
+}
+
+.mention[data-color="purple"] {
+  background: var(--blockcn-highlight-purple);
+  color: var(--blockcn-text-purple);
+}
+
+.mention[data-color="pink"] {
+  background: var(--blockcn-highlight-pink);
+  color: var(--blockcn-text-pink);
+}
+
+.mention[data-color="orange"] {
+  background: var(--blockcn-highlight-orange);
+  color: var(--blockcn-text-orange);
+}
+
+.mention[data-color="brown"] {
+  background: var(--blockcn-highlight-brown);
+  color: var(--blockcn-text-brown);
+}
+
+.mention[data-color="red"] {
+  background: var(--blockcn-highlight-red);
+  color: var(--blockcn-text-red);
+}
+
+.mention[data-color="yellow"] {
+  background: var(--blockcn-highlight-yellow);
+  color: var(--blockcn-text-yellow);
 }
 
 .toc-block {
   margin: 0.4em 0;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--blockcn-border);
   border-radius: 6px;
 }
 
@@ -562,11 +1213,11 @@
 .suggestion-list {
   min-width: 12rem;
   padding: 4px;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  border: 1px solid var(--border);
+  background: var(--blockcn-popover);
+  color: var(--blockcn-popover-foreground);
+  border: 1px solid var(--blockcn-border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  box-shadow: 0 8px 24px var(--blockcn-shadow);
 }
 
 .suggestion-list button {
@@ -581,25 +1232,85 @@
 
 .suggestion-list button.is-selected,
 .suggestion-list button:hover {
-  background: var(--muted);
+  background: var(--blockcn-surface-muted);
 }
 
 .hljs-keyword,
-.hljs-selector-tag { color: #d73a49; }
+.hljs-selector-tag { color: var(--blockcn-code-keyword); }
 .hljs-string,
-.hljs-attr { color: #032f62; }
-.hljs-comment { color: #6a737d; }
+.hljs-attr { color: var(--blockcn-code-string); }
+.hljs-comment { color: var(--blockcn-code-comment); }
 .hljs-number,
-.hljs-literal { color: #005cc5; }
+.hljs-literal { color: var(--blockcn-code-literal); }
 .hljs-title,
-.hljs-function { color: #6f42c1; }
+.hljs-function { color: var(--blockcn-code-function); }
 
-.dark .hljs-keyword,
-.dark .hljs-selector-tag { color: #ff7b72; }
-.dark .hljs-string,
-.dark .hljs-attr { color: #a5d6ff; }
-.dark .hljs-comment { color: #8b949e; }
-.dark .hljs-number,
-.dark .hljs-literal { color: #79c0ff; }
-.dark .hljs-title,
-.dark .hljs-function { color: #d2a8ff; }
+/* Math: clicking a formula opens its LaTeX field under it, with a live preview. */
+.blockcn-editor .tiptap-mathematics-render {
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+
+.blockcn-editor .tiptap-mathematics-render:hover,
+.blockcn-editor .tiptap-mathematics-render.math-editing {
+  background: var(--blockcn-surface-muted);
+}
+
+.blockcn-editor [data-type="inline-math"] {
+  position: relative;
+}
+
+/* A selected node gets z-index: 0, which would trap the popover below later
+   blocks (their KaTeX is positioned and paints over it). Lift the open one. */
+.blockcn-editor .tiptap-mathematics-render.math-editing {
+  z-index: 20;
+}
+
+/* The open field shows which formula is being edited; the selection wash would cover it. */
+.ProseMirror-selectednode.math-editing::before {
+  display: none;
+}
+
+.math-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  cursor: auto;
+}
+
+.math-field-inline {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  z-index: 20;
+  min-width: 16rem;
+  margin: 0;
+  padding: 0.375rem;
+  border: 1px solid var(--blockcn-border);
+  border-radius: 0.5rem;
+  background: var(--blockcn-surface);
+  box-shadow: 0 4px 12px var(--blockcn-shadow);
+}
+
+.math-field-input {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--blockcn-border) !important;
+  border-radius: 0.375rem;
+  background: var(--blockcn-surface);
+  color: var(--blockcn-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.math-field-input:focus {
+  outline: 2px solid var(--blockcn-ring);
+  outline-offset: 1px;
+}
+
+.math-field-hint {
+  color: var(--blockcn-muted);
+  font-size: 0.75rem;
+}

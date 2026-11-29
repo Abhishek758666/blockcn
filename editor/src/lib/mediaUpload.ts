@@ -186,7 +186,7 @@ export function createObjectUrlUpload(): ObjectUrlUpload {
   let warned = false;
   const upload: UploadFileFn = async (file, { onProgress, signal }) => {
     if (signal.aborted) throw new DOMException("Upload cancelled", "AbortError");
-    if (import.meta.env?.DEV && !warned) {
+    if (process.env.NODE_ENV !== "production" && !warned) {
       warned = true;
       console.warn(
         "blockcn media: no uploadFile configured, so files are kept as object URLs that only work in this tab until reload. Pass createMediaExtensions({ uploadFile }) to store them.",

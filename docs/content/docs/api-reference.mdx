@@ -100,6 +100,8 @@ Preset options sit under the options passed to the hook: defaults, then the pres
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 ```
 
+This builds the schema without React. The slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` from the React preset passes both. Pages without React use `mountBlockcnEditor(element)` from `editor-vanilla`.
+
 <TypeTable
   type={{
     slashCategories: {
@@ -126,6 +128,55 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
       type: '(info: { error, json, disableCollaboration }) => void',
       description: 'Called when the document is still invalid after migrations and unknown-node wrapping. enableContentCheck is on. Unknown nodes are kept, so this fires for content that does not match the schema.',
     },
+    onBlockError: {
+      type: '(error: Error, node: Node) => void',
+      description: 'Called when a React node view throws. The block shows “This block failed to render”, with Retry and Copy JSON. The node stays in the document, and other blocks still accept typing. createBlockcnEditor accepts the same option. The type is BlockErrorHandler.',
+    },
+    core: {
+      type: 'CoreOptions',
+      description: 'Omit a key for the default, pass false to remove that block, or pass options to configure it. Keys: heading ({ levels }, default [1, 2, 3, 4], up to 6), callout, toggle, codeBlock, taskList ({ nested }), blockquote, horizontalRule, color, highlight ({ multicolor }), textAlign ({ types, alignments }; types default to heading, paragraph, blockquote, callout, listItem, and taskItem, dropping any node the schema does not include), subscript, superscript, bulletList, orderedList, findReplace (false removes find and replace; Mod-F, Mod-Alt-F, and Mod-H are the default shortcuts), documentStats (false removes the word count; limit: { characters } or { words } refuses typing and paste past that limit). createBlockcnEditor accepts the same option. Removing a block also removes its slash item, Turn into entry, side-menu entry, toolbar button, Markdown paste rule, and HTML serializer. A saved document that still uses the block loads as an unsupported block and round-trips through getJSON(). Where core and starterKit set the same key, core wins.',
+    },
+    starterKit: {
+      type: 'Partial<StarterKitOptions>',
+      description: 'Deep-merged over the StarterKit defaults (link openOnClick false and autolink, drop cursor color var(--blockcn-drop-cursor) with width 3, heading levels 1–4, and the rest of StarterKit). Pass strike: false to drop a mark, or link: { openOnClick: true } to change one link option and keep the others. document and codeBlock are forced off; a dev build warns once per key if you set them to anything else. history: false still removes undo. createBlockcnEditor accepts the same option.',
+    },
+    shortcuts: {
+      type: 'Partial<Record<BlockcnCommandId, string | string[] | false>>',
+      description: 'Rebind or disable a command. Omit a key for its default. false removes that binding. A string[] binds several keys to one command. Bold, italic, and underline update the toolbar tooltip (Mod renders as ⌘ or Ctrl); StarterKit still handles those three keys. find defaults to Mod-F. replace defaults to Mod-Alt-F and Mod-H. createBlockcnEditor accepts the same option. Export DEFAULT_SHORTCUTS and formatShortcut for a help dialog.',
+    },
+    onBlockInsert: {
+      type: '(block: { id, type, pos, json }) => void',
+      description: 'Top-level block added. id is the blockId when the block already has one. A text edit is not an insert. Undo of an insert does not fire this again. createBlockcnEditor accepts the same hook.',
+    },
+    onBlockDelete: {
+      type: '(block: { id, type, pos, json }) => void',
+      description: 'Top-level block removed.',
+    },
+    onBlockMove: {
+      type: '(block: { id, type, pos, json, from, to }) => void',
+      description: 'Top-level block moved. from and to are document positions.',
+    },
+    onPaste: {
+      type: '({ slice, text, html }) => false | void',
+      description: 'Return false to cancel the paste.',
+    },
+    transformPastedContent: {
+      type: '(slice) => Slice',
+      description: 'Replace the slice that will be pasted.',
+    },
+    onDrop: {
+      type: '({ slice, event, moved }) => false | void',
+      description: 'Return false to cancel the drop.',
+    },
+    onSlashSelect: {
+      type: '(item) => false | void',
+      description: 'Return false to keep the slash item from running.',
+    },
+    includeRemote: {
+      type: 'boolean',
+      default: 'false',
+      description: 'Also emit block insert, delete, and move events for y-sync transactions. Steps marked as not-an-edit are always skipped.',
+    },
   }}
 />
 
@@ -137,17 +188,18 @@ import { Editor } from "@/components/editor/Editor";
 
 | Component | Props | Notes |
 | --- | --- | --- |
-| `Editor` | `editor: Editor \| null`, `children` | Context provider. Renders nothing while `editor` is `null`. |
-| `Editor.Frame` | `className?`, `children` | Positioned wrapper with room for the drag handle. |
-| `Editor.Content` | Tiptap `EditorContent` props (except `editor`) | The editable document. |
+| `Editor` | `editor`, `messages?`, `dir?`, `className?`, `classNames?`, `children` | Context provider. Renders nothing while `editor` is `null`. `className` and `classNames` land on `[data-blockcn-root]` (`display: contents`). `classNames` may be a string or `{ root, frame, content }`. |
+| `Editor.Frame` | `className?`, `classNames?`, `children` | Positioned wrapper with room for the drag handle. `[data-blockcn-frame]`. A string `classNames` adds classes; an object uses `frame`. Classes from `Editor` `classNames.frame` apply too. |
+| `Editor.Content` | Tiptap `EditorContent` props (except `editor`), plus `classNames?` | The editable document. `[data-blockcn-content]`. |
 | `Editor.Chrome` | `children?` | Floating UI. With no children it renders `SideMenu` and `FormattingToolbar`. Hidden when read-only. |
-| `Editor.SideMenu` | `turnInto?`, `menuItems?`, `children?`, `onAdd?`, `editor?` | Drag handle and block menu. `menuItems` replaces the dropdown (`defaultSideMenuItems()`). `children` replaces it with your own items. `onAdd` replaces the + button. `turnInto` still adds or replaces "Turn into" actions in the default menu. |
-| `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. Parts: `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`, `Separator`. |
+| `Editor.SideMenu` | `turnInto?`, `menuItems?`, `items?`, `filterItems?`, `renderItem?`, `children?`, `onAdd?`, `editor?` | Drag handle and block menu. `items` reorders default ids. `filterItems` drops entries. `renderItem` replaces one row (`undefined` keeps the default). `menuItems` or `children` still replaces the dropdown. |
+| `Editor.FormattingToolbar` | `onAskAI?`, `shouldShow?`, `children?`, `items?`, `filter?`, `editor?` | Toolbar shown on text selection. `children` replaces the default controls. `items` reorders or subsets them. `filter` drops ids from that list (or from the defaults). Parts: `Bold`, `Italic`, `Underline`, `Strike`, `Code`, `Link`, `Color`, `Highlight`, `Align`, `TurnInto`, `AskAI`, `Separator`, `Button`, plus `Root`, `MarkToggle`, `AlignToggle`, `ColorPicker`, `HighlightPicker`, `LinkPopover`, `AskAIButton`. |
 | `Editor.Outline` | none | Heading navigation. |
-| `ExportMenu` | `editor?`, `hooks?: ExportHandlers` | From `export-menu`. File menu: import `.md` / `.html`, export HTML or Markdown. Uses the surrounding `Editor` when `editor` is omitted. |
+| `Editor.Stats` | `className?` | Optional footer: words, characters, reading time (200 words a minute, rounded up), remaining room when a limit is set, and the selected word count. Renders nothing when `core.documentStats` is false. `[data-blockcn-stats]`. `useDocumentStats(editor)` returns the same numbers, plus `charactersNoSpaces`, `blocks`, and `selection` (`null` when the caret is empty). |
+| `ExportMenu` | `editor?`, `hooks?: ExportHandlers` | From `export-menu`. File menu: import `.md`, `.html`, `.docx`, or a paste, after a report (replace or insert, one undo step). Export HTML, Markdown, or Word, or print a PDF. Word and the importer load on first use. Uses the surrounding `Editor` when `editor` is omitted. |
 | `Editor.Default` | none | Shorthand for Frame, Content, Chrome and Outline. |
 
-`useEditorContext(editor?)` from `@/editor-core/context` returns the editor you pass, or the one from `Editor`. `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
+`useEditorContext(editor?)` returns the editor you pass, or the one from `Editor`. `TableHandleMenu`, `TableToolbar`, `MediaToolbars`, and `AskAI` use it, so the `editor` prop is optional inside `Editor`.
 
 ### Custom toolbar
 
@@ -163,6 +215,36 @@ import { Bold, Italic } from "lucide-react";
   <Editor.FormattingToolbar.LinkPopover />
 </Editor.FormattingToolbar>
 ```
+
+### Add a toolbar button
+
+`items` sets the order and the subset. `filter` removes ids from that list, or from the defaults when `items` is omitted. `children` still replaces the row. A `FormattingToolbar.Button` uses the same toggle, label, and roving tabindex as the built-ins, so arrows, Home, End, Escape, and Alt+F10 include it. `TurnInto` is not in the default row; add `"turnInto"` to `items` to show it.
+
+```tsx
+import { Pin } from "lucide-react";
+
+<Editor.FormattingToolbar
+  items={["bold", "italic", "separator", "link"]}
+  filter={(id) => id !== "italic"}
+>
+  <Editor.FormattingToolbar.Bold />
+  <Editor.FormattingToolbar.Button
+    icon={Pin}
+    label="Pin"
+    isActive={pinned}
+    disabled={!canPin}
+    onClick={pinSelection}
+  />
+</Editor.FormattingToolbar>
+```
+
+`children` wins when it is set, so the example above shows Bold and Pin, not the `items` list. Omit `children` to use `items` and `filter`:
+
+```tsx
+<Editor.FormattingToolbar items={["italic", "bold"]} filter={(id) => id !== "bold"} />
+```
+
+That row is only Italic. The default row is unchanged when both props are omitted, and it still hides a control whose mark or extension is not installed.
 
 `shouldShow` on `Editor.FormattingToolbar` (or `.Root`) replaces the default check, which hides the toolbar on a node selection and on any node with `storage.blockcn.hideTextToolbar`.
 
@@ -238,13 +320,17 @@ const fr: PartialMessages = {
 | Add-on | Extensions | Slash category | UI |
 | --- | --- | --- | --- |
 | Media (`@/components/editor/…`) | `mediaExtensions` or `createMediaExtensions({ uploadFile })` from `mediaExtensions` | `MEDIA_SLASH_CATEGORY` from `mediaSlashItems` | `<MediaToolbars />` from `MediaToolbars` |
-| Tables | `tableExtensions` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableToolbar />` from `TableToolbar` |
-| Whiteboard | `excalidrawExtensions` from `excalidrawExtensions` | `EXCALIDRAW_SLASH_CATEGORY` from `excalidrawSlashItems` | none |
-| Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` or `aiSlashItems(actions)` from `ai/aiSlashItems` | `<AskAI actions? />` from `ai/AskAI` |
-| Math | `mathExtensions` from `addons/math` | `MATH_SLASH_CATEGORY` | none (KaTeX renders the nodes) |
-| Columns | `columnsExtensions` from `addons/columns` | `COLUMNS_SLASH_CATEGORY` | resize handles on the block |
-| Mentions and emoji | `createMentionExtensions({ fetchMentions })` from `addons/mentions` | `MENTION_SLASH_CATEGORY` | `@` and `:` suggestion lists |
-| Table of contents | `tocExtensions` from `addons/toc` | `TOC_SLASH_CATEGORY` | the block lists headings from `collectOutline` |
+| Tables | `tableExtensions` or `createTableExtensions({ resizable, cellBackgrounds })` from `tableExtensions` | `TABLE_SLASH_CATEGORY` from `tableSlashItems` | `<TableHandleMenu />` from `TableHandleMenu`: the menu the row and column grips open. Grips drag to reorder, and the bars add a row or column. `<TableToolbar />` is the older floating toolbar (merge, split, sort, move) |
+| Whiteboard | `excalidrawExtensions` or `createExcalidrawExtensions({ theme })` from `excalidrawExtensions` | `EXCALIDRAW_SLASH_CATEGORY` from `excalidrawSlashItems` | none |
+| Ask AI | `AskAI` from `@/editor-core/ai/AskAIExtension` | `AI_SLASH_CATEGORY` or `aiSlashItems(actions)` from `ai/aiSlashItems` | `<AskAI endpoint? transport? actions? systemPrompt? />` from `ai/AskAI`. `transport` wins over `endpoint`. `ai({ autocomplete: true })` adds ghost text (Tab accepts, Escape dismisses). |
+| Math | `mathExtensions` or `createMathExtensions({ katexOptions })` from `addons/math` | `MATH_SLASH_CATEGORY` | none (KaTeX renders the nodes) |
+| Columns | `columnsExtensions` or `createColumnsExtensions({ min, max, resizable })` from `addons/columns` | `COLUMNS_SLASH_CATEGORY` | resize handles on the block |
+| Mentions and emoji | `createMentionExtensions({ fetchMentions, renderItem?, trigger? })` from `addons/mentions`. `fetchMentions` is required. `emoji({ data, recent })` replaces the emoji set for one editor | `MENTION_SLASH_CATEGORY` or `mentionSlashCategory(trigger)` | `@` and `:` suggestion lists. The `:` list and the callout grid have categories, skin tones, and recents |
+| Table of contents | `tocExtensions` or `createTocExtensions({ levels })` from `addons/toc` | `TOC_SLASH_CATEGORY` | the block lists headings from `collectOutline`, or from `levels` when set |
+| Link preview | `createLinkPreviewExtensions({ fetchMetadata })` from `linkPreview/linkPreview` | none | a menu after a lone URL is pasted. Embed is shown when the host is on the media allowlist |
+| Pages | `createPageExtensions({ fetchPages, createPage, onNavigate })` from `pages/pages`. `fetchPages` is required | `PAGE_SLASH_CATEGORY` | `[[` inserts an inline mention. The slash item inserts a block. The app owns routing |
+| Versions | `createVersionExtensions({ storage, getCurrentUser, intervalMs?, maxVersions? })` from `versions/versionExtension` | none | `<HistoryPanel />` from `versions/HistoryPanel`. See [Version history](/docs/versions). |
+| Suggestions | `createSuggestionExtensions({ getCurrentUser, mode? })` from `suggestions/suggestionExtension` | none | `<SuggestionModeToggle />` and `<SuggestionCards />`. The comments sidebar shows the cards when both add-ons are installed. See [Suggestions](/docs/suggestions). |
 
 ## createMediaExtensions
 
@@ -284,6 +370,16 @@ import { createUploadFile } from "@/lib/mediaUpload";
       default: 'CollaborationCaret awareness',
       description: 'Whether a collaborator who started an upload is still connected. Their placeholder becomes an empty block once they leave, or after 10 minutes.',
     },
+    pasteImagesAs: {
+      type: '"upload" | "dataUrl" | "objectUrl"',
+      default: '"upload"',
+      description: 'How a pasted image file is inserted. upload keeps the placeholder and uploadFile path. dataUrl and objectUrl insert an image node directly. A data URL larger than dataUrlMaxBytes is skipped.',
+    },
+    dataUrlMaxBytes: {
+      type: 'number',
+      default: '1000000',
+      description: 'Largest image, in bytes, that pasteImagesAs: "dataUrl" will insert. Larger files are skipped.',
+    },
   }}
 />
 
@@ -297,7 +393,10 @@ New block attributes:
 | --- | --- | --- |
 | `image` | `width` | Pixel width from the resize handles. `null` is natural size. |
 | `image` | `align` | `"left"`, `"center"` (default) or `"right"`. |
-| `image` | `caption` | Caption text, or `null`. |
+| `image` | `caption` | Caption text, or `null`. Exported as a figcaption. |
+| `image` | `rotate` | Degrees, applied with `transform: rotate()`. `0` is the default. |
+| `image` | `cropX`, `cropY`, `cropWidth`, `cropHeight` | Crop rectangle as percentages. Exported as `clip-path: inset()`. The source URL is unchanged. |
+| `gallery` | `images` | `{ src, alt }[]`. Reorder is one undo step. A `blob:` source shows in the editor and is omitted from export. |
 | `fileBlock` | `size`, `mimeType` | Filled in from the upload result. |
 | `image`, `videoBlock`, `audioBlock`, `fileBlock` | `uploadId`, `uploaderClientId`, `uploadStartedAt` | Set while an upload is running: the upload, the uploader's Yjs clientID, and when it started (moved forward at most once a minute while it makes progress, and on Retry). Only one block holds an upload: duplicating, copying and pasting give the copy an empty block, and deleting the original aborts the upload. Never rendered to HTML. Spread `uploadAttributes` from `mediaUpload.ts` into custom media nodes. |
 
@@ -338,7 +437,7 @@ import { AskAI } from "@/components/editor/ai/AskAI";
 
 `AskAIAction` is `{ id, label, icon, group, needsSelection, params?, rewrites? }`. `needsSelection` chooses the selection menu or the generate menu. `params` expands one action into a row per choice (tone, language). `rewrites: false` inserts the result below the selection; otherwise a selection action replaces it.
 
-Built-in slash category ids are `SLASH_CATEGORY_BASIC`, `SLASH_CATEGORY_MEDIA`, `SLASH_CATEGORY_ADVANCED`, and `SLASH_CATEGORY_AI` (`"basic"`, `"media"`, `"advanced"`, `"ai"`). Any other string is a valid category id.
+Built-in slash category ids are `SLASH_CATEGORY_BASIC`, `SLASH_CATEGORY_MEDIA`, `SLASH_CATEGORY_ADVANCED`, and `SLASH_CATEGORY_AI` (`"basic"`, `"media"`, `"advanced"`, `"ai"`). Any other string is a valid category id. A query ranks matches inside each category (exact, then word start, then a substring, then a subsequence of at least two characters) and keeps ties in the original order. An empty query shows Recently used first (`localStorage` key `blockcn-slash-recent`, five items). `SlashCommand` option `recent: false` hides that group and does not write storage. An item can set `aliases` (searched, not shown) and `shortcut` (shown, not searched).
 
 The extension also adds these commands:
 
@@ -367,6 +466,8 @@ import { CollaborationPresence } from "@/components/editor/collaboration/Collabo
     room: { type: 'string', required: true, description: 'Document name. Same room means same document.' },
     token: { type: 'string | (() => string | Promise<string>)', description: 'Sent on authenticate. A function (your getToken) runs on every connect and reconnect, when the server asks for a refresh before the token expires, and up to twice more after a token-expired rejection.' },
     onAuthenticationFailed: { type: '(reason: string) => void', description: 'Called when the server rejects the token. reason is "missing-token", "invalid-token", "token-expired", "room-mismatch", "invalid-room" or "server-misconfigured".' },
+    gc: { type: 'boolean', default: 'true', description: 'false creates the Y.Doc with garbage collection off, before the provider connects. Version history needs that.' },
+    offline: { type: 'boolean', default: 'false', description: 'Persists the room with y-indexeddb, loaded the first time. Offline edits merge on reconnect.' },
   }}
 />
 
@@ -392,8 +493,13 @@ Returns `{ session, status, synced, connection, readOnly, authError }`. `session
     readOnly: { type: 'boolean', default: 'false', description: 'Shows a Read-only badge. Pass useCollaboration().readOnly.' },
     max: { type: 'number', default: '4', description: 'Avatars shown before "+N".' },
     className: { type: 'string', description: 'Extra classes.' },
+    editor: { type: 'Editor | null', description: 'When set, clicking another person scrolls to their caret and follows it until you type or press Escape.' },
+    idleAfterMs: { type: 'number', default: '300000', description: 'Avatars fade after this long without a caret move.' },
+    showEditing: { type: 'boolean', default: 'true', description: 'Shows "{name} is editing {block}" for the remote user who last moved.' },
   }}
 />
+
+`useSyncStatus(collaboration)` returns `{ status, pendingChanges }`. `status` is `"connecting"`, `"connected"`, `"offline"`, `"saving"`, or `"saved"`. `pendingChanges` is the provider's unsynced update count. `SyncStatus` renders the label. A disconnected or rejected connection is `offline`. Pending updates while connected are `saving`. A finished sync with nothing pending is `saved`.
 
 ### Example server (`server/src/collaboration.ts`)
 

@@ -3,23 +3,21 @@ import { describe, expect, it } from "vitest";
 import { createBlockcnEditor, defineAddon } from "./addon";
 
 describe("createBlockcnEditor", () => {
-  it("installs an add-on once: extensions, slash, chrome, and serializer", () => {
-    let serialized = false;
+  it("installs an add-on once: extensions, slash, chrome, and serializers", () => {
     const note = defineAddon({
       id: "note",
       extensions: [],
       slash: { id: "notes", title: "Notes", items: [] },
       chrome: "note-toolbar",
-      serializer: () => {
-        serialized = true;
-      },
+      serializers: { note: { html: () => "<aside></aside>" } },
     });
     const kit = createBlockcnEditor({ preset: "core", addons: [note] });
-    expect(serialized).toBe(true);
+    expect(kit.registry.serializers.note).toBe(note.serializers?.note);
     expect(kit.slashCategories.map((category) => category.id)).toEqual(["notes"]);
     expect(kit.chrome).toEqual(["note-toolbar"]);
     const editor = new Editor({ extensions: kit.extensions });
     expect(editor.schema.nodes.paragraph).toBeTruthy();
+    expect(editor.storage.blockcnExport?.registry.serializers.note).toBe(note.serializers?.note);
     editor.destroy();
   });
 

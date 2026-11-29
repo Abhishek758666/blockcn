@@ -1,16 +1,30 @@
 import type { JSONContent } from "@tiptap/core";
 import { CSS, escapeHtml, tag, withAlign } from "../../../lib/export/html";
-import { collectDrawingDataUrls, registerDrawingCollector, registerSerializer, type ExportHtmlCtx } from "../../../lib/export/registry";
+import {
+  bindExportRegistry,
+  type DrawingCollector,
+  type ExportHtmlCtx,
+  type SerializerMap,
+} from "../../../lib/export/registry";
 import { safeUrl } from "../../../lib/mediaUrl";
 import { parseScene } from "./hooks";
 
-registerSerializer<ExportHtmlCtx>("excalidrawBlock", {
-  html: (node, ctx) => {
-    const src = safeUrl(ctx.takeDrawing());
-    if (src) return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
-    return tag("p", CSS.drawing, "Drawing");
+export const excalidrawSerializers: SerializerMap = {
+  excalidrawBlock: {
+    html: (node, ctx: ExportHtmlCtx) => {
+      const src = safeUrl(ctx.takeDrawing());
+      if (src) return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign(CSS.img, node)}">`;
+      return tag("p", CSS.drawing, "Drawing");
+    },
+    // The visual export always uses the scene as a picture: a painted whiteboard is live
+    // canvases plus Excalidraw's toolbars. An empty whiteboard is left out.
+    paint: async (node) => {
+      const src = await sceneToPngDataUrl(attrString(node, "scene"));
+      if (!src) return "";
+      return `<img src="${escapeHtml(src)}" alt="Drawing" style="${withAlign("max-width:100%;height:auto;display:block;margin:0 auto", node)}">`;
+    },
   },
-});
+};
 
 function attrString(node: JSONContent, key: string): string | null {
   const value = node.attrs?.[key];
@@ -52,7 +66,7 @@ async function sceneToPngDataUrl(sceneJson: string | null): Promise<string | nul
   }
 }
 
-registerDrawingCollector(async (doc) => {
+export const collectExcalidrawDrawings: DrawingCollector = async (doc) => {
   const urls: string[] = [];
   const walk = async (node: JSONContent) => {
     if (node.type === "excalidrawBlock") {
@@ -62,6 +76,9 @@ registerDrawingCollector(async (doc) => {
   };
   await walk(doc);
   return urls;
-});
+};
 
-export { collectDrawingDataUrls };
+export const excalidrawExport = bindExportRegistry("excalidraw", {
+  serializers: excalidrawSerializers,
+  collectDrawings: collectExcalidrawDrawings,
+});

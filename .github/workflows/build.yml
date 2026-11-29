@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -21,6 +23,12 @@ jobs:
       # Landing must not map editor-internal files by hand; editor sources import each other relatively.
       - name: Editor import layout
         run: node scripts/check-editor-imports.mjs
+
+      - name: Registry item versions
+        env:
+          REGISTRY_VERSION_BASE: origin/${{ github.base_ref }}
+          SKIP_REGISTRY_VERSION: ${{ contains(github.event.pull_request.labels.*.name, 'skip-registry-version') && '1' || '0' }}
+        run: node scripts/check-registry-versions.mjs
 
   build:
     name: Build ${{ matrix.project }}
@@ -90,7 +98,8 @@ jobs:
         working-directory: editor
         run: pnpm exec playwright install --with-deps chromium
 
-      # Starts the example server (uploads, collaboration, seeding) and the demo app itself.
+      # Screenshot baselines are Linux Chromium only. Update them on Linux
+      # (see CONTRIBUTING.md); do not commit macOS snapshots.
       - name: Run e2e tests
         working-directory: editor
         run: pnpm e2e
@@ -103,3 +112,69 @@ jobs:
           path: |
             editor/playwright-report
             editor/test-results
+
+  registry-install:
+    name: Registry install
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: editor
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install every registry item
+        run: node scripts/check-registry-install.mjs
+
+  registry-stacks:
+    name: Registry stack (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [react18, next-pages, react-router]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: editor
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install the stack
+        env:
+          BLOCKCN_INSTALL_STACK: ${{ matrix.stack }}
+        run: node scripts/check-registry-install.mjs

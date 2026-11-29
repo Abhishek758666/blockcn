@@ -8,7 +8,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import type { Editor, EditorOptions } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { editorExtensions } from "@/editor-core/schema/extensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
 import {
   EDITOR_CLASS_NAME,
   createUseEditor,
@@ -132,7 +132,7 @@ describe("useEditor", () => {
 
     const editor = editors[0]!;
     expect(editor.getText()).toBe("");
-    expect(editor.getHTML()).not.toContain("Node gallery");
+    expect(editor.getHTML()).not.toContain("Welcome to blockcn");
     expect(attributesOf(editor).class).toBe(EDITOR_CLASS_NAME);
   });
 

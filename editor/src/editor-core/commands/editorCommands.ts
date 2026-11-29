@@ -1,8 +1,10 @@
-import { Extension, getMarkRange } from "@tiptap/core";
+import { Extension, getMarkRange, type Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import type { Editor } from "@tiptap/react";
+import { stampAnnouncement } from "../a11y/announce";
+import { getMessages } from "../i18n/I18n";
 import { mergeTurnIntoItems, type TopLevelBlock, type TurnIntoItem } from "./blockCommands";
+import { bindShortcuts, resolveShortcuts, type ResolvedShortcuts } from "./shortcuts";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -24,6 +26,7 @@ declare module "@tiptap/core" {
       blockMenuRequest: number;
       toolbarFocusRequest: number;
       turnInto: TurnIntoItem[];
+      shortcuts: ResolvedShortcuts;
     };
   }
 }
@@ -110,17 +113,35 @@ export function insertParagraphAndOpenSlash(editor: Editor, block: TopLevelBlock
     .run();
 }
 
-export const EditorCommands = Extension.create({
+export const EditorCommands = Extension.create<{ shortcuts: ResolvedShortcuts }>({
   name: "editorCommands",
 
+  addOptions() {
+    return { shortcuts: resolveShortcuts() };
+  },
+
   addStorage() {
-    return { linkPopover: 0, blockMenuRequest: 0, toolbarFocusRequest: 0, turnInto: [] };
+    return {
+      linkPopover: 0,
+      blockMenuRequest: 0,
+      toolbarFocusRequest: 0,
+      turnInto: [] as TurnIntoItem[],
+      shortcuts: this.options.shortcuts,
+    };
   },
 
   addCommands() {
     return {
-      moveBlockUp: () => ({ tr }) => shiftBlock(tr, "up"),
-      moveBlockDown: () => ({ tr }) => shiftBlock(tr, "down"),
+      moveBlockUp: () => ({ tr, editor }) => {
+        if (!shiftBlock(tr, "up")) return false;
+        stampAnnouncement(tr, getMessages(editor).announcements.movedUp);
+        return true;
+      },
+      moveBlockDown: () => ({ tr, editor }) => {
+        if (!shiftBlock(tr, "down")) return false;
+        stampAnnouncement(tr, getMessages(editor).announcements.movedDown);
+        return true;
+      },
       duplicateCurrentBlock: () => ({ tr }) => {
         const block = selectedTopLevel(tr);
         if (!block) return false;
@@ -150,13 +171,13 @@ export const EditorCommands = Extension.create({
   },
 
   addKeyboardShortcuts() {
-    return {
-      "Mod-Shift-ArrowUp": () => this.editor.commands.moveBlockUp(),
-      "Mod-Shift-ArrowDown": () => this.editor.commands.moveBlockDown(),
-      "Mod-d": () => this.editor.commands.duplicateCurrentBlock(),
+    return bindShortcuts(this.options.shortcuts, {
+      moveBlockUp: () => this.editor.commands.moveBlockUp(),
+      moveBlockDown: () => this.editor.commands.moveBlockDown(),
+      duplicateBlock: () => this.editor.commands.duplicateCurrentBlock(),
       // With a collapsed caret, link the word (or edit the link) under it; on
       // whitespace or an empty line, let the key through rather than swallow it.
-      "Mod-k": () => {
+      link: () => {
         const { state } = this.editor;
         if (state.selection.empty) {
           const target = linkTargetAt(state);
@@ -165,10 +186,10 @@ export const EditorCommands = Extension.create({
         }
         return this.editor.commands.openLinkPopover();
       },
-      "Mod-Shift-k": () =>
+      unlink: () =>
         this.editor.chain().unsetMark("link", { extendEmptyMarkRange: true }).setMeta("preventAutolink", true).run(),
-      "Mod-/": () => this.editor.commands.openBlockMenu(),
-      "Alt-F10": () => this.editor.commands.focusToolbar(),
-    };
+      openBlockMenu: () => this.editor.commands.openBlockMenu(),
+      focusToolbar: () => this.editor.commands.focusToolbar(),
+    });
   },
 });

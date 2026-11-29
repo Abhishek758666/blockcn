@@ -5,7 +5,9 @@ import { createCollaborationFromEnv } from "./collaboration.js";
 import { attachAI, describeAI } from "./ai/route.js";
 import { corsOptions } from "./cors.js";
 import { parseTrustProxy } from "./trustProxy.js";
+import { attachUnfurl, describeUnfurl } from "./unfurl.js";
 import { attachUploads, describeUploads } from "./uploads.js";
+import { attachVersions } from "./versions.js";
 
 const PORT = Number(process.env.PORT) || 8001;
 
@@ -21,13 +23,17 @@ try {
 app.use(cors(corsOptions()));
 const aiProvider = attachAI(app);
 attachUploads(app);
+attachUnfurl(app);
 
 const collaboration = createCollaborationFromEnv();
+const versions = attachVersions(app);
 
 const server = app.listen(PORT, () => {
   console.log(`${describeAI(aiProvider)} on http://localhost:${PORT}`);
   console.log(`${collaboration.describe()} (ws://localhost:${PORT})`);
   console.log(describeUploads());
+  console.log(describeUnfurl());
+  console.log(versions.describe());
 });
 collaboration.attach(server);
 

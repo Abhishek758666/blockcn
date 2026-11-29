@@ -29,17 +29,7 @@ const rows = [
 
 export function OwnTheCodeSection() {
   return (
-    <div id="own-the-code" className="border-x border-b px-6 scroll-mt-24">
-      <div className="border-x relative px-10 pt-12">
-
-      <div
-              className="w-10 h-full absolute top-0 left-0 scroll-mt-24 border-r bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
-
-        />
-          <div
-              className="w-10 h-full absolute top-0 right-0 scroll-mt-24 border-l bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,var(--border)_6px,var(--border)_7px)]"
-
-        />
+    <div id="own-the-code" className="relative border-b scroll-mt-24">
         
         <motion.div
           className="text-center mb-12"
@@ -92,7 +82,6 @@ export function OwnTheCodeSection() {
             </div>
           ))}
         </motion.div>
-      </div>
     </div>
   );
 }

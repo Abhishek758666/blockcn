@@ -82,3 +82,28 @@ for (const swatch of [...TEXT_PALETTE, ...HIGHLIGHT_PALETTE]) {
 export function resolvePaletteColor(color: string): string {
   return EXPORT_COLORS.get(color) ?? color;
 }
+
+const SAFE_CSS_COLOR = [
+  /^#[0-9a-f]{3,8}$/i,
+  /^(?:rgba?|hsla?)\(\s*[\d.%\s,/+-]+\)$/i,
+  /^[a-z]{3,24}$/i,
+  /^var\(--[a-z0-9-]+\)$/i,
+];
+
+/**
+ * A stored colour that is safe to write into exported CSS: a palette token
+ * (as its light hex), or a plain hex, rgb/hsl, named, or `var(--name)` colour.
+ * Anything else, such as a value that closes the declaration, is null.
+ */
+export function exportCssColor(color: unknown): string | null {
+  if (typeof color !== "string") return null;
+  const resolved = resolvePaletteColor(color.trim());
+  return SAFE_CSS_COLOR.some((pattern) => pattern.test(resolved)) ? resolved : null;
+}
+
+/** Light text and highlight hex for a palette name. Standalone HTML has no theme CSS. */
+export function paletteExportColors(name: string): { text: string; background: string } | null {
+  if (!(name in TEXT_LIGHT)) return null;
+  const id = name as PaletteName;
+  return { text: TEXT_LIGHT[id], background: HIGHLIGHT_LIGHT[id] };
+}

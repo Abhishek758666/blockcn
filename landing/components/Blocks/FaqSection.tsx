@@ -1,3 +1,4 @@
+import { DOCS_URL, GITHUB_URL } from "@/lib/site";
 import Text from "../ui/text";
 import {
   Accordion,
@@ -41,8 +42,7 @@ const items = [
 
 export function FaqSection() {
   return (
-    <section id="faq" className="scroll-mt-24 border-x border-b px-6 relative">
-      <div className="border-x">
+    <section id="faq" className="scroll-mt-24 relative border-b border-x w-full">
 
       <div className="px-6 pb-10 pt-16 border-b text-center sm:pt-20">
         <Text variant="heading2" className="mx-auto">
@@ -52,8 +52,16 @@ export function FaqSection() {
           variant="base"
           className="mt-3 max-w-md"
         >
-          Answers to common questions about blockcn and its features. If you
-          have any other questions, please don&apos;t hesitate to contact us.
+          Answers to common questions about blockcn and its features. Anything
+          else? Read the{" "}
+          <a href={DOCS_URL} className="underline underline-offset-4">
+            docs
+          </a>{" "}
+          or{" "}
+          <a href={`${GITHUB_URL}/issues`} className="underline underline-offset-4">
+            open an issue on GitHub
+          </a>
+          .
         </Text>
       </div>
 
@@ -75,7 +83,6 @@ export function FaqSection() {
             </AccordionItem>
           ))}
         </Accordion>
-      </div>
       </div>
     </section>
   );

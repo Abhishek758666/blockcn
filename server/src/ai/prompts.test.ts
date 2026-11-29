@@ -58,6 +58,15 @@ describe("parseAskAIRequest", () => {
     assert.equal(context.current, "cur");
   });
 
+  it("accepts autocomplete, a document summary, and a comment reply", () => {
+    for (const action of ["autocomplete", "summarize-document", "comment-reply"]) {
+      assert.equal(parseAskAIRequest({ action, text: "hi" }, limits).ok, true);
+    }
+    assert.match(buildSystemPrompt("autocomplete"), /after the cursor/);
+    assert.match(buildSystemPrompt("summarize-document"), /whole document/);
+    assert.match(buildSystemPrompt("comment-reply"), /comment thread/);
+  });
+
   it("rejects malformed context", () => {
     assert.equal(parseAskAIRequest({ action: "improve", context: "x" }, limits).ok, false);
     assert.equal(parseAskAIRequest({ action: "improve", context: { before: 1 } }, limits).ok, false);

@@ -9,15 +9,34 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Editor } from "@tiptap/core";
+import { Editor } from "@tiptap/core";
 import axe from "axe-core";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Pin } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { EditorContent } from "@tiptap/react";
+import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
+import { TableToolbar } from "@/components/editor/TableToolbar";
+import { TableHandleMenu } from "@/components/editor/TableHandleMenu";
+import { tableExtensions } from "@/components/editor/tableExtensions";
+import { editorExtensions } from "@/components/editor/reactExtensions";
+import { mountBlockcnEditor } from "@/editor-vanilla/mount";
 import { useEditor } from "@/components/editor/useEditor";
 import { EditorPage, LOCAL_EXTENSIONS } from "@/demo/EditorPage";
+import { AiCommentReply } from "@/components/editor/ai/commentReply";
+import { createCommentThread } from "@/components/editor/comments/commentActions";
+import { createCommentExtensions } from "@/components/editor/comments/comments";
+import { CommentThreadView } from "@/components/editor/comments/CommentThreadView";
+import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
+import { SyncStatus } from "@/components/editor/collaboration/SyncStatus";
+import { WebSocketStatus } from "@hocuspocus/provider";
+import type { CollaborationSession } from "@/components/editor/collaboration/useCollaboration";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  document.querySelectorAll(".blockcn-vanilla").forEach((node) => node.remove());
+});
 
 function Demo({ onEditor }: { onEditor: (editor: Editor) => void }) {
   const editor = useEditor({ extensions: LOCAL_EXTENSIONS, content: "" });
@@ -65,6 +84,207 @@ describe("P5: axe on the demo", () => {
     });
     await screen.findByRole("toolbar", { name: "Formatting" });
     expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a custom formatting toolbar", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({ extensions: editorExtensions, content: "<p>Hello world</p>" });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <main>
+          <EditorContent editor={instance} />
+          <FormattingToolbar editor={instance} shouldShow={() => true}>
+            <FormattingToolbar.Bold />
+            <FormattingToolbar.Button icon={Pin} label="Pin" onClick={() => {}} />
+          </FormattingToolbar>
+        </main>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection({ from: 1, to: 6 });
+    });
+    await screen.findByRole("button", { name: "Pin" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a custom table toolbar", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: [...editorExtensions, ...tableExtensions],
+        content: "<p>Hello</p>",
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <TooltipProvider>
+          <main>
+            <EditorContent editor={instance} />
+            <TableToolbar editor={instance} items={["addRow", "deleteRow"]} />
+          </main>
+        </TooltipProvider>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run();
+    });
+    await screen.findByRole("toolbar", { name: "Table" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a table row grip and its menu open", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: [...editorExtensions, ...tableExtensions],
+        content: "<p>Hello</p>",
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <TooltipProvider>
+          <main>
+            <EditorContent editor={instance} />
+            <TableHandleMenu editor={instance} />
+          </main>
+        </TooltipProvider>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Row options" }), { detail: 0 });
+    await screen.findByRole("menu", { name: "Row options" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a code block's filename, line numbers, and highlight fields", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: editorExtensions,
+        content: {
+          type: "doc",
+          content: [{ type: "codeBlock", content: [{ type: "text", text: "alpha" }] }],
+        },
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <main>
+          <EditorContent editor={instance} />
+        </main>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(2);
+    });
+    await screen.findByRole("button", { name: "Line numbers" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a callout's type and icon controls", async () => {
+    let editor!: Editor;
+    function Custom() {
+      const instance = useEditor({
+        extensions: editorExtensions,
+        content: {
+          type: "doc",
+          content: [{ type: "callout", content: [{ type: "paragraph", content: [{ type: "text", text: "Note" }] }] }],
+        },
+      });
+      useEffect(() => {
+        if (instance) editor = instance;
+      }, [instance]);
+      if (!instance) return null;
+      return (
+        <main>
+          <EditorContent editor={instance} />
+        </main>
+      );
+    }
+    render(<Custom />);
+    await waitFor(() => expect(editor).toBeDefined());
+    act(() => {
+      editor.commands.focus();
+      editor.commands.setTextSelection(3);
+    });
+    await screen.findByRole("button", { name: "Callout icon" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with presence avatars and the sync status", async () => {
+    const states = new Map([
+      [1, { user: { name: "Ada", color: "#ef4444" }, cursor: null }],
+      [2, { user: { name: "Grace", color: "#22c55e" }, cursor: null }],
+    ]);
+    const session = {
+      provider: { awareness: { clientID: 1, getStates: () => states, on() {}, off() {} } },
+      doc: {},
+    } as unknown as CollaborationSession;
+    render(
+      <main>
+        <CollaborationPresence session={session} status={WebSocketStatus.Connected} connection="connected" />
+        <SyncStatus status="saved" pendingChanges={0} />
+      </main>,
+    );
+    await screen.findByRole("button", { name: "Follow Grace" });
+    expect(await seriousViolations()).toEqual([]);
+  });
+
+  it("with a suggested comment reply", async () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        ...editorExtensions,
+        ...createCommentExtensions({ getCurrentUser: () => ({ id: "ada", name: "Ada" }) }),
+        AiCommentReply.configure({ endpoint: "/api/ai", transport: async function* () {} }),
+      ],
+      content: "<p>Hello world</p>",
+    });
+    const thread = createCommentThread(editor, "Note", { from: 1, to: 6 });
+    if (!thread) throw new Error("thread was not created");
+    render(
+      <main>
+        <CommentThreadView editor={editor} thread={thread} canComment />
+      </main>,
+    );
+    await screen.findByRole("button", { name: "Suggest a reply" });
+    expect(await seriousViolations()).toEqual([]);
+    editor.destroy();
+  });
+
+  it("with the vanilla toolbar", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const mounted = mountBlockcnEditor(host, { content: "<p>Hello</p>" });
+    try {
+      await screen.findByRole("toolbar", { name: "Formatting" });
+      expect(await seriousViolations()).toEqual([]);
+    } finally {
+      mounted.destroy();
+      host.remove();
+    }
   });
 
   it("with the slash menu open", async () => {
@@ -171,6 +391,7 @@ describe("P5: keyboard and ARIA behaviour", () => {
     await waitFor(() => expect(document.querySelector("[cmdk-list]")).not.toBeNull());
     const list = document.querySelector<HTMLElement>("[cmdk-list]")!;
     expect(list.getAttribute("role")).toBe("listbox");
+    expect(list.getAttribute("aria-label")).toBe("Blocks");
     await waitFor(() => expect(dom.getAttribute("aria-controls")).toBe(list.id));
     expect(dom.getAttribute("aria-expanded")).toBe("true");
     expect(dom.getAttribute("role")).toBe("combobox");
@@ -209,4 +430,28 @@ describe("P5: keyboard and ARIA behaviour", () => {
     expect(document.getElementById(active)?.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("the callout emoji grid can be searched from the keyboard", async () => {
+    const editor = await mount();
+    act(() => {
+      editor.commands.setContent({
+        type: "doc",
+        content: [{ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [{ type: "paragraph" }] }],
+      });
+    });
+    const trigger = await screen.findByRole("button", { name: "Callout icon" });
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("tab", { name: "Emoji" }));
+    const search = await screen.findByRole("searchbox", { name: "Search emoji" });
+    fireEvent.change(search, { target: { value: "pizza" } });
+    const pizza = await screen.findByRole("option", { name: "pizza" });
+    pizza.focus();
+    fireEvent.keyDown(pizza.closest("[role=listbox]")!, { key: "ArrowRight" });
+    expect(pizza.closest("[role=listbox]")?.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole("radiogroup", { name: "Skin tone" })).toBeTruthy();
+    const food = screen.getByRole("tab", { name: "Food" });
+    food.focus();
+    fireEvent.keyDown(food.closest("[role=tablist]")!, { key: "ArrowRight" });
+    expect(food.closest("[role=tablist]")?.contains(document.activeElement)).toBe(true);
+    expect(await seriousViolations()).toEqual([]);
+  });
 });

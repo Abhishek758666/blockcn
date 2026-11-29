@@ -43,6 +43,33 @@
   animation: ai-preview-pulse 1.5s ease-in-out infinite;
 }
 
+.ai-ghost {
+  color: var(--muted-foreground);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ai-ghost-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ai-diff del {
+  text-decoration: line-through;
+}
+
+.ai-diff ins {
+  text-decoration: none;
+  background: color-mix(in oklch, var(--primary) 18%, transparent);
+}
+
 @keyframes ai-preview-caret-blink {
   50% {
     opacity: 0;

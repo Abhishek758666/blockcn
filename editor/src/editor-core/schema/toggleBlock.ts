@@ -1,6 +1,5 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Node, mergeAttributes, type JSONContent } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
-import type { JSONContent } from "@tiptap/react";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -12,8 +11,10 @@ declare module "@tiptap/core" {
 }
 
 /**
- * Meta on a `setToggleOpen` transaction: `{ pos, open }`. Toggle views apply it
- * to their local open state, which an unchanged attribute wouldn't reach.
+ * Meta on a transaction: `{ pos, open }` or an array of those. Toggle views apply
+ * it to their local open state, which an unchanged attribute wouldn't reach.
+ * Find uses an array so a match inside nested toggles opens each one without
+ * writing the document.
  */
 export const TOGGLE_OPEN_META = "blockcnToggleOpen";
 
@@ -43,6 +44,11 @@ export const ToggleBlock = Node.create({
         getAttrs: (element) => ({
           open: element instanceof HTMLElement ? element.getAttribute("data-open") !== "false" : true,
         }),
+      },
+      // `<details>` from Markdown, GitHub, or another editor: the summary becomes the title line.
+      {
+        tag: "details",
+        getAttrs: (element) => ({ open: element instanceof HTMLElement ? element.hasAttribute("open") : true }),
       },
     ];
   },
@@ -85,8 +91,18 @@ export const ToggleBlock = Node.create({
 
   renderMarkdown(node, helpers) {
     const open = node.attrs?.open !== false;
-    const body = helpers.renderChildren(node.content ?? [], "\n\n");
-    return `<details${open ? " open" : ""}>\n\n${body}\n\n</details>`;
+    // The first block is the title: it goes in <summary>, where a viewer shows it next to the arrow.
+    const [title, ...rest] = node.content ?? [];
+    const textTitle = title && (title.type === "paragraph" || title.type === "heading");
+    const summary = textTitle ? helpers.renderChildren(title.content ?? [], "").replace(/\n+/g, " ").trim() : "";
+    const body = helpers.renderChildren(textTitle ? rest : (node.content ?? []), "\n\n");
+    // A heading title keeps its level in `data-heading`, which viewers ignore and import reads back.
+    const level = title?.type === "heading" ? Number(title.attrs?.level) : NaN;
+    const summaryTag = level >= 1 && level <= 6 ? `<summary data-heading="${level}">` : "<summary>";
+    const parts = [`<details${open ? " open" : ""}>`, `${summaryTag}${summary}</summary>`];
+    if (body.trim()) parts.push("", body, "");
+    parts.push("</details>");
+    return parts.join("\n");
   },
 });
 

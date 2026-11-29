@@ -1,5 +1,5 @@
-import { Node, mergeAttributes } from "@tiptap/core";
-import type { JSONContent } from "@tiptap/react";
+import { Node, mergeAttributes, type JSONContent } from "@tiptap/core";
+import { admonitionLabel } from "./calloutAdmonition";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -20,12 +20,36 @@ export const Callout = Node.create({
   addAttributes() {
     return {
       emoji: { default: "💡" },
-      color: { default: "yellow" },
+      color: {
+        default: "yellow",
+        // Pasted or imported HTML can carry any string; keep the palette's names only.
+        parseHTML: (element) => {
+          const value = element.getAttribute("color");
+          return value && (CALLOUT_COLORS as readonly string[]).includes(value) ? value : "yellow";
+        },
+      },
+      type: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-type") || null,
+        renderHTML: (attributes) => (attributes.type ? { "data-type": attributes.type } : {}),
+      },
+      icon: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-icon") || null,
+        renderHTML: (attributes) => (attributes.icon ? { "data-icon": attributes.icon } : {}),
+      },
     };
   },
 
   parseHTML() {
-    return [{ tag: "aside[data-callout]" }];
+    // The HTML export puts the emoji beside a `[data-blockcn-content]` wrapper; only the wrapper is content.
+    return [
+      {
+        tag: "aside[data-callout]",
+        contentElement: (element) =>
+          (element as HTMLElement).querySelector(":scope > [data-blockcn-content]") ?? (element as HTMLElement),
+      },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {
@@ -44,10 +68,10 @@ export const Callout = Node.create({
   renderMarkdown(node, helpers) {
     const emoji = typeof node.attrs?.emoji === "string" ? node.attrs.emoji : "💡";
     const body = helpers.renderChildren(node.content ?? [], "\n\n");
-    return body
-      .split("\n")
-      .map((line, index) => (index === 0 ? `> ${emoji} ${line}` : `> ${line}`))
-      .join("\n");
+    const label = admonitionLabel(node.attrs?.type);
+    const lines = body.split("\n");
+    if (label) return [`> [!${label}]`, ...lines.map((line) => `> ${line}`)].join("\n");
+    return lines.map((line, index) => (index === 0 ? `> ${emoji} ${line}` : `> ${line}`)).join("\n");
   },
 });
 

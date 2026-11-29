@@ -13,7 +13,7 @@ icon: House
 
 ## Why blockcn
 
-- **You own the code.** Files land in `src/components/editor` and `src/editor-core`. No black-box SDK and no runtime license.
+- **You own the code.** Files land in `src/components/editor` and `src/editor-core`. No black-box SDK and no runtime license. blockcn is [MIT licensed](https://github.com/Abhishek758666/blockcn/blob/main/LICENSE).
 - **Matches your theme.** The editor reads your shadcn CSS variables in light and dark mode.
 - **Doesn't touch your UI kit.** The editor brings its own primitives under `components/editor/ui`, so your `components/ui` is left alone.
 - **Modular.** Start with the core editor. Add tables, Ask AI or collaboration when you need them.
@@ -23,20 +23,22 @@ icon: House
 | Registry item | What you get | Guide |
 | --- | --- | --- |
 | `editor-shell` | The editor: text blocks (including callouts, toggles and highlighted code), slash menu, drag handle, formatting toolbar, outline. | [Basic editor](/docs/basic) |
-| `export-menu` | HTML/Markdown import and export. Place `<ExportMenu />` inside `Editor`. | [Blocks and export](/docs/blocks) |
+| `export-menu` | HTML, Markdown, and Word import and export, plus paste and PDF through the print dialog. Import shows a report first. Place `<ExportMenu />` inside `Editor`. | [Blocks and export](/docs/blocks) |
 | `media-blocks` | Image, video, audio, file, and link blocks. | [Blocks and export](/docs/blocks) |
 | `excalidraw-block` | An Excalidraw whiteboard block. | [Blocks and export](/docs/blocks) |
 | `table-toolbar` | Tables with a row and column toolbar. | [Blocks and export](/docs/blocks) |
 | `math` | KaTeX inline math and math blocks. | [Blocks and export](/docs/blocks) |
-| `columns` | A resizable 2–4 column layout. | [Blocks and export](/docs/blocks) |
+| `columns` | Notion-style 2–5 column layouts, made by dropping a block beside another. | [Blocks and export](/docs/blocks) |
 | `mentions` | `@` mentions and a `:` emoji list. | [Blocks and export](/docs/blocks) |
 | `toc` | A table-of-contents block. | [Blocks and export](/docs/blocks) |
+| `link-preview` | A paste menu that turns a URL into a link, a mention chip, a bookmark, or an embed. | [Blocks and export](/docs/blocks) |
+| `pages` | Page mentions and page links. The app owns the page tree and routing. | [Blocks and export](/docs/blocks) |
 | `ai-menu` | The Ask AI panel. It is a client; you point it at your own streaming endpoint. | [Ask AI](/docs/ai) |
 | `collaboration` | Real-time editing over Yjs, with presence avatars and remote carets. | [Collaboration](/docs/collaboration) |
 
 ## Requirements
 
-- React 19, on **Next.js (App Router)** or **Vite**
+- React 18.3 or 19, on **Next.js** (App Router or Pages Router), **Vite**, or **React Router**. See [Supported stack](/docs/support).
 - **Tailwind CSS v4**
 - A `src/` directory with the `@/*` path alias (`shadcn init` sets this up)
 

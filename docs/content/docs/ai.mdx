@@ -6,6 +6,10 @@ icon: Sparkles
 
 Ask AI lets users improve, shorten, translate or generate text. While a response streams, the editor is locked and the result shows as a preview. **Nothing is written into the document until the user accepts it.**
 
+`ai({ autocomplete: true })` adds ghost text after a pause in typing. It is off unless you set it. Tab inserts the suggestion and Escape dismisses it. Typing cancels the request. A read-only or locked editor does not ask for one.
+
+The panel's **Continue writing** keeps going from the cursor. **Summarize document** (in the generate list, not the slash menu) writes a summary into a new block. **Fix spelling & grammar** previews the rewrite as a word diff. When the comments add-on is installed, an open thread has **Suggest a reply**, which fills the reply box and does not post until the user sends it.
+
 The panel is a client only. It sends a `POST` to an endpoint you control, which can use any model. The [example backend](/docs/backend) works with Gemini, Claude or OpenAI.
 
 <Steps>
@@ -14,7 +18,7 @@ The panel is a client only. It sends a `POST` to an endpoint you control, which 
 ### Install
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/ai-menu.json
+npx shadcn@latest add https://blockcn.dev/r/ai-menu.json
 ```
 
 </Step>
@@ -97,7 +101,7 @@ Read the endpoint from configuration rather than hardcoding it. In Vite that's `
 
 ## Transports
 
-`endpoint` covers the common case. For anything else, pass a `transport`: a function that takes the request and an abort signal and yields text chunks. Three ship with the add-on:
+`endpoint` covers the common case. For anything else, pass a `transport`: a function that takes the request and an abort signal and yields text chunks. When both are set, `transport` is used and `endpoint` is ignored. `ai({ actions })` replaces the built-in action list, including the slash items for generate actions. `ai({ systemPrompt })` sends that string on every request. Three transports ship with the add-on:
 
 | Transport | Response it reads |
 | --- | --- |
@@ -152,7 +156,8 @@ Context goes to the same backend as the selected text. If your documents are sen
   "action": "improve",
   "text": "the selected text, when there is some",
   "instruction": "optional free-text prompt",
-  "param": "Professional"
+  "param": "Professional",
+  "systemPrompt": "optional text from ai({ systemPrompt })"
 }
 ```
 
@@ -178,6 +183,10 @@ Context goes to the same backend as the selected text. If your documents are sen
     context: {
       type: '{ title?, before?, current?, after? }',
       description: 'Document text around the cursor. Use it to match tone and continuity. Left out when context is off or the document is empty.',
+    },
+    systemPrompt: {
+      type: 'string',
+      description: 'Present when the editor was created with ai({ systemPrompt }). Your backend decides how to apply it. Leave document text out of it.',
     },
   }}
 />

@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import { useEditorContext } from "../../editor-core/context";
-import { useMessages } from "../../editor-core/i18n/context";
+import { useEditorContext } from "../../components/editor/editorContext";
+import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
-import { Check, Copy, Download, FileCode, FileText, FileUp } from "lucide-react";
+import { Check, ClipboardPaste, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
 import { Button, buttonVariants } from "./ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -29,13 +30,19 @@ type ExportMenuProps = {
   /** Defaults to the editor from the surrounding `Editor`. */
   editor?: Editor;
   hooks?: UseExportOptions;
+  /** Icon button with a tooltip, instead of the labeled trigger. */
+  iconOnly?: boolean;
 };
 
-function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
+function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuProps) {
   const editor = useEditorContext(editorProp);
   const {
     exportAs,
     importFile,
+    importClipboard,
+    importReport,
+    closeImport,
+    confirmImport,
     pending,
     htmlPreview,
     closeHtmlPreview,
@@ -52,17 +59,30 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
     window.setTimeout(() => setCopied(false), 1500);
   };
 
+  const triggerLabel = pending ? messages.exporting : messages.trigger;
+  const trigger = (
+    <DropdownMenuTrigger
+      className={buttonVariants({ variant: "outline", size: iconOnly ? "icon-lg" : "default" })}
+      disabled={pending !== null}
+      aria-label={iconOnly ? triggerLabel : undefined}
+    >
+      <Download />
+      {iconOnly ? <span className="sr-only">{triggerLabel}</span> : triggerLabel}
+    </DropdownMenuTrigger>
+  );
+
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          className={buttonVariants({ variant: "outline" })}
-          disabled={pending !== null}
-        >
-          <Download />
-          {pending ? messages.exporting : messages.trigger}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
+        {iconOnly ? (
+          <Tooltip>
+            <TooltipTrigger render={trigger} />
+            <TooltipContent>{triggerLabel}</TooltipContent>
+          </Tooltip>
+        ) : (
+          trigger
+        )}
+        <DropdownMenuContent align={iconOnly ? "start" : "end"} className="w-48">
           <DropdownMenuGroup>
             <DropdownMenuItem
               onSelect={() => {
@@ -71,6 +91,10 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
             >
               <FileUp />
               {messages.import}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void importClipboard()}>
+              <ClipboardPaste />
+              {messages.paste}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -90,6 +114,20 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
               <FileText />
               {messages.markdown}
             </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pending !== null}
+              onSelect={() => void exportAs("docx")}
+            >
+              <FileType />
+              {messages.word}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pending !== null}
+              onSelect={() => void exportAs("pdf")}
+            >
+              <Printer />
+              {messages.pdf}
+            </DropdownMenuItem>
             {hooks?.formats?.map((format) => (
               <DropdownMenuItem
                 key={format.id}
@@ -106,7 +144,7 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
       <input
         ref={fileInput}
         type="file"
-        accept=".md,.markdown,.html,.htm,text/markdown,text/html"
+        accept=".md,.markdown,.html,.htm,.docx,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         className="hidden"
         aria-label={messages.importLabel}
         onChange={(event) => {
@@ -115,6 +153,37 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
           if (file) void importFile(file);
         }}
       />
+
+      <Dialog
+        open={importReport !== null}
+        onOpenChange={(open) => {
+          if (!open) closeImport();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{messages.importTitle}</DialogTitle>
+            <DialogDescription>
+              {format(messages.importDescription, {
+                blocks: importReport?.blocks ?? 0,
+                unknown: importReport?.unknown ?? 0,
+                images: importReport?.images ?? 0,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeImport}>
+              {messages.cancel}
+            </Button>
+            <Button variant="outline" onClick={() => void confirmImport("insert")}>
+              {messages.insert}
+            </Button>
+            <Button onClick={() => void confirmImport("replace")}>
+              {messages.replace}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={htmlPreview !== null}
@@ -154,5 +223,5 @@ function FileMenu({ editor: editorProp, hooks }: ExportMenuProps) {
   );
 }
 
-/** File menu: import Markdown or HTML, and export the document. */
+/** File menu: import Markdown, HTML, or Word after a report, and export or print the document. */
 export const ExportMenu = FileMenu;

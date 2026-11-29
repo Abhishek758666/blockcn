@@ -169,11 +169,11 @@ function FeatureCard({
 /** Small primary disc with the blockcn mark, used as the hub in the visuals. */
 function BrandDisc({ className }: { className?: string }) {
   return (
-    <div className={cn("rounded-full bg-primary/15 p-2", className)}>
-      <div className="flex size-16 items-center justify-center rounded-full bg-primary shadow-lg shadow-primary/40">
+    <div className={cn("rounded-full p-2", className)}>
+      <div className="flex size-16 items-center justify-center rounded-full bg-white shadow-lg shadow-primary/40">
         {/* The logo is drawn in var(--primary); repaint only the logo white */}
         <span className="flex" style={{ "--primary": "white" } as CSSProperties}>
-          <Logo width={34} height={14} aria-hidden />
+          <Logo size={28} aria-hidden />
         </span>
       </div>
     </div>

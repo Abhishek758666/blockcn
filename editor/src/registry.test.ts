@@ -175,6 +175,13 @@ describe("registry.json", () => {
         const range = declared[name];
         const pinned = dep.slice(name.length + 1);
         const installed = installedVersions(name);
+        if (SHARED_WITH_SHADCN.has(name)) {
+          // A caret, never an exact pin: the app already has these, and `npm install x@1.2.3`
+          // downgrades a newer copy (radix-ui 1.6.6 under shadcn's 1.8.1 bundled ~40 nested copies).
+          if (!/^\^\d+\.\d+\.\d+$/.test(pinned)) problems.push(`${item.name} pins ${dep}; use a caret range`);
+          else if (!installed.some((version) => rangeAllows(pinned, version))) problems.push(`${dep} does not match installed ${installed.join(", ")}`);
+          continue;
+        }
         if (!installed.includes(pinned)) problems.push(`${item.name} has ${dep}, installed ${installed.join(", ") || "nowhere"}`);
         else if (range && !rangeAllows(range, pinned)) problems.push(`${dep} is outside package.json ${range}`);
       }
@@ -221,6 +228,9 @@ const OWNED_BY: Record<string, readonly string[]> = {
   "@hocuspocus/provider": ["collaboration"],
   katex: ["math"],
 };
+
+/** Every shadcn app already has these (`shadcn init` installs them); items declare a minimum, not a pin. */
+const SHARED_WITH_SHADCN = new Set(["radix-ui", "lucide-react"]);
 
 /** Supplied by every React app the registry installs into. */
 const HOST_PACKAGES = new Set(["react", "react-dom"]);

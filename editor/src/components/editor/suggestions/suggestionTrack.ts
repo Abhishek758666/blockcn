@@ -210,18 +210,23 @@ function trackStructural(
   const inserted: Array<[number, number]> = [];
   const { content, openStart, openEnd } = step.slice;
   const regionEnd = step.from + step.slice.size;
-  // Blocks pasted into the middle of a text block split it, with no new text on
-  // either side to mark. The blocks carry that, so rejecting them joins the halves.
-  const splitText =
+  // Content pasted inside one text block splits it in two. The second half gets a
+  // `split` tag with this id, so rejecting the paste joins exactly these halves.
+  const $from = before.resolve(step.from);
+  // Enter (two empty open paragraphs) splits too, but brings nothing; it stays untracked.
+  const splitsTextblock =
     openStart > 0 &&
     openEnd > 0 &&
-    content.childCount > 2 &&
-    content.firstChild!.content.size === 0 &&
-    content.lastChild!.content.size === 0 &&
-    before.resolve(step.from).parent.isTextblock;
+    content.childCount >= 2 &&
+    (content.childCount > 2 || hasContent(content)) &&
+    $from.parent.isTextblock &&
+    $from.sameParent(before.resolve(step.to));
   content.forEach((child, offset, index) => {
     const start = step.from - openStart + offset;
     const open = (index === 0 && openStart > 0) || (index === content.childCount - 1 && openEnd > 0);
+    if (splitsTextblock && index === content.childCount - 1) {
+      changes.push({ kind: "blockInsert", pos: map(start, 1), suggestion: { ...identity(author, createdAt), id, kind: "split" } });
+    }
     if (open || child.isInline) {
       const from = Math.max(start, step.from);
       const to = Math.min(start + child.nodeSize, regionEnd);
@@ -233,7 +238,7 @@ function trackStructural(
       changes.push({
         kind: "blockInsert",
         pos: map(start, 1),
-        suggestion: { ...identity(author, createdAt), id, kind: "insert", ...(splitText ? { splitText: true } : {}) },
+        suggestion: { ...identity(author, createdAt), id, kind: "insert" },
       });
     }
   });
@@ -444,6 +449,8 @@ export function trackSuggestions(
     }
     const node = tr.doc.nodeAt(change.pos);
     if (!node) continue;
+    // A split tag never replaces another suggestion on that block; without it, reject keeps the split.
+    if (change.suggestion.kind === "split" && (!node.isTextblock || node.attrs.suggestion)) continue;
     tr.setNodeAttribute(change.pos, "suggestion", encodeBlockSuggestion(change.suggestion));
   }
   return tr.steps.length ? tr : null;

@@ -102,6 +102,17 @@ const codeHighlightKey = new PluginKey("blockcnCodeHighlight");
  */
 export const CODE_ANNOTATION_GROUP = "codeAnnotation";
 
+/**
+ * An annotation in this group as well stays on text that Replace All writes over
+ * it, when it covers the whole match: a suggested insertion keeps the replaced
+ * part, so rejecting the insertion removes it too. A deletion is not in it.
+ */
+export const ANNOTATION_KEPT_ON_REPLACE_GROUP = "annotationKeptOnReplace";
+
+export function keptOnReplace(mark: { type: { spec: { group?: string } } }): boolean {
+  return String(mark.type.spec.group ?? "").split(" ").includes(ANNOTATION_KEPT_ON_REPLACE_GROUP);
+}
+
 /** An annotation (a tracked change), not formatting: copied text should not take it over. */
 export function isAnnotationMark(mark: { type: { spec: { group?: string } } }): boolean {
   return String(mark.type.spec.group ?? "").split(" ").includes(CODE_ANNOTATION_GROUP);

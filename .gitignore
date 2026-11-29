@@ -8,3 +8,5 @@ coverage
 test-results
 playwright-report
 editor/src/editor-core/perf-latest.json
+.env
+.env.local

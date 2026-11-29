@@ -67,8 +67,8 @@ function Hub({ size = "md" }: { size?: "sm" | "md" }) {
       <div
         className={
           size === "sm"
-            ? "flex size-20 items-center justify-center rounded-[20px] bg-primary shadow-lg shadow-primary/30"
-            : "flex size-32 items-center justify-center rounded-[28px] bg-primary shadow-[0_24px_48px_-12px] shadow-primary/40"
+            ? "flex size-20 items-center justify-center rounded-[20px] bg-white shadow-lg shadow-primary/30"
+            : "flex size-32 items-center justify-center rounded-[28px] bg-white shadow-[0_24px_48px_-12px] shadow-primary/40"
         }
       >
         {/* The logo is drawn in var(--primary); repaint only the logo white so the tile stays blue */}
@@ -77,8 +77,7 @@ function Hub({ size = "md" }: { size?: "sm" | "md" }) {
           style={{ "--primary": "white" } as CSSProperties}
         >
           <Logo
-            width={size === "sm" ? 44 : 64}
-            height={size === "sm" ? 18 : 26}
+            size={size === "sm" ? 48 : 72}
             aria-label="blockcn"
             role="img"
           />

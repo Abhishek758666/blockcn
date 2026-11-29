@@ -1,5 +1,25 @@
 import { Fragment, Mark, type Node as PMNode } from "@tiptap/pm/model";
-import { isAnnotationMark } from "../schema/codeBlock";
+import { isAnnotationMark, keptOnReplace } from "../schema/codeBlock";
+
+/**
+ * Marks for text that replaces `from..to`: the formatting where the match starts,
+ * plus any annotation that opts in (`keptOnReplace`) and covers the whole match.
+ * Other annotations (a pending deletion) are dropped, or accepting them would
+ * remove the new text.
+ */
+export function replacementMarks(doc: PMNode, from: number, to: number): readonly Mark[] {
+  const start = doc.nodeAt(from)?.marks ?? [];
+  return start.filter((mark) => {
+    if (!isAnnotationMark(mark)) return true;
+    if (!keptOnReplace(mark)) return false;
+    let covered = true;
+    doc.nodesBetween(from, to, (node) => {
+      if (node.isText && !mark.isInSet(node.marks)) covered = false;
+      return covered;
+    });
+    return covered;
+  });
+}
 
 /** Stop after this many hits so a broad query cannot mark a whole large document. */
 export const FIND_MATCH_CAP = 1000;
@@ -181,7 +201,7 @@ export function documentWithHits(doc: PMNode, hits: readonly FindHit[]): PMNode 
         if (start - childPos > local) pushText(out, schema, text.slice(local, start - childPos), child.marks);
         // The replacement keeps formatting but not annotations (tracked changes), as Replace All's per-match path does.
         if (hit.from >= childPos && hit.from < textEnd) {
-          pushText(out, schema, hit.next, child.marks.filter((mark) => !isAnnotationMark(mark)));
+          pushText(out, schema, hit.next, replacementMarks(doc, hit.from, hit.to));
         }
         local = end - childPos;
         if (hit.to <= textEnd) index += 1;

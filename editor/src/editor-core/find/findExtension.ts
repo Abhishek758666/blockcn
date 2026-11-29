@@ -6,9 +6,8 @@ import type { EditorView } from "@tiptap/pm/view";
 import { editsAreTracked, NOT_AN_EDIT_META } from "../changeMeta";
 import { bindShortcuts, resolveShortcuts, type ResolvedShortcuts } from "../commands/shortcuts";
 import { isEditorLocked } from "../lock/EditorLock";
-import { isAnnotationMark } from "../schema/codeBlock";
 import { TOGGLE_OPEN_META } from "../schema/toggleBlock";
-import { documentWithHits, searchDocument, searchTextblock, type FindHit, type FindQuery } from "./findMatch";
+import { documentWithHits, replacementMarks, searchDocument, searchTextblock, type FindHit, type FindQuery } from "./findMatch";
 
 /** How long an edit waits before the open panel scans the document again. */
 export const FIND_REFRESH_MS = 150;
@@ -289,9 +288,9 @@ export const FindReplace = Extension.create<{ shortcuts: ResolvedShortcuts }>({
           // ordinary text edit, so suggesting mode tracks it and the caret maps.
           // The new text takes the marks of the text where the match starts.
           for (const hit of sorted.reverse()) {
-            // Formatting carries over; annotations such as tracked changes do not, or text
-            // replaced inside someone's deletion would be deleted when that is accepted.
-            const marks = (state.doc.nodeAt(hit.from)?.marks ?? []).filter((mark) => !isAnnotationMark(mark));
+            // Formatting carries over. A pending deletion does not (accepting it would delete the
+            // new text); a pending insertion that covers the match does (rejecting it removes both).
+            const marks = replacementMarks(state.doc, hit.from, hit.to);
             if (hit.next) tr.replaceWith(hit.from, hit.to, state.schema.text(hit.next, marks));
             else tr.delete(hit.from, hit.to);
           }

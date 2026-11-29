@@ -109,7 +109,10 @@ function suggestionItemsUncached(doc: PMNode): SuggestionItem[] {
   for (const block of suggestionBlocks(doc)) {
     if (byId.has(block.id)) continue;
     touch(block.id, block.pos);
-    const kind = block.suggestion.kind === "insert" ? "blockInsert" : block.suggestion.kind === "delete" ? "blockDelete" : "turn";
+    const split = block.suggestion.kind === "split";
+    // A split tag left on its own (the pasted blocks were deleted) still reads as an inserted break.
+    const kind =
+      block.suggestion.kind === "insert" || split ? "blockInsert" : block.suggestion.kind === "delete" ? "blockDelete" : "turn";
     byId.set(block.id, {
       id: block.id,
       authorId: block.suggestion.authorId,
@@ -117,7 +120,7 @@ function suggestionItemsUncached(doc: PMNode): SuggestionItem[] {
       createdAt: block.suggestion.createdAt,
       color: block.suggestion.color,
       kind,
-      text: block.text,
+      text: split ? "" : block.text,
       from: block.pos,
       fromType: block.suggestion.fromType,
     });
@@ -129,6 +132,8 @@ function blockSuggestionDecorationsUncached(doc: PMNode): DecorationSet {
   const decorations: Decoration[] = [];
   for (const block of suggestionBlocks(doc)) {
     const kind = block.suggestion.kind;
+    // The second half of a split paragraph is not new text; it is not highlighted.
+    if (kind === "split") continue;
     decorations.push(
       Decoration.node(block.pos, block.pos + block.size, {
         class: `blockcn-suggestion-block blockcn-suggestion-block-${kind}`,

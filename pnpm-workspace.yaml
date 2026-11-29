@@ -62,7 +62,7 @@ overrides:
   "@tiptap/extension-text-style": 3.29.0
   "@tiptap/extension-underline": 3.29.0
   "@blockcn/editor>lucide-react": 1.26.0
-  "@blockcn/editor>radix-ui": 1.6.6
+  "@blockcn/editor>radix-ui": 1.8.1
   "@blockcn/editor>react": 19.2.8
   "@blockcn/editor>react-dom": 19.2.8
   "@blockcn/editor>tailwind-merge": 3.6.0

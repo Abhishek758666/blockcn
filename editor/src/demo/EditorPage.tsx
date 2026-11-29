@@ -150,17 +150,13 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** The 2×2 block mark used on the playground. */
+/** The blockcn mark used on the playground. */
 function BrandMark() {
   return (
     <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <rect width="24" height="24" rx="6" fill="var(--primary)" />
-      <g fill="var(--primary-foreground, #fff)">
-        <rect x="4" y="4" width="7" height="7" rx="2" />
-        <rect x="13" y="4" width="7" height="7" rx="2" fillOpacity={0.5} />
-        <rect x="4" y="13" width="7" height="7" rx="2" fillOpacity={0.5} />
-        <rect x="13" y="13" width="7" height="7" rx="2" />
-      </g>
+      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" />
+      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" opacity="0.55" />
+      <rect x="2" y="13" width="20" height="9" rx="2.5" fill="var(--primary)" opacity="0.3" />
     </svg>
   );
 }

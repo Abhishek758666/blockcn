@@ -1,5 +1,5 @@
 import { Mark, mergeAttributes } from "@tiptap/core";
-import { CODE_ANNOTATION_GROUP } from "../../../editor-core/schema/codeBlock";
+import { ANNOTATION_KEPT_ON_REPLACE_GROUP, CODE_ANNOTATION_GROUP } from "../../../editor-core/schema/codeBlock";
 import { DELETE_MARK, INSERT_MARK } from "./suggestionModel";
 
 function suggestionMark(name: string, tag: "ins" | "del", className: string) {
@@ -9,7 +9,8 @@ function suggestionMark(name: string, tag: "ins" | "del", className: string) {
     excludes: "",
     spanning: true,
     // Tracked changes also mark code text; code blocks take no other marks.
-    group: CODE_ANNOTATION_GROUP,
+    // Text replaced inside an insertion stays part of it; inside a deletion it does not.
+    group: tag === "ins" ? `${CODE_ANNOTATION_GROUP} ${ANNOTATION_KEPT_ON_REPLACE_GROUP}` : CODE_ANNOTATION_GROUP,
     addAttributes() {
       return {
         id: { default: null, renderHTML: () => ({}) },

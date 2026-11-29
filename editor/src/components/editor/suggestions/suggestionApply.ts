@@ -19,30 +19,39 @@ function removedKind(action: "accept" | "reject"): "insert" | "delete" {
  */
 function removalOps(state: EditorState, id: string, action: "accept" | "reject"): Op[] {
   const kind = removedKind(action);
+  const blocks = suggestionBlocks(state.doc).filter((block) => block.id === id);
   const pieces = [
     ...suggestionMarkRanges(state.doc).filter((range) => range.id === id && range.kind === kind),
-    ...suggestionBlocks(state.doc)
-      .filter((block) => block.id === id && block.suggestion.kind === kind)
-      .map((block) => ({ from: block.pos, to: block.pos + block.size, splitText: block.suggestion.splitText === true })),
-  ].sort((a, b) => a.from - b.from);
-  const spans: Array<{ from: number; to: number; splitText?: boolean }> = [];
+    ...blocks
+      .filter((block) => block.suggestion.kind === kind)
+      .map((block) => ({ from: block.pos, to: block.pos + block.size })),
+    // A `split` tag is where a paste divided a text block: an empty piece at the
+    // start of the second half, so rejecting joins the halves again.
+    ...(action === "reject"
+      ? blocks.filter((block) => block.suggestion.kind === "split").map((block) => ({ from: block.pos, to: block.pos, split: true }))
+      : []),
+  ].sort((a, b) => a.from - b.from || a.to - b.to);
+  const spans: Array<{ from: number; to: number; split?: boolean }> = [];
   for (const piece of pieces) {
     const last = spans[spans.length - 1];
-    const splitText = "splitText" in piece && piece.splitText;
+    const split = "split" in piece && piece.split;
     if (last && piece.from <= last.to) last.to = Math.max(last.to, piece.to);
     else if (last && state.doc.textBetween(last.to, piece.from, "", "\uFFFC") === "") last.to = piece.to;
     else spans.push({ from: piece.from, to: piece.to });
-    if (splitText) spans[spans.length - 1]!.splitText = true;
+    if (split) spans[spans.length - 1]!.split = true;
   }
-  // Removing blocks that split a text block (a list pasted mid-paragraph) also
-  // removes the split: the span reaches into the halves, so the delete joins them.
+  // Only a span that reaches a `split` tag joins: it is widened into the text
+  // block before it and into the tagged half, so the delete merges the two.
+  // Without the tag (the half was deleted) no unrelated block is joined.
   for (const span of spans) {
-    if (action !== "reject" || !span.splitText) continue;
-    const before = state.doc.resolve(span.from).nodeBefore;
-    const after = state.doc.resolve(span.to).nodeAfter;
-    if (before?.isTextblock && after?.isTextblock) {
-      span.from -= 1;
-      span.to += 1;
+    if (!span.split) continue;
+    const $from = state.doc.resolve(span.from);
+    const $to = state.doc.resolve(span.to);
+    const from = $from.parent.isTextblock ? span.from : $from.nodeBefore?.isTextblock ? span.from - 1 : null;
+    const to = $to.parent.isTextblock ? span.to : $to.nodeAfter?.isTextblock ? span.to + 1 : null;
+    if (from !== null && to !== null) {
+      span.from = from;
+      span.to = to;
     }
   }
   return spans.map((span) => ({

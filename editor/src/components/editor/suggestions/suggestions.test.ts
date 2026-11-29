@@ -545,6 +545,67 @@ describe("audit round 3: suggestion tracking", () => {
     expect(textblocks(editor)).toBe("One|Two");
   });
 
+  // Launch audit L8: Reject widened into whatever text blocks sat beside the pasted blocks, so once
+  // the real second half was deleted it joined an unrelated paragraph ("HeNext").
+  // L14: a paste with text on only one side never joined the halves.
+  describe("a paste that splits a paragraph", () => {
+    const pasteList = (editor: Editor, first = "", last = "") => {
+      const { schema } = editor.state;
+      const paragraph = (value: string) => schema.nodes.paragraph!.create(null, value ? schema.text(value) : null);
+      const item = (value: string) => schema.nodes.listItem!.create(null, paragraph(value));
+      const list = schema.nodes.bulletList!.create(null, ["A", "B"].map(item));
+      editor.view.dispatch(editor.state.tr.replaceSelection(new Slice(Fragment.from([paragraph(first), list, paragraph(last)]), 1, 1)));
+    };
+
+    it("L8 does not join an unrelated paragraph when the second half was deleted", () => {
+      const editor = mount("<p>Hello</p><p>Next</p>");
+      select(editor, 3);
+      pasteList(editor);
+      expect(textblocks(editor)).toBe("He|A|B|llo|Next");
+      editor.commands.setSuggestionMode("editing");
+      let pos = -1;
+      let size = 0;
+      editor.state.doc.forEach((node, offset) => {
+        if (node.textContent === "llo") [pos, size] = [offset, node.nodeSize];
+      });
+      editor.view.dispatch(editor.state.tr.delete(pos, pos + size));
+      expect(textblocks(editor)).toBe("He|A|B|Next");
+      editor.commands.rejectAllSuggestions();
+      expect(textblocks(editor)).toBe("He|Next");
+    });
+
+    it.each([
+      ["text before the list", "x", "", "Hex|A|B|llo"],
+      ["text after the list", "", "y", "He|A|B|yllo"],
+      ["text on both sides", "x", "y", "Hex|A|B|yllo"],
+      ["no text", "", "", "He|A|B|llo"],
+    ])("L14 rejecting a paste with %s joins the paragraph again", (_label, first, last, pasted) => {
+      const rejected = mount();
+      select(rejected, 3);
+      pasteList(rejected, first, last);
+      expect(textblocks(rejected)).toBe(pasted);
+      expect(ids(rejected)).toHaveLength(1);
+      rejected.commands.rejectAllSuggestions();
+      expect(textblocks(rejected)).toBe("Hello");
+
+      const accepted = mount();
+      select(accepted, 3);
+      pasteList(accepted, first, last);
+      accepted.commands.acceptAllSuggestions();
+      expect(textblocks(accepted)).toBe(pasted);
+      expect(ids(accepted)).toHaveLength(0);
+      expect(accepted.getHTML()).not.toContain("split");
+    });
+
+    it("the second half is not highlighted as inserted text", () => {
+      const editor = mount();
+      select(editor, 3);
+      pasteList(editor);
+      const highlighted = [...editor.view.dom.querySelectorAll(".blockcn-suggestion-block")].map((node) => node.textContent);
+      expect(highlighted).not.toContain("llo");
+    });
+  });
+
   // Pre-launch review, finding 4: a schema built without an editor (getSchema, generateJSON) used to
   // refuse suggestion marks in code blocks.
   it("a schema built without an editor lets code hold suggestion marks, still not formatting", () => {
@@ -570,6 +631,60 @@ describe("audit round 3: suggestion tracking", () => {
     editor.commands.replaceAll();
     editor.commands.acceptAllSuggestions();
     expect(editor.getText()).toBe("keep bar here");
+  });
+
+  // Launch audit L9: P5 dropped every annotation from the replacement, including a pending
+  // insertion, so rejecting Ada's insertion after an editing-mode Replace All left "keep barhere".
+  describe("Replace All inside a pending insertion", () => {
+    const inserted = (text: string) => ({
+      type: "text",
+      text,
+      marks: [{ type: "suggestionInsert", attrs: { id: "s-ada", authorId: "ada", authorName: "Ada", createdAt: 1, color: "#15803d" } }],
+    });
+    const paragraph = (...content: object[]) => ({ type: "paragraph", content });
+    const replaceAll = (editor: Editor, query: string, replacement: string) => {
+      editor.commands.setSuggestionMode("editing");
+      editor.commands.openReplace();
+      editor.commands.setFindQuery(query);
+      editor.commands.setFindReplacement(replacement);
+      editor.commands.replaceAll();
+    };
+
+    it("L9 keeps the replacement in the insertion: reject removes it, accept keeps it", () => {
+      const doc = { type: "doc", content: [paragraph({ type: "text", text: "keep " }, inserted("foo "), { type: "text", text: "here" })] };
+      const rejected = mount();
+      rejected.commands.setContent(doc);
+      replaceAll(rejected, "foo", "bar");
+      expect(rejected.getText()).toBe("keep bar here");
+      rejected.commands.rejectAllSuggestions();
+      expect(rejected.getText()).toBe("keep here");
+
+      const accepted = mount();
+      accepted.commands.setContent(doc);
+      replaceAll(accepted, "foo", "bar");
+      accepted.commands.acceptAllSuggestions();
+      expect(accepted.getText()).toBe("keep bar here");
+    });
+
+    it("L9 holds on the batched path too (more than 300 matches, editing mode)", () => {
+      const doc = { type: "doc", content: Array.from({ length: 320 }, () => paragraph({ type: "text", text: "k " }, inserted("foo"))) };
+      const editor = mount();
+      editor.commands.setContent(doc);
+      replaceAll(editor, "foo", "bar");
+      expect(editor.state.doc.textContent).toBe("k bar".repeat(320));
+      editor.commands.rejectAllSuggestions();
+      expect(editor.state.doc.textContent).toBe("k ".repeat(320));
+    }, 60_000);
+
+    it("a match that is only partly inside the insertion does not take the insertion over", () => {
+      const doc = { type: "doc", content: [paragraph({ type: "text", text: "keep " }, inserted("fo"), { type: "text", text: "o here" })] };
+      const editor = mount();
+      editor.commands.setContent(doc);
+      replaceAll(editor, "foo", "bar");
+      expect(editor.getText()).toBe("keep bar here");
+      editor.commands.rejectAllSuggestions();
+      expect(editor.getText()).toBe("keep bar here");
+    });
   });
 
   // Pre-launch review, finding 7: export wrote pending suggestions out as plain text.

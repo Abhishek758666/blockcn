@@ -48,7 +48,7 @@ export const Navbar = () => {
             >
               <Logo />
               <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                blockcn
+                Blockcn
               </span>
             </Link>
 

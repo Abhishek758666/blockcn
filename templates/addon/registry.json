@@ -22,7 +22,7 @@
   "dependencies": [
     "@tiptap/core@3.29.0",
     "@tiptap/react@3.29.0",
-    "lucide-react@1.26.0"
+    "lucide-react@^1.26.0"
   ],
   "meta": {
     "version": "0.1.0"

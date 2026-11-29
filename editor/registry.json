@@ -77,10 +77,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "radix-ui@1.6.6",
+        "radix-ui@^1.8.1",
         "cmdk@1.1.1",
         "class-variance-authority@0.7.1",
-        "lucide-react@1.26.0"
+        "lucide-react@^1.26.0"
       ],
       "meta": {
         "version": "0.1.1"
@@ -661,8 +661,8 @@
         "@tiptap/extension-drag-handle@3.29.0",
         "@tiptap/extension-drag-handle-react@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
-        "lucide-react@1.26.0",
-        "radix-ui@1.6.6",
+        "lucide-react@^1.26.0",
+        "radix-ui@^1.8.1",
         "@tiptap/extension-collaboration@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/extension-node-range@3.29.0",
@@ -842,7 +842,7 @@
       "dependencies": [
         "@tiptap/react@3.29.0",
         "@tiptap/extension-image@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
@@ -913,7 +913,7 @@
         "@excalidraw/excalidraw@0.18.1",
         "next-themes@0.4.6",
         "@tiptap/core@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
@@ -977,7 +977,7 @@
       "dependencies": [
         "@tiptap/react@3.29.0",
         "@tiptap/extension-table@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
@@ -1063,7 +1063,7 @@
         "@tiptap/core@3.29.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "docx@9.15.3",
         "mammoth@1.13.0"
       ],
@@ -1162,7 +1162,7 @@
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
@@ -1231,7 +1231,7 @@
         "yjs@13.6.33",
         "y-protocols@1.0.7",
         "@hocuspocus/provider@4.7.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "y-indexeddb@9.0.12",
         "@tiptap/pm@3.29.0"
       ],
@@ -1277,7 +1277,7 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "katex@0.19.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
@@ -1328,7 +1328,7 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
@@ -1369,7 +1369,7 @@
         "@tiptap/extension-mention@3.29.0",
         "@tiptap/suggestion@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
@@ -1406,7 +1406,7 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
@@ -1501,7 +1501,7 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
@@ -1768,7 +1768,7 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
@@ -1832,7 +1832,7 @@
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
         "@tiptap/suggestion@3.29.0",
-        "lucide-react@1.26.0",
+        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],

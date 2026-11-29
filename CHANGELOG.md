@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Suggesting mode: rejecting a paste that split a paragraph joins exactly the two halves again, including when the paste had text on only one side. The second half is tagged (a `split` block suggestion), so if it was deleted in the meantime, reject no longer joins the next, unrelated paragraph.
+- Replace All in editing mode inside someone's pending insertion keeps the new text part of that insertion: rejecting it removes the replacement too, instead of leaving it behind. Text replaced inside a pending deletion still does not inherit the deletion.
 - In a Base UI project, `shadcn add` rewrites `asChild` to `render`. The editor's `TooltipTrigger` and `DropdownMenuTrigger` accept that `render` form, so the toolbar, comment button, and table row menu compile and work in Radix and Base UI projects alike.
 - A fresh `shadcn add editor-shell` builds without the collaboration item. The drag handle imports `@tiptap/y-tiptap`, whose `yjs` peer was never installed. `versions` alone built with the same error.
 - The comment toolbar button compiles without the comments add-on installed.

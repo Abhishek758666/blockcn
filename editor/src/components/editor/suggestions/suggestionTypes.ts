@@ -8,10 +8,15 @@ export interface SuggestionAuthor {
   color?: string;
 }
 
-/** A block-level suggestion stored on the node's `suggestion` attribute. */
+/**
+ * A block-level suggestion stored on the node's `suggestion` attribute.
+ * `split` marks the second half of a text block that a suggested paste split in
+ * two: rejecting that suggestion joins this block back onto the block before it.
+ * The tag lives on the half itself, so deleting the half also forgets the split.
+ */
 export interface BlockSuggestion {
   id: string;
-  kind: "insert" | "delete" | "turn";
+  kind: "insert" | "delete" | "turn" | "split";
   authorId: string;
   authorName: string;
   createdAt: number;
@@ -20,8 +25,6 @@ export interface BlockSuggestion {
   fromType?: string;
   /** Attributes to restore on reject, without `suggestion` or `blockId`. */
   fromAttrs?: Record<string, unknown>;
-  /** The inserted blocks split a text block in two; rejecting them joins the halves again. */
-  splitText?: boolean;
 }
 
 export { SUGGESTION_META } from "../../../editor-core/changeMeta";
@@ -51,7 +54,7 @@ export function decodeBlockSuggestion(value: unknown): BlockSuggestion | null {
   try {
     const parsed = JSON.parse(value) as Partial<BlockSuggestion>;
     if (!parsed || typeof parsed.id !== "string" || !parsed.id) return null;
-    if (parsed.kind !== "insert" && parsed.kind !== "delete" && parsed.kind !== "turn") return null;
+    if (parsed.kind !== "insert" && parsed.kind !== "delete" && parsed.kind !== "turn" && parsed.kind !== "split") return null;
     return {
       id: parsed.id,
       kind: parsed.kind,
@@ -61,7 +64,6 @@ export function decodeBlockSuggestion(value: unknown): BlockSuggestion | null {
       color: typeof parsed.color === "string" ? parsed.color : PALETTE[0]!,
       fromType: typeof parsed.fromType === "string" ? parsed.fromType : undefined,
       fromAttrs: parsed.fromAttrs && typeof parsed.fromAttrs === "object" ? parsed.fromAttrs : undefined,
-      splitText: parsed.splitText === true ? true : undefined,
     };
   } catch {
     return null;

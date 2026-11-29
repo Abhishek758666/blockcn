@@ -82,45 +82,33 @@ npx shadcn@latest add https://blockcn.dev/r/editor-shell.json
 
 ### Add optional features (any time)
 
-```npm
-npx shadcn@latest add https://blockcn.dev/r/export-menu.json
-```
+Each add-on is its own registry item. Add the ones you need:
 
 ```npm
-npx shadcn@latest add https://blockcn.dev/r/media-blocks.json
+npx shadcn@latest add https://blockcn.dev/r/<item>.json
 ```
 
-```npm
-npx shadcn@latest add https://blockcn.dev/r/excalidraw-block.json
-```
+| Item | Adds | Docs |
+| --- | --- | --- |
+| `table-toolbar` | Tables with row and column grips | [Blocks](/docs/blocks) |
+| `media-blocks` | Image, video, audio, file, embed, and gallery blocks, with uploads | [Blocks](/docs/blocks) |
+| `excalidraw-block` | Whiteboard block | [Blocks](/docs/blocks) |
+| `math` | KaTeX block and inline math | [Blocks](/docs/blocks) |
+| `columns` | 2–5 column layouts | [Blocks](/docs/blocks) |
+| `mentions` | `@` mentions | [Mentions recipe](/docs/recipes/mentions) |
+| `toc` | Table-of-contents block | [Blocks](/docs/blocks) |
+| `footnotes` | Footnote references and notes | [Footnotes](/docs/footnotes) |
+| `pages` | Links to your app's pages (`[[`) | [Page links](/docs/page-links) |
+| `link-preview` | Link, mention, bookmark, or embed for a pasted URL | [Link previews](/docs/link-preview) |
+| `export-menu` | HTML, Markdown, Word, and PDF export; Markdown, HTML, and Word import | [Content](/docs/content) |
+| `ai-menu` | Ask AI panel, slash actions, autocomplete | [AI](/docs/ai) |
+| `collaboration` | Real-time editing with Yjs, carets, presence | [Collaboration](/docs/collaboration) |
+| `comments` | Comment threads on text | [Comments](/docs/comments) |
+| `suggestions` | Suggesting mode (tracked changes) | [Suggestions](/docs/suggestions) |
+| `versions` | Version history | [Version history](/docs/versions) |
+| `editor-vanilla` | `mountBlockcnEditor(element)` for pages without React | [Basic editor](/docs/basic) |
 
-```npm
-npx shadcn@latest add https://blockcn.dev/r/table-toolbar.json
-```
-
-```npm
-npx shadcn@latest add https://blockcn.dev/r/ai-menu.json
-```
-
-```npm
-npx shadcn@latest add https://blockcn.dev/r/collaboration.json
-```
-
-```npm
-npx shadcn@latest add https://blockcn.dev/r/math.json
-```
-
-```npm
-npx shadcn@latest add https://blockcn.dev/r/columns.json
-```
-
-```npm
-npx shadcn@latest add https://blockcn.dev/r/mentions.json
-```
-
-```npm
-npx shadcn@latest add https://blockcn.dev/r/toc.json
-```
+Each add-on's factory (`table()`, `footnotes()`, …) comes from its own item; [Custom blocks](/docs/custom-blocks) lists the import paths. Versions and the exact command for every item are on [Registry](/docs/registry).
 
 Installing a feature only copies its files. It appears in the editor once you register it, which each guide explains.
 

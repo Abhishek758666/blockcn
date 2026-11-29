@@ -152,6 +152,13 @@ describe("registry.json", () => {
     expect(hits).toEqual([]);
   });
 
+  // Two items shipping one file overwrite each other's copy once their versions differ.
+  it("each file is shipped by one item only", () => {
+    const owners = new Map<string, string[]>();
+    for (const item of items) for (const file of item.files) owners.set(file.path, [...(owners.get(file.path) ?? []), item.name]);
+    expect([...owners].filter(([, names]) => names.length > 1)).toEqual([]);
+  });
+
   it("registry files do not read import.meta.env or src/demo", () => {
     expect(demoEnvViolations(registrySources())).toEqual([]);
   });

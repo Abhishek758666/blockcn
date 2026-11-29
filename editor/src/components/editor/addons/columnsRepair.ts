@@ -36,7 +36,28 @@ export function normalizeWidths(widths: unknown[]): number[] {
   if (valid.some((width) => width === 0) || sum <= 0) return evenWidths(widths.length);
   const scaled = valid.map((width) => Math.max(1, Math.round((width / sum) * 100)));
   scaled[0] += 100 - scaled.reduce((a, b) => a + b, 0);
-  return scaled;
+  if (scaled[0] >= 1) return scaled;
+  // Many tiny columns beside a wide one: raising each to 1 overshoots 100, and the
+  // correction above would push the first below 1 ([0.1 ×4, 100] gave [-3, 1, 1, 1, 100]).
+  return largestRemainder(valid.map((width) => (width / sum) * 100));
+}
+
+/** Integers ≥ 1 summing to 100, as close to `shares` (which sum to 100) as the minimum allows. */
+function largestRemainder(shares: number[]): number[] {
+  const result = shares.map((share) => Math.max(1, Math.floor(share)));
+  let rest = 100 - result.reduce((a, b) => a + b, 0);
+  const byRemainder = shares
+    .map((share, index) => ({ index, remainder: share - Math.floor(share), raised: Math.floor(share) < 1 }))
+    .filter((entry) => !entry.raised)
+    .sort((a, b) => b.remainder - a.remainder);
+  for (let i = 0; rest > 0 && byRemainder.length > 0; i += 1, rest -= 1) result[byRemainder[i % byRemainder.length]!.index]! += 1;
+  while (rest < 0) {
+    const largest = result.indexOf(Math.max(...result));
+    if (result[largest]! <= 1) break;
+    result[largest]! -= 1;
+    rest += 1;
+  }
+  return result;
 }
 
 interface RepairAwarenessState {
@@ -200,6 +221,16 @@ export function normalizeColumns(
     const fixed = normalizeWidths(widths);
     const widthsChanged = fixed.some((width, index) => width !== widths[index]);
     if (children.length === node.childCount && !widthsChanged) continue;
+    if (children.length === node.childCount) {
+      // Only widths changed: set them in place, so the caret and other mapped positions stay put.
+      let childPos = pos + 1;
+      node.forEach((child, _offset, index) => {
+        if (child.attrs.width !== fixed[index]) tr.setNodeAttribute(childPos, "width", fixed[index]);
+        childPos += child.nodeSize;
+      });
+      changed = true;
+      continue;
+    }
     const next = node.type.create(
       node.attrs,
       children.map((child, index) => child.type.create({ ...child.attrs, width: fixed[index] }, child.content, child.marks)),

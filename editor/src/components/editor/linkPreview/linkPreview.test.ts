@@ -83,6 +83,18 @@ describe("link preview paste", () => {
     expect(linkPrompt(editor)).toBeNull();
   });
 
+  it("L17 a collaborator's edit that makes the trailing-node plugin add a paragraph keeps the prompt", () => {
+    const editor = mount();
+    expect(paste(editor, "https://example.com/hello")).toBe(true);
+    // A rule at the end of the document: the trailing-node plugin appends a paragraph after it.
+    const rule = editor.schema.nodes.horizontalRule!.create();
+    editor.view.dispatch(editor.state.tr.insert(editor.state.doc.content.size, rule).setMeta("y-sync$", { isChangeOrigin: true }));
+    expect(editor.state.doc.lastChild?.type.name).toBe("paragraph");
+    expect(linkPrompt(editor)?.url).toBe("https://example.com/hello");
+    editor.commands.insertContent("y");
+    expect(linkPrompt(editor)).toBeNull();
+  });
+
   it("offers Embed only for an allowlisted host", () => {
     const plain = mount();
     expect(embeddable(plain, "https://www.youtube.com/watch?v=1")).toBe(false);

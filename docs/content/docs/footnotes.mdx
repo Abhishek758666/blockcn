@@ -1,0 +1,55 @@
+---
+title: Footnotes
+description: Numbered references with their notes at the end of the document.
+icon: Superscript
+---
+
+The footnotes add-on adds a reference and its note. Numbers follow document order and are not stored, so moving a reference renumbers it. Deleting a reference deletes its note, and one undo brings both back. Full behaviour and export details are in [Blocks → Footnotes](/docs/blocks#footnotes).
+
+## Install
+
+```npm
+npx shadcn@latest add https://blockcn.dev/r/footnotes.json
+```
+
+## Use it
+
+```tsx title="src/components/block-editor.tsx"
+"use client";
+
+import { Editor } from "@/components/editor/Editor";
+import { useEditor } from "@/components/editor/useEditor";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { footnotes } from "@/components/editor/footnotes/footnotesAddon";
+
+const kit = createBlockcnEditor({ addons: [footnotes()] });
+
+export function BlockEditor() {
+  const editor = useEditor({ extensions: kit.extensions });
+  return (
+    <Editor editor={editor}>
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome>
+          <Editor.SideMenu />
+          <Editor.FormattingToolbar />
+          {kit.chrome}
+        </Editor.Chrome>
+      </Editor.Frame>
+    </Editor>
+  );
+}
+```
+
+Without `createBlockcnEditor`, spread `createFootnoteExtensions()` from `@/components/editor/footnotes/footnotes` into your extensions and add `FOOTNOTE_SLASH_CATEGORY` to `createEditorExtensions({ slashCategories })`.
+
+## Options
+
+| Option | Default | |
+| --- | --- | --- |
+| `shortcut` | `"Mod-Alt-n"` | Inserts a footnote. `false` turns it off. Mod-Alt-F is find and replace, so it is not used. |
+| `slash` | `true` | `false` leaves the slash menu unchanged. |
+
+## Export
+
+HTML writes `<sup id="fnref-1">` and `<aside id="fn-1">`, which HTML import reads back. Markdown writes `[^1]` with a definition. Word writes a real footnote, as plain text.

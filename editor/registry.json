@@ -809,11 +809,6 @@
           "target": "src/components/editor/placeholderStatus.ts"
         },
         {
-          "path": "src/lib/mediaUrl.ts",
-          "type": "registry:lib",
-          "target": "src/lib/mediaUrl.ts"
-        },
-        {
           "path": "src/lib/mediaUpload.ts",
           "type": "registry:lib",
           "target": "src/lib/mediaUpload.ts"

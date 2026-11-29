@@ -160,6 +160,24 @@ it("P1 refresh finds a renamed page by id, not by its cached title", async () =>
   editor.destroy();
 });
 
+it("L17 a failing fetchPagesById falls back to the title search", async () => {
+  const editor = editorWith(() => [{ id: "p1", title: "Roadmap 2027", icon: "" }], {
+    fetchPagesById: () => {
+      throw new Error("offline");
+    },
+  });
+  editor.commands.setContent({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "pageMention", attrs: { id: "p1", title: "Roadmap", icon: "" } }] }],
+  } satisfies JSONContent);
+  const { refreshPageAttrs } = await import("./refresh");
+  await refreshPageAttrs(editor);
+  const mention = editor.state.doc.firstChild?.firstChild;
+  expect(mention?.attrs.missing).toBe(false);
+  expect(mention?.attrs.title).toBe("Roadmap 2027");
+  editor.destroy();
+});
+
 it("P2 dismissing the page popup clears the slash item's block flag", () => {
   const editor = editorWith(() => [welcome]);
   PAGE_SLASH_CATEGORY.items[0]?.command(editor, { from: 1, to: 1 });

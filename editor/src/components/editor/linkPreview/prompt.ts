@@ -150,8 +150,11 @@ export const LinkPreview = Extension.create<LinkPreviewOptions>({
           if (!linkPrompt(editor)) return null;
           // A remote edit or an upload heartbeat must not drop the question,
           // or the pasted URL is never inserted. A real local edit still does.
+          // A plugin's own follow-up (the trailing paragraph added after a collaborator's
+          // edit) is housekeeping too: ProseMirror marks it `appendedTransaction`.
           const userEdit = transactions.some((tr) => {
             if (!tr.docChanged || tr.getMeta("addToHistory") === false || tr.getMeta(NOT_AN_EDIT_META)) return false;
+            if (tr.getMeta("appendedTransaction")) return false;
             const remote = tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined;
             return !remote?.isChangeOrigin;
           });

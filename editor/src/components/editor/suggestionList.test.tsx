@@ -12,7 +12,7 @@ import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { mentionExtensions } from "@/components/editor/addons/mentions";
+import { createMentionExtensions, mentionExtensions } from "@/components/editor/addons/mentions";
 import { editorExtensions } from "@/components/editor/reactExtensions";
 
 afterEach(() => cleanup());
@@ -73,5 +73,50 @@ describe("B3: Enter in an empty suggestion popup", () => {
     press(editor, "Enter");
     expect(editor.state.doc.childCount).toBe(2);
     await waitFor(() => expect(document.body.textContent).not.toContain("No matching blocks"));
+  });
+});
+
+// Launch audit L17 (round 7 B6): every suggestion update built a new items array, and the list
+// reset its highlight on each one, so a collaborator typing above the "@" moved the highlight
+// back to the first person and Enter mentioned the wrong one.
+describe("L17: the highlighted mention survives an update with the same people", () => {
+  const people = [
+    { id: "ada", label: "Ada" },
+    { id: "grace", label: "Grace" },
+    { id: "linus", label: "Linus" },
+  ];
+  function PeopleHarness({ onEditor }: { onEditor: (editor: Editor) => void }) {
+    const editor = useEditor({
+      extensions: [...editorExtensions, ...createMentionExtensions({ fetchMentions: () => people })],
+      content: "<p>Intro</p><p></p>",
+    });
+    useEffect(() => {
+      if (editor) onEditor(editor);
+    }, [editor, onEditor]);
+    return editor ? <EditorContent editor={editor} /> : null;
+  }
+
+  it("a collaborator's edit before the @ keeps the highlight on the chosen person", async () => {
+    let editor!: Editor;
+    render(<PeopleHarness onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(editor).toBeDefined());
+    const selected = () => document.querySelector('.suggestion-list [aria-selected="true"]')?.textContent;
+    act(() => {
+      editor.commands.focus("end");
+      type(editor, "@");
+    });
+    await waitFor(() => expect(selected()).toContain("Ada"));
+    press(editor, "ArrowDown");
+    await waitFor(() => expect(selected()).toContain("Grace"));
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("!", 2).setMeta("y-sync$", { isChangeOrigin: true }));
+    });
+    // Let the suggestion plugin's update reach the list.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(selected()).toContain("Grace");
+    press(editor, "Enter");
+    expect(JSON.stringify(editor.getJSON())).toContain('"id":"grace"');
   });
 });

@@ -18,17 +18,25 @@ export async function refreshPageAttrs(editor: Editor): Promise<void> {
   });
   if (ids.size === 0) return;
   const found = new Map<string, PageItem>();
-  try {
-    if (fetchPagesById) {
+  let byIdFailed = false;
+  if (fetchPagesById) {
+    try {
       for (const page of await fetchPagesById([...ids])) found.set(page.id, page);
+    } catch {
+      // Fall back to the title search below, as when `fetchPagesById` is not set.
+      byIdFailed = true;
     }
-    if (fetchPages) {
+  }
+  if (fetchPages) {
+    try {
       for (const title of titles) {
         if ([...ids].every((id) => found.has(id))) break;
         for (const page of await fetchPages(title)) found.set(page.id, page);
       }
+    } catch {
+      return;
     }
-  } catch {
+  } else if (byIdFailed) {
     return;
   }
   if (editor.isDestroyed) return;

@@ -700,5 +700,26 @@ describe("audit round 3: suggestion tracking", () => {
     expect(markdown).toContain("<del>world</del>");
     expect(markdown).toContain("<ins>there</ins>");
   });
+
+  // Launch audit L15: code blocks exported their text flat, so an insertion looked accepted
+  // and a deletion looked kept.
+  it("L15 export shows pending suggestions inside code blocks", () => {
+    const editor = mount();
+    editor.commands.setContent({ type: "doc", content: [{ type: "codeBlock", attrs: { language: "js" }, content: [{ type: "text", text: "let a = 1;" }] }] });
+    // "1" → "2": a deletion and an insertion inside the code.
+    select(editor, 9, 10);
+    editor.commands.insertContent("2");
+    const json = editor.getJSON();
+    const html = serializeHtmlBody(json, [], editor.schema);
+    expect(html).toMatch(/<pre[^>]*>let a = <del [^>]*>1<\/del><ins [^>]*>2<\/ins>;<\/pre>/);
+    const markdown = serializeMarkdown(json, [], editor);
+    expect(markdown).toContain('<pre><code class="language-js">let a = <del>1</del><ins>2</ins>;</code></pre>');
+    expect(markdown).not.toContain("```");
+
+    // Code without suggestions keeps its fence.
+    const plain = mount();
+    plain.commands.setContent({ type: "doc", content: [{ type: "codeBlock", attrs: { language: "js" }, content: [{ type: "text", text: "let a = 1;" }] }] });
+    expect(serializeMarkdown(plain.getJSON(), [], plain)).toContain("```js\nlet a = 1;\n```");
+  });
 });
 

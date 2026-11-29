@@ -33,6 +33,7 @@ import {
   removeLastColumn,
 } from "@/components/editor/addons/columns";
 import { availableSlashCategories } from "@/editor-core/slash/items";
+import { normalizeWidths } from "@/components/editor/addons/columnsRepair";
 import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor } from "@/test/editor";
@@ -98,6 +99,30 @@ describe("C8: columns layout constraints", () => {
     const editor = headless(doc(para("start")));
     editor.commands.setContent(doc(columns(column("a", 10), column("b", 10), column("c", 10))));
     expect((widths(editor)[0] as number[]).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it("L13 tiny widths beside a wide one stay at least 1 and still sum to 100", () => {
+    const fixed = normalizeWidths([0.1, 0.1, 0.1, 0.1, 100]);
+    expect(fixed.every((width) => width >= 1)).toBe(true);
+    expect(fixed.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(fixed[4]).toBe(96);
+    // Ordinary inputs keep their previous result, so stored layouts do not shift.
+    expect(normalizeWidths([30, 50])).toEqual([37, 63]);
+    expect(normalizeWidths([10, 10, 10])).toEqual([34, 33, 33]);
+  });
+
+  it("L10 repairing widths keeps the caret where it was", () => {
+    const editor = headless(doc(columns(column("left"), column("right text"))));
+    let caret = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "right text") caret = pos + "right".length;
+    });
+    editor.commands.setTextSelection(caret);
+    // Widths 30 + 50 = 80: the layout repair rescales them in the same tick.
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(1, "width", 30));
+    expect(widths(editor)[0]).toEqual([37, 63]);
+    expect(editor.state.selection.from).toBe(caret);
+    expect(editor.state.doc.textBetween(caret - "right".length, caret)).toBe("right");
   });
 
   it("Turn into → Columns does not nest columns", () => {

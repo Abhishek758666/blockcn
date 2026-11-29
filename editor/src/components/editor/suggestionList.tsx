@@ -84,11 +84,14 @@ const SuggestionList = forwardRef<
     [editor],
   );
 
+  // Reset only when the rows change. `onUpdate` builds a new array on every update, including
+  // when a collaborator's edit just moves the trigger, which used to send the highlight back
+  // to the first row so Enter picked the wrong item. SlashMenu keys on ids the same way.
+  const itemsKey = items.map((item) => `${item.heading ? "h" : "o"}:${item.id}`).join("\n");
   useEffect(() => {
     setIndex(firstSelectable());
-    // The first selectable row changes with the list, not with the helper.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items]);
+  }, [itemsKey]);
 
   useImperativeHandle(ref, () => ({
     onKeyDown({ event }) {
@@ -221,6 +224,8 @@ export function suggestionRenderer<T extends SuggestionEntry>(
   return () => {
     let component: ReactRenderer<SuggestionListHandle> | null = null;
     let anchor: HTMLElement | null = null;
+    /** Rows on screen, so a loading update (no items yet) can keep them. */
+    let shown = 0;
 
     const entries = (props: SuggestionProps<T>) =>
       props.items.map((item) => ({
@@ -261,6 +266,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         anchor.dir = editorDirection(props.editor);
         document.body.appendChild(anchor);
         const listed = entries(props);
+        shown = listed.length;
         component = new ReactRenderer(SuggestionList, {
           editor: props.editor,
           props: listProps(props, listed),
@@ -270,10 +276,15 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         if (rect) position(anchor, rect);
       },
       onUpdate: (props: SuggestionProps<T>) => {
-        const listed = entries(props);
-        component?.updateProps(listProps(props, listed));
         const rect = props.clientRect?.();
         if (rect && anchor) position(anchor, rect);
+        // @tiptap/suggestion sends `loading: true` with no items before every async fetch, then
+        // the results. Keep the rows on screen meanwhile, or each update (a collaborator's edit
+        // moving the "@") flashes "No matches" and sends the highlight back to the first row.
+        if ((props as SuggestionProps<T> & { loading?: boolean }).loading && shown > 0) return;
+        const listed = entries(props);
+        shown = listed.length;
+        component?.updateProps(listProps(props, listed));
       },
       onKeyDown: (props: SuggestionKeyDownProps) => component?.ref?.onKeyDown(props) ?? false,
       onExit: () => {

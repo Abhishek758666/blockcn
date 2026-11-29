@@ -138,6 +138,32 @@ function wrapHtmlMark(html: string, mark: Mark, schema?: Schema): string {
   }
 }
 
+const SUGGESTION_MARKS = new Set(["suggestionInsert", "suggestionDelete"]);
+
+/** True when a code block holds text with a pending insertion or deletion. */
+function codeHasSuggestions(node: JSONContent): boolean {
+  return (node.content ?? []).some((child) => child.marks?.some((mark) => SUGGESTION_MARKS.has(mark.type)));
+}
+
+/**
+ * Code text for `<pre>`, escaped. Pending suggestions stay visible as `<ins>`/`<del>`,
+ * as in the rest of the export; code blocks take no other marks.
+ */
+function codeHtml(node: JSONContent, schema?: Schema, plain = false): string {
+  return (node.content ?? [])
+    .map((child) => {
+      const text = escapeHtml(child.text ?? "");
+      return (child.marks ?? [])
+        .filter((mark) => SUGGESTION_MARKS.has(mark.type))
+        .reduce((html, mark) => {
+          // Markdown writes inline suggestions as bare <ins>/<del>; HTML export styles them.
+          if (plain) return mark.type === "suggestionInsert" ? `<ins>${html}</ins>` : `<del>${html}</del>`;
+          return wrapHtmlMark(html, mark, schema);
+        }, text);
+    })
+    .join("");
+}
+
 export function serializeInlineHtml(nodes: JSONContent[] | undefined, schema?: Schema, ctx?: SerializeCtx): string {
   return (nodes ?? [])
     .map((node) => {
@@ -208,7 +234,7 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     return tag(`h${level}`, withAlign(heading, node), serializeInlineHtml(node.content, ctx.schema, ctx));
   },
   blockquote: (node, ctx) => tag("blockquote", withAlign(CSS.blockquote, node), serializeBlocksHtml(node.content, ctx)),
-  codeBlock: (node) => {
+  codeBlock: (node, ctx) => {
     const language = attrString(node, "language");
     const filename = attrString(node, "filename");
     const highlight = attrString(node, "highlightLines");
@@ -217,7 +243,7 @@ const CORE_HTML: Record<string, (node: JSONContent, ctx: SerializeCtx) => string
     const highlightAttr = highlight ? ` data-highlight="${escapeHtml(highlight)}"` : "";
     const numbersAttr = node.attrs?.lineNumbers === true ? ` data-line-numbers="true"` : "";
     const wrapAttr = node.attrs?.wordWrap === true ? ` data-word-wrap="true"` : "";
-    return `<pre style="${CSS.pre}"${langAttr}${fileAttr}${highlightAttr}${numbersAttr}${wrapAttr}>${escapeHtml(nodeText(node))}</pre>`;
+    return `<pre style="${CSS.pre}"${langAttr}${fileAttr}${highlightAttr}${numbersAttr}${wrapAttr}>${codeHtml(node, ctx.schema)}</pre>`;
   },
   callout: (node, ctx) => {
     const emoji = escapeHtml(attrString(node, "emoji") ?? "💡");
@@ -412,6 +438,13 @@ export function serializeMarkdown(
     };
     // A fence longer than any backtick run in the code, so ``` inside doesn't close it.
     if (node?.type === "codeBlock" && editor.schema.nodes.codeBlock) {
+      // A fence shows HTML literally, so a block with pending suggestions is written as raw
+      // HTML (`<pre><code>` with `<ins>`/`<del>`), which Markdown allows, like inline suggestions.
+      if (codeHasSuggestions(node)) {
+        const language = typeof node.attrs?.language === "string" ? node.attrs.language.replace(/[^\w+#.-]/g, "") : "";
+        const langClass = language ? ` class="language-${language}"` : "";
+        return aligned(`<pre><code${langClass}>${codeHtml(node, editor.schema, true)}</code></pre>\n`);
+      }
       const code = nodeText(node);
       const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
       const language = typeof node.attrs?.language === "string" ? node.attrs.language : "";

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import path from "node:path";
 import { editor, emptyDocument } from "./helpers";
 
 const FIXED = "2026-01-15T12:00:00.000Z";
@@ -20,7 +21,16 @@ async function freeze(page: Page, theme: "light" | "dark") {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
 }
 
+/** Hosts of the demo's iframe embeds (YouTube, Google Maps). */
+const EMBED_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com|google\.com|gstatic\.com|googleapis\.com)\//;
+
 async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
+  // Embeds are cross-origin frames from the live web: they finish loading at a different moment
+  // each run (a black box or the video thumbnail), and CSS in the page does not reliably hide an
+  // out-of-process frame. Serve them one fixed blank page instead.
+  await page.route(EMBED_HOSTS, (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><body style=\"margin:0;background:#000\"></body>" }),
+  );
   await freeze(page, theme);
   await page.goto(url);
   await expect(editor(page)).toContainText(/Welcome to blockcn/i);
@@ -38,32 +48,35 @@ async function openGallery(page: Page, theme: "light" | "dark", url = "/") {
 }
 
 /**
- * The edge of a masked media block can land a pixel apart between runs (its lazily
- * mounted content settles at a fractional height). A whole-document shot allows that
- * many pixels; a real layout change moves far more.
+ * Lazily mounted blocks can settle a pixel apart between runs. A whole-document shot
+ * allows that many pixels; a real layout change moves far more.
  */
 const DOCUMENT_JITTER = 64;
 
 const emoji = (page: Page) => page.locator(".callout-emoji");
 
 /** Third-party players and the drawing canvas repaint between runs. */
-function galleryMask(page: Page) {
-  return [emoji(page), page.locator(".video-block"), page.locator(".excalidraw-block"), page.locator("audio"), page.locator("[data-embed-frame]")];
-}
+/**
+ * Media that renders differently run to run (video frames, the whiteboard, audio controls,
+ * embeds, emoji glyphs) is hidden with CSS for whole-document shots. Layout is kept and nothing
+ * is drawn there. A mask overlay was drawn from rounded boxes, so on a fractional position a
+ * block's 1px border showed below it in some runs and not others (a full row at 360px).
+ */
+const HIDE_UNSTABLE_MEDIA = path.join(import.meta.dirname, "hide-unstable-media.css");
 
 test("the demo document, light", async ({ page }) => {
   await openGallery(page, "light");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-light.png", { stylePath: HIDE_UNSTABLE_MEDIA, maxDiffPixels: DOCUMENT_JITTER });
 });
 
 test("the demo document, dark", async ({ page }) => {
   await openGallery(page, "dark");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-dark.png", { stylePath: HIDE_UNSTABLE_MEDIA, maxDiffPixels: DOCUMENT_JITTER });
 });
 
 test("the demo document, right to left", async ({ page }) => {
   await openGallery(page, "light", "/?dir=rtl");
-  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
+  await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-rtl.png", { stylePath: HIDE_UNSTABLE_MEDIA, maxDiffPixels: DOCUMENT_JITTER });
 });
 
 test.describe("mobile width", () => {
@@ -71,7 +84,7 @@ test.describe("mobile width", () => {
 
   test("the demo document at 360px", async ({ page }) => {
     await openGallery(page, "light");
-    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { mask: galleryMask(page), maxDiffPixels: DOCUMENT_JITTER });
+    await expect(page.locator("[data-editor-frame]")).toHaveScreenshot("demo-mobile.png", { stylePath: HIDE_UNSTABLE_MEDIA, maxDiffPixels: DOCUMENT_JITTER });
   });
 });
 

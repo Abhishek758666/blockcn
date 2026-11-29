@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Columns: fixing widths that do not add up (after collaborators resize at once) no longer moves the caret, and very small widths next to a wide column no longer produce a negative width.
+- HTML and Markdown export show pending suggestions inside code blocks (`<ins>`/`<del>`); Markdown writes such a block as HTML, since a fence would print the tags.
+- The `@` mention and `:` emoji lists keep the highlighted row while the list refreshes (for example when a collaborator types elsewhere), instead of jumping back to the first row and briefly showing "No matches".
+- A pasted URL's link-preview question stays open when a collaborator's edit makes the editor add a trailing paragraph. Page links fall back to the title search when `fetchPagesById` fails.
 - Markdown import, the import preview, Markdown paste, and Ask AI insertions no longer fail with "Invalid JSON content" on Markdown the schema cannot hold as written: an image inside a line of text (README badges, `text ![a](x) text`, a linked image, an image in a table cell or list item) splits the paragraph around the image; a heading that opens a list item becomes a paragraph; an empty file imports as an empty document. Parsed Markdown goes through `fitToSchema` (`editor-core/markdown/fitToSchema.ts`), so add-on nodes are covered too.
 - `shadcn add` no longer downgrades `radix-ui` or `lucide-react` in your app. The items pinned `radix-ui@1.6.6` and `lucide-react@1.26.0` while `shadcn init` installs `radix-ui` 1.8.1 and a newer lucide; the downgrade left about 40 nested copies of Radix internals in the bundle. Both are now minimum versions (`^1.8.1`, `^1.26.0`), and the editor is tested on `radix-ui` 1.8.1. The 12-add-on Vite app's main chunk drops from 452 KB to 425 KB gzip, and icons your own components use from newer lucide releases keep working.
 - Suggesting mode: rejecting a paste that split a paragraph joins exactly the two halves again, including when the paste had text on only one side. The second half is tagged (a `split` block suggestion), so if it was deleted in the meantime, reject no longer joins the next, unrelated paragraph.

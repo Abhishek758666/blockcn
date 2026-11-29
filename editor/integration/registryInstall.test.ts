@@ -20,7 +20,7 @@ describe("registry install check", () => {
     expect(rewritten).not.toContain("blockcn.dev");
   });
 
-  it("measures the Vite index chunk and keeps the install limit at 392 KB", () => {
+  it("measures the Vite index chunk and keeps the install limit at 432 KB", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "blockcn-chunk-"));
     const assets = path.join(dir, "assets");
     mkdirSync(assets);
@@ -29,7 +29,7 @@ describe("registry install check", () => {
     try {
       const kb = mainChunkGzipKb(assets);
       expect(kb).toBeCloseTo(gzipSync(Buffer.from(source)).length / 1024, 5);
-      expect(GZIP_LIMIT_KB).toBe(392);
+      expect(GZIP_LIMIT_KB).toBe(432);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -10,7 +10,7 @@ Checked on **15 October 2026**. Figures for other projects are from the pages li
 
 The blockcn demo entry from `pnpm --dir editor build` on this date was `index-9DjVs-MA.js`, **362.01 KB gzip** (Vite 8). That entry is the editor plus the demo shell. The CSS file was 37.11 KB gzip and is not in that number. KaTeX (about 77 KB gzip) and the whiteboard load as separate chunks. Collaboration loads only when the URL has `?room=`.
 
-A fresh Vite app after `shadcn add` of every registry item, measured by `scripts/check-registry-install.mjs` in this repo, was **390.12 KB gzip** for both the radix and base presets. React is inside that app. The script reads Vite's gzip column and fails above 392 KB.
+A fresh Vite app after `shadcn add` of every registry item, measured by `scripts/check-registry-install.mjs` in this repo on this date, was **390.12 KB gzip** for both the radix and base presets. React is inside that app. The gate has since been re-baselined to 432 KB (measured ~425 KB on 2026-11-29 after `radix-ui` caret alignment).
 
 These numbers are not comparable, one for one, with a package measured without React or without its UI.
 

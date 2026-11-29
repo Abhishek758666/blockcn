@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountBlockcnEditor } from "./mount";
+import { mountBlockcnEditor, type MountBlockcnEditorOptions } from "./mount";
 
 const hosts: HTMLElement[] = [];
 
@@ -7,7 +7,7 @@ afterEach(() => {
   for (const host of hosts.splice(0)) host.remove();
 });
 
-function open(content = "<p>Hello</p>", options: { editable?: boolean; onChange?: ReturnType<typeof vi.fn> } = {}) {
+function open(content = "<p>Hello</p>", options: Omit<MountBlockcnEditorOptions, "content"> = {}) {
   const host = document.createElement("div");
   document.body.appendChild(host);
   hosts.push(host);
@@ -41,7 +41,7 @@ describe("mountBlockcnEditor", () => {
   });
 
   it("does not edit or fire onChange while read-only, and updates after setEditable", () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn() as NonNullable<MountBlockcnEditorOptions["onChange"]>;
     const { editor, host } = open("<p>Hello</p>", { editable: false, onChange });
     editor.commands.setTextSelection({ from: 1, to: 6 });
     const [bold, , heading] = [...host.querySelectorAll<HTMLButtonElement>("button")];

@@ -54,18 +54,20 @@ async function loadMetadata(editor: Editor, url: string): Promise<LinkMetadata |
   const fetchMetadata = fetchMetadataOf(editor);
   if (!fetchMetadata) return fallback;
   try {
-    const meta = await Promise.race([
-      fetchMetadata(url),
-      new Promise<typeof LINK_METADATA_TIMEOUT>((resolve) => {
+    const meta = await Promise.race<Partial<LinkMetadata> | typeof LINK_METADATA_TIMEOUT>([
+      Promise.resolve(fetchMetadata(url)),
+      new Promise((resolve) => {
         setTimeout(() => resolve(LINK_METADATA_TIMEOUT), METADATA_TIMEOUT_MS);
       }),
     ]);
-    if (meta === LINK_METADATA_TIMEOUT) return meta;
+    if (meta === LINK_METADATA_TIMEOUT) return LINK_METADATA_TIMEOUT;
     return {
-      ...fallback,
-      ...meta,
       url,
       title: meta.title || fallback.title,
+      description: meta.description ?? fallback.description,
+      image: meta.image ?? fallback.image,
+      favicon: meta.favicon ?? fallback.favicon,
+      siteName: meta.siteName ?? fallback.siteName,
     };
   } catch {
     return fallback;

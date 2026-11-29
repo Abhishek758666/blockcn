@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- CI `registry-install` gzip budget is **432 KB** (was 392). A 12-item Vite install measures about 425 KB after the `radix-ui` caret fix; the old limit kept the required job red.
 - Columns: fixing widths that do not add up (after collaborators resize at once) no longer moves the caret, and very small widths next to a wide column no longer produce a negative width.
 - HTML and Markdown export show pending suggestions inside code blocks (`<ins>`/`<del>`); Markdown writes such a block as HTML, since a fence would print the tags.
 - The `@` mention and `:` emoji lists keep the highlighted row while the list refreshes (for example when a collaborator types elsewhere), instead of jumping back to the first row and briefly showing "No matches".

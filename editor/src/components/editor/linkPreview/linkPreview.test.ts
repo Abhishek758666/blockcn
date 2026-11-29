@@ -147,10 +147,12 @@ describe("link preview paste", () => {
     await choosing;
     const blocks = editor.getJSON().content ?? [];
     expect(blocks[0]?.type).toBe("paragraph");
-    expect(blocks[0]?.content?.[0]?.text).toBe("Start Hello ");
+    const start = blocks[0]?.content?.[0];
+    expect(start && "text" in start ? start.text : undefined).toBe("Start Hello ");
     expect(blocks[1]?.type).toBe("bookmark");
     expect(blocks[2]?.type).toBe("paragraph");
-    expect(blocks[2]?.content?.[0]?.text).toBe("world");
+    const end = blocks[2]?.content?.[0];
+    expect(end && "text" in end ? end.text : undefined).toBe("world");
   });
 
   it("L1 an upload-style transaction does not drop the pasted URL", () => {

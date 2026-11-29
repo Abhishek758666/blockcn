@@ -20,8 +20,11 @@ function removedKind(action: "accept" | "reject"): "insert" | "delete" {
 function removalOps(state: EditorState, id: string, action: "accept" | "reject"): Op[] {
   const kind = removedKind(action);
   const blocks = suggestionBlocks(state.doc).filter((block) => block.id === id);
-  const pieces = [
-    ...suggestionMarkRanges(state.doc).filter((range) => range.id === id && range.kind === kind),
+  type Piece = { from: number; to: number; split?: boolean; splitAt?: number; joinFromBlockId?: string };
+  const pieces: Piece[] = [
+    ...suggestionMarkRanges(state.doc)
+      .filter((range) => range.id === id && range.kind === kind)
+      .map((range) => ({ from: range.from, to: range.to })),
     ...blocks
       .filter((block) => block.suggestion.kind === kind)
       .map((block) => ({ from: block.pos, to: block.pos + block.size })),
@@ -30,20 +33,26 @@ function removalOps(state: EditorState, id: string, action: "accept" | "reject")
     ...(action === "reject"
       ? blocks
           .filter((block) => block.suggestion.kind === "split")
-          .map((block) => ({ from: block.pos, to: block.pos, split: true, splitAt: block.pos, joinFromBlockId: block.suggestion.joinFromBlockId }))
+          .map((block) => ({
+            from: block.pos,
+            to: block.pos,
+            split: true,
+            splitAt: block.pos,
+            joinFromBlockId: block.suggestion.joinFromBlockId,
+          }))
       : []),
   ].sort((a, b) => a.from - b.from || a.to - b.to);
-  const spans: Array<{ from: number; to: number; split?: boolean; splitAt?: number; joinFromBlockId?: string }> = [];
+  const spans: Piece[] = [];
   for (const piece of pieces) {
     const last = spans[spans.length - 1];
-    const split = "split" in piece && piece.split;
     if (last && piece.from <= last.to) last.to = Math.max(last.to, piece.to);
     else if (last && state.doc.textBetween(last.to, piece.from, "", "\uFFFC") === "") last.to = piece.to;
     else spans.push({ from: piece.from, to: piece.to });
-    if (split) {
-      spans[spans.length - 1]!.split = true;
-      spans[spans.length - 1]!.splitAt = "splitAt" in piece ? piece.splitAt : undefined;
-      spans[spans.length - 1]!.joinFromBlockId = "joinFromBlockId" in piece ? piece.joinFromBlockId : undefined;
+    if (piece.split) {
+      const span = spans[spans.length - 1]!;
+      span.split = true;
+      span.splitAt = piece.splitAt;
+      span.joinFromBlockId = piece.joinFromBlockId;
     }
   }
   // Only a span that reaches a `split` tag joins: it is widened into the text

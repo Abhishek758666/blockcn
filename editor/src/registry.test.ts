@@ -138,6 +138,20 @@ describe("registry.json", () => {
     expect(pulled).toEqual([]);
   });
 
+  // In a Base UI project `shadcn add` rewrites JSX `asChild`: an element child becomes `render`,
+  // and `asChild` over `{children}` is dropped, which nests one button in another. Shipped editor
+  // code passes `render` to the editor/ui triggers instead, and those pass `asChild` to Radix in a
+  // spread object, so nothing is rewritten.
+  it("shipped editor files do not use the asChild JSX attribute (Base UI installs rewrite it)", () => {
+    const hits: string[] = [];
+    for (const [path, source] of registrySources()) {
+      if (!path.endsWith(".tsx")) continue; // editor/ui too: the rewrite also strips asChild inside the primitives
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      for (const match of code.matchAll(/<([A-Z][\w.]*)\b[^<>]*?\basChild\b/gs)) hits.push(`${path}: <${match[1]} asChild>`);
+    }
+    expect(hits).toEqual([]);
+  });
+
   it("registry files do not read import.meta.env or src/demo", () => {
     expect(demoEnvViolations(registrySources())).toEqual([]);
   });

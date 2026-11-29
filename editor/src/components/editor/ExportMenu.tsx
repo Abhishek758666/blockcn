@@ -76,7 +76,7 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
       <DropdownMenu>
         {iconOnly ? (
           <Tooltip>
-            <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+            <TooltipTrigger render={trigger} />
             <TooltipContent>{triggerLabel}</TooltipContent>
           </Tooltip>
         ) : (

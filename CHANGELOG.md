@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- In a Base UI project, `shadcn add` rewrites `asChild` to `render`. The editor's `TooltipTrigger` and `DropdownMenuTrigger` accept that `render` form, so the toolbar, comment button, and table row menu compile and work in Radix and Base UI projects alike.
 - A fresh `shadcn add editor-shell` builds without the collaboration item. The drag handle imports `@tiptap/y-tiptap`, whose `yjs` peer was never installed. `versions` alone built with the same error.
 - The comment toolbar button compiles without the comments add-on installed.
 - Accepting a suggestion no longer fails with "Position … outside of fragment" (after a paste over a long selection, or Accept All after a deletion and an inserted block). The column layout repair had the same fault and no longer throws.
@@ -182,7 +183,7 @@
 - link-preview 0.1.1: `linkPreview/linkPreviewAddon.ts` (`linkPreview()`).
 - footnotes 0.1.2: `footnotes/footnotesAddon.ts` (`footnotes()`).
 - pages 0.1.2: `pages/pagesAddon.ts` (`pages()`).
-- editor-ui 0.1.1: installs only under `components/editor/ui`; it no longer writes your `components/ui` files.
+- editor-ui 0.1.1: installs only under `components/editor/ui`; it no longer writes your `components/ui` files. `TooltipTrigger` and `DropdownMenuTrigger` also accept Base UI's `render` prop.
 - editor-core 0.1.15: color, highlight, text-align, and text-style move from 3.29.2 to 3.29.0, and the item pins every Tiptap package it pulls in at 3.29.0, including StarterKit's packages.
 - editor-shell 0.1.9: lists the drag handle's peers (`@tiptap/y-tiptap`, `yjs`, `y-protocols`, `@tiptap/extension-collaboration`, `@tiptap/extension-node-range`) and `@tiptap/extension-floating-menu`, so an install without the collaboration item builds.
 - editor-vanilla 0.1.1: lists `@tiptap/pm`.

@@ -20,14 +20,39 @@ function DropdownMenuPortal({
   )
 }
 
+/**
+ * `shadcn add` into a Base UI project rewrites `<X asChild><Child /></X>` to
+ * `<X render={<Child />}>…</X>`. These primitives are Radix, so a `render`
+ * element is turned back into `asChild`, with any children moved inside it.
+ * The editor then compiles and behaves the same in Radix and Base UI projects.
+ */
+// A spread, not a JSX attribute: Base UI installs strip JSX `asChild` attributes, even here.
+const AS_CHILD = { asChild: true } as const
+
+function renderAsChild(render: React.ReactElement, children: React.ReactNode) {
+  return children === undefined
+    ? render
+    : React.cloneElement(render as React.ReactElement<{ children?: React.ReactNode }>, undefined, children)
+}
+
 function DropdownMenuTrigger({
+  render,
+  children,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger> & {
+  render?: React.ReactElement
+}) {
+  if (render) {
+    return (
+      <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} {...AS_CHILD}>
+        {renderAsChild(render, children)}
+      </DropdownMenuPrimitive.Trigger>
+    )
+  }
   return (
-    <DropdownMenuPrimitive.Trigger
-      data-slot="dropdown-menu-trigger"
-      {...props}
-    />
+    <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props}>
+      {children}
+    </DropdownMenuPrimitive.Trigger>
   )
 }
 

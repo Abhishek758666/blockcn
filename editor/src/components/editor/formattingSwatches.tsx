@@ -81,15 +81,17 @@ export function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly Color
   return (
     <Popover>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger
-            className={toggleVariants({ size: "sm" })}
-            aria-label={messages.textColor}
-            aria-pressed={!!color}
-          >
-            <Palette className="size-4" />
-          </PopoverTrigger>
-        </TooltipTrigger>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              className={toggleVariants({ size: "sm" })}
+              aria-label={messages.textColor}
+              aria-pressed={!!color}
+            >
+              <Palette className="size-4" />
+            </PopoverTrigger>
+          }
+        />
         <TooltipContent side="top">{messages.textColor}</TooltipContent>
       </Tooltip>
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
@@ -132,16 +134,18 @@ export function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: reado
   return (
     <Popover>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger
-            className={toggleVariants({ size: "sm" })}
-            aria-label={messages.highlight}
-            aria-pressed={highlight !== null}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <Highlighter className="size-4" />
-          </PopoverTrigger>
-        </TooltipTrigger>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              className={toggleVariants({ size: "sm" })}
+              aria-label={messages.highlight}
+              aria-pressed={highlight !== null}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <Highlighter className="size-4" />
+            </PopoverTrigger>
+          }
+        />
         <TooltipContent side="top">{messages.highlight}</TooltipContent>
       </Tooltip>
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>

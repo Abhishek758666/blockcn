@@ -33,18 +33,20 @@ export function CommentButton() {
   });
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Toggle
-          size="sm"
-          pressed={false}
-          disabled={!enabled}
-          aria-label={label}
-          onMouseDown={keepSelection}
-          onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
-        >
-          <MessageSquarePlus className="size-4" />
-        </Toggle>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <Toggle
+            size="sm"
+            pressed={false}
+            disabled={!enabled}
+            aria-label={label}
+            onMouseDown={keepSelection}
+            onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
+          >
+            <MessageSquarePlus className="size-4" />
+          </Toggle>
+        }
+      />
       <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   );

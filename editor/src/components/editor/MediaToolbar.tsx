@@ -44,7 +44,7 @@ type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "link
 function IconTooltip({ label, children }: { label: string; children: ReactElement }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger render={children} />
       <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   );

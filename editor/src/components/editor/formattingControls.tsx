@@ -96,7 +96,7 @@ function keepSelection(event: MouseEvent) {
 function IconTooltip({ label, shortcut, children }: { label: string; shortcut?: string; children: ReactElement }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger render={children} />
       <TooltipContent side="top">
         {label}
         {shortcut ? (

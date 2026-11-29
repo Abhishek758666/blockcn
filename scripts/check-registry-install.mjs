@@ -252,7 +252,9 @@ export async function render(url) {
     // The first heading of DEFAULT_EDITOR_CONTENT, whatever its text.
     await page.locator(".ProseMirror h1").first().click({ clickCount: 3, timeout: 20_000 });
     await page.getByRole("button", { name: "Fett" }).waitFor({ timeout: 15_000 });
-    await page.getByText("idle", { exact: true }).waitFor({ timeout: 5_000 });
+    // Autosave is mounted and settled: "idle", or "saved" when an add-on updates the
+    // document on load (pages refreshes stored page titles from fetchPages).
+    await page.getByText(/^(idle|saved)$/).waitFor({ timeout: 5_000 });
   } finally {
     await browser.close();
   }

@@ -193,7 +193,7 @@ export function HistoryPanel({
     <div data-blockcn-history="" className={cn("relative", className)}>
       {iconOnly ? (
         <Tooltip>
-          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipTrigger render={button} />
           <TooltipContent>{messages.open}</TooltipContent>
         </Tooltip>
       ) : (

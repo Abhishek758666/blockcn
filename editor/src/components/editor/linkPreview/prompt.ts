@@ -31,6 +31,18 @@ export function subscribeLinkPrompt(editor: Editor, listener: () => void): () =>
   return () => set.delete(listener);
 }
 
+type Mapping = { map: (pos: number, bias?: number) => number };
+
+/** Where the pasted URL goes after these changes. A caret stays a caret (after text inserted right there). */
+function mapRange(range: { from: number; to: number }, mappings: readonly Mapping[]): { from: number; to: number } {
+  let { from, to } = range;
+  for (const mapping of mappings) {
+    from = mapping.map(from, 1);
+    to = Math.max(from, mapping.map(to, -1));
+  }
+  return { from, to };
+}
+
 export function setLinkPrompt(editor: Editor, prompt: LinkPrompt | null) {
   prompts.set(editor, prompt);
   listeners.get(editor)?.forEach((listener) => listener());
@@ -115,20 +127,17 @@ export async function chooseLinkPreview(editor: Editor, kind: LinkPreviewChoice)
   pending.set(editor, true);
   const url = prompt.url;
   let range = { from: prompt.from, to: prompt.to };
-  const mapRange = ({ transaction }: { transaction: { mapping: { map: (pos: number, bias?: number) => number } } }) => {
-    range = {
-      from: transaction.mapping.map(range.from, 1),
-      to: transaction.mapping.map(range.to, -1),
-    };
+  const follow = ({ transaction }: { transaction: { mapping: Mapping } }) => {
+    range = mapRange(range, [transaction.mapping]);
   };
-  editor.on("transaction", mapRange);
+  editor.on("transaction", follow);
   setLinkPrompt(editor, null);
   try {
     const meta = kind === "mention" || kind === "bookmark" ? await loadMetadata(editor, url) : null;
     if (editor.isDestroyed) return;
     insertChoice(editor, meta === LINK_METADATA_TIMEOUT ? "link" : kind, url, meta === LINK_METADATA_TIMEOUT ? null : meta, range);
   } finally {
-    editor.off("transaction", mapRange);
+    editor.off("transaction", follow);
     pending.set(editor, false);
   }
 }
@@ -180,7 +189,14 @@ export const LinkPreview = Extension.create<LinkPreviewOptions>({
             const remote = tr.getMeta("y-sync$") as { isChangeOrigin?: boolean } | undefined;
             return !remote?.isChangeOrigin;
           });
-          if (userEdit) setLinkPrompt(editor, null);
+          if (userEdit) {
+            setLinkPrompt(editor, null);
+            return null;
+          }
+          // The question stays open across a collaborator's edit, so the paste position follows it.
+          // The range is not shown, so listeners are not notified.
+          const prompt = linkPrompt(editor);
+          if (prompt) prompts.set(editor, { ...prompt, ...mapRange(prompt, transactions.map((tr) => tr.mapping)) });
           return null;
         },
       }),

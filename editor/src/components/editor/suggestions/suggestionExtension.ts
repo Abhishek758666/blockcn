@@ -5,7 +5,7 @@ import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { applySuggestions } from "./suggestionApply";
 import { blockSuggestionDecorations, suggestionItems } from "./suggestionModel";
 import { SuggestionDelete, SuggestionInsert } from "./suggestionMarks";
-import { trackSuggestions } from "./suggestionTrack";
+import { isTrackedEdit, trackSuggestions } from "./suggestionTrack";
 import { suggestionCards } from "./suggestionUi";
 import "./SuggestionCards";
 import {
@@ -175,7 +175,8 @@ export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStora
           const user = options.getCurrentUser(editor);
           if (!user) return null;
           const tracked = trackSuggestions(transactions, newState, user, oldState.selection);
-          const copiedPos = copiedSuggestionSplitPos(oldState.selection, newState);
+          // The one place a copied tag is stripped; only after this user's own edit, never a collaborator's.
+          const copiedPos = transactions.some(isTrackedEdit) ? copiedSuggestionSplitPos(oldState.selection, newState) : null;
           if (tracked && copiedPos !== null && tracked.doc.nodeAt(copiedPos)?.attrs.suggestion) {
             tracked.setNodeAttribute(copiedPos, "suggestion", null);
           }

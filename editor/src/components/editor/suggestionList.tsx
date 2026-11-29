@@ -39,8 +39,8 @@ const SuggestionList = forwardRef<
   {
     items: SuggestionEntry[];
     command: (item: SuggestionEntry, tone: number) => void;
+    /** A fetch for the current query is in flight: the rows on screen are the previous query's. */
     loading?: boolean;
-    isLoading?: () => boolean;
     noResults: string;
     userData?: boolean;
     /** Accessible name of the listbox. */
@@ -51,7 +51,7 @@ const SuggestionList = forwardRef<
     /** Paints a row. The emoji list uses this so a tone change updates the glyph. */
     paint?: (item: SuggestionEntry, tone: number) => string;
   }
->(function SuggestionList({ items, command, loading = false, isLoading, noResults, userData, listLabel, editor, tones, paint }, ref) {
+>(function SuggestionList({ items, command, loading = false, noResults, userData, listLabel, editor, tones, paint }, ref) {
   const firstSelectable = () => {
     const index = items.findIndex((item) => !item.heading);
     return index < 0 ? 0 : index;
@@ -115,7 +115,8 @@ const SuggestionList = forwardRef<
         return true;
       }
       if (event.key === "Enter") {
-        if (loading || isLoading?.()) return true;
+        // The rows belong to the previous query; picking one would replace the new query's range.
+        if (loading) return true;
         const item = items[index];
         if (item && !item.heading) command(item, tone);
         return true;
@@ -215,7 +216,6 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     tones,
     paint,
     glyph,
-    isLoading,
   }: {
     userData?: boolean;
     listLabel?: (messages: Messages) => string;
@@ -223,7 +223,6 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     tones?: (messages: Messages) => ToneControl;
     paint?: (item: T, tone: number, messages: Messages) => string;
     glyph?: (item: T, tone: number) => string;
-    isLoading?: () => boolean;
   } = {},
 ) {
   return () => {
@@ -232,10 +231,8 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     /** Rows on screen, so a loading update (no items yet) can keep them. */
     let shown = 0;
     let listed: ReturnType<typeof entries> = [];
-    let shownQuery = "";
-
-    const sameEntries = (a: ReturnType<typeof entries>, b: ReturnType<typeof entries>) =>
-      a.length === b.length && a.every((item, index) => item.id === b[index]?.id && item.heading === b[index]?.heading);
+    /** Tiptap's flag for the latest query, read when a key arrives (React props may not have committed yet). */
+    let loadingNow = false;
 
     const entries = (props: SuggestionProps<T>) =>
       props.items.map((item) => ({
@@ -251,7 +248,6 @@ export function suggestionRenderer<T extends SuggestionEntry>(
     const listProps = (props: SuggestionProps<T>, current: ReturnType<typeof entries>, loading = false) => ({
       items: current,
       loading,
-      isLoading,
       noResults: noResults(getMessages(props.editor)),
       listLabel: listLabel?.(getMessages(props.editor)),
       userData,
@@ -279,7 +275,7 @@ export function suggestionRenderer<T extends SuggestionEntry>(
         document.body.appendChild(anchor);
         listed = entries(props);
         shown = listed.length;
-        shownQuery = props.query;
+        loadingNow = false;
         component = new ReactRenderer(SuggestionList, {
           editor: props.editor,
           props: listProps(props, listed),
@@ -291,26 +287,31 @@ export function suggestionRenderer<T extends SuggestionEntry>(
       onUpdate: (props: SuggestionProps<T>) => {
         const rect = props.clientRect?.();
         if (rect && anchor) position(anchor, rect);
-        const next = entries(props);
-        const queryChanged = props.query !== shownQuery;
         // @tiptap/suggestion sends `loading: true` with no items before every async fetch, then
-        // the results. Keep the rows on screen meanwhile, or each update (a collaborator's edit
-        // moving the "@") flashes "No matches" and sends the highlight back to the first row.
-        if ((((props as SuggestionProps<T> & { loading?: boolean }).loading) || (queryChanged && shown > 0 && (next.length === 0 || sameEntries(next, listed))))) {
+        // the latest query's results (older requests are aborted). Keep the rows on screen
+        // meanwhile, or each update (a collaborator's edit moving the "@") flashes "No matches"
+        // and sends the highlight back to the first row. Enter waits for the results.
+        const loading = Boolean((props as SuggestionProps<T> & { loading?: boolean }).loading);
+        loadingNow = loading;
+        if (loading && shown > 0) {
           component?.updateProps(listProps(props, listed, true));
           return;
         }
-        listed = next;
+        listed = entries(props);
         shown = listed.length;
-        shownQuery = props.query;
-        component?.updateProps(listProps(props, listed));
+        component?.updateProps(listProps(props, listed, loading));
       },
-      onKeyDown: (props: SuggestionKeyDownProps) => component?.ref?.onKeyDown(props) ?? false,
+      onKeyDown: (props: SuggestionKeyDownProps) => {
+        // The rows on screen are the previous query's while the new one loads: Enter waits.
+        if (loadingNow && shown > 0 && props.event.key === "Enter") return true;
+        return component?.ref?.onKeyDown(props) ?? false;
+      },
       onExit: () => {
         component?.destroy();
         anchor?.remove();
         component = null;
         anchor = null;
+        loadingNow = false;
       },
     };
   };

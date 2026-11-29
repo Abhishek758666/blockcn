@@ -18,7 +18,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { Editor as CoreEditor, Extension, type Editor, type JSONContent } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { Transaction } from "@tiptap/pm/state";
+import { EditorState, type Transaction } from "@tiptap/pm/state";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
@@ -33,7 +33,7 @@ import {
   removeLastColumn,
 } from "@/components/editor/addons/columns";
 import { availableSlashCategories } from "@/editor-core/slash/items";
-import { normalizeWidths } from "@/components/editor/addons/columnsRepair";
+import { normalizeColumns, normalizeWidths } from "@/components/editor/addons/columnsRepair";
 import { editorExtensions } from "@/components/editor/reactExtensions";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createEditor } from "@/test/editor";
@@ -610,3 +610,25 @@ describe("columns options", () => {
   });
 });
 
+
+describe("K29: normalizeColumns on a transaction that already has steps", () => {
+  it("repairs a later columns block after an earlier range unwrapped one", () => {
+    const editor = headless(doc(para("start")));
+    const schema = editor.schema;
+    const start = schema.nodeFromJSON(
+      doc(columns(column("a", 100)), para("mid"), columns(column("c", 10), column("d", 10))),
+    );
+    const tr = EditorState.create({ doc: start, schema }).tr;
+    // First changed range: the lone column (unwrapped, so the doc shrinks).
+    normalizeColumns(tr, 0, start.child(0).nodeSize);
+    // Second range, in tr.doc's current coordinates, as the appendTransaction loop passes it.
+    let second = -1;
+    tr.doc.forEach((node, offset) => {
+      if (node.type.name === "columns") second = offset;
+    });
+    normalizeColumns(tr, second, tr.doc.content.size);
+    const widthsAfter: number[] = [];
+    tr.doc.lastChild?.forEach((child) => widthsAfter.push(child.attrs.width as number));
+    expect(widthsAfter).toEqual([50, 50]);
+  });
+});

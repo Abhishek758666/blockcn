@@ -21,8 +21,10 @@ export interface BlockSuggestion {
   authorName: string;
   createdAt: number;
   color: string;
-  /** For `split`, the blockId of the first half if it still exists. */
-  joinFromBlockId?: string;
+  /** `split` only: this tag marks the first half of the split text block. */
+  head?: boolean;
+  /** `split` only, on the second half: the first half carries the `head` tag, so reject joins only with that block. */
+  paired?: boolean;
   /** The block type before Turn into. */
   fromType?: string;
   /** Attributes to restore on reject, without `suggestion` or `blockId`. */
@@ -64,7 +66,8 @@ export function decodeBlockSuggestion(value: unknown): BlockSuggestion | null {
       authorName: typeof parsed.authorName === "string" ? parsed.authorName : "",
       createdAt: typeof parsed.createdAt === "number" ? parsed.createdAt : 0,
       color: typeof parsed.color === "string" ? parsed.color : PALETTE[0]!,
-      joinFromBlockId: typeof parsed.joinFromBlockId === "string" ? parsed.joinFromBlockId : undefined,
+      head: parsed.head === true ? true : undefined,
+      paired: parsed.paired === true ? true : undefined,
       fromType: typeof parsed.fromType === "string" ? parsed.fromType : undefined,
       fromAttrs: parsed.fromAttrs && typeof parsed.fromAttrs === "object" ? parsed.fromAttrs : undefined,
     };

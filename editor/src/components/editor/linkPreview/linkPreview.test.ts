@@ -191,3 +191,31 @@ describe("link preview paste", () => {
     expect(embeddable(allowed, "https://example.com/hello")).toBe(false);
   });
 });
+
+describe("K30: the paste position follows a collaborator's edit while the menu is open", () => {
+  const remoteInsert = (editor: ReturnType<typeof createEditor>, pos: number, text: string) =>
+    editor.view.dispatch(editor.state.tr.insertText(text, pos).setMeta("y-sync$", { isChangeOrigin: true }));
+
+  it("text inserted before the caret moves where the link goes", async () => {
+    const editor = mount();
+    editor.commands.setContent("<p>Hello world</p>");
+    editor.commands.setTextSelection(7);
+    expect(paste(editor, "https://example.com/a")).toBe(true);
+    remoteInsert(editor, 1, "ABC ");
+    expect(linkPrompt(editor)?.url).toBe("https://example.com/a");
+    await chooseLinkPreview(editor, "link");
+    expect(editor.getText()).toBe("ABC Hello https://example.com/aworld");
+  });
+
+  it("text inserted exactly at the caret keeps the range a caret, after that text", async () => {
+    const editor = mount();
+    editor.commands.setContent("<p>Hello world</p>");
+    editor.commands.setTextSelection(7);
+    expect(paste(editor, "https://example.com/a")).toBe(true);
+    remoteInsert(editor, 7, "Z");
+    const prompt = linkPrompt(editor);
+    expect(prompt && prompt.to >= prompt.from).toBe(true);
+    await chooseLinkPreview(editor, "link");
+    expect(editor.getText()).toBe("Hello Zhttps://example.com/aworld");
+  });
+});

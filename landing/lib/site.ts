@@ -1,7 +1,18 @@
-/** Public address of this site, for absolute URLs in metadata (social cards, sitemap). */
-export const SITE_URL = "https://blockcn.dev";
+/** An absolute origin from the environment, without a trailing slash. */
+function origin(value: string | undefined, fallback: string): string {
+  return (value?.trim() || fallback).replace(/\/+$/, "");
+}
 
-/** The docs are served from this host at /docs, by their own app. Use a plain link, not next/link. */
-export const DOCS_URL = "/docs";
+/** Public address of this site, for absolute URLs in metadata (social cards, sitemap). */
+export const SITE_URL = origin(process.env.NEXT_PUBLIC_SITE_URL, "https://blockcn.com");
+
+/** The docs app's host. Its pages live under /docs. */
+export const DOCS_ORIGIN = origin(process.env.NEXT_PUBLIC_DOCS_URL, "https://docs.blockcn.dev");
+
+/** The docs are another site: use a plain link, not next/link. */
+export const DOCS_URL = `${DOCS_ORIGIN}/docs`;
+
+/** The editor playground. It also serves the registry build, which this site proxies at /r. */
+export const PLAYGROUND_URL = origin(process.env.NEXT_PUBLIC_PLAYGROUND_URL, "https://playground.blockcn.dev");
 
 export const GITHUB_URL = "https://github.com/Abhishek758666/blockcn";

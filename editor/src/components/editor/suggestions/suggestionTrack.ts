@@ -1,7 +1,7 @@
 import { Fragment, Slice, type Mark, type Node as PMNode } from "@tiptap/pm/model";
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { ReplaceAroundStep, ReplaceStep } from "@tiptap/pm/transform";
-import { DELETE_MARK, INSERT_MARK } from "./suggestionModel";
+import { DELETE_MARK, INSERT_MARK, suggestionBlocks } from "./suggestionModel";
 import {
   decodeBlockSuggestion,
   encodeBlockSuggestion,
@@ -40,6 +40,8 @@ interface BlockInsert {
   kind: "blockInsert";
   pos: number;
   suggestion: BlockSuggestion;
+  /** A second half's `split` tag: where the first half (tagged `head`) starts. */
+  headPos?: number;
 }
 
 interface BlockDelete {
@@ -80,6 +82,11 @@ function withoutOwnInserts(fragment: Fragment, authorId: string): Fragment {
     kept.push(node.isLeaf ? node : node.copy(withoutOwnInserts(node.content, authorId)));
   });
   return Fragment.fromArray(kept);
+}
+
+/** A local edit this add-on should react to (not its own, not housekeeping, not a collaborator's). */
+export function isTrackedEdit(transaction: Transaction): boolean {
+  return transaction.docChanged && !skip(transaction);
 }
 
 function skip(transaction: Transaction): boolean {
@@ -180,20 +187,12 @@ function identity(author: SuggestionAuthor, createdAt: number): BlockSuggestion 
   };
 }
 
-function copiedSuggestionSplitPos(transactions: readonly Transaction[], finalDoc: PMNode, previous: Selection, current: Selection): number[] {
-  if (!previous.empty || !transactions.some((transaction) => !skip(transaction) && transaction.docChanged)) return [];
-  const $before = previous.$from;
-  if (!$before.parent.isTextblock || $before.parentOffset <= 0 || $before.parentOffset >= $before.parent.content.size) return [];
-  const suggestion = decodeBlockSuggestion($before.parent.attrs.suggestion);
-  if (!suggestion) return [];
-  const pos = current.from;
-  const $after = finalDoc.resolve(pos);
-  const left = $after.nodeBefore;
-  const right = $after.nodeAfter;
-  if (!left?.isTextblock || !right?.isTextblock) return [];
-  if (left.type !== right.type) return [];
-  if (left.attrs.suggestion !== right.attrs.suggestion) return [];
-  return [pos];
+/** First-half tags whose second half is gone (the halves were joined again): nothing is pending. */
+function orphanSplitHeads(transactions: readonly Transaction[], doc: PMNode): number[] {
+  if (!transactions.some((transaction) => !skip(transaction) && transaction.docChanged)) return [];
+  const blocks = suggestionBlocks(doc);
+  const tails = new Set(blocks.filter((block) => block.suggestion.kind === "split" && !block.suggestion.head).map((block) => block.id));
+  return blocks.filter((block) => block.suggestion.kind === "split" && block.suggestion.head && !tails.has(block.id)).map((block) => block.pos);
 }
 
 function storedAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
@@ -201,15 +200,6 @@ function storedAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
   delete copy.suggestion;
   delete copy.blockId;
   return copy;
-}
-
-function previousTextblockPos(doc: PMNode, pos: number): number | null {
-  let found: number | null = null;
-  doc.forEach((node, offset) => {
-    if (offset >= pos) return;
-    if (node.isTextblock) found = offset;
-  });
-  return found;
 }
 
 /**
@@ -235,11 +225,10 @@ function trackStructural(
   const inserted: Array<[number, number]> = [];
   const { content, openStart, openEnd } = step.slice;
   const regionEnd = step.from + step.slice.size;
-  // Content pasted inside one text block splits it in two. The second half gets a
-  // `split` tag with this id, so rejecting the paste joins exactly these halves.
+  // Content pasted inside one text block splits it in two. Both halves get a hidden
+  // `split` tag with this id (the first one marked `head`), so rejecting the paste
+  // joins exactly these halves, wherever they are and whatever moved between them.
   const $from = before.resolve(step.from);
-  const joinFromBlockId =
-    typeof $from.parent.attrs.blockId === "string" && $from.parent.attrs.blockId ? $from.parent.attrs.blockId : newSuggestionId();
   // Enter (two empty open paragraphs) splits too, but brings nothing; it stays untracked.
   const splitsTextblock =
     openStart > 0 &&
@@ -252,7 +241,9 @@ function trackStructural(
     const start = step.from - openStart + offset;
     const open = (index === 0 && openStart > 0) || (index === content.childCount - 1 && openEnd > 0);
     if (splitsTextblock && index === content.childCount - 1) {
-      changes.push({ kind: "blockInsert", pos: map(start, 1), suggestion: { ...identity(author, createdAt), id, kind: "split", joinFromBlockId } });
+      const headPos = map($from.before(), -1);
+      changes.push({ kind: "blockInsert", pos: headPos, suggestion: { ...identity(author, createdAt), id, kind: "split", head: true } });
+      changes.push({ kind: "blockInsert", pos: map(start, 1), headPos, suggestion: { ...identity(author, createdAt), id, kind: "split" } });
     }
     if (open || child.isInline) {
       const from = Math.max(start, step.from);
@@ -329,7 +320,8 @@ function collectReplace(
     const nodes = removed.flatMap((node) => {
       const existing = decodeBlockSuggestion(node.attrs.suggestion);
       if (existing?.kind === "insert" && existing.authorId === author.id) return [];
-      if (existing) return [node];
+      // A split `head` tag is only a marker, so that block is deleted like any other.
+      if (existing && !(existing.kind === "split" && existing.head)) return [node];
       return [node.type.create(
         { ...node.attrs, suggestion: encodeBlockSuggestion({ ...identity(author, Date.now()), kind: "delete" }) },
         node.content,
@@ -418,7 +410,7 @@ export function trackSuggestions(
   const schema = state.schema;
   const insertType = schema.marks[INSERT_MARK];
   const changes = collect(transactions, state.doc, author, previous);
-  const stripped = copiedSuggestionSplitPos(transactions, state.doc, previous, state.selection).sort((a, b) => b - a);
+  const stripped = orphanSplitHeads(transactions, state.doc).sort((a, b) => b - a);
   if (!changes.length && stripped.length === 0) return null;
   if (changes.length && !insertType) return null;
   const tr = state.tr;
@@ -480,16 +472,17 @@ export function trackSuggestions(
     if (!node) continue;
     // A split tag never replaces another suggestion on that block; without it, reject keeps the split.
     if (change.suggestion.kind === "split" && (!node.isTextblock || node.attrs.suggestion)) continue;
-    if (change.suggestion.kind === "split" && change.suggestion.joinFromBlockId) {
-      const beforePos = previousTextblockPos(tr.doc, change.pos);
-      const before = beforePos == null ? null : tr.doc.nodeAt(beforePos);
-      if (beforePos != null && before?.isTextblock && before.attrs.blockId !== change.suggestion.joinFromBlockId) {
-        tr.setNodeAttribute(beforePos, "blockId", change.suggestion.joinFromBlockId);
-      }
+    let suggestion = change.suggestion;
+    // Changes run from the end, so the first half (earlier in the doc) is tagged after this one.
+    // Pair only when it can carry the tag; otherwise reject joins with whatever text block precedes.
+    if (change.kind === "blockInsert" && suggestion.kind === "split" && !suggestion.head && change.headPos != null) {
+      const head = tr.doc.nodeAt(change.headPos);
+      if (head?.isTextblock && !head.attrs.suggestion) suggestion = { ...suggestion, paired: true };
     }
-    tr.setNodeAttribute(change.pos, "suggestion", encodeBlockSuggestion(change.suggestion));
+    tr.setNodeAttribute(change.pos, "suggestion", encodeBlockSuggestion(suggestion));
   }
-  for (const pos of stripped) {
+  for (const original of stripped) {
+    const pos = tr.mapping.map(original);
     if (tr.doc.nodeAt(pos)?.attrs.suggestion) tr.setNodeAttribute(pos, "suggestion", null);
   }
   return tr.steps.length ? tr : null;

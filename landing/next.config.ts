@@ -5,30 +5,27 @@ import { fileURLToPath } from "node:url";
 const landingDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(landingDir, "..");
 
-/**
- * The shadcn registry is built and deployed by the editor app (`editor/public/r`).
- * This site proxies `/r/*` to it, so every install URL and registryDependency is
- * `https://blockcn.dev/r/…`, including pinned `/r/v0.1.0/…` paths.
- *
- * Docs live in the separate `docs` Next app (also under `/docs`). Set
- * `BLOCKCN_DOCS_ORIGIN` to that deployment so `/docs` on this host reaches it.
- */
-const registryOrigin = (process.env.BLOCKCN_REGISTRY_ORIGIN ?? "https://blockycn.vercel.app").replace(/\/+$/, "");
-const docsOrigin = (process.env.BLOCKCN_DOCS_ORIGIN ?? "").replace(/\/+$/, "");
+import { DOCS_ORIGIN, PLAYGROUND_URL } from "./lib/site";
 
+/**
+ * Three sites (see .env.example):
+ * - this landing page, which also serves the shadcn registry at `/r`;
+ * - the editor playground, which builds the registry (`editor/public/r`) and is the proxy target,
+ *   so every install URL and registryDependency stays `https://blockcn.com/r/…` (including
+ *   pinned `/r/v0.1.0/…` paths) even if the playground moves;
+ * - the docs, on their own host. Old `/docs` links here redirect there.
+ */
 const nextConfig: NextConfig = {
   agentRules: false,
   async rewrites() {
-    const rules = [{ source: "/r/:path*", destination: `${registryOrigin}/r/:path*` }];
-    if (docsOrigin) {
-      rules.push(
-        { source: "/docs", destination: `${docsOrigin}/docs` },
-        { source: "/docs/:path*", destination: `${docsOrigin}/docs/:path*` },
-        { source: "/og/docs/:path*", destination: `${docsOrigin}/og/docs/:path*` },
-        { source: "/llms.mdx/docs/:path*", destination: `${docsOrigin}/llms.mdx/docs/:path*` },
-      );
-    }
-    return rules;
+    return [{ source: "/r/:path*", destination: `${PLAYGROUND_URL}/r/:path*` }];
+  },
+  async redirects() {
+    // Temporary while the domains settle; make permanent once they are final.
+    return [
+      { source: "/docs", destination: `${DOCS_ORIGIN}/docs`, permanent: false },
+      { source: "/docs/:path*", destination: `${DOCS_ORIGIN}/docs/:path*`, permanent: false },
+    ];
   },
   transpilePackages: ["@blockcn/editor"],
   outputFileTracingRoot: repoRoot,

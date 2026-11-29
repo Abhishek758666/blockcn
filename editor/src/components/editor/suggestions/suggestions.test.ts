@@ -601,6 +601,22 @@ describe("audit round 3: suggestion tracking", () => {
       expect(textblocks(editor)).toBe("Hel|lo");
     });
 
+    it("K10/K32 the same holds when the Enter is made in editing mode", () => {
+      const editor = mount();
+      select(editor, 3);
+      pasteList(editor);
+      let splitPos = -1;
+      editor.state.doc.forEach((node, offset) => {
+        if (node.textContent === "llo") splitPos = offset + 2;
+      });
+      editor.commands.setSuggestionMode("editing");
+      select(editor, splitPos);
+      editor.commands.enter();
+      expect(textblocks(editor)).toBe("He|A|B|l|lo");
+      editor.commands.rejectAllSuggestions();
+      expect(textblocks(editor)).toBe("Hel|lo");
+    });
+
     it("the second half is not highlighted as inserted text", () => {
       const editor = mount();
       select(editor, 3);
@@ -727,3 +743,77 @@ describe("audit round 3: suggestion tracking", () => {
   });
 });
 
+
+describe("K28: a split paste does not touch block link ids", () => {
+  function pasteInListItem(editor: Editor) {
+    let pos = -1;
+    editor.state.doc.descendants((node, at) => {
+      if (node.isText && node.text === "Hello world") pos = at + 6;
+    });
+    editor.commands.setTextSelection(pos);
+    pasteParagraphs(editor, "x", "y");
+  }
+  const blockIds = (editor: Editor) => {
+    const found: unknown[] = [];
+    editor.state.doc.descendants((node) => {
+      if (node.attrs.blockId) found.push(node.attrs.blockId);
+    });
+    return found;
+  };
+  const linkedDoc = {
+    type: "doc",
+    content: [
+      { type: "paragraph", attrs: { blockId: "linked-top" }, content: [{ type: "text", text: "Top" }] },
+      { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Hello world" }] }] }] },
+    ],
+  };
+
+  function mountLinked() {
+    const editor = mount("<p></p>");
+    editor.commands.setSuggestionMode("editing");
+    editor.commands.setContent(linkedDoc);
+    editor.commands.setSuggestionMode("suggesting");
+    return editor;
+  }
+
+  it("pasting inside a list item keeps the paragraph above's link id and adds none", () => {
+    const editor = mountLinked();
+    pasteInListItem(editor);
+    expect(textblocks(editor)).toContain("Hello x|yworld");
+    expect(blockIds(editor)).toEqual(["linked-top"]);
+  });
+
+  it("rejecting that paste joins the list item's halves again", () => {
+    const editor = mountLinked();
+    pasteInListItem(editor);
+    editor.commands.rejectAllSuggestions();
+    expect(textblocks(editor)).toContain("Top|Hello world");
+    expect(blockIds(editor)).toEqual(["linked-top"]);
+    editor.state.doc.descendants((node) => {
+      expect(node.attrs.suggestion ?? null).toBeNull();
+    });
+  });
+
+  it("the first half of a split can still be deleted as a tracked deletion", () => {
+    const editor = mount("<p>Hello world</p><p>After</p>");
+    select(editor, 7);
+    pasteParagraphs(editor, "x", "y");
+    // Delete the whole first block ("Hello x") as a top-level block.
+    const first = editor.state.doc.child(0);
+    editor.view.dispatch(editor.state.tr.delete(0, first.nodeSize));
+    const kinds = suggestionItems(editor.state.doc).map((item) => item.kind);
+    expect(kinds).toContain("blockDelete");
+  });
+
+  it("joining the halves yourself leaves no hidden tag behind", () => {
+    const editor = mount("<p>Hello</p>");
+    select(editor, 3);
+    pasteParagraphs(editor, "One", "Two");
+    select(editor, 3, editor.state.doc.child(0).nodeSize + 4);
+    editor.commands.deleteSelection();
+    expect(editor.getText()).toBe("Hello");
+    editor.state.doc.descendants((node) => {
+      expect(node.attrs.suggestion ?? null).toBeNull();
+    });
+  });
+});

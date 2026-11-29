@@ -278,6 +278,11 @@
           "target": "src/editor-core/markdown/manager.ts"
         },
         {
+          "path": "src/editor-core/markdown/fitToSchema.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/markdown/fitToSchema.ts"
+        },
+        {
           "path": "src/editor-core/schema/blockcnNode.ts",
           "type": "registry:lib",
           "target": "src/editor-core/schema/blockcnNode.ts"

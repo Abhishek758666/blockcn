@@ -1,4 +1,6 @@
-import type { Extensions, JSONContent } from "@tiptap/core";
+import { getSchema, type Extensions, type JSONContent } from "@tiptap/core";
+import type { Schema } from "@tiptap/pm/model";
+import { fitToSchema } from "./fitToSchema";
 import type { MarkdownManager } from "@tiptap/markdown";
 
 let create: ((extensions: Extensions) => MarkdownManager) | null = null;
@@ -16,11 +18,29 @@ export function markdownManagerFor(extensions: Extensions): MarkdownManager | nu
   return create?.(extensions) ?? null;
 }
 
+const schemas = new WeakMap<Extensions, Schema>();
+
+/** The schema for an editor's extension list, built once per list. */
+function schemaFor(extensions: Extensions): Schema {
+  let schema = schemas.get(extensions);
+  if (!schema) {
+    schema = getSchema(extensions);
+    schemas.set(extensions, schema);
+  }
+  return schema;
+}
+
+/**
+ * Markdown → a `doc` that fits the schema (`fitToSchema`): an image inside a
+ * line of text, a heading opening a list item, or an empty file would
+ * otherwise make `setContent` throw "Invalid JSON content".
+ */
 export function parseMarkdown(extensions: Extensions, markdown: string): JSONContent | null {
   const manager = create?.(extensions);
   if (!manager) return null;
   const has = (name: string) => extensions.some((extension) => extension.name === name);
-  return { type: "doc", content: parseBlocks(manager, markdown, { toggle: has("toggle"), columns: has("columns") }) };
+  const doc = { type: "doc", content: parseBlocks(manager, markdown, { toggle: has("toggle"), columns: has("columns") }) };
+  return fitToSchema(doc, schemaFor(extensions));
 }
 
 interface Containers {

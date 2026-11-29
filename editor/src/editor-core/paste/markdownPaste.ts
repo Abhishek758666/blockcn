@@ -259,7 +259,10 @@ function applyMarkdown(editor: Editor, text: string, range?: { from: number; to:
   if (!json || editor.isDestroyed) return false;
   const prepared = json.type === "doc" ? (json.content ?? []).flatMap((node) => keepKnownNodes(node, editor.schema)) : json;
   const content = prepared;
-  if (Array.isArray(content) && content.length === 0) return false;
+  // Nothing parsed (a fence while code blocks are off) comes back as one empty paragraph, which
+  // is what a whole document needs. A paste of nothing is left to the default paste, keeping the text.
+  const empty = (node: JSONContent) => node.type === "paragraph" && !node.content?.length;
+  if (Array.isArray(content) && content.every(empty)) return false;
   const chain = editor.chain().command(({ tr }) => {
     closeHistory(tr);
     return true;

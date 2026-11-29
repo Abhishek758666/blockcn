@@ -118,6 +118,20 @@ function fitContent(type: NodeType, children: JSONContent[], schema: Schema): JS
       match = match.matchType(fallback);
       continue;
     }
+    const needed = match.fillBefore(Fragment.from(schema.nodeFromJSON(child)));
+    if (needed) {
+      let filled: ContentMatch | null = match;
+      needed.forEach((node) => {
+        out.push(node.toJSON() as JSONContent);
+        filled = filled?.matchType(node.type) ?? null;
+      });
+      const afterFill = filled?.matchType(childType);
+      if (afterFill) {
+        out.push(child);
+        match = afterFill;
+        continue;
+      }
+    }
     const wrappers = match.findWrapping(childType);
     if (wrappers?.length && match.matchType(wrappers[0]!)) {
       out.push(wrap(child, wrappers));

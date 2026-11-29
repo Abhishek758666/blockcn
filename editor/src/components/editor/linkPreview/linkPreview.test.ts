@@ -49,6 +49,17 @@ describe("link preview paste", () => {
     expect(editor.getHTML()).toContain('href="https://example.com/hello"');
   });
 
+  it("does not emit an unsafe href in linkMention HTML", () => {
+    const editor = mount();
+    editor.commands.setContent({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "linkMention", attrs: { url: "javascript:alert(1)", title: "x", favicon: "" } }] }],
+    });
+    const html = editor.getHTML();
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain('data-url="javascript:alert(1)"');
+  });
+
   it("inserts a bookmark from fetchMetadata and exports it", async () => {
     const editor = mount([
       ...fullSchemaExtensions,

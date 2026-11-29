@@ -28,7 +28,8 @@ export const LinkMention = Node.create({
   },
 
   renderHTML({ HTMLAttributes }) {
-    return ["a", mergeAttributes({ "data-link-mention": "", href: HTMLAttributes["data-url"] }, HTMLAttributes)];
+    const href = safeUrl(HTMLAttributes["data-url"]);
+    return ["a", mergeAttributes({ "data-link-mention": "", href: href ?? undefined }, HTMLAttributes)];
   },
 
   renderMarkdown(node) {

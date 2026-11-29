@@ -49,6 +49,26 @@ describe("Markdown import fits the schema", () => {
     expect(types(editor.getJSON()).slice(0, 2)).toEqual(["bulletList", "table"]);
   });
 
+  it("fills a list item's leading paragraph before an image or blockquote", () => {
+    editor = mount();
+    importMarkdown(
+      editor,
+      [
+        "- ![a](https://x.dev/a.png) text",
+        "- ![b](https://x.dev/b.png)",
+        "1. ![c](https://x.dev/c.png) one",
+        "- [ ] ![d](https://x.dev/d.png) task",
+        "- > quote",
+      ].join("\n"),
+    );
+    const json = JSON.stringify(editor.getJSON());
+    expect(json).toContain("https://x.dev/a.png");
+    expect(json).toContain("https://x.dev/b.png");
+    expect(json).toContain("https://x.dev/c.png");
+    expect(json).toContain("https://x.dev/d.png");
+    expect(json).toContain('"blockquote"');
+  });
+
   it("a heading that opens a list item, and an empty file, import", () => {
     editor = mount();
     importMarkdown(editor, "- # Title\n");

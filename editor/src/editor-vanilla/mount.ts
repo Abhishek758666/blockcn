@@ -25,6 +25,7 @@ interface ToolbarButton {
   label: string;
   run: () => void;
   pressed: () => boolean;
+  enabled: () => boolean;
 }
 
 /**
@@ -57,26 +58,31 @@ export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEd
       label: messages.toolbar.bold,
       run: () => editor.chain().focus().toggleBold().run(),
       pressed: () => editor.isActive("bold"),
+      enabled: () => editor.isEditable,
     },
     {
       label: messages.toolbar.italic,
       run: () => editor.chain().focus().toggleItalic().run(),
       pressed: () => editor.isActive("italic"),
+      enabled: () => editor.isEditable,
     },
     {
       label: messages.slash.items.heading1?.label ?? "Heading 1",
       run: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
       pressed: () => editor.isActive("heading", { level: 1 }),
+      enabled: () => editor.isEditable,
     },
     {
       label: messages.slash.items.bulletList?.label ?? "Bullet list",
       run: () => editor.chain().focus().toggleBulletList().run(),
       pressed: () => editor.isActive("bulletList"),
+      enabled: () => editor.isEditable,
     },
     {
       label: messages.slash.items.blockquote?.label ?? "Quote",
       run: () => editor.chain().focus().toggleBlockquote().run(),
       pressed: () => editor.isActive("blockquote"),
+      enabled: () => editor.isEditable,
     },
   ];
 
@@ -86,7 +92,10 @@ export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEd
     button.className = "blockcn-vanilla-button";
     button.textContent = spec.label;
     button.tabIndex = index === 0 ? 0 : -1;
-    button.addEventListener("click", () => spec.run());
+    button.addEventListener("click", () => {
+      if (!spec.enabled()) return;
+      spec.run();
+    });
     toolbar.appendChild(button);
     return button;
   });
@@ -122,6 +131,7 @@ export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEd
   const refresh = () => {
     nodes.forEach((button, index) => {
       button.setAttribute("aria-pressed", buttons[index].pressed() ? "true" : "false");
+      button.disabled = !buttons[index].enabled();
     });
   };
   const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
@@ -129,12 +139,14 @@ export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEd
     if (transaction.docChanged) options.onChange?.(editor.getJSON(), editor);
   };
   editor.on("transaction", onTransaction);
+  editor.on("update", refresh);
   refresh();
 
   return {
     editor,
     destroy() {
       editor.off("transaction", onTransaction);
+      editor.off("update", refresh);
       editor.destroy();
       if (currentMount.get(element) !== token) return;
       currentMount.delete(element);

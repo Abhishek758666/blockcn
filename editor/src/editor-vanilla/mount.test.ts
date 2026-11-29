@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountBlockcnEditor } from "./mount";
 
 const hosts: HTMLElement[] = [];
@@ -7,11 +7,11 @@ afterEach(() => {
   for (const host of hosts.splice(0)) host.remove();
 });
 
-function open(content = "<p>Hello</p>") {
+function open(content = "<p>Hello</p>", options: { editable?: boolean; onChange?: ReturnType<typeof vi.fn> } = {}) {
   const host = document.createElement("div");
   document.body.appendChild(host);
   hosts.push(host);
-  const mounted = mountBlockcnEditor(host, { content });
+  const mounted = mountBlockcnEditor(host, { content, ...options });
   return { host, ...mounted };
 }
 
@@ -38,6 +38,24 @@ describe("mountBlockcnEditor", () => {
     const { host } = open();
     expect(host.querySelector(".blockcn-vanilla-toolbar")?.getAttribute("aria-label")).toBe("Formatting");
     expect(host.querySelectorAll("button")).toHaveLength(5);
+  });
+
+  it("does not edit or fire onChange while read-only, and updates after setEditable", () => {
+    const onChange = vi.fn();
+    const { editor, host } = open("<p>Hello</p>", { editable: false, onChange });
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    const [bold, , heading] = [...host.querySelectorAll<HTMLButtonElement>("button")];
+    expect(bold?.disabled).toBe(true);
+    bold?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    heading?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(editor.getHTML()).toBe("<p>Hello</p>");
+    expect(onChange).not.toHaveBeenCalled();
+
+    editor.setEditable(true);
+    expect(bold?.disabled).toBe(false);
+    bold?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(editor.getHTML()).toContain("<strong>Hello</strong>");
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
 

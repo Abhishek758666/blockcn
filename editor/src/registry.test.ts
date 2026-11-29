@@ -102,9 +102,11 @@ describe("registry.json", () => {
     },
   );
 
-  it("editor-shell's install closure excludes export, media, Excalidraw, mermaid, cytoscape, and yjs", () => {
+  // yjs is not excluded: @tiptap/extension-drag-handle imports @tiptap/y-tiptap, whose peer is yjs,
+  // so editor-shell declares both or the app does not build (npm skips peers with legacy-peer-deps).
+  it("editor-shell's install closure excludes export, media, Excalidraw, mermaid, and cytoscape", () => {
     const forbiddenItems = new Set(["export-menu", "media-blocks", "excalidraw-block"]);
-    const forbiddenPackages = new Set(["@excalidraw/excalidraw", "mermaid", "cytoscape", "yjs"]);
+    const forbiddenPackages = new Set(["@excalidraw/excalidraw", "mermaid", "cytoscape"]);
     const seen = new Set<string>();
     const walk = (name: string) => {
       if (seen.has(name)) return;
@@ -186,24 +188,80 @@ describe("registry.json", () => {
         for (const dep of byName.get(name)?.dependencies ?? []) pulled.add(packageName(dep));
       }
       const foreign = [...pulled].filter((pkg) => {
-        const owner = OWNED_BY[pkg];
-        return owner !== undefined && !seen.has(owner);
+        const owners = OWNED_BY[pkg];
+        return owners !== undefined && !owners.some((owner) => seen.has(owner));
       });
       expect(foreign).toEqual([]);
     },
   );
 });
 
-/** Packages that belong to one registry item. Other items must not install them. */
-const OWNED_BY: Record<string, string> = {
-  "@excalidraw/excalidraw": "excalidraw-block",
-  mermaid: "excalidraw-block",
-  cytoscape: "excalidraw-block",
-  yjs: "collaboration",
-  "@hocuspocus/provider": "collaboration",
-  "@tiptap/y-tiptap": "collaboration",
-  katex: "math",
+/**
+ * Packages that belong to specific registry items. Other items must not install them.
+ * yjs and y-tiptap are not listed: every install needs them through editor-shell's drag handle.
+ */
+const OWNED_BY: Record<string, readonly string[]> = {
+  "@excalidraw/excalidraw": ["excalidraw-block"],
+  mermaid: ["excalidraw-block"],
+  cytoscape: ["excalidraw-block"],
+  "@hocuspocus/provider": ["collaboration"],
+  katex: ["math"],
 };
+
+/** Supplied by every React app the registry installs into. */
+const HOST_PACKAGES = new Set(["react", "react-dom"]);
+
+function itemClosure(name: string, seen = new Set<string>()): Set<string> {
+  if (seen.has(name)) return seen;
+  seen.add(name);
+  for (const dep of byName.get(name)?.registryDependencies ?? []) {
+    const child = /\/r\/([^/]+)\.json$/.exec(dep)?.[1];
+    if (child) itemClosure(child, seen);
+  }
+  return seen;
+}
+
+/** Bare package imports (static and dynamic) in an item's own files that no item in its closure declares. */
+export function undeclaredImports(
+  item: Item,
+  read: (path: string) => string | undefined = (path) => sources[path],
+): string[] {
+  const declared = new Set<string>();
+  for (const name of itemClosure(item.name)) {
+    for (const dep of byName.get(name)?.dependencies ?? []) declared.add(packageName(dep));
+  }
+  const missing: string[] = [];
+  for (const file of item.files) {
+    if (!/\.(ts|tsx)$/.test(file.path)) continue;
+    // Comments can quote an import (`await import("docx")` in a JSDoc example).
+    const source = (read(file.path) ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g)) {
+      const spec = match[1]!;
+      if (spec.startsWith(".") || spec.startsWith("@/")) continue;
+      const pkg = packageName(spec);
+      if (HOST_PACKAGES.has(pkg) || declared.has(pkg)) continue;
+      missing.push(`${file.path} imports ${pkg}`);
+    }
+  }
+  return missing;
+}
+
+describe("registry dependencies", () => {
+  it.each(items.map((item) => [item.name, item] as const))(
+    "%s declares every package its files import (itself or via registryDependencies)",
+    (_name, item) => {
+      expect(undeclaredImports(item)).toEqual([]);
+    },
+  );
+
+  it("flags a lazily imported package that the item does not declare (how versions missed yjs)", () => {
+    // math's closure (math, editor-core) declares no yjs, so a lazy import of it must be reported.
+    const math = byName.get("math")!;
+    const probe: Item = { ...math, files: [{ path: "probe.ts" }] };
+    const read = () => 'export async function load() {\n  return import("yjs");\n}\n';
+    expect(undeclaredImports(probe, read)).toEqual(["probe.ts imports yjs"]);
+  });
+});
 
 function installedVersions(name: string): string[] {
   const found = new Set<string>();

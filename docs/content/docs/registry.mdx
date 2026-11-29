@@ -8,32 +8,32 @@ Each row is one item in `editor/registry.json`. The command copies that item and
 
 | Item | Version | Install |
 | --- | --- | --- |
-| `editor-ui` | 0.1.0 | `npx shadcn@latest add https://blockcn.dev/r/editor-ui.json` |
-| `editor-core` | 0.1.14 | `npx shadcn@latest add https://blockcn.dev/r/editor-core.json` |
-| `editor-shell` | 0.1.7 | `npx shadcn@latest add https://blockcn.dev/r/editor-shell.json` |
-| `editor-vanilla` | 0.1.0 | `npx shadcn@latest add https://blockcn.dev/r/editor-vanilla.json` |
-| `media-blocks` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/media-blocks.json` |
-| `excalidraw-block` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/excalidraw-block.json` |
-| `table-toolbar` | 0.1.2 | `npx shadcn@latest add https://blockcn.dev/r/table-toolbar.json` |
+| `editor-ui` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/editor-ui.json` |
+| `editor-core` | 0.1.15 | `npx shadcn@latest add https://blockcn.dev/r/editor-core.json` |
+| `editor-shell` | 0.1.9 | `npx shadcn@latest add https://blockcn.dev/r/editor-shell.json` |
+| `editor-vanilla` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/editor-vanilla.json` |
+| `media-blocks` | 0.1.5 | `npx shadcn@latest add https://blockcn.dev/r/media-blocks.json` |
+| `excalidraw-block` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/excalidraw-block.json` |
+| `table-toolbar` | 0.1.4 | `npx shadcn@latest add https://blockcn.dev/r/table-toolbar.json` |
 | `export-menu` | 0.1.6 | `npx shadcn@latest add https://blockcn.dev/r/export-menu.json` |
-| `ai-menu` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/ai-menu.json` |
-| `collaboration` | 0.1.2 | `npx shadcn@latest add https://blockcn.dev/r/collaboration.json` |
-| `math` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/math.json` |
-| `columns` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/columns.json` |
-| `mentions` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/mentions.json` |
-| `toc` | 0.1.0 | `npx shadcn@latest add https://blockcn.dev/r/toc.json` |
-| `comments` | 0.1.2 | `npx shadcn@latest add https://blockcn.dev/r/comments.json` |
-| `versions` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/versions.json` |
-| `suggestions` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/suggestions.json` |
-| `link-preview` | 0.1.0 | `npx shadcn@latest add https://blockcn.dev/r/link-preview.json` |
-| `footnotes` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/footnotes.json` |
-| `pages` | 0.1.1 | `npx shadcn@latest add https://blockcn.dev/r/pages.json` |
+| `ai-menu` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/ai-menu.json` |
+| `collaboration` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/collaboration.json` |
+| `math` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/math.json` |
+| `columns` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/columns.json` |
+| `mentions` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/mentions.json` |
+| `toc` | 0.1.2 | `npx shadcn@latest add https://blockcn.dev/r/toc.json` |
+| `comments` | 0.1.4 | `npx shadcn@latest add https://blockcn.dev/r/comments.json` |
+| `versions` | 0.1.4 | `npx shadcn@latest add https://blockcn.dev/r/versions.json` |
+| `suggestions` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/suggestions.json` |
+| `link-preview` | 0.1.2 | `npx shadcn@latest add https://blockcn.dev/r/link-preview.json` |
+| `footnotes` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/footnotes.json` |
+| `pages` | 0.1.3 | `npx shadcn@latest add https://blockcn.dev/r/pages.json` |
 
 ## What each item is
 
 ### editor-ui
 
-The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...). components/ui is the source; components/editor/ui re-exports it so editor imports stay stable. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.
+The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...). They install under components/editor/ui only, so your own components/ui is never overwritten. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.
 
 ```npm
 npx shadcn@latest add https://blockcn.dev/r/editor-ui.json

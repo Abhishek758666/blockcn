@@ -1,5 +1,7 @@
 declare module "../../scripts/check-registry-install.mjs" {
   export const GZIP_LIMIT_KB: number;
+  export const ALL_ITEMS_GZIP_LIMIT_KB: number;
+  export const ALL_ITEMS: string[];
   export function rewriteRegistryText(text: string, origin: string): string;
   export function mainChunkGzipKb(assetsDir: string): number;
 }
@@ -24,4 +26,10 @@ declare module "../../scripts/check-registry-versions.mjs" {
     changed: Set<string>;
     changelog: string;
   }): string[];
+}
+
+declare module "../../scripts/tiptap-alignment.mjs" {
+  export const TIPTAP_VERSION: string;
+  export function installedTiptap(nodeModules: string): { name: string; version: string; dir: string }[];
+  export function tiptapVersionProblems(packages: { name: string; version: string; dir: string }[]): string[];
 }

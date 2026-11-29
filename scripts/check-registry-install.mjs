@@ -21,10 +21,12 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import net from "node:net";
 import { gzipSync } from "node:zlib";
-import { pinTiptap } from "./pin-tiptap.mjs";
-import { FULL_APP, MATH_APP } from "./install-apps.mjs";
+import { installAndCheckTiptap } from "./tiptap-alignment.mjs";
+import { ALL_APP, FULL_APP, MATH_APP } from "./install-apps.mjs";
 
 export const GZIP_LIMIT_KB = 392;
+/** Every add-on statically imported (ALL_APP). Measured 468.64 KB on 2026-11-29. */
+export const ALL_ITEMS_GZIP_LIMIT_KB = 480;
 const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
 export const ITEMS = [
   "editor-shell",
@@ -43,6 +45,10 @@ export const ITEMS = [
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const editor = path.join(root, "editor");
+/** Every installable item (editor-ui and editor-core arrive as dependencies). */
+export const ALL_ITEMS = JSON.parse(readFileSync(path.join(editor, "registry.json"), "utf8"))
+  .items.map((item) => item.name)
+  .filter((name) => name !== "editor-ui" && name !== "editor-core");
 const shadcn = path.join(editor, "node_modules/.bin/shadcn");
 
 export function rewriteRegistryText(text, origin) {
@@ -167,7 +173,7 @@ export async function initProject(parent, name, template, base) {
   await run(shadcn, ["init", "-t", template, "-b", base, "-p", "nova", "-y", "-n", name, "-c", parent], editor);
   const project = path.join(parent, name);
   if (!existsSync(project)) throw new Error(`shadcn init did not create ${project}`);
-  writeFileSync(path.join(project, ".npmrc"), "legacy-peer-deps=true\n");
+  // No .npmrc: the install must work with npm defaults, as the installation docs promise.
   return project;
 }
 
@@ -243,7 +249,8 @@ export async function render(url) {
   });
   try {
     await page.goto(url, { waitUntil: "load", timeout: 30_000 });
-    await page.getByRole("heading", { name: "Node gallery" }).click({ clickCount: 3, timeout: 20_000 });
+    // The first heading of DEFAULT_EDITOR_CONTENT, whatever its text.
+    await page.locator(".ProseMirror h1").first().click({ clickCount: 3, timeout: 20_000 });
     await page.getByRole("button", { name: "Fett" }).waitFor({ timeout: 15_000 });
     await page.getByText("idle", { exact: true }).waitFor({ timeout: 5_000 });
   } finally {
@@ -278,16 +285,16 @@ async function preview(project, command, args) {
   throw new Error(`timed out waiting for ${url}`);
 }
 
-export async function checkVite(project, label, sizes) {
-  await pinTiptap(project);
+export async function checkVite(project, label, sizes, limitKb = GZIP_LIMIT_KB) {
+  await installAndCheckTiptap(project);
   await typecheck(project);
   const [buildCmd, buildArgs] = pm(project, ["vite", "build"]);
   const output = await capture(buildCmd, buildArgs, project);
   const kb = viteGzipKb(output) ?? mainChunkGzipKb(path.join(project, "dist/assets"));
   sizes[label] = kb;
-  console.log(`${label} main chunk ${kb.toFixed(2)} KB gzip (limit ${GZIP_LIMIT_KB})`);
-  if (kb > GZIP_LIMIT_KB) {
-    throw new Error(`${label} main chunk is ${kb.toFixed(2)} KB gzip, above ${GZIP_LIMIT_KB}`);
+  console.log(`${label} main chunk ${kb.toFixed(2)} KB gzip (limit ${limitKb})`);
+  if (kb > limitKb) {
+    throw new Error(`${label} main chunk is ${kb.toFixed(2)} KB gzip, above ${limitKb}`);
   }
   const [previewCmd, previewArgs] = pm(project, ["vite", "preview", "--host", "127.0.0.1", "--strictPort"]);
   const server = await preview(project, previewCmd, previewArgs);
@@ -299,7 +306,7 @@ export async function checkVite(project, label, sizes) {
 }
 
 export async function checkNext(project, sizes, label = "next-radix") {
-  await pinTiptap(project);
+  await installAndCheckTiptap(project);
   await typecheck(project);
   const [buildCmd, buildArgs] = pm(project, ["next", "build"]);
   const output = await capture(buildCmd, buildArgs, project);
@@ -353,7 +360,10 @@ async function main() {
     await addItems(radix, origin, ["editor-shell", "math"]);
     writeViteApp(radix, MATH_APP);
     await typecheck(radix);
-    console.log("math-only install typechecked on top of editor-shell");
+    // Build the minimal install too: a package that only another item brings in
+    // (yjs for the drag handle, before 2026-11-29) fails here and nowhere else.
+    await capture(...pm(radix, ["vite", "build"]), radix);
+    console.log("editor-shell + math typechecked and built on their own");
     await addItems(radix, origin, ITEMS.filter((name) => name !== "editor-shell" && name !== "math"));
     writeViteApp(radix, FULL_APP);
     await checkVite(radix, "vite-radix", sizes);
@@ -362,6 +372,11 @@ async function main() {
     await addItems(base, origin, ITEMS);
     writeViteApp(base, FULL_APP);
     await checkVite(base, "vite-base", sizes);
+
+    const all = await initProject(work, "all-items", "vite", "radix");
+    await addItems(all, origin, ALL_ITEMS);
+    writeViteApp(all, ALL_APP);
+    await checkVite(all, "vite-all-items", sizes, ALL_ITEMS_GZIP_LIMIT_KB);
 
     const next = await initProject(work, "next-radix", "next", "radix");
     await addItems(next, origin, ITEMS);

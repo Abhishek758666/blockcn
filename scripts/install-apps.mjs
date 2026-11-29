@@ -27,7 +27,7 @@ export function BlockEditor() {
 export const FULL_APP = `"use client";
 
 import { useEffect } from "react";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/editor/ui/tooltip";
 import { Editor } from "@/components/editor/Editor";
 import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 import { useAutosave } from "@/components/editor/useAutosave";
@@ -103,3 +103,39 @@ export function BlockEditor() {
 }
 `;
 
+
+/** FULL_APP plus the add-ons it leaves out: suggestions, versions, pages, footnotes, link preview, and the vanilla mount. */
+export const ALL_APP = (() => {
+  const extraImports = `
+import { createSuggestionExtensions, SuggestionModeToggle, SuggestionCards } from "@/components/editor/suggestions/suggestions";
+import { createVersionExtensions, createMemoryVersionStore } from "@/components/editor/versions/versions";
+import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
+import { createPageExtensions } from "@/components/editor/pages/pages";
+import { createFootnoteExtensions } from "@/components/editor/footnotes/footnotes";
+import { createLinkPreviewExtensions, LinkPreviewMenu } from "@/components/editor/linkPreview/linkPreview";
+import { mountBlockcnEditor } from "@/editor-vanilla/mount";
+void mountBlockcnEditor;
+`;
+  const replacements = [
+    [`import { useEffect } from "react";`, `import { useEffect } from "react";${extraImports}`],
+    [
+      "  AskAIExtension,\n];",
+      `  AskAIExtension,
+  ...createSuggestionExtensions({ getCurrentUser: () => ({ id: "ada", name: "Ada" }) }),
+  ...createVersionExtensions({ storage: createMemoryVersionStore(), getCurrentUser: () => ({ id: "ada", name: "Ada" }) }),
+  ...createPageExtensions({ fetchPages: async () => [{ id: "p1", title: "Roadmap" }] }),
+  ...createFootnoteExtensions(),
+  ...createLinkPreviewExtensions(),
+];`,
+    ],
+    ["<AskAI />", "<AskAI />\n            <LinkPreviewMenu />\n            <HistoryPanel />"],
+    ["<Editor.Frame>", "<SuggestionModeToggle />\n        <Editor.Frame>"],
+    ["<Editor.Outline />", "<Editor.Outline />\n        <SuggestionCards />"],
+  ];
+  let app = FULL_APP;
+  for (const [from, to] of replacements) {
+    if (!app.includes(from)) throw new Error(`ALL_APP: FULL_APP no longer contains ${from}`);
+    app = app.replace(from, to);
+  }
+  return app;
+})();

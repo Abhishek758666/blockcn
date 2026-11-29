@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- A fresh `shadcn add editor-shell` builds without the collaboration item. The drag handle imports `@tiptap/y-tiptap`, whose `yjs` peer was never installed. `versions` alone built with the same error.
+- The comment toolbar button compiles without the comments add-on installed.
 - Accepting a suggestion no longer fails with "Position … outside of fragment" (after a paste over a long selection, or Accept All after a deletion and an inserted block). The column layout repair had the same fault and no longer throws.
 - Suggesting mode: Replace All over many matches records one suggestion per match; rejecting a list, table, or picture pasted into a paragraph joins the paragraph again; text replaced inside someone else's deletion does not inherit it.
 - Code blocks accept tracked changes in every schema, including one built without an editor (`getSchema`, `generateJSON`).
@@ -38,6 +40,8 @@
 
 ### Changed
 
+- **Breaking (editor-ui):** the primitives (button, popover, dropdown-menu, tooltip, command, dialog, …) now live in `components/editor/ui` and `shadcn add` no longer writes `components/ui`. If an earlier install overwrote your `components/ui` files, restore your versions from git; the editor does not use them.
+- Installs work with npm defaults: every registry item pins each Tiptap package it needs at 3.29.0, including the ones Tiptap declares only as peers. The `legacy-peer-deps` setting and the manual pinning steps are gone from the installation docs.
 - **Breaking (preset):** `createBlockcnEditor`, `defineAddon`, and `emoji()` ship in `editor-shell` (`@/components/editor/preset`), and each add-on factory ships in its own registry item: `table()` from `@/components/editor/tableAddon`, `suggestions()` from `@/components/editor/suggestions/suggestionsAddon`, and so on (the full list is on [Custom blocks](/docs/custom-blocks)). The preset used to be repo-only, so the docs' samples did not compile after `shadcn add`. `createBlockcnEditor` no longer adds tables by itself: pass `table()` in `addons`. `preset: "core"` is still accepted and changes nothing unless you also pass `table`.
 - The registry moved to `https://blockcn.dev/r`. Every `registryDependencies` URL points there; the landing site proxies `/r/*` to the registry build. Installs from the old `blockycn.vercel.app` URLs keep working while that deployment exists.
 - blockcn is MIT licensed (`LICENSE`).
@@ -178,6 +182,12 @@
 - link-preview 0.1.1: `linkPreview/linkPreviewAddon.ts` (`linkPreview()`).
 - footnotes 0.1.2: `footnotes/footnotesAddon.ts` (`footnotes()`).
 - pages 0.1.2: `pages/pagesAddon.ts` (`pages()`).
+- editor-ui 0.1.1: installs only under `components/editor/ui`; it no longer writes your `components/ui` files.
+- editor-core 0.1.15: color, highlight, text-align, and text-style move from 3.29.2 to 3.29.0, and the item pins every Tiptap package it pulls in at 3.29.0, including StarterKit's packages.
+- editor-shell 0.1.9: lists the drag handle's peers (`@tiptap/y-tiptap`, `yjs`, `y-protocols`, `@tiptap/extension-collaboration`, `@tiptap/extension-node-range`) and `@tiptap/extension-floating-menu`, so an install without the collaboration item builds.
+- editor-vanilla 0.1.1: lists `@tiptap/pm`.
+- media-blocks 0.1.5, excalidraw-block 0.1.3, table-toolbar 0.1.4, ai-menu 0.1.3, collaboration 0.1.3, math 0.1.3, columns 0.1.3, mentions 0.1.3, toc 0.1.2, comments 0.1.4, suggestions 0.1.3, link-preview 0.1.2, footnotes 0.1.3, pages 0.1.3: list the Tiptap packages they pull in (`@tiptap/pm`, and the bubble and floating menus `@tiptap/react` installs) at 3.29.0.
+- versions 0.1.4: lists `yjs`, `@tiptap/y-tiptap`, and `y-protocols`, which its Yjs snapshot code imports, so it builds without the collaboration item.
 - Keyboard shortcuts are configurable. `createEditorExtensions` and `createBlockcnEditor` take `shortcuts`, a partial map of command id to a key, a list of keys, or `false`. `DEFAULT_SHORTCUTS` is the full default map, and `formatShortcut` renders `Mod` as ⌘ or Ctrl for tooltips and a help dialog. Bold, italic, and underline tooltips follow the map; StarterKit still handles those three keys.
 - Registry modules no longer read `import.meta.env`. Dev-only warnings use `process.env.NODE_ENV`, and the registry test fails if a shipped file references `import.meta.env` or `src/demo`.
 - Text alignment applies to headings, paragraphs, quotes, callouts, list items, and task items when those blocks are in the schema. `core.textAlign.types` still overrides the list. HTML export writes `text-align`, using `start` when a block is unaligned. Markdown keeps the plain syntax for an unaligned block and wraps an explicit alignment in a `text-align` style. Align buttons stay disabled when the selection is in a block that cannot be aligned.

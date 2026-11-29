@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
-import { pinTiptap } from "./pin-tiptap.mjs";
+import { installAndCheckTiptap } from "./tiptap-alignment.mjs";
 import { FULL_APP } from "./install-apps.mjs";
 import {
   ITEMS,
@@ -154,7 +154,7 @@ function writeRouterHome(project) {
 }
 
 async function checkRouter(project, sizes) {
-  await pinTiptap(project);
+  await installAndCheckTiptap(project);
   await npm(project, ["run", "typecheck"]);
   await npm(project, ["run", "build"]);
   const port = await freePort();

@@ -13,7 +13,7 @@ icon: Layers
 | Next.js App Router, React 19 | The default registry install | Builds, prerenders `/`, renders in Chromium. |
 | Next.js Pages Router | `BLOCKCN_INSTALL_STACK=next-pages` | Builds and renders `/`. See the CSS note below. |
 | React Router | `BLOCKCN_INSTALL_STACK=react-router` | Typechecks, builds, and renders. The CLI scaffolds 8.4, not 7. |
-| Tiptap | Pinned in every install | `3.29.0`, except color, highlight, text-align, and text-style at `3.29.2`. `@tiptap/y-tiptap` is `3.0.9`. |
+| Tiptap | Pinned in every install | `3.29.0` for every `@tiptap/*` package. `@tiptap/y-tiptap` is `3.0.9`. |
 | Node | CI and the example server | 22. |
 
 ## React 18.3 and 19
@@ -34,7 +34,7 @@ The route loads the editor inside `useEffect` (`import("../../components/block-e
 
 ## Tiptap
 
-Newer 3.x releases are not supported just because they are 3.x. npm will float a caret to a build that does not match `@tiptap/core@3.29.0` (3.32 imports `getPreviousBlockSibling`, which 3.29.0 does not export). Keep the exact versions from the registry item. [Installation](/docs/installation) has the `.npmrc` and peer notes.
+Newer 3.x releases are not supported just because they are 3.x. npm will float a caret to a build that does not match `@tiptap/core@3.29.0` (3.32 imports `getPreviousBlockSibling`, which 3.29.0 does not export). Keep the exact versions from the registry item; `npm update` or a caret bump moves them.
 
 ## Node
 

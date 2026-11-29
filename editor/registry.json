@@ -7,7 +7,7 @@
       "name": "editor-ui",
       "type": "registry:ui",
       "title": "Editor UI primitives",
-      "description": "The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...). components/ui is the source; components/editor/ui re-exports it so editor imports stay stable. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.",
+      "description": "The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...). They install under components/editor/ui only, so your own components/ui is never overwritten. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.",
       "files": [
         {
           "path": "src/components/editor/ui/button.tsx",
@@ -73,71 +73,6 @@
           "path": "src/components/editor/ui/tabs.tsx",
           "type": "registry:ui",
           "target": "src/components/editor/ui/tabs.tsx"
-        },
-        {
-          "path": "src/components/ui/button.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/button.tsx"
-        },
-        {
-          "path": "src/components/ui/dropdown-menu.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/dropdown-menu.tsx"
-        },
-        {
-          "path": "src/components/ui/popover.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/popover.tsx"
-        },
-        {
-          "path": "src/components/ui/scroll-area.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/scroll-area.tsx"
-        },
-        {
-          "path": "src/components/ui/separator.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/separator.tsx"
-        },
-        {
-          "path": "src/components/ui/toggle.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/toggle.tsx"
-        },
-        {
-          "path": "src/components/ui/input.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/input.tsx"
-        },
-        {
-          "path": "src/components/ui/tooltip.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/tooltip.tsx"
-        },
-        {
-          "path": "src/components/ui/command.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/command.tsx"
-        },
-        {
-          "path": "src/components/ui/dialog.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/dialog.tsx"
-        },
-        {
-          "path": "src/components/ui/textarea.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/textarea.tsx"
-        },
-        {
-          "path": "src/components/ui/input-group.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/input-group.tsx"
-        },
-        {
-          "path": "src/components/ui/tabs.tsx",
-          "type": "registry:ui",
-          "target": "src/components/ui/tabs.tsx"
         }
       ],
       "registryDependencies": [],
@@ -148,7 +83,7 @@
         "lucide-react@1.26.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -491,10 +426,10 @@
         "@tiptap/extensions@3.29.0",
         "@tiptap/extension-placeholder@3.29.0",
         "@tiptap/extension-node-range@3.29.0",
-        "@tiptap/extension-text-style@3.29.2",
-        "@tiptap/extension-color@3.29.2",
-        "@tiptap/extension-highlight@3.29.2",
-        "@tiptap/extension-text-align@3.29.2",
+        "@tiptap/extension-text-style@3.29.0",
+        "@tiptap/extension-color@3.29.0",
+        "@tiptap/extension-highlight@3.29.0",
+        "@tiptap/extension-text-align@3.29.0",
         "@tiptap/suggestion@3.29.0",
         "@floating-ui/dom@1.8.0",
         "@tiptap/extension-code-block-lowlight@3.29.0",
@@ -502,10 +437,30 @@
         "@tiptap/extension-superscript@3.29.0",
         "@tiptap/markdown@3.29.0",
         "lowlight@3.3.0",
-        "highlight.js@11.11.2"
+        "highlight.js@11.11.2",
+        "@tiptap/extension-blockquote@3.29.0",
+        "@tiptap/extension-bold@3.29.0",
+        "@tiptap/extension-bullet-list@3.29.0",
+        "@tiptap/extension-code@3.29.0",
+        "@tiptap/extension-code-block@3.29.0",
+        "@tiptap/extension-document@3.29.0",
+        "@tiptap/extension-dropcursor@3.29.0",
+        "@tiptap/extension-gapcursor@3.29.0",
+        "@tiptap/extension-hard-break@3.29.0",
+        "@tiptap/extension-heading@3.29.0",
+        "@tiptap/extension-horizontal-rule@3.29.0",
+        "@tiptap/extension-italic@3.29.0",
+        "@tiptap/extension-link@3.29.0",
+        "@tiptap/extension-list-item@3.29.0",
+        "@tiptap/extension-list-keymap@3.29.0",
+        "@tiptap/extension-ordered-list@3.29.0",
+        "@tiptap/extension-paragraph@3.29.0",
+        "@tiptap/extension-strike@3.29.0",
+        "@tiptap/extension-text@3.29.0",
+        "@tiptap/extension-underline@3.29.0"
       ],
       "meta": {
-        "version": "0.1.14"
+        "version": "0.1.15"
       }
     },
     {
@@ -707,10 +662,16 @@
         "@tiptap/extension-drag-handle-react@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "lucide-react@1.26.0",
-        "radix-ui@1.6.6"
+        "radix-ui@1.6.6",
+        "@tiptap/extension-collaboration@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/extension-node-range@3.29.0",
+        "@tiptap/y-tiptap@3.0.9",
+        "y-protocols@1.0.7",
+        "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.1.8"
+        "version": "0.1.9"
       }
     },
     {
@@ -734,10 +695,11 @@
         "https://blockcn.dev/r/editor-core.json"
       ],
       "dependencies": [
-        "@tiptap/core@3.29.0"
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {
@@ -882,10 +844,12 @@
         "@tiptap/extension-image@3.29.0",
         "lucide-react@1.26.0",
         "@tiptap/core@3.29.0",
-        "@tiptap/pm@3.29.0"
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     },
     {
@@ -949,10 +913,13 @@
         "@excalidraw/excalidraw@0.18.1",
         "next-themes@0.4.6",
         "@tiptap/core@3.29.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1011,10 +978,13 @@
         "@tiptap/react@3.29.0",
         "@tiptap/extension-table@3.29.0",
         "lucide-react@1.26.0",
-        "@tiptap/core@3.29.0"
+        "@tiptap/core@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -1194,10 +1164,12 @@
         "@floating-ui/dom@1.8.0",
         "lucide-react@1.26.0",
         "@tiptap/markdown@3.29.0",
-        "@tiptap/pm@3.29.0"
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1260,10 +1232,11 @@
         "y-protocols@1.0.7",
         "@hocuspocus/provider@4.7.0",
         "lucide-react@1.26.0",
-        "y-indexeddb@9.0.12"
+        "y-indexeddb@9.0.12",
+        "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1304,10 +1277,11 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "katex@0.19.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1355,10 +1329,12 @@
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
         "lucide-react@1.26.0",
-        "@tiptap/pm@3.29.0"
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1393,10 +1369,12 @@
         "@tiptap/extension-mention@3.29.0",
         "@tiptap/suggestion@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1428,10 +1406,13 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {
@@ -1520,10 +1501,12 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -1590,10 +1573,15 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
-        "@tiptap/react@3.29.0"
+        "@tiptap/react@3.29.0",
+        "yjs@13.6.33",
+        "@tiptap/y-tiptap@3.0.9",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "y-protocols@1.0.7"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.4"
       }
     },
     {
@@ -1670,10 +1658,12 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
-        "@tiptap/react@3.29.0"
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1725,10 +1715,12 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
-        "@tiptap/react@3.29.0"
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.1"
+        "version": "0.1.2"
       }
     },
     {
@@ -1776,10 +1768,12 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     },
     {
@@ -1838,10 +1832,12 @@
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
         "@tiptap/suggestion@3.29.0",
-        "lucide-react@1.26.0"
+        "lucide-react@1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.2"
+        "version": "0.1.3"
       }
     }
   ]

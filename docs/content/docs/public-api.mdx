@@ -64,7 +64,7 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 | `AutosaveStatus` | `idle`, `dirty`, `saving`, `saved`, or `error`. |
 | `UseAutosaveOptions` | Debounce and flush options for `useAutosave`. |
 | `UseAutosaveResult` | Status, last save time, error, and `flush` from `useAutosave`. |
-| `createBlockcnEditor` | Core blocks, table, and the add-ons you pass. |
+| `createBlockcnEditor` | Core blocks plus the add-ons you pass. Tables come from `table()`. |
 
 ## editor-vanilla
 
@@ -169,9 +169,9 @@ Generated from the TSDoc on `editor/src/index.ts`. `scripts/check-public-docs.mj
 
 | Export | Summary |
 | --- | --- |
-| `mentions` | `@` mentions and the `:` emoji list. |
 | `emoji` | Custom emoji data and recents for the `:` list and the callout grid. |
 | `EmojiOptions` | Options for `emoji()`. |
+| `mentions` | `@` mentions and the `:` emoji list. |
 | `MentionOptions` | Options for the mentions add-on. `fetchMentions` is required. |
 | `createMentionExtensions` | Mention extensions. `fetchMentions` is required. |
 | `mentionExtensions` | Mention extensions with an empty suggestion list. |

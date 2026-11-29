@@ -1,6 +1,6 @@
 import { Editor } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
-import { excalidraw } from "../../components/editor/preset";
+import { excalidraw } from "../../components/editor/excalidrawAddon";
 import { createBlockcnEditor, defineAddon } from "../../editor-core/addon";
 import { collectDrawingDataUrls, exportRegistryOf, serializerFor } from "./registry";
 import { serializeHtmlBody } from "./serialize";

@@ -6,7 +6,6 @@ import type { DemoAddonId } from "@/demo/params";
 export function buildDemoKit(enabled: ReadonlySet<DemoAddonId>, options?: { history?: boolean }) {
   return createBlockcnEditor({
     ...(options?.history === false ? { history: false } : {}),
-    ...(enabled.has("table") ? {} : { preset: "core" as const }),
     addons: demoAddons(enabled),
   });
 }

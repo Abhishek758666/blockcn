@@ -25,7 +25,7 @@ import { pinTiptap } from "./pin-tiptap.mjs";
 import { FULL_APP, MATH_APP } from "./install-apps.mjs";
 
 export const GZIP_LIMIT_KB = 392;
-const PRODUCTION_REGISTRY = "https://blockycn.vercel.app/r/";
+const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
 export const ITEMS = [
   "editor-shell",
   "media-blocks",

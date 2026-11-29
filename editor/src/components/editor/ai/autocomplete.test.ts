@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AskAI, setAskAIPreviewContent } from "../../../editor-core/ai/AskAIExtension";
 import { allowWhileLocked } from "../../../editor-core/lock/EditorLock";
 import { createEditorExtensions } from "../../../editor-core/schema/extensions";
-import { ai } from "../preset";
+import { ai } from "./aiAddon";
 import { aiAutocompleteKey, autocompletePrefix, cleanSuggestion } from "./autocomplete";
 import type { AskAIRequest, AskAITransport } from "./transport";
 

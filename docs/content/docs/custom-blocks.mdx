@@ -6,16 +6,41 @@ icon: Puzzle
 
 An add-on is one object. `defineAddon` takes the extensions, the slash category, the chrome, and a `serializers` map, and stores them on the add-on. It does not register anything globally. `createBlockcnEditor` installs that whole object on one editor, including the serializers. A second editor on the same page keeps its own. There is no separate list to forget.
 
-The default preset is the core blocks: paragraphs, headings, lists, code, and toggles, plus tables. Pass `core` (the same option as `createEditorExtensions`) to leave a core block out. Media, the whiteboard, Ask AI, columns, and collaboration are opt-in. Each add-on factory takes an options object: `table({ resizable, cellBackgrounds })`, `columns({ min, max, resizable })`, `math({ katexOptions })`, `toc({ levels })`, `excalidraw({ theme })`, `ai({ endpoint, transport, actions, systemPrompt })` (`transport` wins over `endpoint`), and `mentions({ fetchMentions, renderItem, trigger })`. `fetchMentions` is required.
+`createBlockcnEditor` (from `editor-shell`) installs the core blocks: paragraphs, headings, lists, quotes, code, callouts, and toggles. Pass `core` (the same option as `createEditorExtensions`) to leave a core block out. Everything else is opt-in. Each add-on factory ships in its own registry item, so you only install what you import:
+
+| Factory | Registry item | Import from |
+| --- | --- | --- |
+| `table()` | `table-toolbar` | `@/components/editor/tableAddon` |
+| `media()` | `media-blocks` | `@/components/editor/mediaAddon` |
+| `excalidraw()` | `excalidraw-block` | `@/components/editor/excalidrawAddon` |
+| `ai()` | `ai-menu` | `@/components/editor/ai/aiAddon` |
+| `columns()` | `columns` | `@/components/editor/addons/columnsAddon` |
+| `math()` | `math` | `@/components/editor/addons/mathAddon` |
+| `mentions()` | `mentions` | `@/components/editor/addons/mentionsAddon` |
+| `toc()` | `toc` | `@/components/editor/addons/tocAddon` |
+| `comments()` | `comments` | `@/components/editor/comments/commentsAddon` |
+| `versions()` | `versions` | `@/components/editor/versions/versionsAddon` |
+| `suggestions()` | `suggestions` | `@/components/editor/suggestions/suggestionsAddon` |
+| `linkPreview()` | `link-preview` | `@/components/editor/linkPreview/linkPreviewAddon` |
+| `footnotes()` | `footnotes` | `@/components/editor/footnotes/footnotesAddon` |
+| `pages()` | `pages` | `@/components/editor/pages/pagesAddon` |
+| `emoji()`, `defineAddon` | `editor-shell` | `@/components/editor/preset` |
+
+Collaboration is an add-on you build from `createCollaborationExtensions` (see below). Each add-on factory takes an options object: `table({ resizable, cellBackgrounds })`, `columns({ min, max, resizable })`, `math({ katexOptions })`, `toc({ levels })`, `excalidraw({ theme })`, `ai({ endpoint, transport, actions, systemPrompt })` (`transport` wins over `endpoint`), and `mentions({ fetchMentions, renderItem, trigger })`. `fetchMentions` is required.
 
 ```tsx
 import { useEditor } from "@/components/editor/useEditor";
 import { Editor } from "@/components/editor/Editor";
-import { ai, columns, createBlockcnEditor, media } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { table } from "@/components/editor/tableAddon";
+import { media } from "@/components/editor/mediaAddon";
+import { columns } from "@/components/editor/addons/columnsAddon";
+import { ai } from "@/components/editor/ai/aiAddon";
 import { createUploadFile } from "@/lib/mediaUpload";
 
 const kit = createBlockcnEditor({
   addons: [
+    table(),
     media({ uploadFile: createUploadFile({ endpoint: "/api/upload" }) }),
     columns(),
     ai({ endpoint: "/api/ai" }),

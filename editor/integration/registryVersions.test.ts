@@ -21,8 +21,8 @@ describe("registry versions", () => {
 
   it("pins registry dependencies to each item's version", () => {
     expect(
-      versionedRegistryDependencies(["https://blockycn.vercel.app/r/editor-core.json"], { "editor-core": "0.1.0" }),
-    ).toEqual(["https://blockycn.vercel.app/r/v0.1.0/editor-core.json"]);
+      versionedRegistryDependencies(["https://blockcn.dev/r/editor-core.json"], { "editor-core": "0.1.0" }),
+    ).toEqual(["https://blockcn.dev/r/v0.1.0/editor-core.json"]);
   });
 
   it("writes the stamp into built JSON and a versioned copy", () => {
@@ -30,7 +30,7 @@ describe("registry versions", () => {
     const item = {
       name: "math",
       meta: { version: "0.1.0" },
-      registryDependencies: ["https://blockycn.vercel.app/r/editor-core.json"],
+      registryDependencies: ["https://blockcn.dev/r/editor-core.json"],
       files: [{ path: "src/components/editor/addons/math.ts", content: "export const math = 1;\n" }],
     };
     writeFileSync(path.join(dir, "editor-core.json"), JSON.stringify({ name: "editor-core", meta: { version: "0.1.0" }, files: [] }));
@@ -39,9 +39,9 @@ describe("registry versions", () => {
       expect(stampRegistry(dir).sort()).toEqual(["editor-core@0.1.0", "math@0.1.0"]);
       const latest = JSON.parse(readFileSync(path.join(dir, "math.json"), "utf8"));
       expect(latest.files[0].content.startsWith("// blockcn math@0.1.0\n")).toBe(true);
-      expect(latest.registryDependencies[0]).toBe("https://blockycn.vercel.app/r/editor-core.json");
+      expect(latest.registryDependencies[0]).toBe("https://blockcn.dev/r/editor-core.json");
       const pinned = JSON.parse(readFileSync(path.join(dir, "v0.1.0/math.json"), "utf8"));
-      expect(pinned.registryDependencies[0]).toBe("https://blockycn.vercel.app/r/v0.1.0/editor-core.json");
+      expect(pinned.registryDependencies[0]).toBe("https://blockcn.dev/r/v0.1.0/editor-core.json");
       expect(stampRegistry(dir).sort()).toEqual(["editor-core@0.1.0", "math@0.1.0"]);
       const again = JSON.parse(readFileSync(path.join(dir, "math.json"), "utf8"));
       expect(again.files[0].content).toBe(latest.files[0].content);

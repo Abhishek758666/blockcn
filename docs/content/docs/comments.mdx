@@ -12,7 +12,7 @@ The comments add-on lets people select text and start a thread on it. Others rep
 ### Install
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/comments.json
+npx shadcn@latest add https://blockcn.dev/r/comments.json
 ```
 
 </Step>
@@ -62,7 +62,7 @@ The formatting toolbar shows an **Add comment** button once the add-on is instal
 </Step>
 </Steps>
 
-With the preset, `comments({ getCurrentUser })` adds the same extensions and mounts `CommentsLayer` as add-on chrome.
+With `createBlockcnEditor`, `comments({ getCurrentUser })` from `@/components/editor/comments/commentsAddon` adds the same extensions and mounts `CommentsLayer` as add-on chrome.
 
 ## What people can do
 

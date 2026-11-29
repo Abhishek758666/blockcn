@@ -22,7 +22,7 @@ Each add-on has up to three parts:
 Skip this step if you don't need tables.
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/table-toolbar.json
+npx shadcn@latest add https://blockcn.dev/r/table-toolbar.json
 ```
 
 </Step>
@@ -176,19 +176,19 @@ Keep `accept` and `maxSize` in step with your backend's limits; the server still
 These are separate registry items. `editor-shell` does not copy them. Install the ones you want:
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/math.json
+npx shadcn@latest add https://blockcn.dev/r/math.json
 ```
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/columns.json
+npx shadcn@latest add https://blockcn.dev/r/columns.json
 ```
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/mentions.json
+npx shadcn@latest add https://blockcn.dev/r/mentions.json
 ```
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/toc.json
+npx shadcn@latest add https://blockcn.dev/r/toc.json
 ```
 
 Math pulls in KaTeX. Columns, mentions and the table of contents are layout and reference blocks most documents do not need. Spread the extension array and pass the slash category, the same way as media:
@@ -229,19 +229,19 @@ KaTeX is about 90 kB gzipped. The math node views call `loadKatex()` from `lib/l
 
 ## Link previews
 
-`linkPreview({ fetchMetadata })` watches for a paste that is only an http(s) URL. A menu offers **Link**, **Mention**, **Bookmark**, and **Embed** when `media({ embedAllowlist })` allows that host. Mention is an inline chip. Bookmark is a card with the title, description, and image. The editor does not fetch the page. `fetchMetadata` does, and a failure falls back to the hostname. Escape inserts a plain link. Typing before you choose drops the URL.
+`linkPreview({ fetchMetadata })` (`link-preview` item, `@/components/editor/linkPreview/linkPreviewAddon`) watches for a paste that is only an http(s) URL. A menu offers **Link**, **Mention**, **Bookmark**, and **Embed** when `media({ embedAllowlist })` allows that host. Mention is an inline chip. Bookmark is a card with the title, description, and image. The editor does not fetch the page. `fetchMetadata` does, and a failure falls back to the hostname. Escape inserts a plain link. Typing before you choose drops the URL.
 
 The example server's `GET /api/unfurl?url=` reads Open Graph, then Twitter tags, then the document title. It allows only `http:` and `https:`, resolves DNS, and refuses a private, loopback, link-local, or metadata address, including one reached by a redirect. The body is capped, the request times out, and the content type must be HTML. A read, write, or upload token is required unless `COLLAB_ALLOW_ANONYMOUS=true`. A successful read is cached. Point the demo at it with `VITE_UNFURL_URL`. Without that, the demo uses the hostname as the title.
 
 ## Footnotes
 
-`footnotes()` adds a reference and a note at the end of the document. The number follows document order and is not stored, so moving a reference renumbers the note. Deleting a reference deletes the note, and one undo brings both back. The slash menu inserts one. The shortcut is Mod-Alt-N, because Mod-Alt-F is find and replace. Pass `shortcut: false` or another binding to change it. Click the number to jump to the note, and the number on the note to jump back.
+`footnotes()` (`footnotes` item, `@/components/editor/footnotes/footnotesAddon`) adds a reference and a note at the end of the document. The number follows document order and is not stored, so moving a reference renumbers the note. Deleting a reference deletes the note, and one undo brings both back. The slash menu inserts one. The shortcut is Mod-Alt-N, because Mod-Alt-F is find and replace. Pass `shortcut: false` or another binding to change it. Click the number to jump to the note, and the number on the note to jump back.
 
 HTML export writes `<sup id="fnref-1">` and `<aside id="fn-1">`, with the attributes HTML import needs to read them back as a reference and a note. Markdown writes `[^1]` and a definition. Word writes a real footnote. The Word note is plain text.
 
 ## Page links
 
-`pages({ fetchPages, createPage, onNavigate })` adds a page mention and a page link. The app owns the page tree and the routing. `fetchPages(query)` supplies the titles. `onNavigate(pageId)` runs when someone opens a page. `createPage(title)` is optional.
+`pages({ fetchPages, createPage, onNavigate })` (`pages` item, `@/components/editor/pages/pagesAddon`) adds a page mention and a page link. The app owns the page tree and the routing. `fetchPages(query)` supplies the titles. `onNavigate(pageId)` runs when someone opens a page. `createPage(title)` is optional.
 
 Type `[[` for an inline mention. The slash menu's Page item uses the same list and inserts a block. The title and icon are stored on the node, so HTML export and a static render still show them when the app is offline. They refresh once after the editor loads. A page the search does not return is marked missing and keeps its last title. A failed search leaves the cache alone. Export does not invent a URL. The HTML carries `data-page-id` and the cached title.
 

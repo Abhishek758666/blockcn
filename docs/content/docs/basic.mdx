@@ -22,7 +22,7 @@ import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
 import { createBlockcnEditor } from "@/components/editor/preset";
 
-const { extensions } = createBlockcnEditor({ preset: "core" });
+const { extensions } = createBlockcnEditor();
 
 export function BlockEditor() {
   const editor = useEditor({ extensions });

@@ -38,6 +38,9 @@
 
 ### Changed
 
+- **Breaking (preset):** `createBlockcnEditor`, `defineAddon`, and `emoji()` ship in `editor-shell` (`@/components/editor/preset`), and each add-on factory ships in its own registry item: `table()` from `@/components/editor/tableAddon`, `suggestions()` from `@/components/editor/suggestions/suggestionsAddon`, and so on (the full list is on [Custom blocks](/docs/custom-blocks)). The preset used to be repo-only, so the docs' samples did not compile after `shadcn add`. `createBlockcnEditor` no longer adds tables by itself: pass `table()` in `addons`. `preset: "core"` is still accepted and changes nothing unless you also pass `table`.
+- The registry moved to `https://blockcn.dev/r`. Every `registryDependencies` URL points there; the landing site proxies `/r/*` to the registry build. Installs from the old `blockycn.vercel.app` URLs keep working while that deployment exists.
+- blockcn is MIT licensed (`LICENSE`).
 - Tables work like Notion's. Hovering a cell shows a grip on its row's start edge and its column's top edge. Click a grip for its menu: Color (text and background), Insert above/below or left/right, Duplicate, Clear contents, and Delete; the first row's menu toggles the header row and the first column's toggles the header column. Drag a grip to reorder; the drop line shows where it lands, and the move is its own undo step. Alt+F10 in a cell focuses the row grip, Tab switches to the column grip, Enter opens the menu, and Arrow keys move the line. On a touch screen the caret's grips stay visible. Cells are tighter (14px text), header cells are medium weight, and a header cell can take a background colour. The default `table()` add-on no longer shows the floating table toolbar, so merge, split, and sort are not in the default UI; `TableToolbar` is still exported. Cells store `textColor` next to `backgroundColor`, and HTML export writes both.
 - The text colour and highlight pickers show the palette only; the custom colour input is gone.
 - Typing is lighter. On the demo document, script time per keystroke dropped by about 40% and the slowest keystrokes by about half (production build, 4× CPU throttle). The formatting toolbar mounts its controls only while there is a selection, so a caret no longer runs a dozen state checks per key. The outline rebuilds when typing pauses, not on every keystroke, and never reads layout inside an editor update. The stats footer repaints at most four times a second (`useDocumentStats(editor, { throttleMs })`; the hook's default is unchanged). A callout's icon and colour menus no longer re-render while you type in it. The closed history panel no longer follows the document. Footnote numbering skips changes that cannot add or remove a footnote, and suggestions are found once per document instead of twice.
@@ -160,6 +163,21 @@
 - footnotes 0.1.0: numbered references, notes at the end of the document, and export.
 - comments 0.1.1: the comments sidebar also lists suggestion cards when that add-on is installed.
 - collaboration 0.1.1: `useCollaboration({ gc: false })` creates the Y.Doc with garbage collection off, which version history needs before the provider connects.
+- editor-shell 0.1.8: `preset.tsx` (`createBlockcnEditor`, `defineAddon`, `emoji()`), now part of the registry.
+- table-toolbar 0.1.3: `tableAddon.ts` (`table()`).
+- media-blocks 0.1.4: `mediaAddon.ts` (`media()`).
+- excalidraw-block 0.1.2: `excalidrawAddon.ts` (`excalidraw()`).
+- ai-menu 0.1.2: `ai/aiAddon.ts` (`ai()`).
+- columns 0.1.2: `addons/columnsAddon.ts` (`columns()`).
+- math 0.1.2: `addons/mathAddon.ts` (`math()`).
+- mentions 0.1.2: `addons/mentionsAddon.ts` (`mentions()`).
+- toc 0.1.1: `addons/tocAddon.ts` (`toc()`).
+- comments 0.1.3: `comments/commentsAddon.ts` (`comments()`).
+- versions 0.1.2: `versions/versionsAddon.ts` (`versions()`).
+- suggestions 0.1.2: `suggestions/suggestionsAddon.ts` (`suggestions()`).
+- link-preview 0.1.1: `linkPreview/linkPreviewAddon.ts` (`linkPreview()`).
+- footnotes 0.1.2: `footnotes/footnotesAddon.ts` (`footnotes()`).
+- pages 0.1.2: `pages/pagesAddon.ts` (`pages()`).
 - Keyboard shortcuts are configurable. `createEditorExtensions` and `createBlockcnEditor` take `shortcuts`, a partial map of command id to a key, a list of keys, or `false`. `DEFAULT_SHORTCUTS` is the full default map, and `formatShortcut` renders `Mod` as ⌘ or Ctrl for tooltips and a help dialog. Bold, italic, and underline tooltips follow the map; StarterKit still handles those three keys.
 - Registry modules no longer read `import.meta.env`. Dev-only warnings use `process.env.NODE_ENV`, and the registry test fails if a shipped file references `import.meta.env` or `src/demo`.
 - Text alignment applies to headings, paragraphs, quotes, callouts, list items, and task items when those blocks are in the schema. `core.textAlign.types` still overrides the list. HTML export writes `text-align`, using `start` when a block is unaligned. Markdown keeps the plain syntax for an unaligned block and wraps an explicit alignment in a `text-align` style. Align buttons stay disabled when the selection is in a block that cannot be aligned.

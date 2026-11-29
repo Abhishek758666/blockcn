@@ -12,7 +12,7 @@ The versions add-on saves snapshots on a timer (every 5 minutes by default) and 
 ### Install
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/versions.json
+npx shadcn@latest add https://blockcn.dev/r/versions.json
 ```
 
 </Step>
@@ -46,7 +46,7 @@ const extensions = [
 ];
 ```
 
-`Editor.Chrome` hides while the editor is read-only, so render `HistoryPanel` next to the editor if viewers should still open history. `versions({ chrome: false })` does the same when you build the editor with `createBlockcnEditor`.
+`Editor.Chrome` hides while the editor is read-only, so render `HistoryPanel` next to the editor if viewers should still open history. `versions({ chrome: false })` from `@/components/editor/versions/versionsAddon` does the same when you build the editor with `createBlockcnEditor`.
 
 </Step>
 </Steps>

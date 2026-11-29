@@ -1,5 +1,6 @@
 import { useCollaboration } from "@/components/editor/collaboration/useCollaboration";
-import { media, createBlockcnEditor } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { media } from "@/components/editor/mediaAddon";
 import { createUploadFile } from "@/lib/mediaUpload";
 
 function bearer(): Record<string, string> {

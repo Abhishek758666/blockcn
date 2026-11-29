@@ -1,4 +1,5 @@
-import { createBlockcnEditor, mentions } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { mentions } from "@/components/editor/addons/mentionsAddon";
 
 export const kit = createBlockcnEditor({
   addons: [

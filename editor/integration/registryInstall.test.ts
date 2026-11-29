@@ -7,10 +7,10 @@ import { GZIP_LIMIT_KB, mainChunkGzipKb, rewriteRegistryText } from "../../scrip
 
 describe("registry install check", () => {
   it("rewrites production registry URLs onto the local server", () => {
-    const text = '{"registryDependencies":["https://blockycn.vercel.app/r/editor-core.json"]}';
+    const text = '{"registryDependencies":["https://blockcn.dev/r/editor-core.json"]}';
     const rewritten = rewriteRegistryText(text, "http://127.0.0.1:9");
     expect(rewritten).toContain("http://127.0.0.1:9/editor-core.json");
-    expect(rewritten).not.toContain("blockycn.vercel.app");
+    expect(rewritten).not.toContain("blockcn.dev");
   });
 
   it("measures the Vite index chunk and keeps the install limit at 392 KB", () => {

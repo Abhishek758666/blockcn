@@ -1,21 +1,20 @@
 import type { ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import {
-  ai,
-  columns,
-  comments,
-  excalidraw,
-  footnotes,
-  linkPreview,
-  pages,
-  versions,
-  suggestions,
-  math,
-  media,
-  mentions,
-  toc,
-  type BlockcnAddon,
-} from "@/components/editor/preset";
+import type { BlockcnAddon } from "@/components/editor/preset";
+import { table } from "@/components/editor/tableAddon";
+import { media } from "@/components/editor/mediaAddon";
+import { excalidraw } from "@/components/editor/excalidrawAddon";
+import { ai } from "@/components/editor/ai/aiAddon";
+import { columns } from "@/components/editor/addons/columnsAddon";
+import { math } from "@/components/editor/addons/mathAddon";
+import { mentions } from "@/components/editor/addons/mentionsAddon";
+import { toc } from "@/components/editor/addons/tocAddon";
+import { comments } from "@/components/editor/comments/commentsAddon";
+import { versions } from "@/components/editor/versions/versionsAddon";
+import { suggestions } from "@/components/editor/suggestions/suggestionsAddon";
+import { linkPreview } from "@/components/editor/linkPreview/linkPreviewAddon";
+import { footnotes } from "@/components/editor/footnotes/footnotesAddon";
+import { pages } from "@/components/editor/pages/pagesAddon";
 import {
   createUploadFile,
   DEFAULT_UPLOAD_ACCEPT,
@@ -66,9 +65,10 @@ export function demoCommentUser(editor: Editor) {
   return { id: "local-user", name: "You" };
 }
 
-/** The demo's opt-in add-ons. Table comes from the default preset. Collaboration stays out. */
+/** The demo's add-ons, table first (its slash category leads). Collaboration stays out. */
 export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNode>[] {
   const all: BlockcnAddon<ReactNode>[] = [
+    table(),
     media({
       // The starter document embeds a map. google.com covers Maps embeds
       // (www.google.com/maps and maps.google.com).

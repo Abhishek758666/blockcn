@@ -86,6 +86,6 @@ it("the registry entry points at files that exist", () => {
     registryDependencies: string[];
   };
   expect(entry.name).toBe("banner");
-  expect(entry.registryDependencies).toContain("https://blockycn.vercel.app/r/editor-shell.json");
+  expect(entry.registryDependencies).toContain("https://blockcn.dev/r/editor-shell.json");
   for (const file of entry.files) readFileSync(path.join(root, file.path), "utf8");
 });

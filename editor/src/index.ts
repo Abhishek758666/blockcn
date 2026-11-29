@@ -113,69 +113,97 @@ export {
 export {
   /** Ask AI add-on. `transport` wins over `endpoint`. @category ai-menu */
   ai,
+  /** Options for the Ask AI add-on. @category ai-menu */
+  type AiOptions,
+} from "./components/editor/ai/aiAddon";
+export {
   /** Resizable column layout add-on. @category columns */
   columns,
+  /** Options for the columns add-on. @category columns */
+  type ColumnsOptions,
+} from "./components/editor/addons/columnsAddon";
+export {
   /** Comment threads anchored to text, with the composer and thread popover. @category comments */
   comments,
-  /** Core blocks, table, and the add-ons you pass. @category editor-shell */
+  /** `comments()` options, plus `chrome: false` to mount the popover yourself. @category comments */
+  type CommentsAddonOptions,
+} from "./components/editor/comments/commentsAddon";
+export {
+  /** Core blocks plus the add-ons you pass. Tables come from `table()`. @category editor-shell */
   createBlockcnEditor,
   /** Stores extensions, slash entries, chrome, and serializers on one add-on. @category editor-core */
   defineAddon,
-  /** Whiteboard add-on. @category excalidraw-block */
-  excalidraw,
-  /** KaTeX block and inline math add-on. @category math */
-  math,
-  /** Image, video, audio, file, and link add-on. @category media-blocks */
-  media,
-  /** `@` mentions and the `:` emoji list. @category mentions */
-  mentions,
   /** Custom emoji data and recents for the `:` list and the callout grid. @category mentions */
   emoji,
   /** Options for `emoji()`. @category mentions */
   type EmojiOptions,
+  /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */
+  type BlockcnAddon,
+} from "./components/editor/preset";
+export {
+  /** Whiteboard add-on. @category excalidraw-block */
+  excalidraw,
+  /** Options for the whiteboard add-on. @category excalidraw-block */
+  type ExcalidrawOptions,
+} from "./components/editor/excalidrawAddon";
+export {
+  /** KaTeX block and inline math add-on. @category math */
+  math,
+  /** Options for the math add-on. @category math */
+  type MathOptions,
+} from "./components/editor/addons/mathAddon";
+export {
+  /** Image, video, audio, file, and link add-on. @category media-blocks */
+  media,
+} from "./components/editor/mediaAddon";
+export {
+  /** `@` mentions and the `:` emoji list. @category mentions */
+  mentions,
+  /** Options for the mentions add-on. `fetchMentions` is required. @category mentions */
+  type MentionOptions,
+} from "./components/editor/addons/mentionsAddon";
+export {
   /** Table add-on, including the row and column toolbar. @category table-toolbar */
   table,
+  /** Options for the table add-on. @category table-toolbar */
+  type TableOptions,
+} from "./components/editor/tableAddon";
+export {
   /** Table-of-contents block add-on. @category toc */
   toc,
+  /** Options for the table-of-contents add-on. @category toc */
+  type TocOptions,
+} from "./components/editor/addons/tocAddon";
+export {
   /** Version history add-on. Pass `chrome: false` to mount `HistoryPanel` yourself. @category versions */
   versions,
+  /** `versions()` options, plus `chrome: false` to mount the panel yourself. @category versions */
+  type VersionsAddonOptions,
+} from "./components/editor/versions/versionsAddon";
+export {
   /** Suggestion mode. Pass `chrome: false` to mount `SuggestionModeToggle` yourself. @category suggestions */
   suggestions,
+  /** `suggestions()` options, plus `chrome: false` to mount the toggle yourself. @category suggestions */
+  type SuggestionsAddonOptions,
+} from "./components/editor/suggestions/suggestionsAddon";
+export {
   /** Paste menu for a lone URL. The app fetches metadata. @category link-preview */
   linkPreview,
   /** Options for `linkPreview()`. @category link-preview */
   type LinkPreviewOptions,
+} from "./components/editor/linkPreview/linkPreviewAddon";
+export {
   /** Footnote references and a list at the end of the document. @category footnotes */
   footnotes,
   /** Options for `footnotes()`. @category footnotes */
   type FootnoteOptions,
+} from "./components/editor/footnotes/footnotesAddon";
+export {
   /** Page links. The app owns the page tree, search, and routing. @category pages */
   pages,
   /** Options for `pages()`. `fetchPages` is required. @category pages */
   type PagesOptions,
-  /** Options for the Ask AI add-on. @category ai-menu */
-  type AiOptions,
-  /** One add-on: extensions, slash, chrome, and serializers. @category editor-core */
-  type BlockcnAddon,
-  /** Options for the columns add-on. @category columns */
-  type ColumnsOptions,
-  /** `comments()` options, plus `chrome: false` to mount the popover yourself. @category comments */
-  type CommentsAddonOptions,
-  /** Options for the whiteboard add-on. @category excalidraw-block */
-  type ExcalidrawOptions,
-  /** Options for the math add-on. @category math */
-  type MathOptions,
-  /** Options for the mentions add-on. `fetchMentions` is required. @category mentions */
-  type MentionOptions,
-  /** Options for the table add-on. @category table-toolbar */
-  type TableOptions,
-  /** Options for the table-of-contents add-on. @category toc */
-  type TocOptions,
-  /** `versions()` options, plus `chrome: false` to mount the panel yourself. @category versions */
-  type VersionsAddonOptions,
-  /** `suggestions()` options, plus `chrome: false` to mount the toggle yourself. @category suggestions */
-  type SuggestionsAddonOptions,
-} from "./components/editor/preset";
+} from "./components/editor/pages/pagesAddon";
 export {
   /** Schema version stored on a document and used by migrations. @category editor-core */
   BLOCKCN_SCHEMA_VERSION,

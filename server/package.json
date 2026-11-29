@@ -1,6 +1,7 @@
 {
   "name": "blockcn-ai-server",
   "version": "0.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Example Node/Express backend for the editor's addons: POST /api/ai (ai-menu, backed by Gemini; streamed plain text), a Hocuspocus WebSocket at /collaboration (collaboration addon, Yjs documents persisted to disk), and an optional POST /api/upload for media blocks (ENABLE_UPLOADS=true).",

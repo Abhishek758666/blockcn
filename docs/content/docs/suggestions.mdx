@@ -12,7 +12,7 @@ Suggestion mode records edits instead of applying them. A reader accepts or reje
 ### Install
 
 ```npm
-npx shadcn@latest add https://blockycn.vercel.app/r/suggestions.json
+npx shadcn@latest add https://blockcn.dev/r/suggestions.json
 ```
 
 The comments add-on is optional. When both are installed, suggestion cards render inside the comments sidebar.
@@ -25,9 +25,12 @@ The comments add-on is optional. When both are installed, suggestion cards rende
 `getCurrentUser` returns `{ id, name, color? }`. Without a user, suggesting mode applies edits directly. `chrome: false` keeps the toggle out of `Editor.Chrome`, which hides while the editor is read-only.
 
 ```tsx
+"use client";
+
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createBlockcnEditor, suggestions } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { suggestions } from "@/components/editor/suggestions/suggestionsAddon";
 import { SuggestionCards } from "@/components/editor/suggestions/SuggestionCards";
 import { SuggestionModeToggle } from "@/components/editor/suggestions/SuggestionModeToggle";
 

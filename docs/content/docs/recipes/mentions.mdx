@@ -9,7 +9,8 @@ icon: Users
 This page's code block is `examples/recipes/mentions.ts`. `pnpm --dir docs typecheck` compiles that file and fails if this block drifts.
 
 ```ts
-import { createBlockcnEditor, mentions } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { mentions } from "@/components/editor/addons/mentionsAddon";
 
 export const kit = createBlockcnEditor({
   addons: [

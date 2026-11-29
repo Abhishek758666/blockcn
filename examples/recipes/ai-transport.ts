@@ -1,5 +1,6 @@
 import type { AskAITransport } from "@/components/editor/ai/transport";
-import { ai, createBlockcnEditor } from "@/components/editor/preset";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { ai } from "@/components/editor/ai/aiAddon";
 
 const transport: AskAITransport = async function* (request, { signal }) {
   const response = await fetch("/api/ai", {

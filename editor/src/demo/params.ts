@@ -1,4 +1,4 @@
-/** Add-ons the demo bar can turn off. `table` is the default preset, not `demoAddons()`. */
+/** Add-ons the demo bar can turn off. `table` is one of `demoAddons()`, listed last to keep the bar's order. */
 export const DEMO_ADDON_IDS = ["media", "excalidraw", "ai", "columns", "math", "mentions", "toc", "comments", "versions", "suggestions", "table"] as const;
 
 export type DemoAddonId = (typeof DEMO_ADDON_IDS)[number];

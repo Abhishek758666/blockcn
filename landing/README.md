@@ -1,6 +1,6 @@
 # blockcn — landing page
 
-Marketing site for **blockcn**, a Notion-style block editor for shadcn/ui built on Tiptap. The editor itself lives in `../editor` and is distributed as a shadcn registry at <https://blockycn.vercel.app/r/registry.json>.
+Marketing site for **blockcn**, a Notion-style block editor for shadcn/ui built on Tiptap. The editor itself lives in `../editor` and is distributed as a shadcn registry at <https://blockcn.dev/r/registry.json>.
 
 ## Develop
 

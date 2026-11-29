@@ -14,12 +14,12 @@ CSS files get a block comment with the same text. The comment sits under a `"use
 
 ## Pinned URLs
 
-Latest is `https://blockycn.vercel.app/r/<item>.json`. The same build also writes `https://blockycn.vercel.app/r/v0.1.0/<item>.json`. A pinned URL depends on the pinned URLs of the items it needs, so adding `v0.1.0/math.json` does not follow a newer `editor-core`.
+Latest is `https://blockcn.dev/r/<item>.json`. The same build also writes `https://blockcn.dev/r/v0.1.0/<item>.json`. A pinned URL depends on the pinned URLs of the items it needs, so adding `v0.1.0/math.json` does not follow a newer `editor-core`.
 
 ## See the diff
 
 ```bash
-npx shadcn@latest add https://blockycn.vercel.app/r/math.json --diff
+npx shadcn@latest add https://blockcn.dev/r/math.json --diff
 ```
 
 `shadcn diff` is the same check; current shadcn asks you to use `add --diff`.
@@ -27,7 +27,7 @@ npx shadcn@latest add https://blockycn.vercel.app/r/math.json --diff
 ## Pull an update
 
 ```bash
-npx shadcn@latest add https://blockycn.vercel.app/r/math.json --overwrite
+npx shadcn@latest add https://blockcn.dev/r/math.json --overwrite
 ```
 
 `--overwrite` replaces that item's files with the registry copy. Run it per item. Add `--diff` first when you want to read the change before replacing.

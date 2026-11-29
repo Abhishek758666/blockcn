@@ -6,6 +6,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 
+/** The comments add-on's command, typed here so the shell compiles without that add-on installed. */
+type OptionalCommentCommand = { startComment?: () => boolean };
+
 function keepSelection(event: MouseEvent) {
   event.preventDefault();
 }
@@ -22,7 +25,7 @@ export function CommentButton() {
     editor,
     selector: ({ editor: current }) => {
       try {
-        return current.can().startComment?.() ?? false;
+        return (current.can() as unknown as OptionalCommentCommand).startComment?.() ?? false;
       } catch {
         return false;
       }
@@ -37,7 +40,7 @@ export function CommentButton() {
           disabled={!enabled}
           aria-label={label}
           onMouseDown={keepSelection}
-          onPressedChange={() => editor.commands.startComment?.()}
+          onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
         >
           <MessageSquarePlus className="size-4" />
         </Toggle>

@@ -78,8 +78,8 @@ export function suggestionMode(editor: Editor): SuggestionMode {
 
 export const Suggestions = Extension.create<SuggestionsOptions, SuggestionsStorage>({
   name: "suggestions",
-  // Run before other append transactions (footnote reconcile, trailing
-  // paragraph) so a tracked deletion is restored before they treat it as gone.
+  // Run before other append transactions (such as the trailing paragraph)
+  // so a tracked deletion is restored before they treat it as gone.
   priority: 1000,
 
   addOptions() {

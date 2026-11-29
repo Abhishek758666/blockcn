@@ -36,7 +36,7 @@ describe("registry install check", () => {
   });
 
   it("installs every item, including the ones the first install check skipped", () => {
-    for (const name of ["suggestions", "versions", "pages", "footnotes", "link-preview", "editor-vanilla", "comments"]) {
+    for (const name of ["suggestions", "versions", "pages", "link-preview", "editor-vanilla", "comments"]) {
       expect(ALL_ITEMS).toContain(name);
     }
     expect(ALL_ITEMS).not.toContain("editor-ui");

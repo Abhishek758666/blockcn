@@ -1219,7 +1219,7 @@
       "content": [
         {
           "type": "text",
-          "text": "Mentions, emoji, pages and footnotes"
+          "text": "Mentions, emoji and pages"
         }
       ]
     },
@@ -1290,16 +1290,6 @@
         },
         {
           "type": "text",
-          "text": ", and Ctrl/⌘+Alt+N to add a footnote"
-        },
-        {
-          "type": "footnoteReference",
-          "attrs": {
-            "id": "starter-footnote"
-          }
-        },
-        {
-          "type": "text",
           "text": "."
         }
       ]
@@ -1343,23 +1333,6 @@
         {
           "type": "text",
           "text": " and choose Ask AI, or select some text and press Ask AI, to draft, rewrite, summarise or continue."
-        }
-      ]
-    },
-    {
-      "type": "footnote",
-      "attrs": {
-        "id": "starter-footnote"
-      },
-      "content": [
-        {
-          "type": "paragraph",
-          "content": [
-            {
-              "type": "text",
-              "text": "Footnotes gather at the end of the page, numbered in order."
-            }
-          ]
         }
       ]
     }

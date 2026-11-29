@@ -5,7 +5,6 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { createFootnoteExtensions } from "../footnotes/footnotes";
 import { serializeHtmlBody, serializeMarkdown } from "../../../lib/export/serialize";
 import { suggestionItems } from "./suggestionModel";
 import { createSuggestionExtensions, suggestionMode } from "./suggestionExtension";
@@ -215,33 +214,6 @@ describe("audit round 2: suggestion tracking (known bugs)", () => {
     select(editor, 2, 3);
     editor.commands.deleteSelection();
     expect(ids(editor).length).toBeGreaterThan(0);
-  });
-
-  it("T2 a tracked footnote deletion keeps the note", () => {
-    const editor = new Editor({
-      extensions: [
-        ...createEditorExtensions(),
-        ...createFootnoteExtensions(),
-        ...createSuggestionExtensions({ getCurrentUser: () => ada }),
-      ],
-      content: "<p></p>",
-    });
-    editors.push(editor);
-    editor.commands.insertFootnote();
-    editor.commands.setSuggestionMode("suggesting");
-    let pos = -1;
-    editor.state.doc.descendants((node, at) => {
-      if (node.type.name === "footnoteReference") pos = at;
-    });
-    editor.view.dispatch(editor.state.tr.delete(pos, pos + 1));
-    let note = false;
-    let ref = false;
-    editor.state.doc.descendants((node) => {
-      if (node.type.name === "footnote") note = true;
-      if (node.type.name === "footnoteReference") ref = true;
-    });
-    expect(ref).toBe(true);
-    expect(note).toBe(true);
   });
 
   it("T1 tracks a multi-paragraph paste and not Enter", () => {

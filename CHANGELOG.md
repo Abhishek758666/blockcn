@@ -252,6 +252,12 @@
 
 ### Breaking
 
+#### The footnotes add-on is removed
+
+[How to upgrade](/docs/upgrading#footnotes-removed).
+
+The `footnotes` registry item, `footnotes()` and `FootnoteOptions` are gone, along with the footnote slash item, the Mod-Alt-N shortcut, and Word export of footnotes. If you installed it, delete `src/components/editor/footnotes/` and remove `footnotes()` from your add-ons. Documents that already contain `footnoteReference` or `footnote` nodes still load: those nodes are kept unchanged in `getJSON()`, so saving does not lose them, but the editor does not show their text. The comments add-on's `exportAs: "footnotes"` is unrelated and unchanged.
+
 #### Add-on serializers are per editor
 
 [How to upgrade](/docs/upgrading#serializers).

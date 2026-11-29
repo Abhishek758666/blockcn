@@ -88,7 +88,7 @@ export function prepareWordHtml(html: string, schema?: Schema): { html: string; 
     for (const child of [...el.children]) visit(child);
     if (el === doc.body) return;
     const tag = el.tagName.toLowerCase();
-    // `data-blockcn-content` marks a block's content inside this editor's HTML export (a callout's or a footnote's body).
+    // `data-blockcn-content` marks a block's content inside this editor's HTML export (a callout's body).
     if (KNOWN_TAGS.has(tag) || parses(el) || el.hasAttribute("data-blockcn-content")) return;
     // Text wrappers with no block of their own: a toggle's title and a caption become paragraphs, a figure is unwrapped.
     if (tag === "summary" || tag === "figcaption") {

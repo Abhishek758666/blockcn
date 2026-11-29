@@ -1724,59 +1724,6 @@
       }
     },
     {
-      "name": "footnotes",
-      "type": "registry:component",
-      "title": "Footnotes",
-      "description": "An inline footnote reference, numbered in document order, and a note at the end of the document. Insert with the slash menu or Mod-Alt-N (Mod-Alt-F is find and replace). HTML export uses anchors, Markdown uses [^1], and Word uses a real footnote.",
-      "files": [
-        {
-          "path": "src/components/editor/footnotes/numbering.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/footnotes/numbering.ts"
-        },
-        {
-          "path": "src/components/editor/footnotes/nodes.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/footnotes/nodes.ts"
-        },
-        {
-          "path": "src/components/editor/footnotes/views.tsx",
-          "type": "registry:component",
-          "target": "src/components/editor/footnotes/views.tsx"
-        },
-        {
-          "path": "src/components/editor/footnotes/serialize.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/footnotes/serialize.ts"
-        },
-        {
-          "path": "src/components/editor/footnotes/footnotes.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/footnotes/footnotes.ts"
-        },
-        {
-          "path": "src/components/editor/footnotes/footnotesAddon.ts",
-          "type": "registry:lib",
-          "target": "src/components/editor/footnotes/footnotesAddon.ts"
-        }
-      ],
-      "registryDependencies": [
-        "https://blockcn.dev/r/editor-core.json",
-        "https://blockcn.dev/r/editor-shell.json"
-      ],
-      "dependencies": [
-        "@tiptap/core@3.29.0",
-        "@tiptap/pm@3.29.0",
-        "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
-        "@tiptap/extension-bubble-menu@3.29.0",
-        "@tiptap/extension-floating-menu@3.29.0"
-      ],
-      "meta": {
-        "version": "0.1.3"
-      }
-    },
-    {
       "name": "pages",
       "type": "registry:component",
       "title": "Page links",

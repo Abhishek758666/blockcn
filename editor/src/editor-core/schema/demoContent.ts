@@ -52,9 +52,6 @@ function listItem(type: "listItem" | "taskItem", value: string, attrs?: Record<s
   return { type, attrs, content: [paragraph([text(value)])] };
 }
 
-/** The demo's one footnote. The reference and the note share this id. */
-const FOOTNOTE_ID = "starter-footnote";
-
 /**
  * Starter document: a short tour with one example of every block, inline
  * node, and mark the slash menu (and `@`, `:`, `[[`) can insert. Each section
@@ -255,7 +252,7 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       attrs: { src: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3532.2192281806306!2d85.34623757526249!3d27.710516725352043!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb191aaaaaaaab%3A0x424c7d0a60df9091!2sPashupatinath%20Temple!5e0!3m2!1sen!2snp!4v1795792131560!5m2!1sen!2snp", width: 600, height: 450, style: "border:0;", allowfullscreen: "", loading: "lazy", referrerpolicy: "strict-origin-when-cross-origin" },
     },
 
-    heading(2, "Mentions, emoji, pages and footnotes"),
+    heading(2, "Mentions, emoji and pages"),
     paragraph([
       text("Type "),
       text("@", [{ type: "code" }]),
@@ -267,18 +264,10 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       text("[[", [{ type: "code" }]),
       text(" to link a page like "),
       { type: "pageMention", attrs: { id: "notes", title: "Notes", icon: "📝" } },
-      text(", and Ctrl/⌘+Alt+N to add a footnote"),
-      { type: "footnoteReference", attrs: { id: FOOTNOTE_ID } },
       text("."),
     ]),
     { type: "pageLink", attrs: { id: "welcome", title: "Welcome", icon: "📄" } },
     heading(2, "Write with AI"),
     commands(["/"], "Press ", " and choose Ask AI, or select some text and press Ask AI, to draft, rewrite, summarise or continue."),
-
-    {
-      type: "footnote",
-      attrs: { id: FOOTNOTE_ID },
-      content: [paragraph([text("Footnotes gather at the end of the page, numbered in order.")])],
-    },
   ],
 };

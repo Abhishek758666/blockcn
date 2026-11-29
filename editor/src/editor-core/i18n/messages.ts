@@ -70,7 +70,6 @@ export const defaultMessages = {
       mention: { label: "Mention", description: "Mention someone with @" },
       emoji: { label: "Emoji", description: "Insert an emoji with :" },
       tocBlock: { label: "Table of contents", description: "A list of headings in this page" },
-      footnote: { label: "Footnote", description: "A note at the end of the page" },
       pageLink: { label: "Page", description: "Link to another page" },
       "ask-ai": { label: "Ask AI", description: "Write, brainstorm, or continue with AI" },
     } as Record<string, { label?: string; description?: string; keywords?: string[] }>,
@@ -709,13 +708,6 @@ export const defaultMessages = {
     mention: "Mention",
     bookmark: "Bookmark",
     embed: "Embed",
-  },
-
-  footnotes: {
-    /** `{n}` is the note's number. Accessible name of a reference. */
-    note: "Footnote {n}",
-    /** Returns from the note to its reference. */
-    back: "Back to reference",
   },
 
   pages: {

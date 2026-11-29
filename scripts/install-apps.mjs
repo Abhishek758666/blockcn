@@ -104,14 +104,13 @@ export function BlockEditor() {
 `;
 
 
-/** FULL_APP plus the add-ons it leaves out: suggestions, versions, pages, footnotes, link preview, and the vanilla mount. */
+/** FULL_APP plus the add-ons it leaves out: suggestions, versions, pages, link preview, and the vanilla mount. */
 export const ALL_APP = (() => {
   const extraImports = `
 import { createSuggestionExtensions, SuggestionModeToggle, SuggestionCards } from "@/components/editor/suggestions/suggestions";
 import { createVersionExtensions, createMemoryVersionStore } from "@/components/editor/versions/versions";
 import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
 import { createPageExtensions } from "@/components/editor/pages/pages";
-import { createFootnoteExtensions } from "@/components/editor/footnotes/footnotes";
 import { createLinkPreviewExtensions, LinkPreviewMenu } from "@/components/editor/linkPreview/linkPreview";
 import { mountBlockcnEditor } from "@/editor-vanilla/mount";
 void mountBlockcnEditor;
@@ -124,7 +123,6 @@ void mountBlockcnEditor;
   ...createSuggestionExtensions({ getCurrentUser: () => ({ id: "ada", name: "Ada" }) }),
   ...createVersionExtensions({ storage: createMemoryVersionStore(), getCurrentUser: () => ({ id: "ada", name: "Ada" }) }),
   ...createPageExtensions({ fetchPages: async () => [{ id: "p1", title: "Roadmap" }] }),
-  ...createFootnoteExtensions(),
   ...createLinkPreviewExtensions(),
 ];`,
     ],

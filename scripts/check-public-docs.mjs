@@ -27,7 +27,6 @@ export const CATEGORIES = [
   "versions",
   "suggestions",
   "link-preview",
-  "footnotes",
   "pages",
 ];
 

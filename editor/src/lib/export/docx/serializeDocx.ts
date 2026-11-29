@@ -4,7 +4,6 @@ import {
   BorderStyle,
   Document,
   ExternalHyperlink,
-  FootnoteReferenceRun,
   HeadingLevel,
   ImageRun,
   LevelFormat,
@@ -39,7 +38,6 @@ type ImageKind = "png" | "jpg" | "gif" | "bmp";
 type Walk = {
   serializers?: SerializerMap;
   rtl: boolean;
-  root: JSONContent;
   /** Ordered lists so far: each is its own numbering instance, so a new list counts from its start again. */
   lists: number;
   /** `start` values other than 1, each registered as its own numbering definition. */
@@ -140,38 +138,11 @@ function runFor(node: JSONContent, extra?: { bold?: boolean; italics?: boolean }
   return new TextRun(options);
 }
 
-function findNode(root: JSONContent | undefined, type: string, id: string): JSONContent | undefined {
-  if (!root) return undefined;
-  if (root.type === type && String(root.attrs?.id ?? "") === id) return root;
-  for (const child of root.content ?? []) {
-    const found = findNode(child, type, id);
-    if (found) return found;
-  }
-  return undefined;
-}
-
-function noteParagraphs(note: JSONContent | undefined): Paragraph[] {
-  const blocks = (note?.content ?? []).flatMap((block) => {
-    const text = nodeText(block).replace(/\s+/g, " ").trim();
-    return text ? [new Paragraph(text)] : [];
-  });
-  return blocks.length ? blocks : [new Paragraph(" ")];
-}
-
-function inline(
-  nodes: JSONContent[] | undefined,
-  extra?: { bold?: boolean; italics?: boolean },
-  root?: JSONContent,
-) {
-  const parts: (TextRun | ExternalHyperlink | OmmlMath | ImageRun | FootnoteReferenceRun)[] = [];
+function inline(nodes: JSONContent[] | undefined, extra?: { bold?: boolean; italics?: boolean }) {
+  const parts: (TextRun | ExternalHyperlink | OmmlMath | ImageRun)[] = [];
   for (const node of nodes ?? []) {
     if (node.type === "hardBreak") {
       parts.push(new TextRun({ break: 1 }));
-      continue;
-    }
-    if (node.type === "footnoteReference") {
-      const note = findNode(root, "footnote", attrString(node, "id") ?? "");
-      parts.push(new FootnoteReferenceRun({ children: noteParagraphs(note) }));
       continue;
     }
     if (node.type === "inlineMath") {
@@ -390,7 +361,7 @@ async function listItem(node: JSONContent, level: number, walk: Walk, reference:
     if (!numbered && child.type === "paragraph") {
       numbered = true;
       out.push(
-        paragraph(child, inline(child.content, undefined, walk.root), {
+        paragraph(child, inline(child.content), {
           bidirectional: walk.rtl || undefined,
           numbering: { reference, level: depth, instance },
         }),
@@ -413,7 +384,7 @@ async function taskItem(node: JSONContent, level: number, walk: Walk): Promise<B
     if (!marked && child.type === "paragraph") {
       marked = true;
       out.push(
-        paragraph(child, [new TextRun(box), ...inline(child.content, undefined, walk.root)], {
+        paragraph(child, [new TextRun(box), ...inline(child.content)], {
           bidirectional: walk.rtl || undefined,
           indent: { start: 720 * (Math.min(level, 5) + 1) },
         }),
@@ -431,28 +402,28 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
     const rendered = await custom(node, {
       level,
       renderBlocks: (nodes) => blocksOf(nodes, level, walk),
-      renderInline: (nodes) => inline(nodes, undefined, walk.root),
+      renderInline: (nodes) => inline(nodes),
     });
     return rendered as Block[];
   }
   if (node.type === "heading") {
     const index = Math.min(6, Math.max(1, attrNumber(node, "level") ?? 1)) - 1;
     return [
-      paragraph(node, inline(node.content, undefined, walk.root), {
+      paragraph(node, inline(node.content), {
         heading: HEADINGS[index],
         bidirectional: walk.rtl || undefined,
       }),
     ];
   }
   if (node.type === "paragraph") {
-    return [paragraph(node, inline(node.content, undefined, walk.root), { bidirectional: walk.rtl || undefined })];
+    return [paragraph(node, inline(node.content), { bidirectional: walk.rtl || undefined })];
   }
   if (node.type === "blockquote") {
     const inner: Block[] = [];
     for (const child of node.content ?? []) {
       if (child.type === "paragraph") {
         inner.push(
-          paragraph(child, inline(child.content, { italics: true }, walk.root), {
+          paragraph(child, inline(child.content, { italics: true }), {
             bidirectional: walk.rtl || undefined,
             border: quoteBorder(),
             indent: { start: 200 },
@@ -478,7 +449,7 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
     const [first, ...rest] = node.content ?? [];
     const head =
       first?.type === "paragraph"
-        ? [paragraph(first, [new TextRun(`${emoji} `), ...inline(first.content, undefined, walk.root)], { bidirectional: walk.rtl || undefined })]
+        ? [paragraph(first, [new TextRun(`${emoji} `), ...inline(first.content)], { bidirectional: walk.rtl || undefined })]
         : [new Paragraph({ bidirectional: walk.rtl || undefined, children: [new TextRun(emoji)] }), ...(first ? await blockOf(first, level, walk) : [])];
     const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
     return [
@@ -504,7 +475,7 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
     const [summary, ...rest] = node.content ?? [];
     const head =
       summary?.type === "paragraph"
-        ? [paragraph(summary, inline(summary.content, { bold: true }, walk.root), { bidirectional: walk.rtl || undefined })]
+        ? [paragraph(summary, inline(summary.content, { bold: true }), { bidirectional: walk.rtl || undefined })]
         : summary
           ? await blockOf(summary, level, walk)
           : [];
@@ -561,7 +532,6 @@ async function blockOf(node: JSONContent, level: number, walk: Walk): Promise<Bl
       }),
     ];
   }
-  if (node.type === "footnote" || node.type === "footnoteReference") return [];
   if (node.type === "unknownBlock" || node.type === "unknownInline") {
     return [new Paragraph({ children: [new TextRun("Unsupported block")] })];
   }
@@ -635,7 +605,7 @@ export async function serializeDocx(
   doc: JSONContent,
   options: { serializers?: SerializerMap; rtl?: boolean } = {},
 ): Promise<Uint8Array> {
-  const walk: Walk = { serializers: options.serializers, rtl: options.rtl ?? false, root: doc, lists: 0, numberStarts: new Set() };
+  const walk: Walk = { serializers: options.serializers, rtl: options.rtl ?? false, lists: 0, numberStarts: new Set() };
   const children = await blocksOf(doc.type === "doc" ? doc.content : [doc], 0, walk);
   const file = new Document({
     title: documentTitle(doc),

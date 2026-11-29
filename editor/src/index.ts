@@ -193,12 +193,6 @@ export {
   type LinkPreviewOptions,
 } from "./components/editor/linkPreview/linkPreviewAddon";
 export {
-  /** Footnote references and a list at the end of the document. @category footnotes */
-  footnotes,
-  /** Options for `footnotes()`. @category footnotes */
-  type FootnoteOptions,
-} from "./components/editor/footnotes/footnotesAddon";
-export {
   /** Page links. The app owns the page tree, search, and routing. @category pages */
   pages,
   /** Options for `pages()`. `fetchPages` is required. @category pages */

@@ -13,7 +13,6 @@ import { comments } from "@/components/editor/comments/commentsAddon";
 import { versions } from "@/components/editor/versions/versionsAddon";
 import { suggestions } from "@/components/editor/suggestions/suggestionsAddon";
 import { linkPreview } from "@/components/editor/linkPreview/linkPreviewAddon";
-import { footnotes } from "@/components/editor/footnotes/footnotesAddon";
 import { pages } from "@/components/editor/pages/pagesAddon";
 import {
   createUploadFile,
@@ -109,7 +108,6 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
   return [
     ...selected,
     linkPreview({ fetchMetadata: demoFetchMetadata }),
-    footnotes({ slash: false }),
     pages({ slash: false, fetchPages: demoFetchPages, createPage: demoCreatePage, onNavigate: demoOpenPage }),
   ];
 }

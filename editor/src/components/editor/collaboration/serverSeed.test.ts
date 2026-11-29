@@ -8,7 +8,6 @@ import { columnsExtensions } from "@/components/editor/addons/columns";
 import { mathExtensions } from "@/components/editor/addons/math";
 import { mentionExtensions } from "@/components/editor/addons/mentions";
 import { tocExtensions } from "@/components/editor/addons/toc";
-import { createFootnoteExtensions } from "@/components/editor/footnotes/footnotes";
 import { createPageExtensions } from "@/components/editor/pages/pages";
 import { createEditor, fullSchemaExtensions } from "@/test/editor";
 // The example server's seeding code and template (server/src/collab).
@@ -21,7 +20,6 @@ const extensions = [
   ...mathExtensions,
   ...mentionExtensions,
   ...tocExtensions,
-  ...createFootnoteExtensions(),
   ...createPageExtensions({ fetchPages: () => [] }),
 ];
 

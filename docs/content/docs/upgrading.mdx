@@ -8,6 +8,29 @@ Copied source does not get a compatibility shim when you re-pull an item. This p
 
 The formatting toolbar gained `items`, `filter`, and named parts. `<Editor.FormattingToolbar>` with `children` still replaces the row, so that change is not breaking. It is at the end of this page.
 
+## The footnotes add-on is removed
+
+<span id="footnotes-removed" />
+
+**Items:** `footnotes`.
+
+The `footnotes` item, `footnotes()`, `FootnoteOptions`, the Footnote slash item, Mod-Alt-N, and Word export of footnotes are gone. If you installed the item:
+
+1. Delete `src/components/editor/footnotes/`.
+2. Remove `footnotes()` (or `createFootnoteExtensions()`) from your add-ons or extensions.
+
+```ts
+// before
+createBlockcnEditor({ addons: [table(), footnotes()] });
+
+// after
+createBlockcnEditor({ addons: [table()] });
+```
+
+Saved documents that contain `footnoteReference` or `footnote` nodes still load. The nodes stay in `getJSON()`, so saving does not drop them, but their text is not shown. To keep the notes visible, convert them before loading, for example into a numbered list at the end of the document.
+
+The comments add-on's `exportAs: "footnotes"` and `commentFootnotes` are unrelated and unchanged.
+
 ## Add-on serializers are per editor
 
 <span id="serializers" />

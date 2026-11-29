@@ -233,12 +233,6 @@ KaTeX is about 90 kB gzipped. The math node views call `loadKatex()` from `lib/l
 
 The example server's `GET /api/unfurl?url=` reads Open Graph, then Twitter tags, then the document title. It allows only `http:` and `https:`, resolves DNS, and refuses a private, loopback, link-local, or metadata address, including one reached by a redirect. The body is capped, the request times out, and the content type must be HTML. A read, write, or upload token is required unless `COLLAB_ALLOW_ANONYMOUS=true`. A successful read is cached. Point the demo at it with `VITE_UNFURL_URL`. Without that, the demo uses the hostname as the title.
 
-## Footnotes
-
-`footnotes()` (`footnotes` item, `@/components/editor/footnotes/footnotesAddon`) adds a reference and a note at the end of the document. The number follows document order and is not stored, so moving a reference renumbers the note. Deleting a reference deletes the note, and one undo brings both back. The slash menu inserts one. The shortcut is Mod-Alt-N, because Mod-Alt-F is find and replace. Pass `shortcut: false` or another binding to change it. Click the number to jump to the note, and the number on the note to jump back.
-
-HTML export writes `<sup id="fnref-1">` and `<aside id="fn-1">`, with the attributes HTML import needs to read them back as a reference and a note. Markdown writes `[^1]` and a definition. Word writes a real footnote. The Word note is plain text.
-
 ## Page links
 
 `pages({ fetchPages, createPage, onNavigate })` (`pages` item, `@/components/editor/pages/pagesAddon`) adds a page mention and a page link. The app owns the page tree and the routing. `fetchPages(query)` supplies the titles. `onNavigate(pageId)` runs when someone opens a page. `createPage(title)` is optional.

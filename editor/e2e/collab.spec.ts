@@ -44,7 +44,8 @@ test("collaboration: seeded once, edits sync, read-only can't edit or resize col
     .pop()!;
   const reader = await (await browser.newContext()).newPage();
   await reader.goto(`/?room=${room}&token=${token}`);
-  await expect(reader.getByText("Read-only")).toBeVisible();
+  // The presence badge (the demo bar also has a "Read-only" toggle, which may render too).
+  await expect(reader.getByTitle("You can view this document but not edit it")).toBeVisible();
   await expect(editor(reader)).toHaveAttribute("contenteditable", "false");
   await expect(editor(reader).locator(".columns")).toHaveCount(1);
   await expect(reader.locator(".column-resize")).toHaveCount(0);

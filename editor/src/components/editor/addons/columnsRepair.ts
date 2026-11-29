@@ -190,9 +190,12 @@ export function normalizeColumns(
     return true;
   });
   let changed = false;
+  // Positions are in tr.doc as it is now; map them only through the steps this call adds
+  // (the caller may already have used this transaction for another range).
+  const firstStep = tr.steps.length;
   // Last first, so earlier positions stay valid.
   for (const pos of fixes.reverse()) {
-    const currentPos = tr.mapping.map(pos, 1);
+    const currentPos = tr.mapping.slice(firstStep).map(pos, 1);
     const node = tr.doc.nodeAt(currentPos);
     if (!node || node.type.name !== "columns") continue;
     const { schema } = tr.doc.type;

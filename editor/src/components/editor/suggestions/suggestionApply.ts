@@ -1,10 +1,15 @@
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { suggestionBlocks, suggestionMarkRanges } from "./suggestionModel";
-import { SUGGESTION_META, type BlockSuggestion } from "./suggestionTypes";
+import { decodeBlockSuggestion, SUGGESTION_META, type BlockSuggestion } from "./suggestionTypes";
 
 interface Op {
   pos: number;
   apply: (tr: Transaction) => void;
+}
+
+function isSplitHead(value: unknown, id: string): boolean {
+  const suggestion = decodeBlockSuggestion(value);
+  return suggestion?.kind === "split" && suggestion.head === true && suggestion.id === id;
 }
 
 /** What this action removes: deletions on accept, insertions on reject. */
@@ -20,7 +25,7 @@ function removedKind(action: "accept" | "reject"): "insert" | "delete" {
 function removalOps(state: EditorState, id: string, action: "accept" | "reject"): Op[] {
   const kind = removedKind(action);
   const blocks = suggestionBlocks(state.doc).filter((block) => block.id === id);
-  type Piece = { from: number; to: number; split?: boolean; splitAt?: number; joinFromBlockId?: string };
+  type Piece = { from: number; to: number; split?: boolean; splitAt?: number; paired?: boolean };
   const pieces: Piece[] = [
     ...suggestionMarkRanges(state.doc)
       .filter((range) => range.id === id && range.kind === kind)
@@ -32,13 +37,13 @@ function removalOps(state: EditorState, id: string, action: "accept" | "reject")
     // start of the second half, so rejecting joins the halves again.
     ...(action === "reject"
       ? blocks
-          .filter((block) => block.suggestion.kind === "split")
+          .filter((block) => block.suggestion.kind === "split" && !block.suggestion.head)
           .map((block) => ({
             from: block.pos,
             to: block.pos,
             split: true,
             splitAt: block.pos,
-            joinFromBlockId: block.suggestion.joinFromBlockId,
+            paired: block.suggestion.paired,
           }))
       : []),
   ].sort((a, b) => a.from - b.from || a.to - b.to);
@@ -52,7 +57,7 @@ function removalOps(state: EditorState, id: string, action: "accept" | "reject")
       const span = spans[spans.length - 1]!;
       span.split = true;
       span.splitAt = piece.splitAt;
-      span.joinFromBlockId = piece.joinFromBlockId;
+      span.paired = piece.paired;
     }
   }
   // Only a span that reaches a `split` tag joins: it is widened into the text
@@ -66,7 +71,8 @@ function removalOps(state: EditorState, id: string, action: "accept" | "reject")
       span.from < span.splitAt
         ? spanStart.parent.isTextblock ? spanStart.parent : spanStart.nodeBefore?.isTextblock ? spanStart.nodeBefore : null
         : $split.parent.isTextblock ? $split.parent : $split.nodeBefore?.isTextblock ? $split.nodeBefore : null;
-    if (span.joinFromBlockId && joinSource?.attrs.blockId !== span.joinFromBlockId) continue;
+    // A paired tag joins only with its own first half; if that half was deleted or moved, keep the split.
+    if (span.paired && !isSplitHead(joinSource?.attrs.suggestion, id)) continue;
     const joinedFrom = $split.parent.isTextblock ? span.splitAt : $split.nodeBefore?.isTextblock ? span.splitAt - 1 : null;
     const joinedTo = $split.parent.isTextblock ? span.splitAt : $split.nodeAfter?.isTextblock ? span.splitAt + 1 : null;
     const mergedFrom = span.from < span.splitAt && spanStart.nodeBefore?.isTextblock ? span.from - 1 : null;

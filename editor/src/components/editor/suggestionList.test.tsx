@@ -174,3 +174,79 @@ describe("K8: Enter while mention results are loading", () => {
     expect(JSON.stringify(editor.getJSON())).toContain('"id":"grace"');
   });
 });
+
+describe("K27: picking a mention after the query narrows", () => {
+  const people = [
+    { id: "ada", label: "Ada" },
+    { id: "grace", label: "Grace" },
+  ];
+  const delays = new Map<string, number>();
+
+  function PrefixHarness({ onEditor }: { onEditor: (editor: Editor) => void }) {
+    const editor = useEditor({
+      extensions: [
+        ...editorExtensions,
+        ...createMentionExtensions({
+          fetchMentions: (query) =>
+            new Promise((resolve) => {
+              const found = people.filter((person) => person.label.toLowerCase().startsWith(query.toLowerCase()));
+              setTimeout(() => resolve(found), delays.get(query) ?? 0);
+            }),
+        }),
+      ],
+      content: "<p></p>",
+    });
+    useEffect(() => {
+      if (editor) onEditor(editor);
+    }, [editor, onEditor]);
+    return editor ? <EditorContent editor={editor} /> : null;
+  }
+
+  async function mountPrefix() {
+    let editor!: Editor;
+    render(<PrefixHarness onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(editor).toBeDefined());
+    return editor;
+  }
+
+  async function typeSlowly(editor: Editor, value: string) {
+    for (const char of value) {
+      act(() => {
+        editor.commands.focus();
+        type(editor, char);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+  }
+
+  afterEach(() => delays.clear());
+
+  it("@ada then Enter inserts Ada (the results did not change between keystrokes)", async () => {
+    const editor = await mountPrefix();
+    await typeSlowly(editor, "@ada");
+    await waitFor(() => expect(document.querySelector(".suggestion-list")?.textContent).toBe("Ada"));
+    press(editor, "Enter");
+    expect(JSON.stringify(editor.getJSON())).toContain('"id":"ada"');
+  });
+
+  it("@zz shows No matches, and Enter reaches the editor", async () => {
+    const editor = await mountPrefix();
+    await typeSlowly(editor, "@");
+    await waitFor(() => expect(document.querySelector(".suggestion-list")?.textContent).toBe("AdaGrace"));
+    await typeSlowly(editor, "zz");
+    await waitFor(() => expect(document.querySelector(".suggestion-list")?.textContent).toBe("No matches"));
+    press(editor, "Enter");
+    expect(editor.getJSON().content?.length).toBe(2);
+  });
+
+  it("a slow request the user typed past does not block Enter on the newer results", async () => {
+    const editor = await mountPrefix();
+    delays.set("g", 5_000);
+    await typeSlowly(editor, "@gr");
+    await waitFor(() => expect(document.querySelector(".suggestion-list")?.textContent).toBe("Grace"));
+    press(editor, "Enter");
+    expect(JSON.stringify(editor.getJSON())).toContain('"id":"grace"');
+  });
+});

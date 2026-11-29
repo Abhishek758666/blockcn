@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- Security: `editor.getHTML()` no longer writes a `javascript:` (or other unsafe) URL into a link mention's `href`. The live view and export were already safe; apps that store and render `getHTML()` were not.
+- Markdown import, paste, and Ask AI no longer fail with "Invalid JSON content" when a list item starts with an image or a quote (`- ![shot](a.png) text`, `- > quote`).
+- The vanilla toolbar (`mountBlockcnEditor`) is disabled while the editor is read-only; before, its buttons still changed the document and fired `onChange`.
+- Mentions: with an async `fetchMentions`, Enter waits while results for the new query load, so it no longer inserts the person picked for the previous query. Enter picks the result as soon as it arrives (`@ada` + Enter), and a query with no results shows "No matches".
+- Suggesting mode: rejecting a paste that split a paragraph rejoins only those two halves, even if a paragraph was inserted or moved between them, and an Enter typed later inside the second half is kept. The halves are marked with a hidden tag; block link ids are never changed.
+- Link previews: a metadata request that takes longer than 5 seconds falls back to a plain link; choosing after the editor is destroyed does nothing; and the link lands where the URL was pasted even if you or a collaborator edit elsewhere while the menu is open.
+- Columns: a layout repair that has to fix nested columns no longer throws, and every columns block changed in one edit is repaired.
+- Version history: with a version selected, the panel reads it once and updates the comparison with the current document 150 ms after typing stops, instead of reading storage twice per keystroke.
 - CI `registry-install` gzip budget is **432 KB** (was 392). A 12-item Vite install measures about 425 KB after the `radix-ui` caret fix; the old limit kept the required job red.
 - Columns: fixing widths that do not add up (after collaborators resize at once) no longer moves the caret, and very small widths next to a wide column no longer produce a negative width.
 - HTML and Markdown export show pending suggestions inside code blocks (`<ins>`/`<del>`); Markdown writes such a block as HTML, since a fence would print the tags.

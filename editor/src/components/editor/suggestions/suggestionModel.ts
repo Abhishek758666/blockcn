@@ -108,6 +108,8 @@ function suggestionItemsUncached(doc: PMNode): SuggestionItem[] {
   }
   for (const block of suggestionBlocks(doc)) {
     if (byId.has(block.id)) continue;
+    // The first half of a split is only a marker; the second half's tag is the pending change.
+    if (block.suggestion.kind === "split" && block.suggestion.head) continue;
     touch(block.id, block.pos);
     const split = block.suggestion.kind === "split";
     // A split tag left on its own (the pasted blocks were deleted) still reads as an inserted break.

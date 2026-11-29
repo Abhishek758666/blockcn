@@ -213,7 +213,7 @@ it("the registry entry points at files that exist", () => {
     registryDependencies: string[];
   };
   expect(entry.name).toBe("banner");
-  expect(entry.registryDependencies).toContain("https://blockcn.dev/r/editor-shell.json");
+  expect(entry.registryDependencies).toContain("https://blockcn.com/r/editor-shell.json");
   for (const file of entry.files) readFileSync(path.join(root, file.path), "utf8");
 });
 ```
@@ -244,7 +244,7 @@ Source: `templates/addon/registry.json`
     }
   ],
   "registryDependencies": [
-    "https://blockcn.dev/r/editor-shell.json"
+    "https://blockcn.com/r/editor-shell.json"
   ],
   "dependencies": [
     "@tiptap/core@3.29.0",

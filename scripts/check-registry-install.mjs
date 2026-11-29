@@ -28,7 +28,7 @@ import { ALL_APP, FULL_APP, MATH_APP } from "./install-apps.mjs";
 export const GZIP_LIMIT_KB = 432;
 /** Every add-on statically imported (ALL_APP). Measured 468.64 KB on 2026-11-29. */
 export const ALL_ITEMS_GZIP_LIMIT_KB = 480;
-const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
+const PRODUCTION_REGISTRY = "https://blockcn.com/r/";
 export const ITEMS = [
   "editor-shell",
   "media-blocks",

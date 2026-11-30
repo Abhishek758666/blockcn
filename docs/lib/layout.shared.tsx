@@ -1,5 +1,4 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BookOpen, Rocket } from 'lucide-react';
 import { appName, gitConfig } from './shared';
 
 function Logo() {

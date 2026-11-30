@@ -4,7 +4,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const registry = JSON.parse(readFileSync(path.join(root, "editor/registry.json"), "utf8"));
 const pagePath = path.join(root, "docs/content/docs/registry.mdx");
-const host = "https://blockcn.com/r";
+const host = "https://blockcn.dev/r";
 
 function escapeProse(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("{", "&#123;").replaceAll("}", "&#125;");

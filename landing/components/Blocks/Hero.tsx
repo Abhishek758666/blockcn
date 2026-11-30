@@ -95,11 +95,7 @@ const Hero = () => {
               </Button>
               <MainButton
                 className="shrink-0 rounded-full"
-                onClick={() =>
-                  document
-                    .getElementById("demo")
-                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                }
+                render={<a href={"https://playground.blockcn.dev"} target="_blank" rel="noopener noreferrer" />}
               >
                 Playground
               </MainButton>

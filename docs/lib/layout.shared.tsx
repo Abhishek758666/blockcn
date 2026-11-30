@@ -1,5 +1,4 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BookOpen, Rocket } from 'lucide-react';
 import { appName, gitConfig } from './shared';
 
 function Logo() {
@@ -21,21 +20,9 @@ export function baseOptions(): BaseLayoutProps {
           <span className="font-semibold tracking-tight">{appName}</span>
         </>
       ),
+      // Docs live on their own host; the logo should open the docs index, not a marketing home.
+      url: '/docs',
     },
-    links: [
-      {
-        text: 'Quick start',
-        url: '/docs/quick-start',
-        icon: <Rocket />,
-        active: 'nested-url',
-      },
-      {
-        text: 'Documentation',
-        url: '/docs',
-        icon: <BookOpen />,
-        active: 'nested-url',
-      },
-    ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };
 }

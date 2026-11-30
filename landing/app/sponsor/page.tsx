@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { SponsorHero } from "@/components/Blocks/sponsor/SponsorHero";
-import { SponsorTiers } from "@/components/Blocks/sponsor/SponsorTiers";
-import { SponsorImpact } from "@/components/Blocks/sponsor/SponsorImpact";
 import { SponsorWall } from "@/components/Blocks/sponsor/SponsorWall";
 import { SponsorOtherWays } from "@/components/Blocks/sponsor/SponsorOtherWays";
 

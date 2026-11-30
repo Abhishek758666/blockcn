@@ -4,7 +4,7 @@ function origin(value: string | undefined, fallback: string): string {
 }
 
 /** Public address of this site, for absolute URLs in metadata (social cards, sitemap). */
-export const SITE_URL = origin(process.env.NEXT_PUBLIC_SITE_URL, "https://blockcn.com");
+export const SITE_URL = origin(process.env.NEXT_PUBLIC_SITE_URL, "https://blockcn.dev");
 
 /** The docs app's host. Its pages live under /docs. */
 export const DOCS_ORIGIN = origin(process.env.NEXT_PUBLIC_DOCS_URL, "https://docs.blockcn.dev");

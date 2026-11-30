@@ -14,10 +14,10 @@ import { installedTiptap, tiptapVersionProblems } from "../../scripts/tiptap-ali
 
 describe("registry install check", () => {
   it("rewrites production registry URLs onto the local server", () => {
-    const text = '{"registryDependencies":["https://blockcn.com/r/editor-core.json"]}';
+    const text = '{"registryDependencies":["https://blockcn.dev/r/editor-core.json"]}';
     const rewritten = rewriteRegistryText(text, "http://127.0.0.1:9");
     expect(rewritten).toContain("http://127.0.0.1:9/editor-core.json");
-    expect(rewritten).not.toContain("blockcn.com");
+    expect(rewritten).not.toContain("blockcn.dev");
   });
 
   it("measures the Vite index chunk and keeps the install limit at 432 KB", () => {

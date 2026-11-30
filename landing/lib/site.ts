@@ -16,3 +16,9 @@ export const DOCS_URL = `${DOCS_ORIGIN}/docs`;
 export const PLAYGROUND_URL = origin(process.env.NEXT_PUBLIC_PLAYGROUND_URL, "https://playground.blockcn.dev");
 
 export const GITHUB_URL = "https://github.com/Abhishek758666/blockcn";
+
+/** Where the Sponsor page sends people. Payment happens there: this site has no backend for it. */
+export const SPONSOR_URL = origin(
+  process.env.NEXT_PUBLIC_SPONSOR_URL,
+  "https://github.com/sponsors/Abhishek758666",
+);

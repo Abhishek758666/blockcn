@@ -7,9 +7,10 @@ const linkClass =
   "text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors";
 
 const sections = [
-  { href: "#features", label: "Features" },
-  { href: "#addons", label: "Add-ons" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#features", label: "Features" },
+  { href: "/#addons", label: "Add-ons" },
+  { href: "/#faq", label: "FAQ" },
+  { href: "/sponsor", label: "Sponsor" },
 ];
 
 /** Outside this app: plain links, so the browser loads them. */

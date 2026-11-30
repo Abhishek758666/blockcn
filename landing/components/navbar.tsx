@@ -8,11 +8,11 @@ import React from "react";
 import { Logo } from "./Blocks/logo";
 import { MainButton } from "./ui/main-button";
 
-// Plain links: the anchors are on this page, and the docs are a separate app on this host.
+// Plain links: the anchors are on the home page (so "/#…" works from /sponsor too), and the docs are a separate app.
 const menuItems = [
-  { name: "Features", href: "#features" },
-  { name: "Add-ons", href: "#addons" },
-  { name: "FAQ", href: "#faq" },
+  { name: "Features", href: "/#features" },
+  { name: "Add-ons", href: "/#addons" },
+  { name: "FAQ", href: "/#faq" },
   { name: "Docs", href: DOCS_URL },
 ];
 
@@ -101,14 +101,14 @@ export const Navbar = () => {
                 aria-label="blockcn on GitHub"
                 className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
               >
-                <Github className="size-4" />
+                <Github className="size-5 text-black dark:text-white" />
               </a>
               <MainButton
                 size="sm"
                 className="rounded-full text-sm px-3!"
-                render={<a href={DOCS_URL} />}
+                render={<a href={"/sponsor"} />}
               >
-                Get Started
+                Sponsor
               </MainButton>
             </div>
           </div>

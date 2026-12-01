@@ -120,7 +120,9 @@ function DemoWindow({
   children: ReactNode;
 }) {
   return (
-    <div className="relative flex h-[268px] w-full max-w-sm flex-col overflow-hidden rounded-2xl bg-background text-left text-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.2)] ring-1 ring-border">
+    // 16px taller than what shows: the card clips the bottom so it reads as
+    // emerging from the card's lower edge
+    <div className="relative -mb-4 flex h-[284px] w-full flex-col overflow-hidden rounded-2xl bg-background text-left text-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.2)] ring-1 ring-border">
       <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b px-3.5">
         <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           <Icon className="size-3.5 shrink-0" />
@@ -553,6 +555,14 @@ export function SlashDemo() {
       </span>
     </BlockRow>
   );
+  const blockD = (
+    <BlockRow key="d">
+      <span className="flex items-center gap-2">
+        <span className="size-1 rounded-full bg-foreground" />
+        Write the release notes
+      </span>
+    </BlockRow>
+  );
   const blockB = (
     <BlockRow key="b" handle={showHandle} lifted={lifted}>
       {isHeading ? (
@@ -585,7 +595,7 @@ export function SlashDemo() {
 
   return (
     <DemoWindow title="Product plan" className="py-3 pr-4 text-[12px]">
-      {moved ? [blockA, blockC, blockB] : [blockA, blockB, blockC]}
+      {moved ? [blockA, blockC, blockB, blockD] : [blockA, blockB, blockC, blockD]}
 
       {menuOpen && (
         <Popover className="top-[5.5rem] left-9 w-56">

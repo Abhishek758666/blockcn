@@ -1,13 +1,13 @@
 "use client";
 
 import { motion, type Variants } from "motion/react";
-import { ArrowDown, Github, Heart } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MainButton } from "@/components/ui/main-button";
 import { FlutedBackground } from "@/components/ui/fluted-background";
 import Text from "@/components/ui/text";
-import { GITHUB_URL, SPONSOR_URL } from "@/lib/site";
+import { GITHUB_URL, SPONSOR_PLATFORM, SPONSOR_URL } from "@/lib/site";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -77,16 +77,17 @@ export function SponsorHero() {
               variant="outline"
               className="h-10 rounded-full bg-background/70 px-6 text-base backdrop-blur"
               nativeButton={false}
-              render={<a href="#tiers" />}
+              render={<a href="#other-ways" />}
             >
-              See tiers <ArrowDown />
+              Other ways to help <ArrowDown />
             </Button>
             <MainButton
               className="shrink-0 rounded-full"
               render={<a href={SPONSOR_URL} target="_blank" rel="noreferrer" />}
             >
-              <Github className="size-4" />
-              Sponsor on GitHub
+              <Heart className="size-4 fill-current" />
+              Support on {SPONSOR_PLATFORM}
+              <ArrowUpRight className="size-4" />
             </MainButton>
           </motion.div>
 

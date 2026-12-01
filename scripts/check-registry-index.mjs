@@ -4,7 +4,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const registry = JSON.parse(readFileSync(path.join(root, "editor/registry.json"), "utf8"));
 const pagePath = path.join(root, "docs/content/docs/registry.mdx");
-const host = "https://blockcn.com/r";
+const host = "https://blockcn.dev/r";
 
 function escapeProse(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("{", "&#123;").replaceAll("}", "&#125;");
@@ -19,7 +19,7 @@ function escapeMdx(text) {
 }
 
 function install(name) {
-  return `npx shadcn@latest add ${host}/${name}.json`;
+  return `npx shadcn@latest add @blockcn/${name}`;
 }
 
 const rows = registry.items.map((item) => {
@@ -45,6 +45,16 @@ icon: Library
 ---
 
 Each row is one item in \`editor/registry.json\`. The command copies that item and the items it lists as registry dependencies. This page is generated from the registry. \`pnpm --dir editor typecheck\` fails when the two drift.
+
+The commands use the \`@blockcn\` namespace. Register it once in \`components.json\`:
+
+\`\`\`json title="components.json"
+{
+  "registries": {
+    "@blockcn": "https://blockcn.dev/r/{name}.json"
+  }
+}
+\`\`\`
 
 | Item | Version | Install |
 | --- | --- | --- |

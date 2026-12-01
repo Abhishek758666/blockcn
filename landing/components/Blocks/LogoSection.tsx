@@ -2,8 +2,7 @@
 
 import { StackLogo } from "@/components/Blocks/stack-logos";
 import { Logo } from "@/components/Blocks/logo";
-import { motion, useReducedMotion } from "motion/react";
-import type { CSSProperties } from "react";
+import { motion, useReducedMotion } from "motion/react";  
 import Text from "../ui/text";
 
 // The libraries blockcn's editor is actually built on, placed on a 1000×400 canvas
@@ -67,14 +66,14 @@ function Hub({ size = "md" }: { size?: "sm" | "md" }) {
       <div
         className={
           size === "sm"
-            ? "flex size-20 items-center justify-center rounded-[20px] bg-white shadow-lg shadow-primary/30"
-            : "flex size-32 items-center justify-center rounded-[28px] bg-white shadow-[0_24px_48px_-12px] shadow-primary/40"
+            ? "flex size-20 items-center justify-center rounded-[20px] bg-white dark:bg-background shadow-lg shadow-primary/30"
+            : "flex size-32 items-center justify-center rounded-[28px] bg-white dark:bg-background shadow-[0_24px_48px_-12px] shadow-primary/40"
         }
       >
         {/* The logo is drawn in var(--primary); repaint only the logo white so the tile stays blue */}
         <span
           className="flex"
-          style={{ "--primary": "white" } as CSSProperties}
+          // style={{ "--primary": "white" } as CSSProperties}
         >
           <Logo
             size={size === "sm" ? 48 : 72}

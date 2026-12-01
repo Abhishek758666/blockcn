@@ -1,6 +1,7 @@
 import {
-  Github,
+  ArrowUpRight,
   GitPullRequest,
+  Heart,
   MessageSquareWarning,
   Share2,
   Star,
@@ -8,7 +9,7 @@ import {
 } from "lucide-react";
 import Text from "@/components/ui/text";
 import { MainButton } from "@/components/ui/main-button";
-import { GITHUB_URL, SITE_URL, SPONSOR_URL } from "@/lib/site";
+import { GITHUB_URL, SITE_URL, SPONSOR_PLATFORM, SPONSOR_URL } from "@/lib/site";
 
 const ways: { title: string; description: string; href: string; icon: LucideIcon }[] = [
   {
@@ -41,7 +42,7 @@ const ways: { title: string; description: string; href: string; icon: LucideIcon
 
 export function SponsorOtherWays() {
   return (
-    <section className="relative w-full border-x border-b">
+    <section id="other-ways" className="relative w-full scroll-mt-24 border-x border-b">
       <div className="border-b px-6 pt-16 pb-12 text-center">
         <Text variant="heading2" className="mx-auto">
           Other ways to help
@@ -73,12 +74,17 @@ export function SponsorOtherWays() {
         <Text variant="heading2" className="mx-auto">
           Ready to back blockcn?
         </Text>
+        <p className="max-w-md text-base leading-7 text-muted-foreground">
+          Any amount helps. Pay in a minute on {SPONSOR_PLATFORM}, one-time or
+          as often as you like.
+        </p>
         <MainButton
           className="rounded-full"
           render={<a href={SPONSOR_URL} target="_blank" rel="noreferrer" />}
         >
-          <Github className="size-4" />
-          Sponsor on GitHub
+          <Heart className="size-4 fill-current" />
+          Support on {SPONSOR_PLATFORM}
+          <ArrowUpRight className="size-4" />
         </MainButton>
       </div>
     </section>

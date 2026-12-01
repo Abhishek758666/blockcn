@@ -11,7 +11,7 @@ import { DOCS_ORIGIN, PLAYGROUND_URL } from "./lib/site";
  * Three sites (see .env.example):
  * - this landing page, which also serves the shadcn registry at `/r`;
  * - the editor playground, which builds the registry (`editor/public/r`) and is the proxy target,
- *   so every install URL and registryDependency stays `https://blockcn.com/r/…` (including
+ *   so every install URL and registryDependency stays `https://blockcn.dev/r/…` (including
  *   pinned `/r/v0.1.0/…` paths) even if the playground moves;
  * - the docs, on their own host. Old `/docs` links here redirect there.
  */

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import type { GalleryImage } from "./gallery";
+import { keepFocus, noReturnFocus } from "./primitives";
 
 /** Data URLs live in the document, so keep each file small. */
 const GALLERY_FILE_MAX = 2 * 1024 * 1024;
@@ -299,7 +300,7 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
             dir={dir}
             className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-3xl"
             onKeyDown={onLightboxKey}
-            onCloseAutoFocus={(event) => event.preventDefault()}
+            {...noReturnFocus()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -526,8 +527,7 @@ function AddImages({
       <PopoverContent
         className="w-80 p-3"
         align="start"
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        {...keepFocus()}
         onMouseDown={stopEditor}
         onKeyDown={stopEditor}
       >

@@ -41,6 +41,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
     },
+    // `./primitives` is primitives.radix.tsx: this repo's components/ui is Radix.
+    // The Base UI build swaps in the `.base` files (scripts/build-registry.mjs).
+    extensions: ['.radix.tsx', '.radix.ts', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
   },
   test: {
     setupFiles: ['src/test/setup.ts'],

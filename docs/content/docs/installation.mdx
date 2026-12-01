@@ -81,7 +81,16 @@ Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn
 | Your `style` | Build |
 | --- | --- |
 | `radix-*`, `new-york`, `default` | Radix. Renders with your `components/ui`; any component it needs that you don't have is installed from shadcn in your style. |
-| `base-*`, `aria-*` | For now, the previous build: it brings its own Radix primitives under `components/editor/ui` and leaves your `components/ui` alone. Native Base UI and React Aria builds are on the way. |
+| `base-*` | Base UI. Renders with your `components/ui`, the same way. |
+| `aria-*` | For now, the previous build: it brings its own Radix primitives under `components/editor/ui` and leaves your `components/ui` alone. A React Aria build is on the way. |
+
+If you changed one of those components, `shadcn add` asks before replacing it (`The file button.tsx already exists. Would you like to overwrite?`). Answer **No** to keep yours; the editor uses whatever your `components/ui` exports. Don't pass `--overwrite` unless you want shadcn's copies back.
+
+The only file that differs between the Radix and Base UI builds is `src/components/editor/primitives.tsx`: it holds the few places where the two libraries' APIs differ (how a trigger renders as another element, where focus goes when a menu closes, the direction provider). Everything else is the same code.
+
+<Callout title="Base UI: TS6133 in scroll-area.tsx">
+  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not blockcn's.
+</Callout>
 
 </Step>
 <Step>

@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
+import { keepFocus } from "./primitives";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -81,8 +82,7 @@ export function LinkBlockView({
           <PopoverContent
             className="w-72 p-3"
             align="start"
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
+            {...keepFocus()}
           >
             <div className="flex flex-col gap-3">
               <p className="text-sm font-medium">{messages.media.embedLinkTitle}</p>

@@ -32,7 +32,6 @@ import { ShortcutKeys } from "./ShortcutKeys";
 import { useMessages } from "../../components/editor/messagesContext";
 import type { TextDirection } from "../../editor-core/direction";
 import { useDirection } from "./useDirection";
-import { focusEditorOnClose } from "./useRovingToolbar";
 import {
   defaultSideMenuItems,
   resolveSideMenuItems,
@@ -40,6 +39,7 @@ import {
   type SideMenuItem,
 } from "./sideMenuItems";
 import { TouchGrip } from "./touchDragHandle";
+import { returnFocusToEditor } from "./primitives";
 
 export { defaultSideMenuItems, resolveSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
@@ -542,7 +542,7 @@ function SideMenuControls({
             side={dir === "rtl" ? "left" : "right"}
             className="w-max min-w-56"
             aria-label={messages.sideMenu.menu}
-            onCloseAutoFocus={focusEditorOnClose(editor)}
+            {...returnFocusToEditor(editor)}
           >
             {children ?? <SideMenuEntries items={items} editor={editor} block={block} renderItem={renderItem} />}
           </DropdownMenuContent>

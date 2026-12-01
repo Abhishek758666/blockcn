@@ -25,9 +25,13 @@ const nextConfig: NextConfig = {
         source: "/r/:style(radix-[a-z0-9-]+|new-york|new-york-v4|default)/:path*",
         destination: `${PLAYGROUND_URL}/r/radix/:path*`,
       },
-      // No native Base UI or React Aria build yet: the frozen build with bundled primitives.
       {
-        source: "/r/:style(base-[a-z0-9-]+|aria-[a-z0-9-]+)/:path*",
+        source: "/r/:style(base-[a-z0-9-]+)/:path*",
+        destination: `${PLAYGROUND_URL}/r/base/:path*`,
+      },
+      // No native React Aria build yet: the frozen build with bundled primitives.
+      {
+        source: "/r/:style(aria-[a-z0-9-]+)/:path*",
         destination: `${PLAYGROUND_URL}/r/legacy/:path*`,
       },
       // /r/radix/…, /r/legacy/…, pinned versions, and the old base-less /r/<item>.json.
@@ -47,6 +51,9 @@ const nextConfig: NextConfig = {
   // tsconfig paths into ../editor/src stay inside the project.
   turbopack: {
     root: repoRoot,
+    // This site is a Base UI project, so the hero editor uses the Base UI files
+    // (`primitives.base.tsx`), as a Base UI install from the registry would.
+    resolveExtensions: [".base.tsx", ".base.ts", ".tsx", ".ts", ".jsx", ".js", ".mjs", ".json"],
   },
   images: {
     remotePatterns: [

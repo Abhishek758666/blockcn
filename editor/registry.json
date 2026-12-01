@@ -8,7 +8,13 @@
       "type": "registry:ui",
       "title": "Editor UI primitives",
       "description": "The shadcn/ui components the editor renders with: button, command, dialog, dropdown-menu, input, input-group, popover, scroll-area, separator, tabs, textarea, toggle, and tooltip. They come from your own components/ui. Any you do not have yet are installed from shadcn in your project's style; the ones you have are kept.",
-      "files": [],
+      "files": [
+        {
+          "path": "src/components/editor/primitives.radix.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/primitives.tsx"
+        }
+      ],
       "registryDependencies": [
         "utils",
         "button",
@@ -27,7 +33,8 @@
       ],
       "dependencies": [
         "radix-ui@^1.8.1",
-        "lucide-react@^1.26.0"
+        "lucide-react@^1.26.0",
+        "@tiptap/core@3.29.0"
       ],
       "meta": {
         "version": "0.2.0"
@@ -614,7 +621,6 @@
         "@tiptap/extension-drag-handle-react@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "lucide-react@^1.26.0",
-        "radix-ui@^1.8.1",
         "@tiptap/extension-collaboration@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/extension-node-range@3.29.0",

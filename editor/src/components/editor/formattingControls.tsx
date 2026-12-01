@@ -29,7 +29,6 @@ import { normalizeLinkHref } from "../../lib/mediaUrl";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
-import { focusEditorOnClose } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
 import { CommentButton } from "./formattingComment";
 import type { TextDirection } from "../../editor-core/direction";
@@ -38,6 +37,7 @@ import { getTopLevelBlockAt } from "../../editor-core/commands/blockCommands";
 import { DEFAULT_SHORTCUTS, formatShortcut, type BlockcnCommandId } from "../../editor-core/commands/shortcuts";
 import { defaultSideMenuItems } from "./sideMenuItems";
 import { cn } from "@/lib/utils";
+import { returnFocusToEditor, triggerAs } from "./primitives";
 
 type TextAlign = "start" | "center" | "end" | "left" | "right" | "justify";
 
@@ -97,7 +97,7 @@ function IconTooltip({ label, shortcut, children }: { label: string; shortcut?: 
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipTrigger {...triggerAs(children)} />
         <TooltipContent side="top">
           {label}
           {shortcut ? (
@@ -295,7 +295,7 @@ export function LinkPopover() {
           <Link2 className="size-4" />
         </PopoverTrigger>
       </IconTooltip>
-      <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+      <PopoverContent className="w-72" align="start" {...returnFocusToEditor(editor)}>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{messages.link}</p>
           <Input
@@ -463,8 +463,10 @@ export function TurnIntoButton() {
   const block = snapshot.block;
   const group = defaultSideMenuItems({ turnInto: snapshot.extra }).find((item) => item.id === "turn-into");
   const entries = (group?.items ?? []).filter((item) => (block ? (item.when?.(editor, block) ?? true) : false));
+  // Closed here, not by focus leaving: Base UI popovers stay open when focus moves to the editor.
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={toggleVariants({ size: "sm" })} aria-label={messages.turnInto.title}>
         {messages.turnInto.title}
       </PopoverTrigger>
@@ -472,7 +474,7 @@ export function TurnIntoButton() {
         className="flex w-48 flex-col p-1"
         align="start"
         aria-label={messages.turnInto.title}
-        onCloseAutoFocus={focusEditorOnClose(editor)}
+        {...returnFocusToEditor(editor)}
       >
         {entries.map((item) => (
             <Button
@@ -482,6 +484,7 @@ export function TurnIntoButton() {
               className="justify-start"
               onMouseDown={keepSelection}
               onClick={() => {
+                setOpen(false);
                 if (block) item.onSelect?.(editor, block);
               }}
             >

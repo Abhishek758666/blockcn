@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { useExport, type UseExportOptions } from "./useExport";
+import { triggerAs } from "./primitives";
 
 type ExportMenuProps = {
   /** Defaults to the editor from the surrounding `Editor`. */
@@ -77,7 +78,7 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
         {iconOnly ? (
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+              <TooltipTrigger {...triggerAs(trigger)} />
               <TooltipContent>{triggerLabel}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -87,14 +88,14 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
         <DropdownMenuContent align={iconOnly ? "start" : "end"} className="w-48">
           <DropdownMenuGroup>
             <DropdownMenuItem
-              onSelect={() => {
+              onClick={() => {
                 window.setTimeout(() => fileInput.current?.click(), 0);
               }}
             >
               <FileUp />
               {messages.import}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void importClipboard()}>
+            <DropdownMenuItem onClick={() => void importClipboard()}>
               <ClipboardPaste />
               {messages.paste}
             </DropdownMenuItem>
@@ -104,28 +105,28 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
             <DropdownMenuLabel>{messages.export}</DropdownMenuLabel>
             <DropdownMenuItem
               disabled={pending !== null}
-              onSelect={() => void exportAs("html")}
+              onClick={() => void exportAs("html")}
             >
               <FileCode />
               {messages.html}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending !== null}
-              onSelect={() => void exportAs("markdown")}
+              onClick={() => void exportAs("markdown")}
             >
               <FileText />
               {messages.markdown}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending !== null}
-              onSelect={() => void exportAs("docx")}
+              onClick={() => void exportAs("docx")}
             >
               <FileType />
               {messages.word}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pending !== null}
-              onSelect={() => void exportAs("pdf")}
+              onClick={() => void exportAs("pdf")}
             >
               <Printer />
               {messages.pdf}
@@ -134,7 +135,7 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
               <DropdownMenuItem
                 key={format.id}
                 disabled={pending !== null}
-                onSelect={() => void exportAs(format.id)}
+                onClick={() => void exportAs(format.id)}
               >
                 <FileText />
                 {format.label}

@@ -73,6 +73,7 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "@base-ui/react": "1.9.0",
     "@playwright/test": "^1.64.0",
     "@testing-library/react": "^16.3.3",
     "@types/jsdom": "^30.0.0",

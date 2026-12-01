@@ -13,7 +13,6 @@ import {
   type CalloutType,
 } from "../../../editor-core/schema/calloutTypes";
 import { useCanEdit } from "../editorContext";
-import { focusEditorOnClose } from "../useRovingToolbar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmojiPanel } from "./EmojiPanel";
+import { returnFocusToEditor } from "../primitives";
 
 const ICONS = {
   info: Info,
@@ -110,7 +110,7 @@ const CalloutIconMenu = memo(function CalloutIconMenu({
             role="dialog"
             aria-orientation={undefined}
             aria-label={messages.callout.icons}
-            onCloseAutoFocus={focusEditorOnClose(editor)}
+            {...returnFocusToEditor(editor)}
           >
             <Tabs value={iconTab} onValueChange={setIconTab}>
               <TabsList className="w-full">
@@ -183,7 +183,7 @@ const CalloutColorMenu = memo(function CalloutColorMenu({
           aria-label={messages.callout.color}
           onMouseDown={(event) => event.preventDefault()}
         />
-        <DropdownMenuContent align="end" aria-label={messages.callout.color} onCloseAutoFocus={focusEditorOnClose(editor)}>
+        <DropdownMenuContent align="end" aria-label={messages.callout.color} {...returnFocusToEditor(editor)}>
           <DropdownMenuRadioGroup value={color} onValueChange={(next) => updateAttributes({ color: next })}>
             {CALLOUT_COLORS.map((entry) => (
               <DropdownMenuRadioItem key={entry} value={entry}>

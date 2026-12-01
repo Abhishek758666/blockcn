@@ -13,6 +13,8 @@
     "paths": {
       "@/*": ["./src/*"]
     },
+    // `./primitives` is primitives.radix.tsx here; tsconfig.base-ui.json reads the .base files.
+    "moduleSuffixes": [".radix", ""],
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -25,5 +27,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The Base UI build is checked by tsconfig.base-ui.json.
+  "exclude": ["src/**/*.base.tsx", "src/**/*.base.ts", "src/components/ui-base"]
 }

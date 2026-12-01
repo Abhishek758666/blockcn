@@ -53,7 +53,8 @@ function resolve(spec: string, from: string): string | null {
     }
     base = parts.join("/");
   }
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
+  // The Radix file of a per-library pair (primitives.radix.tsx), as Vite and tsconfig.app.json resolve it.
+  for (const candidate of [base, `${base}.radix.tsx`, `${base}.radix.ts`, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
     if (candidate in sources) return candidate;
   }
   return null;
@@ -155,6 +156,30 @@ describe("registry.json", () => {
         const ui = spec.match(/^@\/components\/ui\/([\w-]+)$/);
         if (ui && !declared.has(ui[1]!)) problems.push(`${path}: ${spec} is not a registryDependency of editor-ui`);
         if (!ui && /(^|\/)components\/ui\//.test(spec)) problems.push(`${path}: ${spec} (import it as @/components/ui/<name>)`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  // scripts/build-registry.mjs writes the Base UI build by swapping each `.radix` file for its
+  // `.base` sibling at the same target, so the pair has to exist and export the same names.
+  it("each per-library file has a Radix and a Base UI version with the same exports, installed at one path", () => {
+    const problems: string[] = [];
+    for (const item of items) {
+      for (const file of item.files as { path: string; target?: string }[]) {
+        if (!/\.radix\.tsx?$/.test(file.path)) continue;
+        const basePath = file.path.replace(".radix.", ".base.");
+        const target = file.path.replace(".radix.", ".");
+        if (file.target !== target) problems.push(`${file.path} should target ${target}`);
+        const radix = sources[file.path];
+        const base = sources[basePath];
+        if (base === undefined) {
+          problems.push(`${basePath} is missing`);
+          continue;
+        }
+        const names = (source: string) =>
+          [...source.matchAll(/^export (?:async )?(?:function|const|type|interface|class) (\w+)/gm)].map((match) => match[1]).sort();
+        if (names(radix!).join() !== names(base).join()) problems.push(`${file.path} and ${basePath} export different names`);
       }
     }
     expect(problems).toEqual([]);

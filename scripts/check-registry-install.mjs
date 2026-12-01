@@ -26,6 +26,11 @@ import { ALL_APP, FULL_APP, MATH_APP } from "./install-apps.mjs";
 
 /** Measured 425.05–426.25 KB on 2026-11-29 after the radix-ui caret fix (L22). */
 export const GZIP_LIMIT_KB = 432;
+/**
+ * The Base UI app (public/r/base). Measured 466.42 KB on 2026-12-01: Base UI's primitives plus
+ * the Radix dialog that cmdk (shadcn's Command) always brings, which the Radix app shares.
+ */
+export const BASE_GZIP_LIMIT_KB = 472;
 /** Every add-on statically imported (ALL_APP). Measured 468.64 KB on 2026-11-29. */
 export const ALL_ITEMS_GZIP_LIMIT_KB = 480;
 const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
@@ -160,6 +165,7 @@ export async function prepareRegistry(dest) {
   cpSync(built, dest, { recursive: true });
   const jsonFiles = readdirSync(path.join(dest, "radix")).filter((name) => name.endsWith(".json"));
   if (jsonFiles.length === 0) throw new Error(`the build wrote no JSON in ${built}/radix`);
+  if (!existsSync(path.join(dest, "base", "editor-ui.json"))) throw new Error(`the build wrote no Base UI items in ${built}/base`);
   return jsonFiles;
 }
 
@@ -178,7 +184,8 @@ export function rewriteRegistry(dest, origin) {
 
 /** The folder blockcn.dev serves to a project of this component library (see landing/next.config.ts). */
 export function buildFor(base) {
-  return base === "radix" ? "radix" : "legacy";
+  if (base === "radix" || base === "base") return base;
+  return "legacy";
 }
 
 export async function initProject(parent, name, template, base) {
@@ -193,6 +200,19 @@ export async function addItems(project, origin, names, base = "radix") {
   for (const name of names) {
     await run(shadcn, ["add", `${origin}/${buildFor(base)}/${name}.json`, "-y", "-o", "-c", project], editor);
   }
+}
+
+/**
+ * shadcn's base-nova scroll-area.tsx (as of 2026-12-01) imports React without using it, so a
+ * fresh Vite app with noUnusedLocals fails `tsc -b` (TS6133) as soon as scroll-area is added.
+ * That is upstream, not blockcn; drop the import so the check tests our files. A no-op once fixed.
+ */
+export function patchUpstreamScrollArea(project) {
+  const file = path.join(project, "src/components/ui/scroll-area.tsx");
+  if (!existsSync(file)) return;
+  const text = readFileSync(file, "utf8");
+  if (/\bReact\./.test(text)) return;
+  writeFileSync(file, text.replace(/^import \* as React from "react"\n/m, ""));
 }
 
 export function writeViteApp(project, source) {
@@ -384,8 +404,9 @@ async function main() {
 
     const base = await initProject(work, "base-nova", "vite", "base");
     await addItems(base, origin, ITEMS, "base");
+    patchUpstreamScrollArea(base);
     writeViteApp(base, FULL_APP);
-    await checkVite(base, "vite-base", sizes);
+    await checkVite(base, "vite-base", sizes, BASE_GZIP_LIMIT_KB);
 
     const all = await initProject(work, "all-items", "vite", "radix");
     await addItems(all, origin, ALL_ITEMS);

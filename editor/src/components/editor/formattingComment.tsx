@@ -5,6 +5,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
+import { triggerAs } from "./primitives";
 
 /** The comments add-on's command, typed here so the shell compiles without that add-on installed. */
 type OptionalCommentCommand = { startComment?: () => boolean };
@@ -34,18 +35,20 @@ export function CommentButton() {
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Toggle
-            size="sm"
-            pressed={false}
-            disabled={!enabled}
-            aria-label={label}
-            onMouseDown={keepSelection}
-            onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
-          >
-            <MessageSquarePlus className="size-4" />
-          </Toggle>
-        </TooltipTrigger>
+        <TooltipTrigger
+          {...triggerAs(
+    <Toggle
+              size="sm"
+              pressed={false}
+              disabled={!enabled}
+              aria-label={label}
+              onMouseDown={keepSelection}
+              onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
+            >
+              <MessageSquarePlus className="size-4" />
+            </Toggle>
+          )}
+        />
         <TooltipContent side="top">{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>

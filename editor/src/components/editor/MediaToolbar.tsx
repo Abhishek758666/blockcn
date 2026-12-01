@@ -23,7 +23,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";
-import { focusEditorOnClose } from "./useRovingToolbar";
 import { format } from "../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -33,6 +32,7 @@ import {
   validateMediaUrl,
   type MediaKind,
 } from "../../lib/mediaUrl";
+import { returnFocusToEditor, triggerAs } from "./primitives";
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
@@ -41,7 +41,7 @@ function IconTooltip({ label, children }: { label: string; children: ReactElemen
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipTrigger {...triggerAs(children)} />
         <TooltipContent side="top">{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -92,8 +92,10 @@ function MediaBackgroundButton({
   background: string | null;
 }) {
   const messages = useMessages(editor);
+  // Closed here, not by focus leaving: Base UI popovers stay open when focus moves to the editor.
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <IconTooltip label={messages.media.toolbar.backgroundColor}>
         <PopoverTrigger
           className={toggleVariants({ size: "sm" })}
@@ -104,7 +106,7 @@ function MediaBackgroundButton({
           <Palette className="size-4" />
         </PopoverTrigger>
       </IconTooltip>
-      <PopoverContent className="w-56 p-3" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+      <PopoverContent className="w-56 p-3" align="start" {...returnFocusToEditor(editor)}>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
           <div className="flex flex-wrap gap-1.5">
@@ -119,9 +121,10 @@ function MediaBackgroundButton({
                   aria-label={name}
                   aria-pressed={active}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() =>
-                    editor.chain().focus().updateAttributes(nodeType, { background: color.value }).run()
-                  }
+                  onClick={() => {
+                    setOpen(false);
+                    editor.chain().focus().updateAttributes(nodeType, { background: color.value }).run();
+                  }}
                   className={`size-6 rounded-full border border-border transition-shadow ${
                     active ? "ring-2 ring-ring ring-offset-1" : ""
                   } ${
@@ -239,7 +242,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
             <Link2 className="size-4" />
           </PopoverTrigger>
         </IconTooltip>
-        <PopoverContent className="w-80" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+        <PopoverContent className="w-80" align="start" {...returnFocusToEditor(editor)}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">
               {capitalize(format(messages.media.toolbar.urlTitle, { noun }))}
@@ -271,7 +274,7 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
               <TextCursorInput className="size-4" />
             </PopoverTrigger>
           </IconTooltip>
-          <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
+          <PopoverContent className="w-72" align="start" {...returnFocusToEditor(editor)}>
             <label className="flex flex-col gap-1 text-sm font-medium">
               {messages.media.toolbar.alt}
               <input

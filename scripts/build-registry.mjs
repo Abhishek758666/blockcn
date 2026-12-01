@@ -4,9 +4,12 @@
  *   public/r/radix/   built from editor/registry.json. Imports the project's own
  *                     components/ui with Radix's API. blockcn.dev serves it to radix-*,
  *                     new-york and default styles.
+ *   public/r/base/    the same items with every `X.radix.tsx` file swapped for its
+ *                     `X.base.tsx` sibling (same target path), and radix-ui swapped for
+ *                     @base-ui/react. Served to base-* styles.
  *   public/r/legacy/  the frozen snapshot in editor/registry-legacy (bundled primitives under
- *                     components/editor/ui). Served to base-* and aria-* styles until their
- *                     own builds exist, and at the old base-less URLs (`/r/<item>.json`).
+ *                     components/editor/ui). Served to aria-* styles until their build
+ *                     exists, and at the old base-less URLs (`/r/<item>.json`).
  *
  * Each item's registryDependencies on other blockcn items point into its own folder, so a
  * Radix install never pulls a legacy file and the reverse.
@@ -38,6 +41,33 @@ function rewriteDependencies(dir, base) {
   }
 }
 
+/** Package swaps for the Base UI build; only the per-library files import these. */
+const BASE_DEPENDENCIES = { "radix-ui": "@base-ui/react@^1.9.0" };
+
+/** editor/registry.json as the Base UI build: `.radix.` sources swapped for `.base.`, same targets. */
+export function baseRegistry(registry) {
+  return {
+    ...registry,
+    items: registry.items.map((item) => ({
+      ...item,
+      files: (item.files ?? []).map((file) =>
+        /\.radix\.tsx?$/.test(file.path) ? { ...file, path: file.path.replace(".radix.", ".base.") } : file,
+      ),
+      dependencies: item.dependencies?.map((dep) => {
+        const name = dep.replace(/(?<=.)@[^@]*$/, "");
+        return BASE_DEPENDENCIES[name] ?? dep;
+      }),
+    })),
+  };
+}
+
+function build(registryFile, base) {
+  const dir = path.join(outDir, base);
+  execFileSync("npx", ["shadcn", "build", registryFile, "--output", dir], { cwd: editorDir, stdio: "inherit" });
+  rewriteDependencies(dir, base);
+  console.log(`${base}: stamped ${stampRegistry(dir).join(", ")}`);
+}
+
 function copyJson(from, to) {
   mkdirSync(to, { recursive: true });
   for (const name of readdirSync(from)) {
@@ -49,10 +79,13 @@ const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fil
 if (invokedDirectly) {
   rmSync(outDir, { recursive: true, force: true });
 
-  const radixDir = path.join(outDir, "radix");
-  execFileSync("npx", ["shadcn", "build", "--output", radixDir], { cwd: editorDir, stdio: "inherit" });
-  rewriteDependencies(radixDir, "radix");
-  console.log(`radix: stamped ${stampRegistry(radixDir).join(", ")}`);
+  build("registry.json", "radix");
+
+  const tmpDir = path.join(editorDir, "node_modules/.tmp");
+  mkdirSync(tmpDir, { recursive: true });
+  const baseFile = path.join(tmpDir, "registry.base.json");
+  writeFileSync(baseFile, JSON.stringify(baseRegistry(JSON.parse(readFileSync(path.join(editorDir, "registry.json"), "utf8"))), null, 2));
+  build(path.relative(editorDir, baseFile), "base");
 
   // Already stamped and already pointing at /r/legacy/; copied as is.
   copyJson(legacySource, path.join(outDir, "legacy"));

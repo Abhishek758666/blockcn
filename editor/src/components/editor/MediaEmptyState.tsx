@@ -15,6 +15,7 @@ import { format, type Messages } from "../../editor-core/i18n/messages";
 import { acceptForKind, validateUploadFile } from "../../lib/mediaUpload";
 import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
 import { cn } from "@/lib/utils";
+import { keepFocus } from "./primitives";
 
 const noopSubscribe = () => () => {};
 
@@ -312,8 +313,7 @@ export function MediaEmptyState({
       <PopoverContent
         className="w-80 p-3"
         align="start"
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        {...keepFocus()}
       >
         <div className="flex flex-col gap-3">
           <div role="tablist" className="flex gap-1 border-b border-border">

@@ -14,7 +14,7 @@ import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
 import { mergeMessages, type PartialMessages } from "../../editor-core/i18n/messages";
 import type { TextDirection } from "../../editor-core/direction";
 import { DirectionContext } from "./useDirection";
-import { Direction } from "radix-ui";
+import { DirectionProvider } from "./primitives";
 import { cn } from "@/lib/utils";
 import "./editor.css";
 
@@ -91,7 +91,7 @@ function EditorRoot({ editor, messages, dir, className, classNames, children }: 
   );
   const root = (
     <div data-blockcn-root="" className={cn("contents", className, slotClass(classNames, "root"))}>
-      {dir ? <Direction.Provider dir={dir}>{content}</Direction.Provider> : content}
+      {dir ? <DirectionProvider dir={dir}>{content}</DirectionProvider> : content}
     </div>
   );
   return root;

@@ -19,6 +19,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
     },
+    // `./primitives` is primitives.radix.tsx: this repo's components/ui is Radix.
+    // The Base UI build swaps in the `.base` files (scripts/build-registry.mjs).
+    extensions: ['.radix.tsx', '.radix.ts', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
     // Several React versions live in the pnpm store; force one copy so
     // pre-bundled deps (e.g. Excalidraw) don't inline their own.
     // Mermaid (pulled in by Excalidraw) dynamically imports katex 0.16.47

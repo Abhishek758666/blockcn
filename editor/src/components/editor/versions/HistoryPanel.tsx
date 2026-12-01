@@ -13,6 +13,7 @@ import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import "./versions.css";
+import { triggerAs } from "../primitives";
 
 const EMPTY: VersionMeta[] = [];
 const PANEL_WIDTH = 320;
@@ -230,7 +231,7 @@ export function HistoryPanel({
         // Its own provider: the panel can render outside <Editor>.
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>{button}</TooltipTrigger>
+            <TooltipTrigger {...triggerAs(button)} />
             <TooltipContent>{messages.open}</TooltipContent>
           </Tooltip>
         </TooltipProvider>

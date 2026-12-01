@@ -106,12 +106,3 @@ export function useRovingToolbar(editor: Editor) {
 
   return { ref: setRef, onKeyDown, onFocus };
 }
-
-/** Return focus to the editor (keeping its selection) when a popover or menu closes. */
-export function focusEditorOnClose(editor: Editor) {
-  return (event: Event) => {
-    event.preventDefault();
-    // A popover can close while the page unmounts, after the editor is gone.
-    if (!editor.isDestroyed) editor.commands.focus();
-  };
-}

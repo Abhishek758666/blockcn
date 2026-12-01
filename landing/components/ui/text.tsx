@@ -13,7 +13,7 @@ const Text = ({ variant, className, children }: TextProps) => {
     return (
       <p
         className={cn(
-          "text-sm font-medium tracking-tight text-gray-900 dark:text-white",
+          "text-sm text-gray-900 dark:text-white",
           className,
         )}
       >

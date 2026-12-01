@@ -105,9 +105,12 @@ function Step({
       <h3 className="mt-6 text-xl font-medium tracking-tight text-foreground">
         {title}
       </h3>
-      <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+      <Text
+        variant="sm"
+        className="mt-2 max-w-xs font-normal leading-relaxed text-muted-foreground dark:text-muted-foreground"
+      >
         {description}
-      </p>
+      </Text>
       {action && <div className="mt-auto w-full pt-6">{action}</div>}
     </motion.div>
   );

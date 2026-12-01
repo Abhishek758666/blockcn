@@ -140,10 +140,13 @@ export const Footer = () => {
               blockcn
             </span>
           </Link>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          <Text
+            variant="sm"
+            className="mt-4 max-w-xs font-normal leading-relaxed text-muted-foreground dark:text-muted-foreground"
+          >
             A Notion-style block editor for shadcn/ui — installed into your
             repo, not your node_modules.
-          </p>
+          </Text>
           <div className="mt-6 flex items-center gap-2">
             <a
               href={GITHUB_URL}
@@ -190,11 +193,17 @@ export const Footer = () => {
 
       {/* Bottom bar */}
       <div className="flex flex-col gap-3 border-t px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-10">
-        <p>
+        <Text
+          variant="sm"
+          className="font-normal text-muted-foreground dark:text-muted-foreground"
+        >
           © {new Date().getFullYear()} blockcn · MIT License · Built with Tiptap
           and shadcn/ui
-        </p>
-        <p className="inline-flex items-center gap-1.5">
+        </Text>
+        <Text
+          variant="sm"
+          className="inline-flex items-center gap-1.5 font-normal text-muted-foreground dark:text-muted-foreground"
+        >
           Made with <Heart className="size-3.5 fill-primary text-primary" /> by
           <a
             href={AUTHOR_URL}
@@ -204,7 +213,7 @@ export const Footer = () => {
           >
             {AUTHOR_NAME}
           </a>
-        </p>
+        </Text>
       </div>
 
      

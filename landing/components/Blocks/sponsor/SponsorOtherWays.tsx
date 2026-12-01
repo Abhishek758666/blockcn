@@ -47,9 +47,9 @@ export function SponsorOtherWays() {
         <Text variant="heading2" className="mx-auto">
           Other ways to help
         </Text>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+        <Text variant="base" className="mt-4 max-w-xl">
           Not every contribution is money. These help just as much.
-        </p>
+        </Text>
       </div>
 
       <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
@@ -64,7 +64,12 @@ export function SponsorOtherWays() {
             <Icon className="size-5 text-primary transition-transform group-hover:-translate-y-0.5" />
             <div>
               <div className="font-medium tracking-tight">{title}</div>
-              <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+              <Text
+                variant="sm"
+                className="mt-1 font-normal text-muted-foreground dark:text-muted-foreground"
+              >
+                {description}
+              </Text>
             </div>
           </a>
         ))}
@@ -74,10 +79,10 @@ export function SponsorOtherWays() {
         <Text variant="heading2" className="mx-auto">
           Ready to back blockcn?
         </Text>
-        <p className="max-w-md text-base leading-7 text-muted-foreground">
+        <Text variant="base" className="max-w-md">
           Any amount helps. Pay in a minute on {SPONSOR_PLATFORM}, one-time or
           as often as you like.
-        </p>
+        </Text>
         <MainButton
           className="rounded-full"
           render={<a href={SPONSOR_URL} target="_blank" rel="noreferrer" />}

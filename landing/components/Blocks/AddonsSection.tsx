@@ -59,10 +59,10 @@ export function AddonsSection() {
     >
       <RibbonBackground />
       <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center mb-12">
+        <div className="mx-auto max-w-2xl text-center mb-12 space-y-4">
           <Badge
             variant="outline"
-            className="mb-4 border-white/40 bg-white/10 text-white backdrop-blur"
+            className="mb-6 border-white/40 bg-white/10 text-white backdrop-blur"
           >
             Free to install
           </Badge>
@@ -74,7 +74,7 @@ export function AddonsSection() {
             your product needs them. Every add-on is one command — and once
             it&apos;s installed, it&apos;s your code.
           </Text>
-          <p className="mt-4 text-sm text-white/70">
+          {/*           <Text variant="sm" className="mt-4 font-normal text-white/70 dark:text-white/70">
             New to shadcn? Run{" "}
             <code className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-xs text-white">
               npx shadcn@latest init
@@ -84,10 +84,10 @@ export function AddonsSection() {
               components.json
             </code>
             :
-          </p>
-          <pre className="mx-auto mt-3 w-fit max-w-full overflow-x-auto rounded-xl bg-black/20 px-4 py-3 text-left font-mono text-xs leading-relaxed text-white ring-1 ring-white/20">
+          </Text> */}
+          {/* <pre className="mx-auto mt-3 w-fit max-w-full overflow-x-auto rounded-xl bg-black/20 px-4 py-3 text-left font-mono text-xs leading-relaxed text-white ring-1 ring-white/20">
             {REGISTRY_CONFIG}
-          </pre>
+          </pre> */}
         </div>
 
         {/* Same glass bezel as the hero editor */}
@@ -113,9 +113,12 @@ export function AddonsSection() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-muted-foreground text-balance text-sm">
+                  <Text
+                    variant="sm"
+                    className="font-normal text-balance text-muted-foreground dark:text-muted-foreground"
+                  >
                     {entry.description}
-                  </p>
+                  </Text>
                 </div>
 
                 <ul role="list" className="space-y-2.5 text-sm">

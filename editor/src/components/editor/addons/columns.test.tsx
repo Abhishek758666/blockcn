@@ -373,6 +373,15 @@ describe("R11: columns under concurrent edits", () => {
 
     const four = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "columns-4");
     four?.command(editor, { from: editor.state.selection.from, to: editor.state.selection.to });
+
+    const fresh = headless(doc(para("")));
+    fresh.commands.setTextSelection(1);
+    const two = COLUMNS_SLASH_CATEGORY.items.find((item) => item.id === "columns-2");
+    two?.command(fresh, { from: fresh.state.selection.from, to: fresh.state.selection.to });
+    const caret = fresh.state.selection.$from;
+    const parents: string[] = [];
+    for (let depth = caret.depth; depth > 0; depth -= 1) parents.push(caret.node(depth).type.name);
+    expect(parents).toEqual(["column", "columns"]);
     const counts: number[] = [];
     editor.state.doc.forEach((node) => {
       if (node.type.name === "columns") counts.push(node.childCount);

@@ -62,7 +62,7 @@ export function FeaturesSection() {
       <div className="relative isolate overflow-hidden">
 
         <motion.div
-          className="px-6 pt-16 pb-12 text-center border-b"
+          className="px-6 pt-16 space-y-4 pb-12 text-center border-b"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
@@ -130,7 +130,7 @@ function FeatureCard({
       }}
       // Bento: two wide cards on top, three below. On md the odd last card spans the row.
       className={cn(
-        "flex flex-col",
+        "flex flex-col space-y-4",
         index < 2 ? "lg:col-span-3" : "lg:col-span-2",
         index === features.length - 1 && "md:col-span-2 lg:col-span-2",
       )}
@@ -159,11 +159,11 @@ function FeatureCard({
           <DemoPlayback value={playing}>{demo}</DemoPlayback>
         </motion.div>
       </div>
-      <div className="">
+      <div className="space-y-2">
         <Text variant="base" className="font-medium">
           {title}
         </Text>
-        <Text variant="base">
+        <Text variant="sm">
           {description}
         </Text>
       </div>

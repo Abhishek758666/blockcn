@@ -11,14 +11,10 @@ import {
   LayoutGrid,
   ListTodo,
   type LucideIcon,
-  Slash,
   Sparkles,
-  Table2,
-  Users,
   Wand2,
   X,
   AlignLeft,
-  Share2,
 } from "lucide-react";
 import {
   AnimatePresence,

@@ -2,8 +2,7 @@
 
 import { StackLogo } from "@/components/Blocks/stack-logos";
 import { Logo } from "@/components/Blocks/logo";
-import { motion, useReducedMotion } from "motion/react";
-import type { CSSProperties } from "react";
+import { motion, useReducedMotion } from "motion/react";  
 import Text from "../ui/text";
 
 // The libraries blockcn's editor is actually built on, placed on a 1000×400 canvas

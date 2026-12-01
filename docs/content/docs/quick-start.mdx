@@ -51,10 +51,27 @@ This adds your theme tokens, `tw-animate-css` and `src/lib/utils.ts`. The editor
 </Step>
 <Step>
 
+### Register the blockcn registry
+
+Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/<item>` knows where to fetch from:
+
+```json title="components.json"
+{
+  "registries": {
+    "@blockcn": "https://blockcn.dev/r/{name}.json"
+  }
+}
+```
+
+Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
+
+</Step>
+<Step>
+
 ### Add the editor
 
 ```npm
-npx shadcn@latest add https://blockcn.dev/r/editor-shell.json
+npx shadcn@latest add @blockcn/editor-shell
 ```
 
 This copies the editor into `src/` and installs Tiptap and the other packages it needs.

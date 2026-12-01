@@ -1,6 +1,6 @@
 import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
-import { installCommand } from "@/lib/registry";
+import { installCommand, REGISTRY_CONFIG } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -79,8 +79,15 @@ export function AddonsSection() {
             <code className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-xs text-white">
               npx shadcn@latest init
             </code>{" "}
-            first.
+            first, then add the blockcn registry to{" "}
+            <code className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-xs text-white">
+              components.json
+            </code>
+            :
           </p>
+          <pre className="mx-auto mt-3 w-fit max-w-full overflow-x-auto rounded-xl bg-black/20 px-4 py-3 text-left font-mono text-xs leading-relaxed text-white ring-1 ring-white/20">
+            {REGISTRY_CONFIG}
+          </pre>
         </div>
 
         {/* Same glass bezel as the hero editor */}

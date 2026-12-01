@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/only-export-components -- compound component parts */
 import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
@@ -19,17 +21,10 @@ import {
   Superscript,
   Underline,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "./ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { Separator as SeparatorRoot } from "./ui/separator";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
 import { normalizeLinkHref } from "../../lib/mediaUrl";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
-import { focusEditorOnClose } from "./useRovingToolbar";
 import { ColorPicker, HighlightPicker } from "./formattingSwatches";
 import { CommentButton } from "./formattingComment";
 import type { TextDirection } from "../../editor-core/direction";
@@ -38,6 +33,7 @@ import { getTopLevelBlockAt } from "../../editor-core/commands/blockCommands";
 import { DEFAULT_SHORTCUTS, formatShortcut, type BlockcnCommandId } from "../../editor-core/commands/shortcuts";
 import { defaultSideMenuItems } from "./sideMenuItems";
 import { cn } from "@/lib/utils";
+import { Button, EditorPopover, IconTooltip, Input, Separator as SeparatorRoot, Toggle, TriggerButton, toggleVariants } from "./kit";
 
 type TextAlign = "start" | "center" | "end" | "left" | "right" | "justify";
 
@@ -93,19 +89,22 @@ function keepSelection(event: MouseEvent) {
 }
 
 /** Label (and shortcut, when the command has one) for an icon-only toolbar button. */
-function IconTooltip({ label, shortcut, children }: { label: string; shortcut?: string; children: ReactElement }) {
+function ShortcutTooltip({ label, shortcut, children }: { label: string; shortcut?: string; children: ReactElement }) {
   return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent side="top">
-        {label}
-        {shortcut ? (
-          <kbd data-slot="kbd" className="font-sans text-[0.65rem] tracking-tight opacity-80">
-            {shortcut}
-          </kbd>
-        ) : null}
-      </TooltipContent>
-    </Tooltip>
+    <IconTooltip
+      label={
+        <>
+          {label}
+          {shortcut ? (
+            <kbd data-slot="kbd" className="font-sans text-[0.65rem] tracking-tight opacity-80">
+              {shortcut}
+            </kbd>
+          ) : null}
+        </>
+      }
+    >
+      {children}
+    </IconTooltip>
   );
 }
 
@@ -170,7 +169,7 @@ export function MarkToggle({
   });
   if (!available) return null;
   return (
-    <IconTooltip label={label} shortcut={shortcut}>
+    <ShortcutTooltip label={label} shortcut={shortcut}>
       <Toggle
         size="sm"
         pressed={pressed}
@@ -180,7 +179,7 @@ export function MarkToggle({
       >
         <Icon className="size-4" />
       </Toggle>
-    </IconTooltip>
+    </ShortcutTooltip>
   );
 }
 
@@ -221,7 +220,7 @@ export function AlignToggle({
         : AlignRight);
   if (!available) return null;
   return (
-    <IconTooltip label={label}>
+    <ShortcutTooltip label={label}>
       <Toggle
         size="sm"
         pressed={pressed}
@@ -236,7 +235,7 @@ export function AlignToggle({
       >
         <Icon className="size-4" />
       </Toggle>
-    </IconTooltip>
+    </ShortcutTooltip>
   );
 }
 
@@ -277,43 +276,41 @@ export function LinkPopover() {
   };
 
   return (
-    <Popover
+    <EditorPopover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (next) setDraft(link.href);
       }}
-    >
-      <IconTooltip label={messages.link}>
-        <PopoverTrigger
-          className={toggleVariants({ size: "sm" })}
-          aria-pressed={link.active}
-          aria-label={messages.link}
-        >
+      tooltip={messages.link}
+      trigger={
+        <TriggerButton className={toggleVariants({ size: "sm" })} aria-pressed={link.active} aria-label={messages.link}>
           <Link2 className="size-4" />
-        </PopoverTrigger>
-      </IconTooltip>
-      <PopoverContent className="w-72" align="start" onCloseAutoFocus={focusEditorOnClose(editor)}>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">{messages.link}</p>
-          <Input
-            autoFocus
-            placeholder={messages.linkPlaceholder}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                applyLink();
-              }
-            }}
-          />
-          <Button size="sm" onClick={applyLink}>
-            {draft.trim() ? messages.applyLink : messages.removeLink}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+        </TriggerButton>
+      }
+      className="w-72"
+      align="start"
+      returnFocusTo={editor}
+    >
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">{messages.link}</p>
+        <Input
+          autoFocus
+          placeholder={messages.linkPlaceholder}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              applyLink();
+            }
+          }}
+        />
+        <Button size="sm" onClick={applyLink}>
+          {draft.trim() ? messages.applyLink : messages.removeLink}
+        </Button>
+      </div>
+    </EditorPopover>
   );
 }
 
@@ -321,7 +318,7 @@ function ClearFormatting() {
   const editor = useEditorContext();
   const messages = useMessages(editor).toolbar;
   return (
-    <IconTooltip label={messages.clearFormatting}>
+    <ShortcutTooltip label={messages.clearFormatting}>
       <Button
         variant="ghost"
         size="sm"
@@ -332,7 +329,7 @@ function ClearFormatting() {
       >
         <RemoveFormatting className="size-4" />
       </Button>
-    </IconTooltip>
+    </ShortcutTooltip>
   );
 }
 
@@ -389,7 +386,7 @@ export function ToolbarButton({
   disabled?: boolean;
 }) {
   return (
-    <IconTooltip label={label}>
+    <ShortcutTooltip label={label}>
       <Toggle
         size="sm"
         pressed={isActive}
@@ -400,7 +397,7 @@ export function ToolbarButton({
       >
         <Icon className="size-4" />
       </Toggle>
-    </IconTooltip>
+    </ShortcutTooltip>
   );
 }
 
@@ -461,17 +458,22 @@ export function TurnIntoButton() {
   const block = snapshot.block;
   const group = defaultSideMenuItems({ turnInto: snapshot.extra }).find((item) => item.id === "turn-into");
   const entries = (group?.items ?? []).filter((item) => (block ? (item.when?.(editor, block) ?? true) : false));
+  // Closed here, not by focus leaving: Base UI popovers stay open when focus moves to the editor.
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
-      <PopoverTrigger className={toggleVariants({ size: "sm" })} aria-label={messages.turnInto.title}>
-        {messages.turnInto.title}
-      </PopoverTrigger>
-      <PopoverContent
-        className="flex w-48 flex-col p-1"
-        align="start"
-        aria-label={messages.turnInto.title}
-        onCloseAutoFocus={focusEditorOnClose(editor)}
-      >
+    <EditorPopover
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <TriggerButton className={toggleVariants({ size: "sm" })} aria-label={messages.turnInto.title}>
+          {messages.turnInto.title}
+        </TriggerButton>
+      }
+      className="flex w-48 flex-col p-1"
+      align="start"
+      aria-label={messages.turnInto.title}
+      returnFocusTo={editor}
+    >
         {entries.map((item) => (
             <Button
               key={item.id}
@@ -480,6 +482,7 @@ export function TurnIntoButton() {
               className="justify-start"
               onMouseDown={keepSelection}
               onClick={() => {
+                setOpen(false);
                 if (block) item.onSelect?.(editor, block);
               }}
             >
@@ -487,8 +490,7 @@ export function TurnIntoButton() {
               {item.localize?.(messages) ?? item.label}
             </Button>
           ))}
-      </PopoverContent>
-    </Popover>
+    </EditorPopover>
   );
 }
 

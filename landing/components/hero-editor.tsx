@@ -66,20 +66,17 @@ export function HeroEditor() {
   return (
     <Editor editor={editor}>
       <div className="sticky top-0 z-[99]">
-        <div className="relative flex h-10 items-center border-b border-black/10 bg-muted px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:border-white/10 dark:bg-[#3a3a3c] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <div className="relative flex h-10 items-center border-b bg-background px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
           <div className="flex items-center gap-[7px]" aria-hidden>
             <span className="size-3 rounded-full bg-[#ff5f57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
             <span className="size-3 rounded-full bg-[#febc2e] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
             <span className="size-3 rounded-full bg-[#28c840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
           </div>
-          <p className="pointer-events-none text-white absolute inset-x-14 truncate text-center text-[13px] font-medium tracking-tight text-neutral-800 dark:text-neutral-100">
-            Playground
-          </p>
         </div>
-        <div className="flex items-center gap-2 border-b border-black/8 bg-[#f6f6f6]/95 px-3 py-1.5 backdrop-blur-md dark:border-white/10 dark:bg-[#2c2c2e]/95">
+        <div className="flex items-center gap-2 border-b border-black/8 bg-background px-3 py-1.5 backdrop-blur-md ">
           <CopyCommand
             command={installCommand("editor-shell")}
-            className="h-8 min-w-0 flex-1 rounded-md border-black/10 bg-white px-3 py-0 shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:border-black/15 hover:shadow-none dark:border-white/10 dark:bg-[#1c1c1e]"
+            className="h-8 min-w-0 flex-1 rounded-md  bg-white px-3 py-0 shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:border-black/15 hover:shadow-none dark:border-white/10 dark:bg-[#1c1c1e]"
           />
           <div className="shrink-0">
             <ExportMenu />

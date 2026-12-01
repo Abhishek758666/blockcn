@@ -4,7 +4,7 @@ description: Snapshots of a document, a read-only preview, a diff, and restore i
 icon: Clock
 ---
 
-The versions add-on saves snapshots on a timer (every 5 minutes by default) and when you ask it to. The history panel lists them with the time and the people who edited, previews one read-only, highlights insertions and deletions against another version or the current document, and restores one. Restore is a single undo step.
+The versions add-on saves a snapshot on a timer (every 5 minutes by default). Call `versionsOf(editor).save()` from `@/components/editor/versions/versionExtension` when you want one immediately. The history panel lists saved versions with the time and the people who edited, previews one read-only, highlights insertions and deletions against another version or the current document, and restores one. Restore is a single undo step. The panel can name or delete a version; it does not take a new snapshot.
 
 <Steps>
 <Step>
@@ -31,9 +31,20 @@ import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";
 import { createVersionExtensions } from "@/components/editor/versions/versionExtension";
 import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
+import type { VersionRecord } from "@/components/editor/versions/versionTypes";
 import { currentUser } from "@/lib/auth";
 
+function savedVersions(): VersionRecord[] {
+  try {
+    const raw = localStorage.getItem("versions");
+    return raw ? (JSON.parse(raw) as VersionRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 const storage = createMemoryVersionStore({
+  versions: savedVersions(),
   onChange: (versions) => localStorage.setItem("versions", JSON.stringify(versions)),
 });
 
@@ -44,6 +55,19 @@ const extensions = [
     getCurrentUser: () => ({ id: currentUser.id, name: currentUser.name }),
   }),
 ];
+
+export function EditorWithVersions() {
+  const editor = useEditor({ extensions });
+  return (
+    <Editor editor={editor}>
+      <HistoryPanel />
+      <Editor.Frame>
+        <Editor.Content />
+        <Editor.Chrome />
+      </Editor.Frame>
+    </Editor>
+  );
+}
 ```
 
 `Editor.Chrome` hides while the editor is read-only, so render `HistoryPanel` next to the editor if viewers should still open history. `versions({ chrome: false })` from `@/components/editor/versions/versionsAddon` does the same when you build the editor with `createBlockcnEditor`.

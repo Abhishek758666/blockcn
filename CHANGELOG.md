@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- Versions: renaming or deleting a version reports a storage failure in the history panel instead of an unhandled rejection. Opening a document that already has that snapshot no longer stores another copy, so a capped history keeps the versions you named.
+- Slash menu and Ask AI: Enter chooses the row that is on screen. Filtering (`/code`, `/table`, `/callout`) no longer leaves the menu open when the highlight still pointed at the previous list. Arrow-key selection stays put when the same rows are sent again. Typing after a columns layout starts in the last column.
+- Page links: a read-only editor does not refresh titles into the shared document, and a refresh on an editable editor does not count as a save. A failed lookup by id no longer marks a renamed page missing. Typing beside `[[` while a new page is being created still inserts the link.
+- The vanilla editor's `onChange` ignores housekeeping transactions, matching the documented "local document change".
+- A comment mention search that fails no longer rejects the render; the suggestion list stays closed.
+- Markdown export of a code block with pending suggestions keeps its language, filename, and highlighted lines, and importing that Markdown reads them back.
+- Shipped React components that use hooks or state start with `"use client"`, so a Next.js server component can import them.
+- editor-ui 0.2.1, editor-core 0.1.16, editor-shell 0.2.1, editor-vanilla 0.1.2, media-blocks 0.2.1, excalidraw-block 0.1.4, table-toolbar 0.2.1, export-menu 0.2.1, ai-menu 0.2.1, collaboration 0.1.4, columns 0.1.5, mentions 0.1.5, toc 0.1.3, comments 0.2.1, versions 0.2.1, suggestions 0.1.5, link-preview 0.1.4, pages 0.1.4: the fixes above.
+- A fresh `shadcn add @blockcn/editor-shell` no longer fails on a missing `@/lib/utils`. `editor-ui` now pulls in shadcn's `utils` item instead of assuming `shadcn init` created it. Current shadcn styles write `export { cn } from "cn"`; older ones write the `clsx` + `tailwind-merge` version.
 - Security: `editor.getHTML()` no longer writes a `javascript:` (or other unsafe) URL into a link mention's `href`. The live view and export were already safe; apps that store and render `getHTML()` were not.
 - Markdown import, paste, and Ask AI no longer fail with "Invalid JSON content" when a list item starts with an image or a quote (`- ![shot](a.png) text`, `- > quote`).
 - The vanilla toolbar (`mountBlockcnEditor`) is disabled while the editor is read-only; before, its buttons still changed the document and fired `onChange`.
@@ -58,6 +67,7 @@
 
 ### Changed
 
+- **Breaking (editor-ui):** the editor renders with your own `components/ui` instead of bringing copies under `components/editor/ui`. Installs go through `@blockcn/<item>`, which resolves to `https://blockcn.dev/r/{style}/{name}.json`: Radix styles (`radix-*`, `new-york`, `default`), Base UI styles (`base-*`), and React Aria styles (`aria-*`) each get a build written against that library only, and missing shadcn components are installed in your style. The base-less `https://blockcn.dev/r/<item>.json` URLs serve the Radix build. After upgrading you can delete `components/editor/ui`. Update the `@blockcn` entry in `components.json` to `https://blockcn.dev/r/{style}/{name}.json`.
 - **Breaking (editor-ui):** the primitives (button, popover, dropdown-menu, tooltip, command, dialog, …) now live in `components/editor/ui` and `shadcn add` no longer writes `components/ui`. If an earlier install overwrote your `components/ui` files, restore your versions from git; the editor does not use them.
 - Installs work with npm defaults: every registry item pins each Tiptap package it needs at 3.29.0, including the ones Tiptap declares only as peers. The `legacy-peer-deps` setting and the manual pinning steps are gone from the installation docs.
 - **Breaking (preset):** `createBlockcnEditor`, `defineAddon`, and `emoji()` ship in `editor-shell` (`@/components/editor/preset`), and each add-on factory ships in its own registry item: `table()` from `@/components/editor/tableAddon`, `suggestions()` from `@/components/editor/suggestions/suggestionsAddon`, and so on (the full list is on [Custom blocks](/docs/custom-blocks)). The preset used to be repo-only, so the docs' samples did not compile after `shadcn add`. `createBlockcnEditor` no longer adds tables by itself: pass `table()` in `addons`. `preset: "core"` is still accepted and changes nothing unless you also pass `table`.
@@ -201,6 +211,8 @@
 - footnotes 0.1.2: `footnotes/footnotesAddon.ts` (`footnotes()`).
 - pages 0.1.2: `pages/pagesAddon.ts` (`pages()`).
 - editor-ui 0.1.1: installs only under `components/editor/ui`; it no longer writes your `components/ui` files. `TooltipTrigger` and `DropdownMenuTrigger` also accept Base UI's `render` prop.
+- editor-ui 0.2.0: ships `components/editor/kit.tsx`, in a Radix, a Base UI, and a React Aria version (the only per-library code), and `components/editor/EditorList.tsx`. It lists shadcn's `utils`, `button`, `dialog`, `dropdown-menu`, `input`, `popover`, `scroll-area`, `separator`, `tabs`, `textarea`, `toggle`, and `tooltip` as registry dependencies, so `shadcn add` installs the ones your project is missing, in your style, and keeps the ones you have. It no longer needs `command`, `input-group`, or `cmdk`.
+- editor-shell 0.2.0, media-blocks 0.2.0, table-toolbar 0.2.0, export-menu 0.2.0, ai-menu 0.2.0, comments 0.2.0, versions 0.2.0: render through `kit.tsx` instead of `components/editor/ui/*`. The slash menu and the Ask AI list are a listbox written in the editor (`EditorList`) instead of cmdk; the Ask AI filter matches every typed word, in the list's order. The callout icon picker is a popover rather than a menu. The color, highlight, turn-into, and media background popovers close themselves after a pick instead of relying on Radix closing on focus-out.
 - editor-core 0.1.15: color, highlight, text-align, and text-style move from 3.29.2 to 3.29.0, and the item pins every Tiptap package it pulls in at 3.29.0, including StarterKit's packages.
 - editor-shell 0.1.9: lists the drag handle's peers (`@tiptap/y-tiptap`, `yjs`, `y-protocols`, `@tiptap/extension-collaboration`, `@tiptap/extension-node-range`) and `@tiptap/extension-floating-menu`, so an install without the collaboration item builds.
 - editor-vanilla 0.1.1: lists `@tiptap/pm`.

@@ -1,3 +1,5 @@
+"use client";
+
 import { lazy, Suspense, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";

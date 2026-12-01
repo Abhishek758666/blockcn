@@ -1,11 +1,12 @@
+"use client";
+
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor } from "@tiptap/core";
-import { Button } from "../ui/button";
-import { Textarea } from "../ui/textarea";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { mentionColor } from "../../../lib/mentionColor";
 import { commentsOf, type CommentMentionItem, type FetchCommentMentions } from "./commentExtension";
 import { cn } from "@/lib/utils";
+import { Button, Textarea } from "../kit";
 
 const MENTION_TOKEN = /@\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 
@@ -100,11 +101,16 @@ export function CommentComposer({
       return;
     }
     let live = true;
-    void Promise.resolve(source(query.query)).then((found) => {
-      if (!live) return;
-      setItems(found.slice(0, 6));
-      setIndex(0);
-    });
+    void Promise.resolve(source(query.query))
+      .then((found) => {
+        if (!live) return;
+        setItems(found.slice(0, 6));
+        setIndex(0);
+      })
+      .catch(() => {
+        if (!live) return;
+        setItems([]);
+      });
     return () => {
       live = false;
     };

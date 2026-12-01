@@ -19,11 +19,11 @@ export function SponsorWall() {
         <Text variant="heading2" className="mx-auto">
           Backed by
         </Text>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+        <Text variant="base" className="mt-4 max-w-xl">
           {sponsors.length === 0
             ? "No sponsors yet. The first spot on this wall is yours."
             : "The people and teams keeping blockcn free. Thank you."}
-        </p>
+        </Text>
       </div>
 
       <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">

@@ -1,5 +1,5 @@
 import { Extension, type Editor, type Extensions } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import { FileText } from "lucide-react";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
@@ -45,6 +45,21 @@ function rangeStill(editor: Editor, range: { from: number; to: number }): boolea
   return editor.state.doc.textBetween(range.from, range.to).startsWith("[[");
 }
 
+/** Follows `range` while `createPage` is in flight, so typing around `[[` does not drop the insert. */
+function trackRange(editor: Editor, range: { from: number; to: number }) {
+  const current = { from: range.from, to: range.to };
+  const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+    // Bias right: a character typed at either edge stays outside the start and inside the end.
+    current.from = transaction.mapping.map(current.from, 1);
+    current.to = transaction.mapping.map(current.to, 1);
+  };
+  editor.on("transaction", onTransaction);
+  return {
+    get: () => current,
+    stop: () => editor.off("transaction", onTransaction),
+  };
+}
+
 /** Replaces the `[[` query with a mention, or a block when the slash item opened it. */
 export async function applyPageChoice(
   editor: Editor,
@@ -58,21 +73,26 @@ export async function applyPageChoice(
   const asBlock = Boolean(storage?.asBlock);
   if (storage) storage.asBlock = false;
   let page: PageItem = choice;
+  let liveRange = range;
   if (choice.create) {
     if (!storage?.createPage) return false;
+    const tracked = trackRange(editor, range);
     try {
       page = await storage.createPage(choice.title);
     } catch {
       return false;
+    } finally {
+      tracked.stop();
     }
-    if (!rangeStill(editor, range)) return false;
+    liveRange = tracked.get();
+    if (editor.isDestroyed || !editor.isEditable || isEditorLocked(editor) || !rangeStill(editor, liveRange)) return false;
   }
   const attrs = { id: page.id, title: page.title, icon: page.icon ?? "", missing: false };
   const node = { type: asBlock ? "pageLink" : "pageMention", attrs };
   return editor
     .chain()
     .focus()
-    .insertContentAt(range, asBlock ? node : [node, { type: "text", text: " " }])
+    .insertContentAt(liveRange, asBlock ? node : [node, { type: "text", text: " " }])
     .run();
 }
 

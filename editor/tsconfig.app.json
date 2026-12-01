@@ -13,6 +13,8 @@
     "paths": {
       "@/*": ["./src/*"]
     },
+    // `./primitives` is primitives.radix.tsx here; tsconfig.base-ui.json reads the .base files.
+    "moduleSuffixes": [".radix", ""],
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -25,5 +27,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The Base UI and React Aria builds are checked by tsconfig.base-ui.json and tsconfig.aria.json.
+  "exclude": ["src/**/*.base.tsx", "src/**/*.base.ts", "src/**/*.aria.tsx", "src/**/*.aria.ts", "src/components/ui-base", "src/components/ui-aria"]
 }

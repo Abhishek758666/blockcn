@@ -6,7 +6,7 @@ export const REGISTRY_NAMESPACE = "@blockcn";
 
 /** The components.json entry that makes `@blockcn/<item>` resolve. */
 export const REGISTRY_CONFIG = `"registries": {
-  "${REGISTRY_NAMESPACE}": "${REGISTRY_URL}/{name}.json"
+  "${REGISTRY_NAMESPACE}": "${REGISTRY_URL}/{style}/{name}.json"
 }`;
 
 export function installCommand(item: string) {

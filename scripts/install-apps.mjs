@@ -27,7 +27,6 @@ export function BlockEditor() {
 export const FULL_APP = `"use client";
 
 import { useEffect } from "react";
-import { TooltipProvider } from "@/components/editor/ui/tooltip";
 import { Editor } from "@/components/editor/Editor";
 import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 import { useAutosave } from "@/components/editor/useAutosave";
@@ -82,7 +81,7 @@ export function BlockEditor() {
     });
   }, []);
   return (
-    <TooltipProvider>
+    <>
       <p>{autosave.status}</p>
       <Editor editor={editor} dir="ltr" messages={{ toolbar: { bold: "Fett" } }}>
         <Editor.Frame>
@@ -98,7 +97,7 @@ export function BlockEditor() {
         </Editor.Frame>
         <Editor.Outline />
       </Editor>
-    </TooltipProvider>
+    </>
   );
 }
 `;

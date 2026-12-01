@@ -1,3 +1,5 @@
+"use client";
+
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { positionPopup as position, setPopupAria } from "../../editor-core/popup";

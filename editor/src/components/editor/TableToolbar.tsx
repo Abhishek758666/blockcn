@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/only-export-components -- compound component */
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
@@ -25,12 +27,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRovingToolbar } from "./useRovingToolbar";
-import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
-import { Separator } from "./ui/separator";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { tableCellBackgrounds } from "./tableExtensions";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { Button, IconTooltip, Separator } from "./kit";
 
 export type TableToolbarItemId =
   | "addColumn"
@@ -102,20 +102,21 @@ function ToolbarButton({
   isActive?: boolean;
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
+    <IconTooltip label={label}>
+      <Button
         type="button"
+        size="sm"
+        variant="ghost"
         disabled={disabled}
         aria-pressed={isActive}
-        className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
+        className="size-8 p-0"
         aria-label={label}
         onMouseDown={(event) => event.preventDefault()}
         onClick={onClick}
       >
         {children}
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
+      </Button>
+    </IconTooltip>
   );
 }
 

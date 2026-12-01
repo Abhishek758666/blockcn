@@ -33,3 +33,16 @@ declare module "../../scripts/tiptap-alignment.mjs" {
   export function installedTiptap(nodeModules: string): { name: string; version: string; dir: string }[];
   export function tiptapVersionProblems(packages: { name: string; version: string; dir: string }[]): string[];
 }
+
+declare module "../../scripts/build-registry.mjs" {
+  type RegistryItem = {
+    name: string;
+    files: { path: string; type?: string; target?: string }[];
+    registryDependencies?: string[];
+    dependencies?: string[];
+  };
+  type Registry = { items: RegistryItem[] };
+  export const LIBRARY_PACKAGES: Record<"radix" | "base" | "aria", string>;
+  export function rebaseRegistryDependencies(deps: string[], library: string): string[];
+  export function libraryRegistry(registry: Registry, library: "radix" | "base" | "aria"): Registry;
+}

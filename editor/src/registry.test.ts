@@ -15,7 +15,9 @@ const sources = Object.fromEntries(
 );
 
 // Provided by a shadcn project itself, not by this registry.
-const PROVIDED = [/^src\/lib\/utils\.ts$/];
+// Supplied by the project (shadcn's utils item and its components/ui), not by a blockcn item.
+// The editor-ui test below checks that every components/ui import is one of its registryDependencies.
+const PROVIDED = [/^src\/lib\/utils\.ts$/, /^src\/components\/ui\/[\w-]+\.tsx$/];
 
 type Item = {
   name: string;
@@ -51,7 +53,8 @@ function resolve(spec: string, from: string): string | null {
     }
     base = parts.join("/");
   }
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
+  // The Radix file of a per-library set (kit.radix.tsx), as Vite and tsconfig.app.json resolve it.
+  for (const candidate of [base, `${base}.radix.tsx`, `${base}.radix.ts`, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
     if (candidate in sources) return candidate;
   }
   return null;
@@ -138,18 +141,50 @@ describe("registry.json", () => {
     expect(pulled).toEqual([]);
   });
 
-  // In a Base UI project `shadcn add` rewrites JSX `asChild`: an element child becomes `render`,
-  // and `asChild` over `{children}` is dropped, which nests one button in another. Shipped editor
-  // code passes `render` to the editor/ui triggers instead, and those pass `asChild` to Radix in a
-  // spread object, so nothing is rewritten.
-  it("shipped editor files do not use the asChild JSX attribute (Base UI installs rewrite it)", () => {
-    const hits: string[] = [];
+  // The editor renders with the project's own shadcn components. This build is the Radix one
+  // (blockcn.dev serves it to radix-* styles only), so it uses Radix's API, `asChild` included.
+  // Every component it imports has to be a dependency of editor-ui, so `shadcn add` installs
+  // the ones the project is missing.
+  it("shipped editor files import shadcn components only from @/components/ui, all listed by editor-ui", () => {
+    const editorUi = items.find((item) => item.name === "editor-ui");
+    const declared = new Set(editorUi?.registryDependencies ?? []);
+    const problems: string[] = [];
     for (const [path, source] of registrySources()) {
-      if (!path.endsWith(".tsx")) continue; // editor/ui too: the rewrite also strips asChild inside the primitives
-      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-      for (const match of code.matchAll(/<([A-Z][\w.]*)\b[^<>]*?\basChild\b/gs)) hits.push(`${path}: <${match[1]} asChild>`);
+      for (const match of source.matchAll(/from\s+["']([^"']+)["']/g)) {
+        const spec = match[1]!;
+        if (/(^|\/)editor\/ui\//.test(spec)) problems.push(`${path}: ${spec} (components/editor/ui no longer exists)`);
+        const ui = spec.match(/^@\/components\/ui\/([\w-]+)$/);
+        if (ui && !declared.has(ui[1]!)) problems.push(`${path}: ${spec} is not a registryDependency of editor-ui`);
+        if (!ui && /(^|\/)components\/ui\//.test(spec)) problems.push(`${path}: ${spec} (import it as @/components/ui/<name>)`);
+      }
     }
-    expect(hits).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  // scripts/build-registry.mjs writes the Base UI and React Aria builds by swapping each `.radix`
+  // file for its `.base` / `.aria` sibling at the same target, so all three must exist and export
+  // the same names.
+  it("each per-library file has a Radix, Base UI, and React Aria version with the same exports, installed at one path", () => {
+    const problems: string[] = [];
+    const names = (source: string) =>
+      [...source.matchAll(/^export (?:async )?(?:function|const|type|interface|class) (\w+)|^export \{([^}]*)\}/gm)]
+        .flatMap((match) => (match[1] ? [match[1]] : match[2]!.split(",").map((name) => name.trim().split(/\s+as\s+/).pop()!)))
+        .filter(Boolean)
+        .sort();
+    for (const item of items) {
+      for (const file of item.files as { path: string; target?: string }[]) {
+        if (!/\.radix\.tsx?$/.test(file.path)) continue;
+        const target = file.path.replace(".radix.", ".");
+        if (file.target !== target) problems.push(`${file.path} should target ${target}`);
+        const radix = names(sources[file.path]!);
+        for (const library of ["base", "aria"]) {
+          const sibling = file.path.replace(".radix.", `.${library}.`);
+          if (sources[sibling] === undefined) problems.push(`${sibling} is missing`);
+          else if (names(sources[sibling]).join() !== radix.join()) problems.push(`${file.path} and ${sibling} export different names`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
   });
 
   // Two items shipping one file overwrite each other's copy once their versions differ.

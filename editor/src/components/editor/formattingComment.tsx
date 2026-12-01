@@ -1,10 +1,11 @@
+"use client";
+
 import type { MouseEvent } from "react";
 import { useEditorState } from "@tiptap/react";
 import { MessageSquarePlus } from "lucide-react";
-import { Toggle } from "./ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
+import { IconTooltip, Toggle } from "./kit";
 
 /** The comments add-on's command, typed here so the shell compiles without that add-on installed. */
 type OptionalCommentCommand = { startComment?: () => boolean };
@@ -32,22 +33,17 @@ export function CommentButton() {
     },
   });
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Toggle
-            size="sm"
-            pressed={false}
-            disabled={!enabled}
-            aria-label={label}
-            onMouseDown={keepSelection}
-            onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
-          >
-            <MessageSquarePlus className="size-4" />
-          </Toggle>
-        }
-      />
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
+    <IconTooltip label={label}>
+      <Toggle
+              size="sm"
+              pressed={false}
+              disabled={!enabled}
+              aria-label={label}
+              onMouseDown={keepSelection}
+              onPressedChange={() => (editor.commands as unknown as OptionalCommentCommand).startComment?.()}
+            >
+              <MessageSquarePlus className="size-4" />
+            </Toggle>
+    </IconTooltip>
   );
 }

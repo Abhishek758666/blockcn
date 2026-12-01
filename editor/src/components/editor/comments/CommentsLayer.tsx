@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+"use client";
+
 import type { Editor } from "@tiptap/core";
-import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
+import { AnchoredPopover } from "../kit";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { useDirection } from "../useDirection";
@@ -25,13 +26,6 @@ export function rangeRect(editor: Editor, range: CommentRange): DOMRect {
   }
 }
 
-function focusEditor(editor: Editor) {
-  return (event: Event) => {
-    event.preventDefault();
-    if (!editor.isDestroyed) editor.view.focus();
-  };
-}
-
 /**
  * The composer for a new comment and the popover for the open thread. It is
  * the add-on's chrome; render it outside `Editor.Chrome` when read-only viewers
@@ -48,19 +42,6 @@ export function CommentsLayer({ editor: editorProp }: { editor?: Editor }) {
   const composing = ui.composing && ui.canComment ? ui.composing : null;
   const open = Boolean(composing) || showThread;
 
-  const anchor = useMemo(
-    () => ({
-      current: {
-        getBoundingClientRect: () => {
-          if (editor.isDestroyed) return new DOMRect();
-          const range = composing ?? (ui.activeThreadId ? threadRange(editor.state.doc, ui.activeThreadId) : null);
-          return range ? rangeRect(editor, range) : new DOMRect();
-        },
-      },
-    }),
-    [editor, composing, ui.activeThreadId],
-  );
-
   if (!open) return null;
   const close = () => {
     if (composing) editor.commands.cancelComment();
@@ -68,46 +49,45 @@ export function CommentsLayer({ editor: editorProp }: { editor?: Editor }) {
   };
 
   return (
-    <Popover open onOpenChange={(next) => (next ? undefined : close())}>
-      <PopoverAnchor virtualRef={anchor} />
-      <PopoverContent
-        side="bottom"
-        align="start"
-        dir={dir}
-        aria-label={composing ? messages.composerLabel : messages.title}
-        data-blockcn-comments=""
-        className="w-80 max-w-[calc(100vw-16px)] gap-2 p-3"
-        onOpenAutoFocus={(event) => {
-          // A click in the text keeps the caret there; the keyboard command and the composer move focus in.
-          if (!composing && ui.activeSource !== "keyboard") event.preventDefault();
-        }}
-        onCloseAutoFocus={focusEditor(editor)}
-        onInteractOutside={(event) => {
-          // A click in the document decides the next thread itself (see the plugin's handleClick).
-          if (!composing && editor.view.dom.contains(event.target as Node)) event.preventDefault();
-        }}
-      >
-        {composing ? (
-          <CommentComposer
-            editor={editor}
-            label={messages.composerLabel}
-            placeholder={messages.placeholder}
-            submitLabel={messages.submit}
-            autoFocus
-            onSubmit={(body) => {
-              createCommentThread(editor, body, composing);
-            }}
-            onCancel={close}
-          />
-        ) : thread ? (
-          <CommentThreadView
-            editor={editor}
-            thread={thread}
-            canComment={ui.canComment}
-            autoFocus={ui.activeSource === "keyboard"}
-          />
-        ) : null}
-      </PopoverContent>
-    </Popover>
+    <AnchoredPopover
+      getRect={() => {
+        if (editor.isDestroyed) return new DOMRect();
+        const range = composing ?? (ui.activeThreadId ? threadRange(editor.state.doc, ui.activeThreadId) : null);
+        return range ? rangeRect(editor, range) : new DOMRect();
+      }}
+      onClose={close}
+      // A click in the text keeps the caret there; the keyboard command and the composer move focus in.
+      focusOnOpen={Boolean(composing) || ui.activeSource === "keyboard"}
+      onCloseFocus={() => {
+        if (!editor.isDestroyed) editor.view.focus();
+      }}
+      // A click in the document decides the next thread itself (see the plugin's handleClick).
+      keepOpenOnPress={(target) => !composing && editor.view.dom.contains(target)}
+      dir={dir}
+      aria-label={composing ? messages.composerLabel : messages.title}
+      data={{ "data-blockcn-comments": "" }}
+      className="w-80 max-w-[calc(100vw-16px)] gap-2 p-3"
+    >
+      {composing ? (
+        <CommentComposer
+          editor={editor}
+          label={messages.composerLabel}
+          placeholder={messages.placeholder}
+          submitLabel={messages.submit}
+          autoFocus
+          onSubmit={(body) => {
+            createCommentThread(editor, body, composing);
+          }}
+          onCancel={close}
+        />
+      ) : thread ? (
+        <CommentThreadView
+          editor={editor}
+          thread={thread}
+          canComment={ui.canComment}
+          autoFocus={ui.activeSource === "keyboard"}
+        />
+      ) : null}
+    </AnchoredPopover>
   );
 }

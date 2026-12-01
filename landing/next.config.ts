@@ -18,7 +18,24 @@ import { DOCS_ORIGIN, PLAYGROUND_URL } from "./lib/site";
 const nextConfig: NextConfig = {
   agentRules: false,
   async rewrites() {
-    return [{ source: "/r/:path*", destination: `${PLAYGROUND_URL}/r/:path*` }];
+    return [
+      // `@blockcn` resolves to /r/{style}/{name}.json, with the project's components.json style.
+      // Each component library gets the build written against its API (scripts/build-registry.mjs).
+      {
+        source: "/r/:style(radix-[a-z0-9-]+|new-york|new-york-v4|default)/:path*",
+        destination: `${PLAYGROUND_URL}/r/radix/:path*`,
+      },
+      {
+        source: "/r/:style(base-[a-z0-9-]+)/:path*",
+        destination: `${PLAYGROUND_URL}/r/base/:path*`,
+      },
+      {
+        source: "/r/:style(aria-[a-z0-9-]+)/:path*",
+        destination: `${PLAYGROUND_URL}/r/aria/:path*`,
+      },
+      // /r/radix/…, /r/base/…, /r/aria/…, pinned versions, and the base-less /r/<item>.json (Radix).
+      { source: "/r/:path*", destination: `${PLAYGROUND_URL}/r/:path*` },
+    ];
   },
   async redirects() {
     // Temporary while the domains settle; make permanent once they are final.
@@ -33,6 +50,9 @@ const nextConfig: NextConfig = {
   // tsconfig paths into ../editor/src stay inside the project.
   turbopack: {
     root: repoRoot,
+    // This site is a Base UI project, so the hero editor uses the Base UI files
+    // (`primitives.base.tsx`), as a Base UI install from the registry would.
+    resolveExtensions: [".base.tsx", ".base.ts", ".tsx", ".ts", ".jsx", ".js", ".mjs", ".json"],
   },
   images: {
     remotePatterns: [

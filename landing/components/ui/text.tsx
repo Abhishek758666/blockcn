@@ -2,17 +2,32 @@ import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 
 interface TextProps {
-  variant: "heading" | "heading2" | "base";
+  variant: "heading" | "heading2" | "base" | "sm";
   className?: string;
   children: ReactNode;
 }
 
 const Text = ({ variant, className, children }: TextProps) => {
+
+  if(variant === "sm") {
+    return (
+      <p
+        className={cn(
+          "text-sm text-gray-900 dark:text-white",
+          className,
+        )}
+      >
+        {children}
+      </p>
+    );
+  }
+
+
   if (variant === "base") {
     return (
       <p
         className={cn(
-          "mt-6 text-lg tracking-tight leading-8 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto",
+          "text-lg tracking-tight text-gray-600 dark:text-gray-400 max-w-2xl mx-auto",
           className,
         )}
       >

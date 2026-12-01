@@ -26,6 +26,16 @@ import { ALL_APP, FULL_APP, MATH_APP } from "./install-apps.mjs";
 
 /** Measured 425.05–426.25 KB on 2026-11-29 after the radix-ui caret fix (L22). */
 export const GZIP_LIMIT_KB = 432;
+/**
+ * The Base UI app (public/r/base). Measured 447.64 KB on 2026-12-01: Base UI's primitives for
+ * the project's own components (no Radix: the slash menu no longer uses cmdk).
+ */
+export const BASE_GZIP_LIMIT_KB = 452;
+/**
+ * The React Aria app (public/r/aria). Measured 447.77 KB on 2026-12-01: react-aria-components
+ * for the project's own components, and no other library.
+ */
+export const ARIA_GZIP_LIMIT_KB = 452;
 /** Every add-on statically imported (ALL_APP). Measured 468.64 KB on 2026-11-29. */
 export const ALL_ITEMS_GZIP_LIMIT_KB = 480;
 const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
@@ -152,22 +162,37 @@ export function serveRegistry(dir) {
   });
 }
 
+/** Builds every base folder (scripts/build-registry.mjs) and copies public/r to `dest`. */
 export async function prepareRegistry(dest) {
-  await run(shadcn, ["build"], editor);
+  await run("node", [path.join(root, "scripts/build-registry.mjs")], editor);
   const built = path.join(editor, "public/r");
   rmSync(dest, { recursive: true, force: true });
   cpSync(built, dest, { recursive: true });
-  const jsonFiles = readdirSync(dest).filter((name) => name.endsWith(".json"));
-  if (jsonFiles.length === 0) throw new Error(`shadcn build wrote no JSON in ${built}`);
+  const jsonFiles = readdirSync(path.join(dest, "radix")).filter((name) => name.endsWith(".json"));
+  if (jsonFiles.length === 0) throw new Error(`the build wrote no JSON in ${built}/radix`);
+  for (const base of ["base", "aria"]) {
+    if (!existsSync(path.join(dest, base, "editor-ui.json"))) throw new Error(`the build wrote no ${base} items in ${built}/${base}`);
+  }
   return jsonFiles;
 }
 
+/** Points every blockcn.dev URL in the copied registry (all base folders, pinned copies too) at `origin`. */
 export function rewriteRegistry(dest, origin) {
   for (const name of readdirSync(dest)) {
-    if (!name.endsWith(".json")) continue;
     const file = path.join(dest, name);
+    if (statSync(file).isDirectory()) {
+      rewriteRegistry(file, origin);
+      continue;
+    }
+    if (!name.endsWith(".json")) continue;
     writeFileSync(file, rewriteRegistryText(readFileSync(file, "utf8"), `${origin}/`));
   }
+}
+
+/** The folder blockcn.dev serves to a project of this component library (see landing/next.config.ts). */
+export function buildFor(base) {
+  if (base === "radix" || base === "base" || base === "aria") return base;
+  throw new Error(`no registry build for component library "${base}"`);
 }
 
 export async function initProject(parent, name, template, base) {
@@ -178,10 +203,32 @@ export async function initProject(parent, name, template, base) {
   return project;
 }
 
-export async function addItems(project, origin, names) {
+export async function addItems(project, origin, names, base = "radix") {
   for (const name of names) {
-    await run(shadcn, ["add", `${origin}/${name}.json`, "-y", "-o", "-c", project], editor);
+    // Each add also fetches shadcn's own items from ui.shadcn.com, which now and then times out.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await run(shadcn, ["add", `${origin}/${buildFor(base)}/${name}.json`, "-y", "-o", "-c", project], editor);
+        break;
+      } catch (error) {
+        if (attempt >= 3) throw error;
+        console.log(`shadcn add ${name} failed (attempt ${attempt}); retrying`);
+      }
+    }
   }
+}
+
+/**
+ * shadcn's base-nova scroll-area.tsx (as of 2026-12-01) imports React without using it, so a
+ * fresh Vite app with noUnusedLocals fails `tsc -b` (TS6133) as soon as scroll-area is added.
+ * That is upstream, not blockcn; drop the import so the check tests our files. A no-op once fixed.
+ */
+export function patchUpstreamScrollArea(project) {
+  const file = path.join(project, "src/components/ui/scroll-area.tsx");
+  if (!existsSync(file)) return;
+  const text = readFileSync(file, "utf8");
+  if (/\bReact\./.test(text)) return;
+  writeFileSync(file, text.replace(/^import \* as React from "react"\n/m, ""));
 }
 
 export function writeViteApp(project, source) {
@@ -372,9 +419,15 @@ async function main() {
     await checkVite(radix, "vite-radix", sizes);
 
     const base = await initProject(work, "base-nova", "vite", "base");
-    await addItems(base, origin, ITEMS);
+    await addItems(base, origin, ITEMS, "base");
+    patchUpstreamScrollArea(base);
     writeViteApp(base, FULL_APP);
-    await checkVite(base, "vite-base", sizes);
+    await checkVite(base, "vite-base", sizes, BASE_GZIP_LIMIT_KB);
+
+    const aria = await initProject(work, "aria-nova", "vite", "aria");
+    await addItems(aria, origin, ITEMS, "aria");
+    writeViteApp(aria, FULL_APP);
+    await checkVite(aria, "vite-aria", sizes, ARIA_GZIP_LIMIT_KB);
 
     const all = await initProject(work, "all-items", "vite", "radix");
     await addItems(all, origin, ALL_ITEMS);

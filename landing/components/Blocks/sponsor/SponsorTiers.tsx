@@ -89,10 +89,10 @@ export function SponsorTiers() {
         <Text variant="heading2" className="mx-auto">
           Pick what feels right.
         </Text>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+        <Text variant="base" className="mt-4 max-w-xl">
           Every tier helps the same way: more time on blockcn. Checkout happens
           on {SPONSOR_PLATFORM}.
-        </p>
+        </Text>
 
         <div
           role="radiogroup"
@@ -157,9 +157,12 @@ export function SponsorTiers() {
                     </span>
                     {tier.highlighted && <Badge>Most popular</Badge>}
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground text-balance">
+                  <Text
+                    variant="sm"
+                    className="mt-1 font-normal text-balance text-muted-foreground dark:text-muted-foreground"
+                  >
                     {tier.description}
-                  </p>
+                  </Text>
                 </div>
 
                 <div className="flex items-baseline gap-1">
@@ -218,9 +221,12 @@ export function SponsorTiers() {
         })}
       </div>
 
-      <p className="-mt-8 pb-12 text-center text-sm text-muted-foreground">
+      <Text
+        variant="sm"
+        className="-mt-8 pb-12 text-center font-normal text-muted-foreground dark:text-muted-foreground"
+      >
         Want a different amount? {SPONSOR_PLATFORM} lets you pick a custom one.
-      </p>
+      </Text>
     </section>
   );
 }

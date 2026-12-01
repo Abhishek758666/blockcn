@@ -10,12 +10,13 @@ import {
   SPONSOR_PLATFORM,
   SPONSOR_URL,
 } from "@/lib/site";
+import Text from "../ui/text";
 
 const linkClass =
   "group inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground";
 
 const iconButtonClass =
-  "inline-flex size-9 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-primary";
+  "inline-flex size-9 items-center justify-center rounded-full border text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-primary";
 
 type FooterLink = { href: string; label: string; external?: boolean };
 
@@ -82,10 +83,9 @@ function FooterAnchor({ href, label, external }: FooterLink) {
 
 export const Footer = () => {
   return (
-    <footer className="relative w-full overflow-hidden border-x">
+    <footer className="relative bg-background dark:bg-black w-full overflow-hidden border-x">
       {/* Sponsor call-out */}
-      <div className="px-4 pt-10 sm:px-6 md:px-10 md:pt-16">
-        <div className="relative isolate overflow-hidden rounded-3xl bg-primary px-6 py-8 text-primary-foreground sm:px-10 sm:py-10">
+        <div className="relative isolate overflow-hidden rounded-none bg-primary px-6 py-8 text-primary-foreground sm:px-10 sm:py-10">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-white/15 blur-3xl"
@@ -95,31 +95,30 @@ export const Footer = () => {
             className="pointer-events-none absolute inset-y-0 right-[18%] -z-10 w-px rotate-[35deg] bg-white/20"
           />
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="max-w-xl">
-              <p className="flex items-center gap-2 text-sm font-medium text-white/80">
+            <div className="max-w-xl space-y-4">
+              <Text variant="sm" className="text-white">
                Open source, MIT licensed
-              </p>
-              <h3 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+              </Text>
+              <Text variant="heading2" className="text-white">
                 Keep blockcn free for everyone
-              </h3>
-              <p className="mt-2 text-sm text-white/80 sm:text-base">
+              </Text>
+              <Text variant="base" className="text-white">
                 Sponsorships pay for new blocks, docs, and the time to fix your
                 issues fast.
-              </p>
+              </Text>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <a
                 href="/sponsor"
                 className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-primary shadow-lg shadow-black/10 transition-transform hover:-translate-y-0.5"
               >
-                <Heart className="size-4 fill-current" />
                 Become a sponsor
               </a>
               <a
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
+              className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
               >
                 <Github className="size-4" />
                 Star on GitHub
@@ -127,7 +126,6 @@ export const Footer = () => {
             </div>
           </div>
         </div>
-      </div>
 
       {/* Brand + links */}
       <div className="grid grid-cols-1 gap-12 px-6 py-14 md:grid-cols-12 md:px-10 md:py-16">
@@ -142,10 +140,13 @@ export const Footer = () => {
               blockcn
             </span>
           </Link>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          <Text
+            variant="sm"
+            className="mt-4 max-w-xs font-normal leading-relaxed text-muted-foreground dark:text-muted-foreground"
+          >
             A Notion-style block editor for shadcn/ui — installed into your
             repo, not your node_modules.
-          </p>
+          </Text>
           <div className="mt-6 flex items-center gap-2">
             <a
               href={GITHUB_URL}
@@ -180,13 +181,29 @@ export const Footer = () => {
         </div>
       </div>
 
+      {/* Wordmark */}
+      <div
+        aria-hidden
+        className="pointer-events-none select-none border-t px-6 pt-6 text-center leading-[0.8] md:px-10"
+      >
+        <span className="block uppercase bg-linear-to-b from-zinc-400/25 via-zinc-400/10 to-transparent bg-clip-text text-[clamp(4.5rem,20vw,15rem)] font-bold tracking-tighter text-transparent">
+          Blockcn
+        </span>
+      </div>
+
       {/* Bottom bar */}
       <div className="flex flex-col gap-3 border-t px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-10">
-        <p>
+        <Text
+          variant="sm"
+          className="font-normal text-muted-foreground dark:text-muted-foreground"
+        >
           © {new Date().getFullYear()} blockcn · MIT License · Built with Tiptap
           and shadcn/ui
-        </p>
-        <p className="inline-flex items-center gap-1.5">
+        </Text>
+        <Text
+          variant="sm"
+          className="inline-flex items-center gap-1.5 font-normal text-muted-foreground dark:text-muted-foreground"
+        >
           Made with <Heart className="size-3.5 fill-primary text-primary" /> by
           <a
             href={AUTHOR_URL}
@@ -196,18 +213,10 @@ export const Footer = () => {
           >
             {AUTHOR_NAME}
           </a>
-        </p>
+        </Text>
       </div>
 
-      {/* Wordmark */}
-      <div
-        aria-hidden
-        className="pointer-events-none select-none border-t px-6 pt-6 text-center leading-[0.8] md:px-10"
-      >
-        <span className="block bg-linear-to-b from-primary/25 via-primary/10 to-transparent bg-clip-text text-[clamp(4.5rem,20vw,15rem)] font-bold tracking-tighter text-transparent">
-          Blockcn
-        </span>
-      </div>
+     
     </footer>
   );
 };

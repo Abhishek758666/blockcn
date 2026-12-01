@@ -1,6 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { editor } from "./helpers";
 
+test("naming a version keeps the name in the list", async ({ page }) => {
+  await page.goto("/?historyMs=1500");
+  const surface = editor(page);
+  await expect(surface).toContainText(/Welcome to blockcn/i);
+  await page.getByRole("button", { name: "History" }).click();
+  const versions = page.getByRole("list", { name: "Versions" });
+  await expect(versions.getByRole("listitem")).toHaveCount(1);
+  await versions.getByRole("listitem").first().getByRole("button").click();
+  await page.getByLabel("Version name").fill("Launch");
+  await page.getByRole("button", { name: "Name this version" }).click();
+  await expect(versions.getByRole("button", { name: /Launch/ })).toBeVisible();
+});
+
 test("edit, wait, and restore an older version", async ({ page }) => {
   await page.goto("/?historyMs=1500");
   const surface = editor(page);

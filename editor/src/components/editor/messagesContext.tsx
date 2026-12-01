@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, useContext } from "react";
 import type { Editor } from "@tiptap/core";
 import { getMessages } from "../../editor-core/i18n/I18n";

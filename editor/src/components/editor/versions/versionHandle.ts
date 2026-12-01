@@ -150,12 +150,39 @@ export function createVersionsHandle(editor: Editor, options: VersionsOptions): 
     return [...authors.values()];
   }
 
+  /**
+   * The first automatic save of an unchanged document would store a second copy
+   * of the newest snapshot, because `baseline` starts empty. When that snapshot
+   * is this document, remember its fingerprint and let the save skip.
+   */
+  async function adoptMatchingBaseline() {
+    try {
+      if (baseline !== null || editor.isDestroyed || stopped) return;
+      const list = await storage.list();
+      if (list.length === 0 || editor.isDestroyed || stopped) return;
+      const latest = [...list].sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (!latest) return;
+      const record = await storage.get(latest.id);
+      if (!record || editor.isDestroyed || stopped) return;
+      const before = JSON.stringify(editor.getJSON());
+      const captured = await captureVersionData(editor);
+      if (editor.isDestroyed || stopped) return;
+      const after = JSON.stringify(editor.getJSON());
+      if (before !== after) return;
+      if (captured.kind === record.kind && captured.data === record.data) baseline = after;
+    } catch {
+      // A failed read still lets this open store a snapshot.
+    }
+  }
+
   async function saveNow(manual: boolean, name?: string): Promise<VersionMeta | null> {
     if (saving || editor.isDestroyed || stopped) return null;
     if (manual && (!editor.isEditable || isEditorLocked(editor.state))) return null;
     saving = true;
     const seen = generation;
     try {
+      if (!manual && baseline === null) await adoptMatchingBaseline();
+      if (editor.isDestroyed || stopped) return null;
       const json = editor.getJSON();
       const fingerprint = JSON.stringify(json);
       if (!manual && fingerprint === baseline) {
@@ -293,18 +320,31 @@ export function createVersionsHandle(editor: Editor, options: VersionsOptions): 
     },
     async rename(id, name) {
       if (!editor.isEditable || isEditorLocked(editor.state)) return false;
-      const record = await storage.get(id);
-      if (!record) return false;
-      await storage.save({ ...record, name: name.trim() || null });
-      error = null;
-      await refresh();
-      return true;
+      try {
+        const record = await storage.get(id);
+        if (!record) return false;
+        await storage.save({ ...record, name: name.trim() || null });
+        error = null;
+        await refresh();
+        emit();
+        return true;
+      } catch (cause) {
+        fail(cause);
+        return false;
+      }
     },
     async remove(id) {
       if (!editor.isEditable || isEditorLocked(editor.state)) return false;
-      await storage.delete(id);
-      await refresh();
-      return true;
+      try {
+        await storage.delete(id);
+        error = null;
+        await refresh();
+        emit();
+        return true;
+      } catch (cause) {
+        fail(cause);
+        return false;
+      }
     },
     async read(id) {
       const record = await storage.get(id);

@@ -4,7 +4,7 @@ import { editor, emptyDocument, highlightMenuItem } from "./helpers";
 test("type, run a slash command, and format text", async ({ page }) => {
   await emptyDocument(page);
   await page.keyboard.type("/heading");
-  await expect(page.locator("[cmdk-root]")).toBeVisible();
+  await expect(page.locator('[data-slot="slash-menu"]')).toBeVisible();
   await page.keyboard.press("Enter");
   await page.keyboard.type("Release notes");
   await expect(editor(page).locator("h1")).toHaveText("Release notes");
@@ -22,7 +22,7 @@ test("type, run a slash command, and format text", async ({ page }) => {
 test("arrow keys move through the slash menu", async ({ page }) => {
   await emptyDocument(page);
   await page.keyboard.type("/");
-  const menu = page.locator("[cmdk-root]");
+  const menu = page.locator('[data-slot="slash-menu"]');
   await expect(menu).toBeVisible();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
@@ -71,7 +71,7 @@ test("the table grips are keyboard reachable", async ({ page }) => {
   // .ProseMirror itself lands in the padding, not in the text.
   await editor(page).locator("p").click();
   await page.keyboard.type("/");
-  await expect(page.locator("[cmdk-root]")).toBeVisible();
+  await expect(page.locator('[data-slot="slash-menu"]')).toBeVisible();
   await page.keyboard.type("table");
   await page.keyboard.press("Enter");
   const table = editor(page).locator("table");

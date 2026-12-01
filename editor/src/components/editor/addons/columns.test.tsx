@@ -379,6 +379,14 @@ describe("R11: columns under concurrent edits", () => {
     });
     expect(counts).toContain(4);
   });
+
+  it("the slash command leaves the caret in the new layout's last column", () => {
+    const editor = headless(doc(para("x")));
+    COLUMNS_SLASH_CATEGORY.items.find((entry) => entry.id === "columns-2")?.command(editor, { from: 1, to: 2 });
+    const $caret = editor.state.selection.$from;
+    expect($caret.node(2).type.name).toBe("column");
+    expect($caret.index(1)).toBe(1);
+  });
 });
 
 interface RepairAwareness {

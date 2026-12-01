@@ -109,8 +109,8 @@ describe("P4: touch", () => {
       editor.commands.focus();
       editor.commands.insertContent("/");
     });
-    await waitFor(() => expect(document.querySelector("[cmdk-root]")).not.toBeNull());
-    const root = document.querySelector<HTMLElement>("[cmdk-root]")!;
+    await waitFor(() => expect(document.querySelector('[data-slot="slash-menu"]')).not.toBeNull());
+    const root = document.querySelector<HTMLElement>('[data-slot="slash-menu"]')!;
     expect(root.className).toContain("max-w-[calc(100vw-16px)]");
     expect(root.closest(".blockcn-popup")).not.toBeNull();
 

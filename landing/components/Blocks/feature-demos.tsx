@@ -1,10 +1,13 @@
 "use client";
 
 /**
- * Hover demos for the features grid. Each one replays how the real blockcn
- * editor does the job: remote carets and sync status, the Ask AI word diff,
- * the slash menu and drag handle, media upload and table row menu, and the
- * File → Export menu. They mount on hover, so every play starts from t = 0.
+ * Demos for the features grid. Each one replays how the real blockcn editor
+ * does the job: remote carets and sync status, the Ask AI word diff, the
+ * slash menu and drag handle, media upload and table row menu, and the
+ * File → Export menu.
+ *
+ * Every demo sits in the same `DemoWindow` and rests on its first frame.
+ * Wrap it in `<DemoPlayback value>` to play; it starts from t = 0 each time.
  */
 
 import { cn } from "@/lib/utils";
@@ -12,13 +15,12 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowDownWideNarrow,
   ArrowDownToLine,
+  ArrowDownWideNarrow,
   ArrowUpToLine,
   Captions,
   Check,
   ChevronDown,
-  ChevronRight,
   Code2,
   Copy,
   CopyPlus,
@@ -32,7 +34,6 @@ import {
   ImageIcon,
   Languages,
   type LucideIcon,
-  MessageSquareText,
   Pilcrow,
   Plus,
   RefreshCw,
@@ -46,32 +47,49 @@ import {
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ------------------------------------------------------------------------ */
-/* Timeline helpers                                                          */
+/* Playback                                                                  */
 /* ------------------------------------------------------------------------ */
 
+const PlaybackContext = createContext(false);
+
+/** Plays the demos inside it while `value` is true; paused on frame 0 otherwise. */
+export const DemoPlayback = PlaybackContext.Provider;
+
 /**
- * Milliseconds since the demo mounted, looping every `loop` ms. With reduced
- * motion the clock stays on `still`, a frame that shows the finished result.
+ * Milliseconds into the demo, looping every `loop` ms while playing and 0
+ * while paused. With reduced motion the clock stays on `still`, a frame that
+ * shows the finished result.
  */
 function useDemoClock(loop: number, still: number) {
   const reduce = useReducedMotion() === true;
+  const playing = useContext(PlaybackContext);
   const [t, setT] = useState(0);
 
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !playing) return;
     const start = performance.now();
     const id = window.setInterval(() => {
       setT((performance.now() - start) % loop);
     }, 40);
-    return () => window.clearInterval(id);
-  }, [reduce, loop]);
+    return () => {
+      window.clearInterval(id);
+      setT(0);
+    };
+  }, [reduce, playing, loop]);
 
-  return reduce ? still : t;
+  if (reduce) return still;
+  return playing ? t : 0;
 }
 
 /** The part of `text` typed by time `t`, starting at `start`, one char per `ms`. */
@@ -86,6 +104,61 @@ const progress = (t: number, start: number, end: number) =>
 /* ------------------------------------------------------------------------ */
 /* Shared bits                                                               */
 /* ------------------------------------------------------------------------ */
+
+/** The frame every demo sits in: one size, one header, the page's card style. */
+function DemoWindow({
+  title,
+  icon: Icon = FileText,
+  actions,
+  className,
+  children,
+}: {
+  title: string;
+  icon?: LucideIcon;
+  actions?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    // 16px taller than what shows: the card clips the bottom so it reads as
+    // emerging from the card's lower edge
+    <div className="relative -mb-4 flex h-[284px] w-full flex-col overflow-hidden rounded-2xl bg-background text-left text-foreground shadow-[0_6px_16px_-6px_rgba(0,0,0,0.2)] ring-1 ring-border">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b px-3.5">
+        <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <Icon className="size-3.5 shrink-0" />
+          <span className="truncate">{title}</span>
+        </span>
+        {actions && (
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        )}
+      </div>
+      <div className={cn("relative min-h-0 flex-1", className)}>{children}</div>
+    </div>
+  );
+}
+
+/** Small bordered chip used in window headers. */
+function Chip({
+  active,
+  className,
+  children,
+}: {
+  active?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors",
+        active && "border-primary/30 bg-primary/10 text-primary",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
 
 /** Matches `.collaboration-carets__caret` / `__label` in the editor CSS. */
 function RemoteCaret({ name, color }: { name: string; color: string }) {
@@ -105,8 +178,14 @@ function RemoteCaret({ name, color }: { name: string; color: string }) {
 }
 
 function LocalCaret() {
+  const playing = useContext(PlaybackContext);
   return (
-    <span className="-mx-px inline-block h-[1.1em] w-px animate-pulse bg-foreground align-text-bottom" />
+    <span
+      className={cn(
+        "-mx-px inline-block h-[1.1em] w-px bg-foreground align-text-bottom",
+        playing && "animate-pulse",
+      )}
+    />
   );
 }
 
@@ -131,8 +210,8 @@ function MenuRow({
       className={cn(
         "flex items-center gap-2 rounded-md px-2 py-1 text-[11px] transition-all duration-150",
         active && "bg-accent text-accent-foreground",
-        pressed && "scale-[0.97] bg-primary/15 text-primary",
-        danger ? "text-destructive" : !active && "text-foreground/80",
+        pressed && "scale-[0.97] bg-primary/10 text-primary",
+        danger ? "text-destructive" : !active && !pressed && "text-foreground/80",
       )}
     >
       {Icon && <Icon className="size-3.5 shrink-0" />}
@@ -155,7 +234,7 @@ function Popover({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.18, ease: EASE }}
       className={cn(
-        "absolute z-20 rounded-xl border bg-popover p-1 text-popover-foreground shadow-[0_16px_40px_-16px_rgba(0,0,0,0.35)]",
+        "absolute z-20 rounded-xl border bg-popover p-1 text-popover-foreground shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)]",
         className,
       )}
     >
@@ -168,131 +247,104 @@ function Popover({
 /* Live collaboration                                                        */
 /* ------------------------------------------------------------------------ */
 
-const MAYA = "#6366f1";
-const LEO = "#0ea5e9";
+const MAYA = "#8b5cf6";
+const LEO = "#f43f5e";
 const KAI = "#10b981";
+
+function Avatar({ initial, color }: { initial: string; color: string }) {
+  return (
+    <span
+      className="flex size-5 items-center justify-center rounded-full text-[9px] font-semibold text-white ring-2 ring-background"
+      style={{ background: color }}
+    >
+      {initial}
+    </span>
+  );
+}
 
 export function CollabDemo() {
   const t = useDemoClock(9500, 7600);
 
   const mayaTyped = typed(" Friday, June 12.", t, 500, 85);
-  const saving = t > 500 && t < 2300;
+  const saving = (t > 500 && t < 2300) || (t > 6000 && t < 6900);
   const phrase = "pricing page copy";
   const leoSelected = typed(phrase, t, 2700, 55);
   const kaiJoined = t > 4400;
   const kaiChecked = t > 6000;
-  const kaiSaving = t > 6000 && t < 6900;
 
   return (
-    <div className="relative h-64 w-full max-w-md overflow-hidden rounded-t-xl border border-b-0 bg-background shadow-sm">
-      {/* Header: document title, sync status, presence */}
-      <div className="flex items-center justify-between border-b px-4 py-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-          <FileText className="size-3.5" />
-          Q3 launch plan
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">
+    <DemoWindow
+      title="Q3 launch plan"
+      actions={
+        <>
+          <Chip>
             <span
               className={cn(
                 "size-1.5 rounded-full",
-                saving || kaiSaving
-                  ? "animate-pulse bg-amber-500"
-                  : "bg-emerald-500",
+                saving ? "animate-pulse bg-amber-500" : "bg-emerald-500",
               )}
             />
-            {saving || kaiSaving ? "Saving 1" : "Saved"}
-          </span>
-          <div className="flex -space-x-1.5">
-            {[
-              { i: "Y", c: "var(--primary)" },
-              { i: "M", c: MAYA },
-              { i: "L", c: LEO },
-            ].map((p) => (
-              <span
-                key={p.i}
-                className="flex size-6 items-center justify-center rounded-full text-[9px] font-semibold text-white ring-2 ring-background"
-                style={{ background: p.c }}
-              >
-                {p.i}
-              </span>
-            ))}
+            {saving ? "Syncing" : "Saved"}
+          </Chip>
+          <div className="flex -space-x-1">
+            <Avatar initial="Y" color="var(--primary)" />
+            <Avatar initial="M" color={MAYA} />
+            <Avatar initial="L" color={LEO} />
             {kaiJoined && (
               <motion.span
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 500, damping: 24 }}
-                className="flex size-6 items-center justify-center rounded-full text-[9px] font-semibold text-white ring-2 ring-background"
-                style={{ background: KAI }}
               >
-                K
+                <Avatar initial="K" color={KAI} />
               </motion.span>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Shared document */}
-      <div className="space-y-3.5 px-5 pt-4 text-[12.5px] leading-6 text-foreground">
-        <p className="text-[15px] font-semibold tracking-tight">Beta rollout</p>
-        <p>
-          We ship the editor to beta on
-          {mayaTyped}
-          <RemoteCaret name="Maya" color={MAYA} />
-        </p>
-        <p>
-          Leo is rewriting the{" "}
-          <span
-            className="rounded-[3px]"
-            style={{ background: `${LEO}33` }}
-          >
-            {leoSelected}
-          </span>
-          <RemoteCaret name="Leo" color={LEO} />
-          {phrase.slice(leoSelected.length)} first.
-        </p>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "flex size-3.5 items-center justify-center rounded-[4px] border transition-colors",
-                kaiChecked && "border-primary bg-primary text-primary-foreground",
-              )}
-            >
-              {kaiChecked && <Check className="size-2.5" strokeWidth={3} />}
-            </span>
-            <span
-              className={cn(
-                "transition-colors",
-                kaiChecked && "text-muted-foreground line-through",
-              )}
-            >
-              Record the demo video
-            </span>
-            {kaiJoined && <RemoteCaret name="Kai" color={KAI} />}
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="size-3.5 rounded-[4px] border" />
-            <span>Send the beta invites</span>
-            <LocalCaret />
-          </div>
-        </div>
-      </div>
-
-      {/* Transport */}
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t bg-muted/50 px-4 py-1.5 font-mono text-[9.5px] text-muted-foreground">
-        <span className="truncate">wss://your-app.com/collaboration</span>
-        <span className="flex shrink-0 items-center gap-1">
-          {saving || kaiSaving ? (
-            <>
-              <span className="text-primary">↑↓</span> Yjs update
-            </>
-          ) : (
-            "Yjs · Hocuspocus"
-          )}
+        </>
+      }
+      className="space-y-3 px-4 pt-3 text-[12px] leading-6"
+    >
+      <p className="text-[15px] font-semibold tracking-tight">Beta rollout</p>
+      <p>
+        We ship the editor to beta on
+        {mayaTyped}
+        <RemoteCaret name="Maya" color={MAYA} />
+      </p>
+      <p>
+        Leo is rewriting the{" "}
+        <span className="rounded-[3px]" style={{ background: `${LEO}29` }}>
+          {leoSelected}
         </span>
+        <RemoteCaret name="Leo" color={LEO} />
+        {phrase.slice(leoSelected.length)} first.
+      </p>
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "flex size-3.5 items-center justify-center rounded-[4px] border transition-colors",
+              kaiChecked && "border-primary bg-primary text-primary-foreground",
+            )}
+          >
+            {kaiChecked && <Check className="size-2.5" strokeWidth={3} />}
+          </span>
+          <span
+            className={cn(
+              "transition-colors",
+              kaiChecked && "text-muted-foreground line-through",
+            )}
+          >
+            Record the demo video
+          </span>
+          {kaiJoined && <RemoteCaret name="Kai" color={KAI} />}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="size-3.5 rounded-[4px] border" />
+          <span>Send the beta invites</span>
+          <LocalCaret />
+        </div>
       </div>
-    </div>
+    </DemoWindow>
   );
 }
 
@@ -312,12 +364,11 @@ const AI_TOKENS: Token[] = [
   { same: " together in real time." },
 ];
 
-const AI_ITEMS: { icon: LucideIcon; label: string; more?: boolean }[] = [
+const AI_ITEMS: { icon: LucideIcon; label: string }[] = [
   { icon: Wand2, label: "Improve writing" },
   { icon: SpellCheck2, label: "Fix spelling & grammar" },
   { icon: ArrowDownWideNarrow, label: "Make shorter" },
-  { icon: MessageSquareText, label: "Change tone", more: true },
-  { icon: Languages, label: "Translate", more: true },
+  { icon: Languages, label: "Translate" },
 ];
 
 export function AskAIDemo() {
@@ -332,80 +383,72 @@ export function AskAIDemo() {
   let change = 0;
 
   return (
-    <div className="relative h-64 w-full max-w-md">
-      {/* The page being edited */}
-      <div className="absolute top-0 bottom-0 left-0 w-[80%] rounded-t-xl border border-b-0 bg-background p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          Launch notes
-        </div>
-        <div className="mt-3 space-y-2">
-          <div className="h-1.5 w-full rounded-full bg-muted" />
-          <div className="h-1.5 w-10/12 rounded-full bg-muted" />
-        </div>
+    <DemoWindow
+      title="Launch notes"
+      actions={
+        <Chip active={phase !== "done"}>
+          <Sparkles className="size-3" /> Ask AI
+        </Chip>
+      }
+      className="px-4 pt-3"
+    >
+      <p className="text-[12px] leading-[1.7]">
+        <span
+          className={cn(
+            "box-decoration-clone transition-colors duration-700",
+            phase === "done"
+              ? t < 6300
+                ? "bg-emerald-500/15"
+                : "bg-transparent"
+              : "bg-primary/15",
+          )}
+        >
+          {AI_TOKENS.map((token, index) => {
+            if ("same" in token) return <span key={index}>{token.same}</span>;
+            const shown = t >= 1900 + change++ * 450;
+            if (phase === "done") return <span key={index}>{token.ins}</span>;
+            if (phase === "menu" || !shown)
+              return <span key={index}>{token.del}</span>;
+            return (
+              <motion.span
+                key={index}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                <del className="rounded-[3px] bg-rose-500/10 px-px text-rose-600 decoration-rose-500/70 dark:text-rose-400">
+                  {token.del}
+                </del>
+                <ins className="rounded-[3px] bg-emerald-500/15 px-px text-emerald-700 no-underline dark:text-emerald-400">
+                  {token.ins}
+                </ins>
+              </motion.span>
+            );
+          })}
+        </span>
+        {phase === "done" && <LocalCaret />}
+      </p>
 
-        <p className="mt-3 text-[12px] leading-[1.7] text-foreground">
-          <span
-            className={cn(
-              "box-decoration-clone transition-colors duration-700",
-              phase === "done"
-                ? t < 6300
-                  ? "bg-emerald-500/15"
-                  : "bg-transparent"
-                : "bg-primary/15",
-            )}
-          >
-            {AI_TOKENS.map((token, index) => {
-              if ("same" in token) return <span key={index}>{token.same}</span>;
-              const shown = t >= 1900 + change++ * 450;
-              if (phase === "done") return <span key={index}>{token.ins}</span>;
-              if (phase === "menu" || !shown)
-                return <span key={index}>{token.del}</span>;
-              return (
-                <motion.span
-                  key={index}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <del className="rounded-[3px] bg-rose-500/10 px-px text-rose-600 decoration-rose-500/70 dark:text-rose-400">
-                    {token.del}
-                  </del>
-                  <ins className="rounded-[3px] bg-emerald-500/15 px-px text-emerald-700 no-underline dark:text-emerald-400">
-                    {token.ins}
-                  </ins>
-                </motion.span>
-              );
-            })}
-          </span>
-          {phase === "done" && <LocalCaret />}
-        </p>
-
-        <div className="mt-3 space-y-2">
-          <div className="h-1.5 w-11/12 rounded-full bg-muted" />
-          <div className="h-1.5 w-2/3 rounded-full bg-muted" />
-          <div className="h-1.5 w-4/5 rounded-full bg-muted" />
-        </div>
+      <div className="mt-3 space-y-2">
+        <div className="h-1.5 w-11/12 rounded-full bg-muted" />
+        <div className="h-1.5 w-2/3 rounded-full bg-muted" />
+        <div className="h-1.5 w-4/5 rounded-full bg-muted" />
+        <div className="h-1.5 w-1/2 rounded-full bg-muted" />
       </div>
 
-      {/* Ask AI panel: menu → streaming → Accept / Reject bar */}
+      {/* Ask AI panel under the selection: menu → streaming → review bar */}
       {phase !== "done" && (
         <motion.div
           key={phase === "menu" ? "menu" : "bar"}
-          initial={{ opacity: 0, y: 4 }}
+          initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: EASE }}
-          className={cn(
-            "absolute right-0 z-10 w-56 rounded-xl border bg-popover p-1.5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.35)]",
-            phase === "menu" ? "top-6" : "top-36",
-          )}
+          className="absolute top-[4.5rem] left-4 z-10 w-56 rounded-xl border bg-popover p-1 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.3)]"
         >
           {phase === "menu" && (
             <>
-              <div className="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] text-muted-foreground">
+              <div className="mb-1 flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] text-muted-foreground">
                 <Sparkles className="size-3.5 text-primary" />
                 Ask AI to edit or generate…
-              </div>
-              <div className="px-2 pt-2 pb-0.5 text-[10px] font-medium text-muted-foreground">
-                Edit
               </div>
               {AI_ITEMS.map((item, index) => (
                 <MenuRow
@@ -414,11 +457,6 @@ export function AskAIDemo() {
                   label={item.label}
                   active={index === activeItem && !itemPressed}
                   pressed={index === activeItem && itemPressed}
-                  trailing={
-                    item.more && (
-                      <ChevronRight className="size-3 text-muted-foreground" />
-                    )
-                  }
                 />
               ))}
             </>
@@ -454,7 +492,7 @@ export function AskAIDemo() {
                 <Check className="size-3" /> Accept
               </span>
               <span className="flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10.5px] text-muted-foreground">
-                <RotateCcw className="size-3" /> Try again
+                <RotateCcw className="size-3" /> Retry
               </span>
               <span className="flex items-center justify-center rounded-md border px-1.5 py-1 text-muted-foreground">
                 <X className="size-3" />
@@ -468,13 +506,13 @@ export function AskAIDemo() {
         <motion.div
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute right-0 bottom-4 z-10 flex items-center gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-[10.5px] text-muted-foreground shadow-md"
+          className="absolute right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-[10.5px] text-muted-foreground shadow-sm"
         >
           <Check className="size-3 text-emerald-500" />
           Applied as one undo step
         </motion.div>
       )}
-    </div>
+    </DemoWindow>
   );
 }
 
@@ -483,7 +521,7 @@ export function AskAIDemo() {
 /* ------------------------------------------------------------------------ */
 
 const SLASH_ALL = [
-  { icon: Pilcrow, label: "Paragraph", desc: "Just start writing with plain text", key: "" },
+  { icon: Pilcrow, label: "Paragraph", desc: "Plain text", key: "" },
   { icon: Heading1, label: "Heading 1", desc: "Big section heading", key: "#" },
   { icon: Heading2, label: "Heading 2", desc: "Medium section heading", key: "##" },
   { icon: Heading3, label: "Heading 3", desc: "Small section heading", key: "###" },
@@ -517,10 +555,18 @@ export function SlashDemo() {
       </span>
     </BlockRow>
   );
+  const blockD = (
+    <BlockRow key="d">
+      <span className="flex items-center gap-2">
+        <span className="size-1 rounded-full bg-foreground" />
+        Write the release notes
+      </span>
+    </BlockRow>
+  );
   const blockB = (
     <BlockRow key="b" handle={showHandle} lifted={lifted}>
       {isHeading ? (
-        <span className="text-[17px] leading-7 font-semibold tracking-tight">
+        <span className="text-[15px] leading-7 font-semibold tracking-tight">
           {title ? (
             <>
               {title}
@@ -548,16 +594,11 @@ export function SlashDemo() {
   );
 
   return (
-    <div className="relative h-full w-full max-w-xs">
-      <div className="rounded-xl border bg-background py-2.5 pr-3 text-[12px] shadow-sm">
-        {moved ? [blockA, blockC, blockB] : [blockA, blockB, blockC]}
-      </div>
+    <DemoWindow title="Product plan" className="py-3 pr-4 text-[12px]">
+      {moved ? [blockA, blockC, blockB, blockD] : [blockA, blockB, blockC, blockD]}
 
       {menuOpen && (
-        <Popover className="top-[4.25rem] left-9 w-60">
-          <div className="px-2 pt-1 pb-1 text-[10px] font-medium text-muted-foreground">
-            Basic
-          </div>
+        <Popover className="top-[5.5rem] left-9 w-56">
           {items.map((item) => {
             const active = item.label === activeLabel;
             return (
@@ -565,14 +606,15 @@ export function SlashDemo() {
                 key={item.label}
                 className={cn(
                   "flex items-center gap-2.5 rounded-lg px-2 py-1 transition-all",
-                  active && (pressed ? "scale-[0.98] bg-primary/10" : "bg-accent"),
+                  active &&
+                    (pressed ? "scale-[0.98] bg-primary/10" : "bg-accent"),
                 )}
               >
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
                   <item.icon className="size-3.5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11.5px] font-medium">
+                  <span className="block text-[11px] font-medium">
                     {item.label}
                   </span>
                   <span className="block truncate text-[10px] text-muted-foreground">
@@ -589,7 +631,7 @@ export function SlashDemo() {
           })}
         </Popover>
       )}
-    </div>
+    </DemoWindow>
   );
 }
 
@@ -620,10 +662,7 @@ function BlockRow({
       >
         <Plus className="size-3" />
         <span
-          className={cn(
-            "rounded-sm p-px",
-            lifted && "bg-accent text-foreground",
-          )}
+          className={cn("rounded-sm p-px", lifted && "bg-accent text-foreground")}
         >
           <GripVertical className="size-3.5" />
         </span>
@@ -639,6 +678,7 @@ function BlockRow({
 
 export function MediaDemo() {
   const t = useDemoClock(9500, 7500);
+  const playing = useContext(PlaybackContext);
 
   const empty = t < 800;
   const uploading = t >= 800 && t < 2200;
@@ -651,29 +691,32 @@ export function MediaDemo() {
   const newCell = typed("Ship beta", t, 6100, 90);
 
   return (
-    <div className="flex h-full w-full max-w-xs flex-col justify-end gap-3">
+    <DemoWindow title="Project brief" className="flex flex-col gap-2.5 p-3">
       {/* Image block */}
-      <div className="relative flex h-24 shrink-0 justify-center">
+      <div className="relative flex h-[76px] shrink-0 justify-center">
         {empty || uploading ? (
-          <div className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed bg-muted/40 text-[11px] text-muted-foreground">
+          <div className="flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed bg-muted/40 text-[11px] text-muted-foreground">
             {empty ? (
               <>
-                <ImageIcon className="size-4" />
-                <span className="font-medium text-foreground">Add an image</span>
+                <span className="flex items-center gap-1.5 font-medium text-foreground">
+                  <ImageIcon className="size-3.5" /> Add an image
+                </span>
                 <span className="flex gap-2 text-[10px]">
                   <span className="flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5">
                     <Upload className="size-2.5" /> Upload
                   </span>
                   <span className="rounded-md px-1.5 py-0.5">Embed link</span>
                 </span>
-                <motion.span
-                  initial={{ x: 70, y: -40, opacity: 0, rotate: 8 }}
-                  animate={{ x: 0, y: 0, opacity: [0, 1, 1, 0], rotate: 0 }}
-                  transition={{ duration: 0.8, ease: EASE }}
-                  className="absolute flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 font-mono text-[10px] text-foreground shadow-md"
-                >
-                  <ImageIcon className="size-3 text-primary" /> cover.png
-                </motion.span>
+                {playing && (
+                  <motion.span
+                    initial={{ x: 70, y: -30, opacity: 0, rotate: 8 }}
+                    animate={{ x: 0, y: 0, opacity: [0, 1, 1, 0], rotate: 0 }}
+                    transition={{ duration: 0.8, ease: EASE }}
+                    className="absolute flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 font-mono text-[10px] text-foreground shadow-md"
+                  >
+                    <ImageIcon className="size-3 text-primary" /> cover.png
+                  </motion.span>
+                )}
               </>
             ) : (
               <>
@@ -684,9 +727,6 @@ export function MediaDemo() {
                     style={{ width: `${progress(t, 800, 2100) * 100}%` }}
                   />
                 </span>
-                <span className="font-mono text-[10px]">
-                  {Math.round(progress(t, 800, 2100) * 100)}%
-                </span>
               </>
             )}
           </div>
@@ -695,21 +735,25 @@ export function MediaDemo() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className={cn(
-              "relative h-full overflow-visible rounded-xl",
-              selected && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+              "relative h-full rounded-lg",
+              selected &&
+                "ring-2 ring-primary ring-offset-2 ring-offset-background",
             )}
             style={{ width: `${width}%` }}
           >
-            <div className="absolute inset-0 overflow-hidden rounded-xl border bg-sky-100 dark:bg-primary/15">
+            <div className="absolute inset-0 overflow-hidden rounded-lg border bg-primary/10">
               <svg
                 viewBox="0 0 120 48"
                 preserveAspectRatio="none"
-                className="absolute inset-x-0 bottom-0 h-3/5 w-full text-primary/50"
+                className="absolute inset-x-0 bottom-0 h-3/5 w-full text-primary/35"
                 aria-hidden
               >
-                <path d="M0 48 L0 30 L22 14 L40 28 L62 8 L86 30 L102 20 L120 32 L120 48 Z" fill="currentColor" />
+                <path
+                  d="M0 48 L0 30 L22 14 L40 28 L62 8 L86 30 L102 20 L120 32 L120 48 Z"
+                  fill="currentColor"
+                />
               </svg>
-              <span className="absolute top-3 right-5 size-4 rounded-full bg-amber-300/90" />
+              <span className="absolute top-3 right-5 size-3.5 rounded-full bg-primary/40" />
             </div>
             {selected && (
               <>
@@ -746,46 +790,35 @@ export function MediaDemo() {
 
       {/* Table block with the row handle menu */}
       <div className="relative shrink-0 pl-3">
-        <div className="overflow-hidden rounded-lg border text-[11px]">
+        <div className="rounded-lg border text-[11px]">
           <TableRow cells={["Task", "Status"]} header />
           <TableRow cells={["Upload cover", "Done"]} />
           <TableRow
             cells={["Write copy", "Draft"]}
             highlight={rowHandle}
+            handle={rowHandle}
+            handleActive={rowMenu}
           />
           {inserted && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               transition={{ duration: 0.3, ease: EASE }}
-              className="overflow-hidden"
+              className="overflow-hidden rounded-b-[7px]"
             >
               <div className="grid grid-cols-2 border-t bg-primary/5">
-                <span className="border-r px-2.5 py-1.5 ring-2 ring-primary ring-inset">
+                <span className="border-r px-2.5 py-1 ring-2 ring-primary ring-inset">
                   {newCell}
                   <LocalCaret />
                 </span>
-                <span className="px-2.5 py-1.5" />
+                <span className="px-2.5 py-1" />
               </div>
             </motion.div>
           )}
         </div>
 
-        {rowHandle && (
-          <motion.span
-            initial={{ opacity: 0, x: 4 }}
-            animate={{ opacity: 1, x: 0 }}
-            className={cn(
-              "absolute top-[3.6rem] left-0 flex h-5 items-center rounded-sm border bg-background text-muted-foreground shadow-sm",
-              rowMenu && "border-primary text-primary",
-            )}
-          >
-            <GripVertical className="size-3" />
-          </motion.span>
-        )}
-
         {rowMenu && (
-          <Popover className="bottom-1 left-6 w-36">
+          <Popover className="bottom-1 left-7 w-36">
             <MenuRow icon={ArrowUpToLine} label="Insert above" />
             <MenuRow
               icon={ArrowDownToLine}
@@ -799,7 +832,7 @@ export function MediaDemo() {
           </Popover>
         )}
       </div>
-    </div>
+    </DemoWindow>
   );
 }
 
@@ -807,17 +840,21 @@ function TableRow({
   cells,
   header,
   highlight,
+  handle,
+  handleActive,
 }: {
   cells: string[];
   header?: boolean;
   highlight?: boolean;
+  handle?: boolean;
+  handleActive?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-2 transition-colors",
+        "relative grid grid-cols-2 transition-colors",
         !header && "border-t",
-        header && "bg-muted font-medium",
+        header && "rounded-t-[7px] bg-muted font-medium",
         highlight && "bg-primary/5",
       )}
     >
@@ -825,7 +862,7 @@ function TableRow({
         <span
           key={cell}
           className={cn(
-            "px-2.5 py-1.5",
+            "px-2.5 py-1",
             index === 0 && "border-r",
             !header && "text-muted-foreground",
           )}
@@ -833,6 +870,18 @@ function TableRow({
           {cell}
         </span>
       ))}
+      {handle && (
+        <motion.span
+          initial={{ opacity: 0, x: 4 }}
+          animate={{ opacity: 1, x: 0 }}
+          className={cn(
+            "absolute top-1/2 -left-3 flex h-5 -translate-y-1/2 items-center rounded-sm border bg-background text-muted-foreground shadow-sm",
+            handleActive && "border-primary text-primary",
+          )}
+        >
+          <GripVertical className="size-3" />
+        </motion.span>
+      )}
     </div>
   );
 }
@@ -885,20 +934,27 @@ export function ExportDemo() {
 
   // Two passes: File → Export → Markdown, then File → Export → HTML.
   const second = t >= 4200;
-  const base = second ? 4200 : 0;
-  const local = t - base;
+  const local = t - (second ? 4200 : 0);
   const format = second ? "html" : "md";
   const menuOpen = local >= 300 && local < 1300;
   const menuActive = local > 700;
   const menuPressed = local > 1050;
   const out = EXPORTS[format];
   const shownLines =
-    local < 1400 ? (second ? out.lines.length : 0) : Math.floor((local - 1400) / 300) + 1;
+    local < 1400
+      ? second
+        ? out.lines.length
+        : 0
+      : Math.floor((local - 1400) / 300) + 1;
   const visible = second && local < 1400 ? EXPORTS.md : out;
   const visibleCount =
-    second && local < 1400 ? EXPORTS.md.lines.length : Math.min(out.lines.length, shownLines);
+    second && local < 1400
+      ? EXPORTS.md.lines.length
+      : Math.min(out.lines.length, shownLines);
   const writing = local >= 1400 && shownLines <= out.lines.length;
-  const activeBlock = writing ? out.lines[Math.max(0, shownLines - 1)]?.block : -1;
+  const activeBlock = writing
+    ? out.lines[Math.max(0, shownLines - 1)]?.block
+    : -1;
   const copied = t > 7600 && t < 9200;
 
   const doc = [
@@ -908,81 +964,76 @@ export function ExportDemo() {
     <span key="b" className="flex items-center gap-2">
       <span className="size-1 rounded-full bg-foreground" />
       <span>
-        Ship the <strong>beta</strong>
+        Ship the <strong className="font-semibold">beta</strong>
       </span>
     </span>,
     <span key="p">Thanks, team.</span>,
   ];
 
   return (
-    <div className="relative flex h-full w-full max-w-xs flex-col justify-end gap-2.5">
-      {/* Document with the File menu */}
-      <div className="relative shrink-0 rounded-xl border bg-background text-[11.5px] shadow-sm">
-        <div className="flex items-center justify-between border-b px-3 py-1.5">
-          <span className="text-[10px] text-muted-foreground">Launch notes</span>
-          <span
+    <DemoWindow
+      title="Launch notes"
+      actions={
+        <Chip active={menuOpen}>
+          File <ChevronDown className="size-2.5" />
+        </Chip>
+      }
+      className="flex flex-col gap-2 p-3 text-[11.5px]"
+    >
+      {/* Document */}
+      <div className="shrink-0 space-y-0.5">
+        {doc.map((block, index) => (
+          <div
+            key={index}
             className={cn(
-              "flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] transition-colors",
-              menuOpen && "bg-accent",
+              "rounded-md px-1.5 py-0.5 transition-colors duration-200",
+              activeBlock === index && "bg-primary/10 ring-1 ring-primary/30",
             )}
           >
-            File <ChevronDown className="size-2.5" />
-          </span>
-        </div>
-        <div className="space-y-0.5 px-2 py-1.5">
-          {doc.map((block, index) => (
-            <div
-              key={index}
-              className={cn(
-                "rounded-md px-1.5 py-0.5 transition-colors duration-200",
-                activeBlock === index && "bg-primary/10 ring-1 ring-primary/30",
-              )}
-            >
-              {block}
-            </div>
-          ))}
-        </div>
-
-        {menuOpen && (
-          <Popover className="top-8 right-2 w-40">
-            <MenuRow icon={Upload} label="Import…" />
-            <div className="my-0.5 h-px bg-border" />
-            <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-medium text-muted-foreground">
-              Export
-            </div>
-            {[
-              { id: "html", icon: Code2, label: "HTML" },
-              { id: "md", icon: FileText, label: "Markdown (.md)" },
-              { id: "docx", icon: FileType2, label: "Word (.docx)" },
-              { id: "pdf", icon: FileDown, label: "PDF" },
-            ].map((item) => (
-              <MenuRow
-                key={item.id}
-                icon={item.icon}
-                label={item.label}
-                active={menuActive && !menuPressed && item.id === format}
-                pressed={menuPressed && item.id === format}
-              />
-            ))}
-          </Popover>
-        )}
+            {block}
+          </div>
+        ))}
       </div>
 
+      {menuOpen && (
+        <Popover className="top-1 right-3 w-40">
+          <MenuRow icon={Upload} label="Import…" />
+          <div className="my-0.5 h-px bg-border" />
+          <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-medium text-muted-foreground">
+            Export
+          </div>
+          {[
+            { id: "html", icon: Code2, label: "HTML" },
+            { id: "md", icon: FileText, label: "Markdown (.md)" },
+            { id: "docx", icon: FileType2, label: "Word (.docx)" },
+            { id: "pdf", icon: FileDown, label: "PDF" },
+          ].map((item) => (
+            <MenuRow
+              key={item.id}
+              icon={item.icon}
+              label={item.label}
+              active={menuActive && !menuPressed && item.id === format}
+              pressed={menuPressed && item.id === format}
+            />
+          ))}
+        </Popover>
+      )}
+
       {/* Output */}
-      <div className="shrink-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-200 shadow-sm">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-1.5 text-[10px]">
-          <span className="flex items-center gap-1.5 font-mono text-zinc-400">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/40">
+        <div className="flex items-center justify-between border-b px-2.5 py-1 text-[10px] text-muted-foreground">
+          <span className="flex items-center gap-1.5 font-mono">
             {visible === EXPORTS.html ? (
               <Code2 className="size-3" />
             ) : (
               <FileText className="size-3" />
             )}
-            {visible.file}
+            {visibleCount > 0 ? visible.file : "output"}
           </span>
-          <span className="flex items-center gap-1 text-zinc-400">
+          <span className="flex items-center gap-1">
             {copied ? (
               <>
-                <Check className="size-3 text-emerald-400" /> Copied
+                <Check className="size-3 text-emerald-500" /> Copied
               </>
             ) : (
               <>
@@ -991,20 +1042,26 @@ export function ExportDemo() {
             )}
           </span>
         </div>
-        <div className="h-[5.5rem] px-3 py-2 font-mono text-[10px] leading-[1.6] whitespace-pre">
-          {visible.lines.slice(0, visibleCount).map((line, index) => (
-            <motion.div
-              key={`${visible.file}-${index}`}
-              initial={{ opacity: 0, x: -4 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden text-ellipsis"
-            >
-              {line.text ? highlight(line.text) : " "}
-            </motion.div>
-          ))}
+        <div className="px-2.5 py-1.5 font-mono text-[10px] leading-[1.5] whitespace-pre text-foreground/80">
+          {visibleCount === 0 ? (
+            <span className="text-muted-foreground/70">
+              File → Export to see the output
+            </span>
+          ) : (
+            visible.lines.slice(0, visibleCount).map((line, index) => (
+              <motion.div
+                key={`${visible.file}-${index}`}
+                initial={{ opacity: 0, x: -4 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden text-ellipsis"
+              >
+                {line.text ? highlight(line.text) : " "}
+              </motion.div>
+            ))
+          )}
         </div>
       </div>
-    </div>
+    </DemoWindow>
   );
 }

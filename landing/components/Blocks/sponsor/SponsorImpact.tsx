@@ -63,9 +63,12 @@ export function SponsorImpact() {
                   <div className="text-lg font-medium tracking-tight">
                     {title}
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground text-balance">
+                  <Text
+                    variant="sm"
+                    className="mt-1 font-normal text-balance text-muted-foreground dark:text-muted-foreground"
+                  >
                     {description}
-                  </p>
+                  </Text>
                 </div>
               </div>
             ))}

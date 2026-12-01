@@ -95,6 +95,44 @@ describe("versions", () => {
     editor.setEditable(false);
     expect(await versionsOf(editor)!.restore(version!.id)).toBe(false);
   });
+
+  it("K15 reports a storage failure from rename and remove instead of rejecting", async () => {
+    const storage = createMemoryVersionStore();
+    const failing: VersionStorage = {
+      list: () => storage.list(),
+      get: (id) => storage.get(id),
+      save: async (version) => {
+        if (version.name === "Broken") throw new Error("disk full");
+        await storage.save(version);
+      },
+      delete: async () => {
+        throw new Error("disk full");
+      },
+    };
+    const editor = mount(failing);
+    const versions = versionsOf(editor)!;
+    const saved = await versions.save();
+    expect(await versions.rename(saved!.id, "Broken")).toBe(false);
+    expect(versions.getError()).toBe("disk full");
+    expect((await storage.list())[0]?.name).toBeNull();
+    expect(await versions.remove(saved!.id)).toBe(false);
+    expect(versions.getError()).toBe("disk full");
+    expect(await storage.list()).toHaveLength(1);
+    expect(await versions.rename(saved!.id, "Kept")).toBe(true);
+    expect(versions.getError()).toBeNull();
+    expect((await storage.list())[0]?.name).toBe("Kept");
+  });
+
+  it("K24 does not store the same snapshot again when the document is opened twice", async () => {
+    const storage = createMemoryVersionStore();
+    mount(storage, { snapshotOnCreate: true });
+    await until(async () => (await storage.list()).length === 1);
+    mount(storage, { snapshotOnCreate: true });
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(await storage.list()).toHaveLength(1);
+    mount(storage, { snapshotOnCreate: true }, "<p>Changed</p>");
+    await until(async () => (await storage.list()).length === 2);
+  });
 });
 
 describe("snapshot sync events", () => {

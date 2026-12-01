@@ -1,3 +1,5 @@
+"use client";
+
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
 import type { SyncStatusName } from "./syncStatus";

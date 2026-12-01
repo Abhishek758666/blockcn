@@ -1,3 +1,5 @@
+"use client";
+
 import { bindExportRegistry } from "../../../lib/export/registry";
 import { tocExport, tocSerializersFor } from "./tocSerialize";
 import { Node, mergeAttributes } from "@tiptap/core";

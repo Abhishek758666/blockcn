@@ -7,7 +7,9 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { editorExtensions } from "./reactExtensions";
 import { DEFAULT_EDITOR_CONTENT } from "../../editor-core/schema/demoContent";
-import { NOT_AN_EDIT_META } from "../../editor-core/changeMeta";
+import { isLocalDocChange } from "../../editor-core/changeMeta";
+
+export { isLocalDocChange };
 
 export { DEFAULT_EDITOR_CONTENT };
 
@@ -32,37 +34,6 @@ export interface ChangeOptions {
 }
 
 export type UseEditorOptions = TiptapUseEditorOptions & ChangeOptions;
-
-// y-tiptap's transaction meta key (see EditorLock).
-const REMOTE_SYNC_META = "y-sync$";
-
-/**
- * Whether a y-tiptap transaction came from a collaborator. Its sync plugin
- * marks every change it applies from Yjs, including this client's own Yjs
- * undo/redo; those carry `isUndoRedoOperation` (the Yjs transaction's origin
- * is a `Y.UndoManager`, which only ever replays this client's changes), so
- * they count as local.
- */
-function isRemoteSync(tr: Transaction): boolean {
-  const meta = tr.getMeta(REMOTE_SYNC_META) as { isChangeOrigin?: boolean; isUndoRedoOperation?: boolean } | undefined;
-  return Boolean(meta) && !meta?.isUndoRedoOperation;
-}
-
-/**
- * Whether a dispatched transaction (with whatever plugins appended to it)
- * changed the document locally. Collaborators' changes don't count unless
- * `includeRemote`; local Yjs undo/redo does. Steps marked `NOT_AN_EDIT_META`
- * (e.g. re-highlighting) never count.
- */
-export function isLocalDocChange(
-  transaction: Transaction,
-  appended: readonly Transaction[] = [],
-  includeRemote = false,
-): boolean {
-  return [transaction, ...appended].some(
-    (tr) => tr.docChanged && !tr.getMeta(NOT_AN_EDIT_META) && (includeRemote || !isRemoteSync(tr)),
-  );
-}
 
 /** Subscribes to the editor's document changes; returns an unsubscribe function. */
 export function onDocChange(editor: Editor, includeRemote: boolean, listener: () => void): () => void {

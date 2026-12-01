@@ -1,0 +1,17 @@
+{
+  // The registry's React Aria build (public/r/aria), as a React Aria project receives it:
+  // `X.aria.tsx` replaces `X.tsx`, and @/components/ui is stock shadcn aria-nova.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.aria.tsbuildinfo",
+    "moduleSuffixes": [".aria", ""],
+    // Stock shadcn files.
+    "noUnusedLocals": false,
+    "paths": {
+      "@/components/ui/*": ["./src/components/ui-aria/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/components/editor", "src/editor-core", "src/lib", "src/components/ui-aria"],
+  "exclude": ["src/**/*.radix.tsx", "src/**/*.radix.ts", "src/**/*.base.tsx", "src/**/*.base.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/test/**"]
+}

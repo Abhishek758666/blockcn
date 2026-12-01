@@ -1,8 +1,9 @@
+"use client";
+
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "lucide-react";
 import { memo, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { CALLOUT_COLORS } from "../../../editor-core/schema/callout";
 import {
@@ -13,15 +14,8 @@ import {
   type CalloutType,
 } from "../../../editor-core/schema/calloutTypes";
 import { useCanEdit } from "../editorContext";
-import { focusEditorOnClose } from "../useRovingToolbar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
 import { EmojiPanel } from "./EmojiPanel";
+import { EditorPopover, Menu, MenuRadioGroup, MenuRadioItem, Tabs, TabsContent, TabsList, TabsTrigger, TriggerButton } from "../kit";
 
 const ICONS = {
   info: Info,
@@ -95,69 +89,69 @@ const CalloutIconMenu = memo(function CalloutIconMenu({
 
   return (
       <div className="callout-controls" contentEditable={false}>
-        <DropdownMenu open={iconsOpen} onOpenChange={setIconsOpen} modal={false}>
-          <DropdownMenuTrigger
-            className="callout-icon-trigger"
-            data-icon={icon ?? undefined}
-            aria-label={messages.callout.icons}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {Icon ? <Icon className="size-4" /> : <span aria-hidden="true">{emoji}</span>}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="w-72"
-            role="dialog"
-            aria-orientation={undefined}
-            aria-label={messages.callout.icons}
-            onCloseAutoFocus={focusEditorOnClose(editor)}
-          >
-            <Tabs value={iconTab} onValueChange={setIconTab}>
-              <TabsList className="w-full">
-                <TabsTrigger value="presets" onClick={() => setIconTab("presets")}>
-                  {messages.callout.presets}
-                </TabsTrigger>
-                <TabsTrigger value="emoji" onClick={() => setIconTab("emoji")}>
-                  {messages.callout.emojiList}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="presets">
-                <div className="flex flex-col gap-0.5" role="listbox" aria-label={messages.callout.presets}>
-                  {CALLOUT_ICONS.map((entry) => {
-                    const Glyph = ICONS[entry];
-                    return (
-                      <button
-                        key={entry}
-                        type="button"
-                        role="option"
-                        aria-selected={icon === entry}
-                        data-icon={entry}
-                        className="callout-preset flex items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-sm hover:bg-accent aria-selected:bg-accent"
-                        onClick={() => {
-                          chooseIcon(entry);
-                          setIconsOpen(false);
-                        }}
-                      >
-                        <Glyph className="size-3.5" />
-                        {messages.callout.types[entry]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </TabsContent>
-              <TabsContent value="emoji" onKeyDown={(event) => event.stopPropagation()}>
-                <EmojiPanel
-                  className="is-embedded"
-                  editor={editor}
-                  onPick={(next) => {
-                    updateAttributes({ emoji: next, icon: null, type: "custom" });
-                    setIconsOpen(false);
-                  }}
-                />
-              </TabsContent>
-            </Tabs>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <EditorPopover
+          open={iconsOpen}
+          onOpenChange={setIconsOpen}
+          trigger={
+            <TriggerButton
+              className="callout-icon-trigger"
+              data-icon={icon ?? undefined}
+              aria-label={messages.callout.icons}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {Icon ? <Icon className="size-4" /> : <span aria-hidden="true">{emoji}</span>}
+            </TriggerButton>
+          }
+          align="start"
+          className="w-72"
+          aria-label={messages.callout.icons}
+          returnFocusTo={editor}
+        >
+          <Tabs value={iconTab} onValueChange={setIconTab}>
+            <TabsList className="w-full">
+              <TabsTrigger value="presets" onClick={() => setIconTab("presets")}>
+                {messages.callout.presets}
+              </TabsTrigger>
+              <TabsTrigger value="emoji" onClick={() => setIconTab("emoji")}>
+                {messages.callout.emojiList}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="presets">
+              <div className="flex flex-col gap-0.5" role="listbox" aria-label={messages.callout.presets}>
+                {CALLOUT_ICONS.map((entry) => {
+                  const Glyph = ICONS[entry];
+                  return (
+                    <button
+                      key={entry}
+                      type="button"
+                      role="option"
+                      aria-selected={icon === entry}
+                      data-icon={entry}
+                      className="callout-preset flex items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-sm hover:bg-accent aria-selected:bg-accent"
+                      onClick={() => {
+                        chooseIcon(entry);
+                        setIconsOpen(false);
+                      }}
+                    >
+                      <Glyph className="size-3.5" />
+                      {messages.callout.types[entry]}
+                    </button>
+                  );
+                })}
+              </div>
+            </TabsContent>
+            <TabsContent value="emoji" onKeyDown={(event) => event.stopPropagation()}>
+              <EmojiPanel
+                className="is-embedded"
+                editor={editor}
+                onPick={(next) => {
+                  updateAttributes({ emoji: next, icon: null, type: "custom" });
+                  setIconsOpen(false);
+                }}
+              />
+            </TabsContent>
+          </Tabs>
+        </EditorPopover>
       </div>
   );
 });
@@ -174,25 +168,32 @@ const CalloutColorMenu = memo(function CalloutColorMenu({
   const messages = useMessages(editor);
   const [colorsOpen, setColorsOpen] = useState(false);
   return (
-      <DropdownMenu open={colorsOpen} onOpenChange={setColorsOpen} modal={false}>
-        <DropdownMenuTrigger
-          className="callout-color-dot"
-          data-color={color}
-          data-export="hide"
-          contentEditable={false}
-          aria-label={messages.callout.color}
-          onMouseDown={(event) => event.preventDefault()}
-        />
-        <DropdownMenuContent align="end" aria-label={messages.callout.color} onCloseAutoFocus={focusEditorOnClose(editor)}>
-          <DropdownMenuRadioGroup value={color} onValueChange={(next) => updateAttributes({ color: next })}>
-            {CALLOUT_COLORS.map((entry) => (
-              <DropdownMenuRadioItem key={entry} value={entry}>
-                <span className="callout-swatch" data-color={entry} />
-                {messages.colors[entry] ?? entry}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Menu
+        trigger={
+          <TriggerButton
+            className="callout-color-dot"
+            data-color={color}
+            data-export="hide"
+            contentEditable={false}
+            aria-label={messages.callout.color}
+            onMouseDown={(event) => event.preventDefault()}
+          />
+        }
+        open={colorsOpen}
+        onOpenChange={setColorsOpen}
+        modal={false}
+        align="end"
+        aria-label={messages.callout.color}
+        returnFocusTo={editor}
+      >
+        <MenuRadioGroup value={color} onValueChange={(next) => updateAttributes({ color: next })}>
+          {CALLOUT_COLORS.map((entry) => (
+            <MenuRadioItem key={entry} value={entry}>
+              <span className="callout-swatch" data-color={entry} />
+              {messages.colors[entry] ?? entry}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </Menu>
   );
 });

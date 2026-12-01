@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";

@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import { highlightWhenLoaded } from "./codeLanguages";
 import { cleanFilename, cleanHighlight, parseHighlightLines } from "./codeAttrs";

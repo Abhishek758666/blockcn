@@ -89,7 +89,7 @@ test("Backspace in an empty column removes it", async ({ page }) => {
   await emptyDocument(page);
   await editor(page).locator("p").first().click();
   await page.keyboard.type("/3col");
-  await expect(page.locator("[cmdk-root]")).toBeVisible();
+  await expect(page.locator('[data-slot="slash-menu"]')).toBeVisible();
   await page.keyboard.press("Enter");
   const cols = editor(page).locator(".node-column");
   await expect(cols).toHaveCount(3);

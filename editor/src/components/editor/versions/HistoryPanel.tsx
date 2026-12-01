@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Editor, JSONContent } from "@tiptap/core";
@@ -11,8 +13,8 @@ import { diffDocuments, documentText } from "./versionDiff";
 import { versionsOf } from "./versionExtension";
 import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import "./versions.css";
+import { IconTooltip } from "../kit";
 
 const EMPTY: VersionMeta[] = [];
 const PANEL_WIDTH = 320;
@@ -227,10 +229,7 @@ export function HistoryPanel({
   return (
     <div data-blockcn-history="" className={cn("relative", className)}>
       {iconOnly ? (
-        <Tooltip>
-          <TooltipTrigger render={button} />
-          <TooltipContent>{messages.open}</TooltipContent>
-        </Tooltip>
+        <IconTooltip label={messages.open}>{button}</IconTooltip>
       ) : (
         button
       )}

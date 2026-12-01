@@ -1,3 +1,5 @@
+"use client";
+
 import type { Editor } from "@tiptap/core";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { MediaToolbar } from "./MediaToolbar";

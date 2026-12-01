@@ -1,3 +1,5 @@
+"use client";
+
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorContext } from "../../components/editor/editorContext";
@@ -8,7 +10,7 @@ import {
   getMarkdownPastePrompt,
   subscribeMarkdownPaste,
 } from "../../editor-core/paste/markdownPaste";
-import { Button } from "./ui/button";
+import { Button } from "./kit";
 
 /**
  * Offers to convert an ambiguous Markdown paste. The live region stays mounted

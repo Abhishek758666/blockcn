@@ -1,0 +1,17 @@
+{
+  // The registry's Base UI build (public/r/base), as a Base UI project receives it:
+  // `X.base.tsx` replaces `X.tsx`, and @/components/ui is stock shadcn base-nova.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.base-ui.tsbuildinfo",
+    "moduleSuffixes": [".base", ""],
+    // Stock shadcn files (scroll-area.tsx imports React without using it).
+    "noUnusedLocals": false,
+    "paths": {
+      "@/components/ui/*": ["./src/components/ui-base/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/components/editor", "src/editor-core", "src/lib", "src/components/ui-base"],
+  "exclude": ["src/**/*.radix.tsx", "src/**/*.radix.ts", "src/**/*.aria.tsx", "src/**/*.aria.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/test/**"]
+}

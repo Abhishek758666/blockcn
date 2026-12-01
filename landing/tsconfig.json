@@ -18,6 +18,7 @@
         "name": "next"
       }
     ],
+    "moduleSuffixes": [".base", ""],
     "paths": {
       "@blockcn/editor": ["../editor/src/index.ts"],
       "@/*": ["./*"]

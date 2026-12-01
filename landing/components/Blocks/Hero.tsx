@@ -52,7 +52,7 @@ const Hero = () => {
           <FlutedBackground animated />
         <div className="relative isolate overflow-hidden px-4 pt-44 pb-16 sm:px-10">
 
-          <div className="relative z-10 flex flex-col items-center">
+          <div className="relative z-10 space-y-8 flex flex-col items-center">
             <motion.div variants={itemVariants}>
               <Badge
                 variant="outline"
@@ -63,7 +63,7 @@ const Hero = () => {
               </Badge>
             </motion.div>
 
-            <motion.div variants={itemVariants} className="mt-8 text-center">
+            <motion.div variants={itemVariants} className=" text-center">
               <Text variant="heading" className="mx-auto">
                 A Notion-style editor.
                 <br />
@@ -83,7 +83,7 @@ const Hero = () => {
 
             <motion.div
               variants={itemVariants}
-              className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:flex-row"
+              className=" flex w-full flex-col items-center justify-center gap-3 sm:flex-row"
             >
               <Button
                 variant="outline"

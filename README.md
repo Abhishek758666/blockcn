@@ -7,7 +7,7 @@ Register the registry once in your `components.json`:
 ```json
 {
   "registries": {
-    "@blockcn": "https://blockcn.dev/r/{name}.json"
+    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
   }
 }
 ```

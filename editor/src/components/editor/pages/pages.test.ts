@@ -1,5 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
+import { isLocalDocChange } from "../../../editor-core/changeMeta";
 import { createEditorExtensions } from "../../../editor-core/schema/extensions";
 import { renderDocument } from "../../../lib/export/serialize";
 import { createEditor } from "../../../test/editor";
@@ -175,6 +176,82 @@ it("L17 a failing fetchPagesById falls back to the title search", async () => {
   const mention = editor.state.doc.firstChild?.firstChild;
   expect(mention?.attrs.missing).toBe(false);
   expect(mention?.attrs.title).toBe("Roadmap 2027");
+  editor.destroy();
+});
+
+it("K17 a read-only editor does not refresh titles, and an editable refresh is not a document edit", async () => {
+  const editor = editorWith(() => [{ id: "welcome", title: "Welcome guide", icon: "★" }]);
+  const content = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "pageMention", attrs: { id: "welcome", title: "Welcome", icon: "" } }] }],
+  } satisfies JSONContent;
+  editor.commands.setContent(content);
+  editor.setEditable(false);
+  const { refreshPageAttrs } = await import("./refresh");
+  await refreshPageAttrs(editor);
+  expect(titles(editor)).toEqual(["Welcome"]);
+
+  editor.setEditable(true);
+  const edits: boolean[] = [];
+  editor.on("transaction", ({ transaction, appendedTransactions }) => {
+    if (transaction.getMeta("pagesRefresh")) edits.push(isLocalDocChange(transaction, appendedTransactions));
+  });
+  await refreshPageAttrs(editor);
+  expect(titles(editor)).toEqual(["Welcome guide"]);
+  expect(edits).toEqual([false]);
+  editor.destroy();
+});
+
+it("K18 a failed by-id lookup does not mark a renamed page missing", async () => {
+  const pages = [{ id: "p1", title: "Plan 2027", icon: "" }];
+  const editor = editorWith(
+    () => pages.slice(0, 0),
+    {
+      fetchPagesById: () => {
+        throw new Error("offline");
+      },
+    },
+  );
+  editor.commands.setContent({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "pageMention", attrs: { id: "p1", title: "Roadmap", icon: "" } }] }],
+  } satisfies JSONContent);
+  const { refreshPageAttrs } = await import("./refresh");
+  await refreshPageAttrs(editor);
+  const mention = editor.state.doc.firstChild?.firstChild;
+  expect(mention?.attrs.missing).toBe(false);
+  expect(mention?.attrs.title).toBe("Roadmap");
+
+  const gone = editorWith(() => [], { fetchPagesById: () => [] });
+  gone.commands.setContent({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "pageMention", attrs: { id: "p1", title: "Roadmap", icon: "" } }] }],
+  } satisfies JSONContent);
+  await refreshPageAttrs(gone);
+  expect(gone.state.doc.firstChild?.firstChild?.attrs.missing).toBe(true);
+  editor.destroy();
+  gone.destroy();
+});
+
+it("K21 typing before [[ while createPage is pending still inserts the page", async () => {
+  let release: (page: typeof welcome) => void = () => {};
+  const created = vi.fn(
+    () =>
+      new Promise<typeof welcome>((resolve) => {
+        release = resolve;
+      }),
+  );
+  const editor = editorWith(() => [], { createPage: created });
+  editor.commands.insertContent("[[Brand");
+  const range = { from: 1, to: editor.state.selection.from };
+  const pending = applyPageChoice(editor, range, { id: "create:Brand", title: "Brand", create: true });
+  editor.commands.insertContentAt(1, "Note ");
+  release({ id: "made", title: "Brand", icon: "📝" });
+  expect(await pending).toBe(true);
+  expect(created).toHaveBeenCalledWith("Brand");
+  expect(editor.getText()).toContain("Note");
+  expect(titles(editor)).toEqual(["Brand"]);
+  expect(editor.getText().startsWith("[[")).toBe(false);
   editor.destroy();
 });
 

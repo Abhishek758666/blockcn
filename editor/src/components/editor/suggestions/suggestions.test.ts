@@ -5,6 +5,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { loadMarkdownManager, parseMarkdown } from "@/editor-core/markdown/manager";
 import { serializeHtmlBody, serializeMarkdown } from "../../../lib/export/serialize";
 import { suggestionItems } from "./suggestionModel";
 import { createSuggestionExtensions, suggestionMode } from "./suggestionExtension";
@@ -733,13 +734,41 @@ describe("audit round 3: suggestion tracking", () => {
     const html = serializeHtmlBody(json, [], editor.schema);
     expect(html).toMatch(/<pre[^>]*>let a = <del [^>]*>1<\/del><ins [^>]*>2<\/ins>;<\/pre>/);
     const markdown = serializeMarkdown(json, [], editor);
-    expect(markdown).toContain('<pre><code class="language-js">let a = <del>1</del><ins>2</ins>;</code></pre>');
+    expect(markdown).toContain('data-language="js"');
+    expect(markdown).toContain('<code class="language-js">let a = <del>1</del><ins>2</ins>;</code></pre>');
     expect(markdown).not.toContain("```");
 
     // Code without suggestions keeps its fence.
     const plain = mount();
     plain.commands.setContent({ type: "doc", content: [{ type: "codeBlock", attrs: { language: "js" }, content: [{ type: "text", text: "let a = 1;" }] }] });
     expect(serializeMarkdown(plain.getJSON(), [], plain)).toContain("```js\nlet a = 1;\n```");
+  });
+
+  it("K25 keeps a suggested code block's language, filename, and highlighted lines through Markdown", async () => {
+    await loadMarkdownManager();
+    const editor = mount();
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        {
+          type: "codeBlock",
+          attrs: { language: "js", filename: 'app".js', highlightLines: "1, 3-4" },
+          content: [{ type: "text", text: "let a = 1;" }],
+        },
+      ],
+    });
+    select(editor, 9, 10);
+    editor.commands.insertContent("2");
+    const markdown = serializeMarkdown(editor.getJSON(), [], editor);
+    expect(markdown).toContain('data-language="js"');
+    expect(markdown).toContain("data-filename=\"app&quot;.js\"");
+    expect(markdown).toContain('data-highlight="1,3-4"');
+    expect(markdown).not.toContain("<script");
+    const parsed = parseMarkdown(editor.extensionManager.extensions, markdown);
+    expect(parsed?.content?.[0]).toMatchObject({
+      type: "codeBlock",
+      attrs: { language: "js", filename: 'app".js', highlightLines: "1,3-4" },
+    });
   });
 });
 

@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
@@ -8,16 +10,6 @@ import { useEditorState } from "@tiptap/react";
 const DragHandle = lazy(() => import("@tiptap/extension-drag-handle-react"));
 import { GripVertical, Plus } from "lucide-react";
 import { BlockIconView } from "./coreIcons";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
 import {
   getTopLevelBlockAt,
   mergeTurnIntoItems,
@@ -32,7 +24,6 @@ import { ShortcutKeys } from "./ShortcutKeys";
 import { useMessages } from "../../components/editor/messagesContext";
 import type { TextDirection } from "../../editor-core/direction";
 import { useDirection } from "./useDirection";
-import { focusEditorOnClose } from "./useRovingToolbar";
 import {
   defaultSideMenuItems,
   resolveSideMenuItems,
@@ -40,6 +31,7 @@ import {
   type SideMenuItem,
 } from "./sideMenuItems";
 import { TouchGrip } from "./touchDragHandle";
+import { Menu, MenuItem, MenuSeparator, MenuSub, TriggerButton } from "./kit";
 
 export { defaultSideMenuItems, resolveSideMenuItems, useSideMenuBlock, type SideMenuItem } from "./sideMenuItems";
 
@@ -285,26 +277,23 @@ function SideMenuEntries({
       : undefined;
     return (
       <Fragment key={item.id}>
-        {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
+        {item.separatorBefore && index > 0 ? <MenuSeparator /> : null}
         {item.items ? (
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <SideMenuEntries items={item.items} editor={editor} block={block} renderItem={renderItem} />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <MenuSub label={label}>
+            <SideMenuEntries items={item.items} editor={editor} block={block} renderItem={renderItem} />
+          </MenuSub>
         ) : (
-          <DropdownMenuItem
+          <MenuItem
             className="whitespace-nowrap"
             variant={item.variant}
             disabled={item.disabled?.(editor, block) ?? false}
             aria-current={item.isActive?.(editor) ? "true" : undefined}
-            onClick={() => block && item.onSelect?.(editor, block)}
+            onSelect={() => block && item.onSelect?.(editor, block)}
           >
             <BlockIconView icon={item.icon} />
             {label}
             <ShortcutKeys binding={binding} />
-          </DropdownMenuItem>
+          </MenuItem>
         )}
       </Fragment>
     );
@@ -531,22 +520,19 @@ function SideMenuControls({
           <GripVertical className="size-4" />
         </TouchGrip>
 
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            className="pointer-events-none absolute inset-0"
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-          <DropdownMenuContent
-            align="start"
-            side={dir === "rtl" ? "left" : "right"}
-            className="w-max min-w-56"
-            aria-label={messages.sideMenu.menu}
-            onCloseAutoFocus={focusEditorOnClose(editor)}
-          >
-            {children ?? <SideMenuEntries items={items} editor={editor} block={block} renderItem={renderItem} />}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Menu
+          // An invisible stand-in over the grip: the grip itself handles press and drag.
+          trigger={<TriggerButton className="pointer-events-none absolute inset-0" tabIndex={-1} aria-hidden="true" />}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          align="start"
+          side={dir === "rtl" ? "left" : "right"}
+          className="w-max min-w-56"
+          aria-label={messages.sideMenu.menu}
+          returnFocusTo={editor}
+        >
+          {children ?? <SideMenuEntries items={items} editor={editor} block={block} renderItem={renderItem} />}
+        </Menu>
       </div>
     </div>
   );

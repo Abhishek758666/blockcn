@@ -1,6 +1,6 @@
 import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
-import { installCommand, REGISTRY_CONFIG } from "@/lib/registry";
+import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";

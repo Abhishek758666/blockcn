@@ -61,6 +61,32 @@ function focusLastColumn(editor: Editor) {
     at = columnsPos + 1 + offset + 1 + (block?.isTextblock ? 1 : 0);
   });
   editor.chain().setTextSelection(at).focus().run();
+  // Column node views attach their content on the next frame. Until then the DOM
+  // caret stays in the paragraph after the layout, and the following keystrokes
+  // land there. Place the caret once the position maps inside the column.
+  if (typeof requestAnimationFrame !== "function") return;
+  const place = (framesLeft: number) => {
+    if (editor.isDestroyed || editor.state.selection.from !== at) return;
+    const domPos = editor.view.domAtPos(at);
+    const mappedEl = domPos.node instanceof Element ? domPos.node : domPos.node.parentElement;
+    if (!mappedEl?.closest("[data-column]")) {
+      if (framesLeft > 0) requestAnimationFrame(() => place(framesLeft - 1));
+      return;
+    }
+    const anchor = window.getSelection()?.anchorNode ?? null;
+    const anchorEl = anchor instanceof Element ? anchor : anchor?.parentElement ?? null;
+    if (anchorEl?.closest("[data-column]")) return;
+    // setTextSelection updates the editor state, but the view keeps the DOM caret
+    // in the paragraph after the layout. Put the caret on the resolved DOM position.
+    const range = document.createRange();
+    range.setStart(domPos.node, domPos.offset);
+    range.collapse(true);
+    const selection = window.getSelection();
+    if (!selection) return;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+  requestAnimationFrame(() => place(1));
 }
 
 /**

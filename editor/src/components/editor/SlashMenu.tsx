@@ -127,7 +127,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
     return (
       <div
         data-slot="slash-menu"
-        className="w-80 max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
+        className="w-80 max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
       >
         <ScrollArea className="h-[min(20rem,50vh)]">
           <EditorList

@@ -19,12 +19,12 @@ import {
   Superscript,
   Underline,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "./ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { Separator as SeparatorRoot } from "./ui/separator";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
+import { Toggle, toggleVariants } from "@/components/ui/toggle";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Separator as SeparatorRoot } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { normalizeLinkHref } from "../../lib/mediaUrl";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import { useEditorContext } from "../../components/editor/editorContext";
@@ -95,17 +95,19 @@ function keepSelection(event: MouseEvent) {
 /** Label (and shortcut, when the command has one) for an icon-only toolbar button. */
 function IconTooltip({ label, shortcut, children }: { label: string; shortcut?: string; children: ReactElement }) {
   return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent side="top">
-        {label}
-        {shortcut ? (
-          <kbd data-slot="kbd" className="font-sans text-[0.65rem] tracking-tight opacity-80">
-            {shortcut}
-          </kbd>
-        ) : null}
-      </TooltipContent>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent side="top">
+          {label}
+          {shortcut ? (
+            <kbd data-slot="kbd" className="font-sans text-[0.65rem] tracking-tight opacity-80">
+              {shortcut}
+            </kbd>
+          ) : null}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

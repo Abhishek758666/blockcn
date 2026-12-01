@@ -1,8 +1,8 @@
 import type { MouseEvent } from "react";
 import { useEditorState } from "@tiptap/react";
 import { MessageSquarePlus } from "lucide-react";
-import { Toggle } from "./ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { Toggle } from "@/components/ui/toggle";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 
@@ -32,9 +32,9 @@ export function CommentButton() {
     },
   });
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
           <Toggle
             size="sm"
             pressed={false}
@@ -45,9 +45,9 @@ export function CommentButton() {
           >
             <MessageSquarePlus className="size-4" />
           </Toggle>
-        }
-      />
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
+        </TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

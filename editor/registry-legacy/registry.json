@@ -1,0 +1,1793 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "blockcn",
+  "homepage": "https://blockcn.dev",
+  "items": [
+    {
+      "name": "editor-ui",
+      "type": "registry:ui",
+      "title": "Editor UI primitives",
+      "description": "The Radix-based shadcn/ui primitives the blockcn editor is written against (button, popover, dropdown-menu, tooltip, command, ...). They install under components/editor/ui only, so your own components/ui is never overwritten. Themed by the same CSS variables; needs tw-animate-css and shadcn/tailwind.css, which shadcn init sets up.",
+      "files": [
+        {
+          "path": "src/components/editor/ui/button.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/button.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/dropdown-menu.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/dropdown-menu.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/popover.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/popover.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/scroll-area.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/scroll-area.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/separator.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/separator.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/toggle.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/toggle.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/input.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/input.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/tooltip.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/command.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/command.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/dialog.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/dialog.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/textarea.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/textarea.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/input-group.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/input-group.tsx"
+        },
+        {
+          "path": "src/components/editor/ui/tabs.tsx",
+          "type": "registry:ui",
+          "target": "src/components/editor/ui/tabs.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "dependencies": [
+        "radix-ui@^1.8.1",
+        "cmdk@1.1.1",
+        "class-variance-authority@0.7.1",
+        "lucide-react@^1.26.0"
+      ],
+      "meta": {
+        "version": "0.1.2"
+      }
+    },
+    {
+      "name": "editor-core",
+      "type": "registry:lib",
+      "title": "Editor Core",
+      "description": "Framework-free Tiptap/ProseMirror schema, commands, and a DOM slash menu for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider). No React. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring \u2014 install those and compose their extensions and slash categories with createEditorExtensions. The React slash menu and React node views ship with editor-shell.",
+      "files": [
+        {
+          "path": "src/editor-core/schema/types.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/types.ts"
+        },
+        {
+          "path": "src/editor-core/schema/extensions.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/extensions.ts"
+        },
+        {
+          "path": "src/editor-core/schema/coreOptions.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/coreOptions.ts"
+        },
+        {
+          "path": "src/editor-core/schema/coreAvailability.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/coreAvailability.ts"
+        },
+        {
+          "path": "src/editor-core/schema/starterKitConfig.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/starterKitConfig.ts"
+        },
+        {
+          "path": "src/editor-core/schema/blockId.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/blockId.ts"
+        },
+        {
+          "path": "src/editor-core/schema/contentSchema.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/contentSchema.ts"
+        },
+        {
+          "path": "src/editor-core/selection/multiBlock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/selection/multiBlock.ts"
+        },
+        {
+          "path": "src/editor-core/addon.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/addon.ts"
+        },
+        {
+          "path": "src/editor-core/schema/demoContent.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/demoContent.ts"
+        },
+        {
+          "path": "src/editor-core/commands/blockCommands.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/commands/blockCommands.ts"
+        },
+        {
+          "path": "src/editor-core/slash/items.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/items.ts"
+        },
+        {
+          "path": "src/editor-core/slash/SlashCommand.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/SlashCommand.ts"
+        },
+        {
+          "path": "src/editor-core/lock/EditorLock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/lock/EditorLock.ts"
+        },
+        {
+          "path": "src/editor-core/schema/urlSafety.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/urlSafety.ts"
+        },
+        {
+          "path": "src/editor-core/schema/linkOpen.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/linkOpen.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/messages.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/messages.ts"
+        },
+        {
+          "path": "src/editor-core/i18n/I18n.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/i18n/I18n.ts"
+        },
+        {
+          "path": "src/editor-core/direction.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/direction.ts"
+        },
+        {
+          "path": "src/editor-core/changeMeta.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/changeMeta.ts"
+        },
+        {
+          "path": "src/editor-core/a11y/announce.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/a11y/announce.ts"
+        },
+        {
+          "path": "src/editor-core/schema/taskCheckbox.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/taskCheckbox.ts"
+        },
+        {
+          "path": "src/editor-core/popup.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/popup.ts"
+        },
+        {
+          "path": "src/lib/mediaUrl.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mediaUrl.ts"
+        },
+        {
+          "path": "src/editor-core/outline/OutlineRole.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/outline/OutlineRole.ts"
+        },
+        {
+          "path": "src/editor-core/outline/collectOutline.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/outline/collectOutline.ts"
+        },
+        {
+          "path": "src/editor-core/commands/editorCommands.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/commands/editorCommands.ts"
+        },
+        {
+          "path": "src/editor-core/commands/shortcuts.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/commands/shortcuts.ts"
+        },
+        {
+          "path": "src/editor-core/hooks/blockHooks.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/hooks/blockHooks.ts"
+        },
+        {
+          "path": "src/editor-core/blocks/api.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/blocks/api.ts"
+        },
+        {
+          "path": "src/editor-core/blocks/extension.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/blocks/extension.ts"
+        },
+        {
+          "path": "src/editor-core/drag/blockDrop.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/drag/blockDrop.ts"
+        },
+        {
+          "path": "src/editor-core/drag/touchDrag.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/drag/touchDrag.ts"
+        },
+        {
+          "path": "src/editor-core/input/markdownInput.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/input/markdownInput.ts"
+        },
+        {
+          "path": "src/editor-core/paste/markdownPaste.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/paste/markdownPaste.ts"
+        },
+        {
+          "path": "src/editor-core/paste/htmlPaste.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/paste/htmlPaste.ts"
+        },
+        {
+          "path": "src/editor-core/markdown/manager.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/markdown/manager.ts"
+        },
+        {
+          "path": "src/editor-core/markdown/fitToSchema.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/markdown/fitToSchema.ts"
+        },
+        {
+          "path": "src/editor-core/schema/blockcnNode.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/blockcnNode.ts"
+        },
+        {
+          "path": "src/editor-core/schema/callout.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/callout.ts"
+        },
+        {
+          "path": "src/editor-core/schema/toggleBlock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/toggleBlock.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/codeLanguages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/codeLanguages.ts"
+        },
+        {
+          "path": "src/lib/emoji.ts",
+          "type": "registry:lib",
+          "target": "src/lib/emoji.ts"
+        },
+        {
+          "path": "src/lib/emojiData.ts",
+          "type": "registry:lib",
+          "target": "src/lib/emojiData.ts"
+        },
+        {
+          "path": "src/lib/emojiMeta.ts",
+          "type": "registry:lib",
+          "target": "src/lib/emojiMeta.ts"
+        },
+        {
+          "path": "src/lib/export/html.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/html.ts"
+        },
+        {
+          "path": "src/lib/export/registry.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/registry.ts"
+        },
+        {
+          "path": "src/lib/colorPalette.ts",
+          "type": "registry:lib",
+          "target": "src/lib/colorPalette.ts"
+        },
+        {
+          "path": "src/lib/mentionColor.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mentionColor.ts"
+        },
+        {
+          "path": "src/editor-core/view/lazyMount.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/view/lazyMount.ts"
+        },
+        {
+          "path": "src/editor-core/find/findMatch.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/find/findMatch.ts"
+        },
+        {
+          "path": "src/editor-core/find/findExtension.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/find/findExtension.ts"
+        },
+        {
+          "path": "src/editor-core/stats/countText.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/stats/countText.ts"
+        },
+        {
+          "path": "src/editor-core/stats/countDocument.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/stats/countDocument.ts"
+        },
+        {
+          "path": "src/editor-core/stats/documentStatsExtension.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/stats/documentStatsExtension.ts"
+        },
+        {
+          "path": "src/editor-core/schema/calloutTypes.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/calloutTypes.ts"
+        },
+        {
+          "path": "src/editor-core/schema/calloutAdmonition.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/calloutAdmonition.ts"
+        },
+        {
+          "path": "src/editor-core/slash/slashScore.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/slashScore.ts"
+        },
+        {
+          "path": "src/editor-core/slash/slashRecent.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/slashRecent.ts"
+        },
+        {
+          "path": "src/editor-core/icon.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/icon.ts"
+        },
+        {
+          "path": "src/editor-core/slash/slashView.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/slashView.ts"
+        },
+        {
+          "path": "src/editor-core/slash/domSlashMenu.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/slash/domSlashMenu.ts"
+        },
+        {
+          "path": "src/editor-core/schema/codeBlock.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/schema/codeBlock.ts"
+        },
+        {
+          "path": "src/editor-core/view/flushSelection.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/view/flushSelection.ts"
+        },
+        {
+          "path": "src/editor-core/view/blockError.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/view/blockError.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-ui.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/starter-kit@3.29.0",
+        "@tiptap/extension-task-list@3.29.0",
+        "@tiptap/extension-task-item@3.29.0",
+        "@tiptap/extension-list@3.29.0",
+        "@tiptap/extensions@3.29.0",
+        "@tiptap/extension-placeholder@3.29.0",
+        "@tiptap/extension-node-range@3.29.0",
+        "@tiptap/extension-text-style@3.29.0",
+        "@tiptap/extension-color@3.29.0",
+        "@tiptap/extension-highlight@3.29.0",
+        "@tiptap/extension-text-align@3.29.0",
+        "@tiptap/suggestion@3.29.0",
+        "@floating-ui/dom@1.8.0",
+        "@tiptap/extension-code-block-lowlight@3.29.0",
+        "@tiptap/extension-subscript@3.29.0",
+        "@tiptap/extension-superscript@3.29.0",
+        "@tiptap/markdown@3.29.0",
+        "lowlight@3.3.0",
+        "highlight.js@11.11.2",
+        "@tiptap/extension-blockquote@3.29.0",
+        "@tiptap/extension-bold@3.29.0",
+        "@tiptap/extension-bullet-list@3.29.0",
+        "@tiptap/extension-code@3.29.0",
+        "@tiptap/extension-code-block@3.29.0",
+        "@tiptap/extension-document@3.29.0",
+        "@tiptap/extension-dropcursor@3.29.0",
+        "@tiptap/extension-gapcursor@3.29.0",
+        "@tiptap/extension-hard-break@3.29.0",
+        "@tiptap/extension-heading@3.29.0",
+        "@tiptap/extension-horizontal-rule@3.29.0",
+        "@tiptap/extension-italic@3.29.0",
+        "@tiptap/extension-link@3.29.0",
+        "@tiptap/extension-list-item@3.29.0",
+        "@tiptap/extension-list-keymap@3.29.0",
+        "@tiptap/extension-ordered-list@3.29.0",
+        "@tiptap/extension-paragraph@3.29.0",
+        "@tiptap/extension-strike@3.29.0",
+        "@tiptap/extension-text@3.29.0",
+        "@tiptap/extension-underline@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.15"
+      }
+    },
+    {
+      "name": "editor-shell",
+      "type": "registry:block",
+      "title": "Editor Shell",
+      "description": "The composed, installable editor: top-level Editor component, side menu (drag handle + block insert), floating formatting toolbar, and outline nav. Installs editor-core and editor-ui. Export, media, the Excalidraw whiteboard, tables, Ask AI, collaboration, math, columns, mentions, and the table of contents are separate installs. Pass export UI in as a child, for example <ExportMenu /> from export-menu. Extra chrome stays out of the editor until you compose it into Editor.Chrome and register its extensions.",
+      "files": [
+        {
+          "path": "src/components/editor/Editor.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/Editor.tsx"
+        },
+        {
+          "path": "src/components/editor/FindReplacePanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/FindReplacePanel.tsx"
+        },
+        {
+          "path": "src/components/editor/DocumentStats.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/DocumentStats.tsx"
+        },
+        {
+          "path": "src/components/editor/MarkdownPasteNotice.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MarkdownPasteNotice.tsx"
+        },
+        {
+          "path": "src/components/editor/BlockAnnouncer.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/BlockAnnouncer.tsx"
+        },
+        {
+          "path": "src/components/editor/useEditor.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/useEditor.ts"
+        },
+        {
+          "path": "src/components/editor/useAutosave.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/useAutosave.ts"
+        },
+        {
+          "path": "src/components/editor/SideMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/SideMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/ShortcutKeys.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ShortcutKeys.tsx"
+        },
+        {
+          "path": "src/components/editor/touchDragHandle.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/touchDragHandle.tsx"
+        },
+        {
+          "path": "src/components/editor/FormattingToolbar.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/FormattingToolbar.tsx"
+        },
+        {
+          "path": "src/components/editor/formattingControls.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/formattingControls.tsx"
+        },
+        {
+          "path": "src/components/editor/formattingComment.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/formattingComment.tsx"
+        },
+        {
+          "path": "src/components/editor/formattingSwatches.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/formattingSwatches.tsx"
+        },
+        {
+          "path": "src/components/editor/OutlineNav.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/OutlineNav.tsx"
+        },
+        {
+          "path": "src/components/editor/editor.css",
+          "type": "registry:file",
+          "target": "src/components/editor/editor.css"
+        },
+        {
+          "path": "src/components/editor/sideMenuItems.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/sideMenuItems.ts"
+        },
+        {
+          "path": "src/components/editor/SlashMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/SlashMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/useRovingToolbar.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/useRovingToolbar.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/coreBlocks.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/coreBlocks.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/CalloutView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/CalloutView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/EmojiPanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/EmojiPanel.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/CodeBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/CodeBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/codeAttrs.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/codeAttrs.ts"
+        },
+        {
+          "path": "src/components/editor/blocks/ToggleView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/ToggleView.tsx"
+        },
+        {
+          "path": "src/components/editor/blocks/languages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/blocks/languages.ts"
+        },
+        {
+          "path": "src/components/editor/editorContext.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/editorContext.tsx"
+        },
+        {
+          "path": "src/components/editor/messagesContext.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/messagesContext.tsx"
+        },
+        {
+          "path": "src/components/editor/LazyMount.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/LazyMount.tsx"
+        },
+        {
+          "path": "src/components/editor/useDocumentStats.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/useDocumentStats.ts"
+        },
+        {
+          "path": "src/components/editor/useDirection.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/useDirection.tsx"
+        },
+        {
+          "path": "src/components/editor/blockErrorBoundary.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blockErrorBoundary.tsx"
+        },
+        {
+          "path": "src/components/editor/coreIcons.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/coreIcons.tsx"
+        },
+        {
+          "path": "src/components/editor/slashReact.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/slashReact.tsx"
+        },
+        {
+          "path": "src/components/editor/reactExtensions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/reactExtensions.ts"
+        },
+        {
+          "path": "src/components/editor/preset.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/preset.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-ui.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-drag-handle@3.29.0",
+        "@tiptap/extension-drag-handle-react@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "lucide-react@^1.26.0",
+        "radix-ui@^1.8.1",
+        "@tiptap/extension-collaboration@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/extension-node-range@3.29.0",
+        "@tiptap/y-tiptap@3.0.9",
+        "y-protocols@1.0.7",
+        "yjs@13.6.33"
+      ],
+      "meta": {
+        "version": "0.1.9"
+      }
+    },
+    {
+      "name": "editor-vanilla",
+      "type": "registry:lib",
+      "title": "Vanilla editor",
+      "description": "mountBlockcnEditor renders the core editor into a DOM element with a plain toolbar and slash menu. No React, and no editor-shell. Depends on editor-core only.",
+      "files": [
+        {
+          "path": "src/editor-vanilla/mount.ts",
+          "type": "registry:lib",
+          "target": "src/editor-vanilla/mount.ts"
+        },
+        {
+          "path": "src/editor-vanilla/vanilla.css",
+          "type": "registry:file",
+          "target": "src/editor-vanilla/vanilla.css"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.1"
+      }
+    },
+    {
+      "name": "media-blocks",
+      "type": "registry:component",
+      "title": "Media Blocks",
+      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Supports file upload, paste and drop through `createMediaExtensions({ uploadFile })`. Contributes `mediaExtensions` (spread into your extensions array) and `MEDIA_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "files": [
+        {
+          "path": "src/components/editor/ImageBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ImageBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/VideoBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/VideoBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/AudioBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/AudioBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/FileBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/FileBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/LinkBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/LinkBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/MediaUrlFields.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaUrlFields.tsx"
+        },
+        {
+          "path": "src/components/editor/MediaEmptyState.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaEmptyState.tsx"
+        },
+        {
+          "path": "src/components/editor/MediaUploadNotices.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaUploadNotices.tsx"
+        },
+        {
+          "path": "src/components/editor/MediaToolbar.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaToolbar.tsx"
+        },
+        {
+          "path": "src/components/editor/MediaToolbars.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/MediaToolbars.tsx"
+        },
+        {
+          "path": "src/components/editor/mediaNodes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaNodes.ts"
+        },
+        {
+          "path": "src/components/editor/mediaSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaSerialize.ts"
+        },
+        {
+          "path": "src/components/editor/embedFrame.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/embedFrame.ts"
+        },
+        {
+          "path": "src/components/editor/EmbedFrameView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/EmbedFrameView.tsx"
+        },
+        {
+          "path": "src/components/editor/mediaExtensions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaExtensions.ts"
+        },
+        {
+          "path": "src/components/editor/mediaSlashItems.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaSlashItems.ts"
+        },
+        {
+          "path": "src/components/editor/mediaUpload.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaUpload.ts"
+        },
+        {
+          "path": "src/components/editor/uploadManager.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/uploadManager.ts"
+        },
+        {
+          "path": "src/components/editor/placeholderStatus.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/placeholderStatus.ts"
+        },
+        {
+          "path": "src/lib/mediaUpload.ts",
+          "type": "registry:lib",
+          "target": "src/lib/mediaUpload.ts"
+        },
+        {
+          "path": "src/components/editor/gallery.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/gallery.ts"
+        },
+        {
+          "path": "src/components/editor/GalleryView.tsx",
+          "type": "registry:lib",
+          "target": "src/components/editor/GalleryView.tsx"
+        },
+        {
+          "path": "src/components/editor/pasteImages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pasteImages.ts"
+        },
+        {
+          "path": "src/components/editor/mediaAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/mediaAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-image@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.5"
+      }
+    },
+    {
+      "name": "excalidraw-block",
+      "type": "registry:component",
+      "title": "Excalidraw Block",
+      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Contributes `excalidrawExtensions` (spread into your extensions array) and `EXCALIDRAW_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "files": [
+        {
+          "path": "src/components/editor/ExcalidrawBlockView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ExcalidrawBlockView.tsx"
+        },
+        {
+          "path": "src/components/editor/excalidraw/ExcalidrawBlock.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/excalidraw/ExcalidrawBlock.tsx"
+        },
+        {
+          "path": "src/components/editor/excalidraw/hooks.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/excalidraw/hooks.ts"
+        },
+        {
+          "path": "src/components/editor/excalidraw/node.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidraw/node.ts"
+        },
+        {
+          "path": "src/components/editor/excalidraw/index.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidraw/index.ts"
+        },
+        {
+          "path": "src/components/editor/excalidrawExtensions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidrawExtensions.ts"
+        },
+        {
+          "path": "src/components/editor/excalidrawSlashItems.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidrawSlashItems.ts"
+        },
+        {
+          "path": "src/components/editor/excalidraw/exportDrawings.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidraw/exportDrawings.ts"
+        },
+        {
+          "path": "src/components/editor/excalidrawAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/excalidrawAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/react@3.29.0",
+        "@excalidraw/excalidraw@0.18.1",
+        "next-themes@0.4.6",
+        "@tiptap/core@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.3"
+      }
+    },
+    {
+      "name": "table-toolbar",
+      "type": "registry:component",
+      "title": "Table",
+      "description": "Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Contributes `tableExtensions` (spread into your extensions array), `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`), and `TableHandleMenu` (render it in `Editor.Chrome`). The older floating `TableToolbar` is still included for apps that compose it themselves.",
+      "files": [
+        {
+          "path": "src/components/editor/TableHandleMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/TableHandleMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/TableToolbar.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/TableToolbar.tsx"
+        },
+        {
+          "path": "src/components/editor/tableExtensions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableExtensions.ts"
+        },
+        {
+          "path": "src/components/editor/tableSlashItems.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableSlashItems.ts"
+        },
+        {
+          "path": "src/components/editor/tableOps.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableOps.ts"
+        },
+        {
+          "path": "src/components/editor/tableResize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableResize.ts"
+        },
+        {
+          "path": "src/components/editor/tableView.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableView.ts"
+        },
+        {
+          "path": "src/components/editor/tableAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/tableAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-table@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/core@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "export-menu",
+      "type": "registry:component",
+      "title": "Export Menu",
+      "description": "File menu for HTML, Markdown, and Word export, PDF via the browser print dialog, and Markdown, HTML, Word, and clipboard import. Import shows a report before it changes the document. The serializer turns Tiptap JSON into HTML or Markdown. Word and the Word importer load on first use. Addon nodes register their own serializers and drawing export; this item does not import media or Excalidraw.",
+      "files": [
+        {
+          "path": "src/components/editor/ExportMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ExportMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/useExport.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/useExport.ts"
+        },
+        {
+          "path": "src/lib/export/index.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/index.ts"
+        },
+        {
+          "path": "src/lib/export/serialize.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/serialize.ts"
+        },
+        {
+          "path": "src/lib/export/import.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/import.ts"
+        },
+        {
+          "path": "src/lib/export/importPreview.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/importPreview.ts"
+        },
+        {
+          "path": "src/lib/export/docx/exportDocx.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/exportDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/importDocx.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/importDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/htmlImport.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/htmlImport.ts"
+        },
+        {
+          "path": "src/lib/export/docx/serializeDocx.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/serializeDocx.ts"
+        },
+        {
+          "path": "src/lib/export/docx/printDocument.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/docx/printDocument.ts"
+        },
+        {
+          "path": "src/lib/export/snapshotEditor.ts",
+          "type": "registry:lib",
+          "target": "src/lib/export/snapshotEditor.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/markdown@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "lucide-react@^1.26.0",
+        "docx@9.15.3",
+        "mammoth@1.13.0"
+      ],
+      "meta": {
+        "version": "0.1.6"
+      }
+    },
+    {
+      "name": "ai-menu",
+      "type": "registry:component",
+      "title": "Ask AI Menu",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it \u2014 nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only \u2014 point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
+      "files": [
+        {
+          "path": "src/editor-core/ai/AskAIExtension.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/ai/AskAIExtension.ts"
+        },
+        {
+          "path": "src/editor-core/ai/grammarDiff.ts",
+          "type": "registry:lib",
+          "target": "src/editor-core/ai/grammarDiff.ts"
+        },
+        {
+          "path": "src/components/editor/ai/autocomplete.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/autocomplete.ts"
+        },
+        {
+          "path": "src/components/editor/ai/commentReply.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/commentReply.ts"
+        },
+        {
+          "path": "src/components/editor/ai/writingAllowed.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/writingAllowed.ts"
+        },
+        {
+          "path": "src/components/editor/ai/actions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/actions.ts"
+        },
+        {
+          "path": "src/components/editor/ai/transport.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/transport.ts"
+        },
+        {
+          "path": "src/components/editor/ai/documentContext.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/documentContext.ts"
+        },
+        {
+          "path": "src/components/editor/ai/useAskAI.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/ai/useAskAI.ts"
+        },
+        {
+          "path": "src/components/editor/ai/AskAIPanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ai/AskAIPanel.tsx"
+        },
+        {
+          "path": "src/components/editor/ai/AskAI.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/ai/AskAI.tsx"
+        },
+        {
+          "path": "src/components/editor/ai/aiSlashItems.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/aiSlashItems.ts"
+        },
+        {
+          "path": "src/components/editor/ai/useTypewriter.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/ai/useTypewriter.ts"
+        },
+        {
+          "path": "src/components/editor/ai/ai.css",
+          "type": "registry:file",
+          "target": "src/components/editor/ai/ai.css"
+        },
+        {
+          "path": "src/components/editor/ai/aiAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/ai/aiAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@floating-ui/dom@1.8.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/markdown@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.3"
+      }
+    },
+    {
+      "name": "collaboration",
+      "type": "registry:component",
+      "title": "Real-time Collaboration",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only \u2014 point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "files": [
+        {
+          "path": "src/components/editor/collaboration/useCollaboration.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/collaboration/useCollaboration.ts"
+        },
+        {
+          "path": "src/components/editor/collaboration/collaborationExtensions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/collaborationExtensions.ts"
+        },
+        {
+          "path": "src/components/editor/collaboration/CollaborationPresence.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/collaboration/CollaborationPresence.tsx"
+        },
+        {
+          "path": "src/components/editor/collaboration/collaboration.css",
+          "type": "registry:file",
+          "target": "src/components/editor/collaboration/collaboration.css"
+        },
+        {
+          "path": "src/components/editor/collaboration/presenceUsers.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/presenceUsers.ts"
+        },
+        {
+          "path": "src/components/editor/collaboration/syncStatus.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/syncStatus.ts"
+        },
+        {
+          "path": "src/components/editor/collaboration/SyncStatus.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/collaboration/SyncStatus.tsx"
+        },
+        {
+          "path": "src/components/editor/collaboration/offlineStore.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/collaboration/offlineStore.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/extension-collaboration@3.29.0",
+        "@tiptap/extension-collaboration-caret@3.29.0",
+        "@tiptap/y-tiptap@3.0.9",
+        "yjs@13.6.33",
+        "y-protocols@1.0.7",
+        "@hocuspocus/provider@4.7.0",
+        "lucide-react@^1.26.0",
+        "y-indexeddb@9.0.12",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.3"
+      }
+    },
+    {
+      "name": "math",
+      "type": "registry:component",
+      "title": "Math",
+      "description": "KaTeX inline math and math blocks. Contributes mathExtensions (spread into your extensions array) and MATH_SLASH_CATEGORY (pass into createEditorExtensions({ slashCategories })). Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/mathSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/mathSerialize.ts"
+        },
+        {
+          "path": "src/components/editor/addons/math.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/math.ts"
+        },
+        {
+          "path": "src/components/editor/addons/mathNodes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/mathNodes.ts"
+        },
+        {
+          "path": "src/lib/lazyKatex.ts",
+          "type": "registry:lib",
+          "target": "src/lib/lazyKatex.ts"
+        },
+        {
+          "path": "src/components/editor/addons/mathAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/mathAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "katex@0.19.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.3"
+      }
+    },
+    {
+      "name": "columns",
+      "type": "registry:component",
+      "title": "Columns",
+      "description": "Notion-style columns: drag a block to another block's side to put them in columns, or beside a column to add one (2\u20135). A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/columnsSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsSerialize.ts"
+        },
+        {
+          "path": "src/components/editor/addons/columns.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/addons/columns.tsx"
+        },
+        {
+          "path": "src/components/editor/addons/columnsRepair.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsRepair.ts"
+        },
+        {
+          "path": "src/components/editor/addons/columnsSlash.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsSlash.ts"
+        },
+        {
+          "path": "src/components/editor/addons/columnsDrop.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsDrop.ts"
+        },
+        {
+          "path": "src/components/editor/addons/columnsAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/columnsAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "mentions",
+      "type": "registry:component",
+      "title": "Mentions and emoji",
+      "description": "@ mentions and a : emoji list with categories, skin tones, and recent emoji. Contributes createMentionExtensions({ fetchMentions }) and MENTION_SLASH_CATEGORY. fetchMentions returns { id, label }[]. The default list is a few sample names. Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/mentions.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/addons/mentions.tsx"
+        },
+        {
+          "path": "src/components/editor/suggestionList.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/suggestionList.tsx"
+        },
+        {
+          "path": "src/components/editor/addons/mentionsAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/mentionsAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-mention@3.29.0",
+        "@tiptap/suggestion@3.29.0",
+        "@floating-ui/dom@1.8.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "toc",
+      "type": "registry:component",
+      "title": "Table of contents",
+      "description": "A table-of-contents block that lists headings from collectOutline, the same source as the outline nav. Contributes tocExtensions and TOC_SLASH_CATEGORY. Also registers a Turn into action.",
+      "files": [
+        {
+          "path": "src/components/editor/addons/tocSerialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/tocSerialize.ts"
+        },
+        {
+          "path": "src/components/editor/addons/toc.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/addons/toc.tsx"
+        },
+        {
+          "path": "src/components/editor/addons/tocAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/addons/tocAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "@tiptap/pm@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.2"
+      }
+    },
+    {
+      "name": "comments",
+      "type": "registry:component",
+      "title": "Comments and threads",
+      "description": "Comment threads anchored to text: a comment mark, a toolbar button (shown by editor-shell when this is installed), a composer and thread popover (CommentsLayer), and a sidebar (CommentsSidebar). Threads live in a Y.Map on the collaboration document when collaboration is installed, else in memory or your own CommentStore. Contributes createCommentExtensions({ getCurrentUser }).",
+      "files": [
+        {
+          "path": "src/components/editor/comments/commentTypes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentTypes.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentStore.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentStore.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentPlugin.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentPlugin.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentExtension.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentExtension.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentActions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentActions.ts"
+        },
+        {
+          "path": "src/components/editor/comments/commentFootnotes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentFootnotes.ts"
+        },
+        {
+          "path": "src/components/editor/comments/comments.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/comments.ts"
+        },
+        {
+          "path": "src/components/editor/comments/comments.css",
+          "type": "registry:file",
+          "target": "src/components/editor/comments/comments.css"
+        },
+        {
+          "path": "src/components/editor/comments/useComments.ts",
+          "type": "registry:hook",
+          "target": "src/components/editor/comments/useComments.ts"
+        },
+        {
+          "path": "src/components/editor/comments/CommentComposer.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentComposer.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/CommentThreadView.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentThreadView.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/CommentsLayer.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentsLayer.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/CommentsSidebar.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/comments/CommentsSidebar.tsx"
+        },
+        {
+          "path": "src/components/editor/comments/commentsAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/comments/commentsAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "versions",
+      "type": "registry:component",
+      "title": "Version history",
+      "description": "Snapshots of a document, a history panel (list, read-only preview, diff, name, restore), and a storage interface. Collaborative editors store a Yjs snapshot and need the Y.Doc created with gc: false. Local editors store JSON. Contributes createVersionExtensions({ storage, getCurrentUser }) and HistoryPanel.",
+      "files": [
+        {
+          "path": "src/components/editor/versions/versionTypes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionTypes.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionDiff.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionDiff.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionStore.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionStore.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionSnapshot.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionSnapshot.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionHandle.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionHandle.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versionExtension.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionExtension.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versions.ts"
+        },
+        {
+          "path": "src/components/editor/versions/versions.css",
+          "type": "registry:file",
+          "target": "src/components/editor/versions/versions.css"
+        },
+        {
+          "path": "src/components/editor/versions/HistoryPanel.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/versions/HistoryPanel.tsx"
+        },
+        {
+          "path": "src/components/editor/versions/versionsAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/versions/versionsAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "yjs@13.6.33",
+        "@tiptap/y-tiptap@3.0.9",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0",
+        "y-protocols@1.0.7"
+      ],
+      "meta": {
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "suggestions",
+      "type": "registry:component",
+      "title": "Suggestions",
+      "description": "Suggesting mode for tracked changes. Insertions and deletions become marks; inserting or deleting a top-level block, and Turn into, are stored on the block. SuggestionModeToggle switches editing, suggesting, and viewing. SuggestionCards lists accept and reject. The comments sidebar shows those cards when both add-ons are installed. Contributes createSuggestionExtensions({ getCurrentUser }).",
+      "files": [
+        {
+          "path": "src/components/editor/suggestions/suggestionTypes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionTypes.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionModel.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionModel.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionTrack.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionTrack.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionApply.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionApply.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionMarks.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionMarks.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionUi.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionUi.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionExtension.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionExtension.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestions.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestions.ts"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestions.css",
+          "type": "registry:file",
+          "target": "src/components/editor/suggestions/suggestions.css"
+        },
+        {
+          "path": "src/components/editor/suggestions/SuggestionModeToggle.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/suggestions/SuggestionModeToggle.tsx"
+        },
+        {
+          "path": "src/components/editor/suggestions/SuggestionCards.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/suggestions/SuggestionCards.tsx"
+        },
+        {
+          "path": "src/components/editor/suggestions/suggestionsAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/suggestions/suggestionsAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.4"
+      }
+    },
+    {
+      "name": "link-preview",
+      "type": "registry:component",
+      "title": "Link previews",
+      "description": "When a lone URL is pasted, a menu offers a link, an inline mention chip, a bookmark card, or an embed when the host is on the media allowlist. linkPreview({ fetchMetadata }) uses the app's metadata. The example server exposes GET /api/unfurl with SSRF checks.",
+      "files": [
+        {
+          "path": "src/components/editor/linkPreview/metadata.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/metadata.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/nodes.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/linkPreview/nodes.tsx"
+        },
+        {
+          "path": "src/components/editor/linkPreview/prompt.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/prompt.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/serialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/serialize.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/linkPreview.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/linkPreview.ts"
+        },
+        {
+          "path": "src/components/editor/linkPreview/LinkPreviewMenu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/linkPreview/LinkPreviewMenu.tsx"
+        },
+        {
+          "path": "src/components/editor/linkPreview/linkPreviewAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/linkPreview/linkPreviewAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.3"
+      }
+    },
+    {
+      "name": "pages",
+      "type": "registry:component",
+      "title": "Page links",
+      "description": "An inline page mention and a page link block. Insert with [[ or the slash menu. The app owns the page tree, search, and routing. Titles are cached on the node so a static render still shows them.",
+      "files": [
+        {
+          "path": "src/components/editor/pages/types.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pages/types.ts"
+        },
+        {
+          "path": "src/components/editor/pages/nodes.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pages/nodes.ts"
+        },
+        {
+          "path": "src/components/editor/pages/views.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/pages/views.tsx"
+        },
+        {
+          "path": "src/components/editor/pages/menu.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/pages/menu.tsx"
+        },
+        {
+          "path": "src/components/editor/pages/refresh.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pages/refresh.ts"
+        },
+        {
+          "path": "src/components/editor/pages/serialize.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pages/serialize.ts"
+        },
+        {
+          "path": "src/components/editor/pages/pages.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pages/pages.ts"
+        },
+        {
+          "path": "src/components/editor/pages/pagesAddon.ts",
+          "type": "registry:lib",
+          "target": "src/components/editor/pages/pagesAddon.ts"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "dependencies": [
+        "@tiptap/core@3.29.0",
+        "@tiptap/pm@3.29.0",
+        "@tiptap/react@3.29.0",
+        "@tiptap/suggestion@3.29.0",
+        "lucide-react@^1.26.0",
+        "@tiptap/extension-bubble-menu@3.29.0",
+        "@tiptap/extension-floating-menu@3.29.0"
+      ],
+      "meta": {
+        "version": "0.1.3"
+      }
+    }
+  ]
+}

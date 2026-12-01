@@ -69,12 +69,19 @@ Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/
 ```json title="components.json"
 {
   "registries": {
-    "@blockcn": "https://blockcn.dev/r/{name}.json"
+    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
   }
 }
 ```
 
 Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
+
+`{style}` is filled in from the `style` in your `components.json`, so you get the build written for your component library:
+
+| Your `style` | Build |
+| --- | --- |
+| `radix-*`, `new-york`, `default` | Radix. Renders with your `components/ui`; any component it needs that you don't have is installed from shadcn in your style. |
+| `base-*`, `aria-*` | For now, the previous build: it brings its own Radix primitives under `components/editor/ui` and leaves your `components/ui` alone. Native Base UI and React Aria builds are on the way. |
 
 </Step>
 <Step>
@@ -92,7 +99,7 @@ npx shadcn@latest add @blockcn/editor-shell
 | `editor-shell` | `Editor`, `useEditor`, side menu, formatting toolbar, outline, `editor.css` |
 | `editor-core` | Document schema, slash menu, block commands. No React. |
 | `editor-vanilla` | `mountBlockcnEditor(element)` : a DOM toolbar and slash menu for non-React pages. Depends on `editor-core` only. |
-| `editor-ui` | The Radix primitives the editor uses, under `components/editor/ui` |
+| `editor-ui` | No files. Installs the shadcn components the editor uses (button, command, dialog, dropdown-menu, input, input-group, popover, scroll-area, separator, tabs, textarea, toggle, tooltip) when your `components/ui` doesn't have them yet. |
 
 </Step>
 <Step>

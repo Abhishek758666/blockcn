@@ -25,12 +25,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRovingToolbar } from "./useRovingToolbar";
-import { buttonVariants } from "./ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Separator } from "./ui/separator";
+import { Separator } from "@/components/ui/separator";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { tableCellBackgrounds } from "./tableExtensions";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export type TableToolbarItemId =
   | "addColumn"
@@ -102,20 +102,22 @@ function ToolbarButton({
   isActive?: boolean;
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        type="button"
-        disabled={disabled}
-        aria-pressed={isActive}
-        className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
-        aria-label={label}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={onClick}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger
+          type="button"
+          disabled={disabled}
+          aria-pressed={isActive}
+          className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "size-8 p-0")}
+          aria-label={label}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onClick}
+        >
+          {children}
+        </TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Editor } from "@tiptap/core";
-import { Popover, PopoverAnchor, PopoverContent } from "../ui/popover";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { useDirection } from "../useDirection";

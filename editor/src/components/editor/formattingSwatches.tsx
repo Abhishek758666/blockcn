@@ -1,9 +1,9 @@
 import { useEditorState } from "@tiptap/react";
 import { Highlighter, Palette } from "lucide-react";
-import { Button } from "./ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { toggleVariants } from "./ui/toggle";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { toggleVariants } from "@/components/ui/toggle";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
@@ -80,9 +80,9 @@ export function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly Color
   if (!available) return null;
   return (
     <Popover>
-      <Tooltip>
-        <TooltipTrigger
-          render={
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
             <PopoverTrigger
               className={toggleVariants({ size: "sm" })}
               aria-label={messages.textColor}
@@ -90,10 +90,10 @@ export function ColorPicker({ colors = TEXT_PALETTE }: { colors?: readonly Color
             >
               <Palette className="size-4" />
             </PopoverTrigger>
-          }
-        />
-        <TooltipContent side="top">{messages.textColor}</TooltipContent>
-      </Tooltip>
+          </TooltipTrigger>
+          <TooltipContent side="top">{messages.textColor}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={color} onSelect={apply} />
@@ -133,9 +133,9 @@ export function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: reado
   if (!available) return null;
   return (
     <Popover>
-      <Tooltip>
-        <TooltipTrigger
-          render={
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
             <PopoverTrigger
               className={toggleVariants({ size: "sm" })}
               aria-label={messages.highlight}
@@ -144,10 +144,10 @@ export function HighlightPicker({ colors = HIGHLIGHT_PALETTE }: { colors?: reado
             >
               <Highlighter className="size-4" />
             </PopoverTrigger>
-          }
-        />
-        <TooltipContent side="top">{messages.highlight}</TooltipContent>
-      </Tooltip>
+          </TooltipTrigger>
+          <TooltipContent side="top">{messages.highlight}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <PopoverContent className="w-64 p-3" onCloseAutoFocus={focusEditorOnClose(editor)}>
         <div className="space-y-3">
           <SwatchGrid colors={colors} active={highlight} onSelect={apply} />

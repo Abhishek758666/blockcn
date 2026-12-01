@@ -11,7 +11,7 @@ import { diffDocuments, documentText } from "./versionDiff";
 import { versionsOf } from "./versionExtension";
 import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import "./versions.css";
 
 const EMPTY: VersionMeta[] = [];
@@ -227,10 +227,13 @@ export function HistoryPanel({
   return (
     <div data-blockcn-history="" className={cn("relative", className)}>
       {iconOnly ? (
-        <Tooltip>
-          <TooltipTrigger render={button} />
-          <TooltipContent>{messages.open}</TooltipContent>
-        </Tooltip>
+        // Its own provider: the panel can render outside <Editor>.
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>{button}</TooltipTrigger>
+            <TooltipContent>{messages.open}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       ) : (
         button
       )}

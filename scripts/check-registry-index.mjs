@@ -51,7 +51,7 @@ The commands use the \`@blockcn\` namespace. Register it once in \`components.js
 \`\`\`json title="components.json"
 {
   "registries": {
-    "@blockcn": "https://blockcn.dev/r/{name}.json"
+    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
   }
 }
 \`\`\`

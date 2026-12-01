@@ -2,12 +2,12 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "lucide-react";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "./ui/popover";
+} from "@/components/ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
 import { useMessages } from "../../components/editor/messagesContext";

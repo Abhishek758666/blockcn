@@ -18,7 +18,21 @@ import { DOCS_ORIGIN, PLAYGROUND_URL } from "./lib/site";
 const nextConfig: NextConfig = {
   agentRules: false,
   async rewrites() {
-    return [{ source: "/r/:path*", destination: `${PLAYGROUND_URL}/r/:path*` }];
+    return [
+      // `@blockcn` resolves to /r/{style}/{name}.json, with the project's components.json style.
+      // Each component library gets the build written against its API (scripts/build-registry.mjs).
+      {
+        source: "/r/:style(radix-[a-z0-9-]+|new-york|new-york-v4|default)/:path*",
+        destination: `${PLAYGROUND_URL}/r/radix/:path*`,
+      },
+      // No native Base UI or React Aria build yet: the frozen build with bundled primitives.
+      {
+        source: "/r/:style(base-[a-z0-9-]+|aria-[a-z0-9-]+)/:path*",
+        destination: `${PLAYGROUND_URL}/r/legacy/:path*`,
+      },
+      // /r/radix/…, /r/legacy/…, pinned versions, and the old base-less /r/<item>.json.
+      { source: "/r/:path*", destination: `${PLAYGROUND_URL}/r/:path*` },
+    ];
   },
   async redirects() {
     // Temporary while the domains settle; make permanent once they are final.

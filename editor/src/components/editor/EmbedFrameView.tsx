@@ -5,8 +5,8 @@ import { format } from "../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { allowedEmbedSrc } from "../../lib/mediaUrl";
 import { LazyMount } from "../../components/editor/LazyMount";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 /**
  * Iframe for a URL on the add-on's domain allowlist. With no URL, or one the

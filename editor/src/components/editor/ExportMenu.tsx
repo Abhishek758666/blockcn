@@ -4,8 +4,8 @@ import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
 import { Check, ClipboardPaste, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
-import { Button, buttonVariants } from "./ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "./ui/dialog";
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +22,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Textarea } from "./ui/textarea";
+} from "@/components/ui/dropdown-menu";
+import { Textarea } from "@/components/ui/textarea";
 import { useExport, type UseExportOptions } from "./useExport";
 
 type ExportMenuProps = {
@@ -75,10 +75,12 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
     <>
       <DropdownMenu>
         {iconOnly ? (
-          <Tooltip>
-            <TooltipTrigger render={trigger} />
-            <TooltipContent>{triggerLabel}</TooltipContent>
-          </Tooltip>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+              <TooltipContent>{triggerLabel}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         ) : (
           trigger
         )}

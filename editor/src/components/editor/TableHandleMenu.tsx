@@ -27,7 +27,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 import { tableCellBackgrounds } from "./tableExtensions";
 import {
   clearTableLine,
@@ -165,16 +165,14 @@ export function TableHandleMenu({ editor: editorProp }: { editor?: Editor } = {}
 
   return (
     <DropdownMenu open={menu != null && table != null} onOpenChange={(open) => !open && close()} modal={false}>
-      <DropdownMenuTrigger
-        render={
-          <span
-            aria-hidden="true"
-            tabIndex={-1}
-            className="pointer-events-none fixed"
-            style={anchor ? { left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height } : { display: "none" }}
-          />
-        }
-      />
+      <DropdownMenuTrigger asChild>
+        <span
+          aria-hidden="true"
+          tabIndex={-1}
+          className="pointer-events-none fixed"
+          style={anchor ? { left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height } : { display: "none" }}
+        />
+      </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"
         align="start"

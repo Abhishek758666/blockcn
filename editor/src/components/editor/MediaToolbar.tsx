@@ -12,25 +12,21 @@ import {
   TextCursorInput,
   Trash2,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "./ui/toggle";
-import { Separator } from "./ui/separator";
+import { Toggle, toggleVariants } from "@/components/ui/toggle";
+import { Separator } from "@/components/ui/separator";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "./ui/popover";
-import { buttonVariants } from "./ui/button";
+} from "@/components/ui/popover";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";
 import { focusEditorOnClose } from "./useRovingToolbar";
 import { format } from "../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "./ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { MediaUrlFields } from "./MediaUrlFields";
 import {
   fileNameFromUrl,
@@ -43,10 +39,12 @@ type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "link
 
 function IconTooltip({ label, children }: { label: string; children: ReactElement }) {
   return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

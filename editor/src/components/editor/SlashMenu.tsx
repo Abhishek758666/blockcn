@@ -7,8 +7,8 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
-} from "./ui/command";
-import { ScrollArea } from "./ui/scroll-area";
+} from "@/components/ui/command";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import type { SlashCategory, SlashItem } from "../../editor-core/slash/items";
 import { BlockIconView } from "./coreIcons";
 

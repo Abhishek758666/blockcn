@@ -20,13 +20,16 @@ export function stampContent(content, itemName, version, filePath) {
   return head + stamp + body;
 }
 
-/** Point registryDependencies at the same item versions, so a pin does not follow latest. */
+/**
+ * Point registryDependencies at the same item versions, so a pin does not follow latest.
+ * A per-base URL keeps its base: `/r/radix/x.json` → `/r/radix/v0.1.0/x.json`.
+ */
 export function versionedRegistryDependencies(deps, versions) {
   return deps.map((dep) =>
-    dep.replace(/^(https?:\/\/[^/]+)\/r\/([^/]+)\.json$/, (full, origin, name) => {
+    dep.replace(/^(https?:\/\/[^/]+)\/r\/(?:(radix|base|aria)\/)?([^/]+)\.json$/, (full, origin, base, name) => {
       const version = versions[name];
       if (!version) return full;
-      return `${origin}/r/v${version}/${name}.json`;
+      return `${origin}/r/${base ? `${base}/` : ""}v${version}/${name}.json`;
     }),
   );
 }
@@ -62,6 +65,7 @@ export function stampRegistry(dir) {
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
-  const stamped = stampRegistry(registryDir);
+  const dir = process.argv[2] ? path.resolve(process.argv[2]) : registryDir;
+  const stamped = stampRegistry(dir);
   console.log(`stamped ${stamped.join(", ")}`);
 }

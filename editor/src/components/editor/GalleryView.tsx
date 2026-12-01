@@ -7,10 +7,10 @@ import { acceptForKind, formatFileSize, validateUploadFile } from "../../lib/med
 import { safeUrl, validateMediaUrl } from "../../lib/mediaUrl";
 import { cn } from "@/lib/utils";
 import { useDirection } from "./useDirection";
-import { Button, buttonVariants } from "./ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
-import { Input } from "./ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import type { GalleryImage } from "./gallery";
 

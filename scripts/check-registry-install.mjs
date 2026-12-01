@@ -152,22 +152,33 @@ export function serveRegistry(dir) {
   });
 }
 
+/** Builds every base folder (scripts/build-registry.mjs) and copies public/r to `dest`. */
 export async function prepareRegistry(dest) {
-  await run(shadcn, ["build"], editor);
+  await run("node", [path.join(root, "scripts/build-registry.mjs")], editor);
   const built = path.join(editor, "public/r");
   rmSync(dest, { recursive: true, force: true });
   cpSync(built, dest, { recursive: true });
-  const jsonFiles = readdirSync(dest).filter((name) => name.endsWith(".json"));
-  if (jsonFiles.length === 0) throw new Error(`shadcn build wrote no JSON in ${built}`);
+  const jsonFiles = readdirSync(path.join(dest, "radix")).filter((name) => name.endsWith(".json"));
+  if (jsonFiles.length === 0) throw new Error(`the build wrote no JSON in ${built}/radix`);
   return jsonFiles;
 }
 
+/** Points every blockcn.dev URL in the copied registry (all base folders, pinned copies too) at `origin`. */
 export function rewriteRegistry(dest, origin) {
   for (const name of readdirSync(dest)) {
-    if (!name.endsWith(".json")) continue;
     const file = path.join(dest, name);
+    if (statSync(file).isDirectory()) {
+      rewriteRegistry(file, origin);
+      continue;
+    }
+    if (!name.endsWith(".json")) continue;
     writeFileSync(file, rewriteRegistryText(readFileSync(file, "utf8"), `${origin}/`));
   }
+}
+
+/** The folder blockcn.dev serves to a project of this component library (see landing/next.config.ts). */
+export function buildFor(base) {
+  return base === "radix" ? "radix" : "legacy";
 }
 
 export async function initProject(parent, name, template, base) {
@@ -178,9 +189,9 @@ export async function initProject(parent, name, template, base) {
   return project;
 }
 
-export async function addItems(project, origin, names) {
+export async function addItems(project, origin, names, base = "radix") {
   for (const name of names) {
-    await run(shadcn, ["add", `${origin}/${name}.json`, "-y", "-o", "-c", project], editor);
+    await run(shadcn, ["add", `${origin}/${buildFor(base)}/${name}.json`, "-y", "-o", "-c", project], editor);
   }
 }
 
@@ -372,7 +383,7 @@ async function main() {
     await checkVite(radix, "vite-radix", sizes);
 
     const base = await initProject(work, "base-nova", "vite", "base");
-    await addItems(base, origin, ITEMS);
+    await addItems(base, origin, ITEMS, "base");
     writeViteApp(base, FULL_APP);
     await checkVite(base, "vite-base", sizes);
 

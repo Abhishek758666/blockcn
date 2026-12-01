@@ -43,4 +43,4 @@ Put your own code in files the registry does not ship, and pass them in as props
 | `--blockcn-*` in your own stylesheet | Theme tokens override `editor.css`. See [Theming](/docs/theming). |
 | `src/lib/utils.ts` | Yours. Items import `cn` from it and do not replace the file. |
 
-These are replaced by `--overwrite` for the item that owns them: `src/editor-core/**`, `src/components/editor/**` (including the `components/editor/ui` primitives), and `src/lib/**` files that item lists (export, media upload, KaTeX loader). Edit those only when you mean to maintain a fork. After an overwrite, re-apply any fork edits from your diff.
+These are replaced by `--overwrite` for the item that owns them: `src/editor-core/**`, `src/components/editor/**`, and `src/lib/**` files that item lists (export, media upload, KaTeX loader). Edit those only when you mean to maintain a fork. After an overwrite, re-apply any fork edits from your diff.

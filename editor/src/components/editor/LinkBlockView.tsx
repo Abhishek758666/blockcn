@@ -7,7 +7,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "./ui/popover";
+} from "@/components/ui/popover";
 import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
 
 type MediaAlign = "left" | "center" | "right";

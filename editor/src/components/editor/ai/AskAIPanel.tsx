@@ -19,10 +19,10 @@ import {
   CommandGroup,
   CommandItem,
   CommandList,
-} from "../ui/command";
-import { ScrollArea } from "../ui/scroll-area";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+} from "@/components/ui/command";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   ASK_AI_LOCK,
   getAskAIPreview,

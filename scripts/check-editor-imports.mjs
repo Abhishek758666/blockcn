@@ -2,8 +2,11 @@
 // Guards the import layout that lets landing (and registry installs) use the
 // editor sources without per-file alias mappings:
 // 1. landing/tsconfig.json maps nothing into ../editor/src except "@blockcn/editor".
-// 2. Shared editor sources import each other relatively; the only "@/" import
-//    left is "@/lib/utils", which every shadcn project provides.
+// 2. Shared editor sources import each other relatively. "@/lib/utils" stays,
+//    because every shadcn project provides it. The three kit files may also
+//    import "@/components/ui/<name>": shadcn rewrites that alias to the
+//    installing project's components, and a relative path would point at this
+//    repo's ui, ui-base, or ui-aria instead.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,10 +34,14 @@ const walk = (dir) => {
 };
 shared.forEach(walk);
 const ALLOWED = new Set(["@/lib/utils"]);
+const KIT = /\/kit\.(?:radix|base|aria)\.tsx$/;
+const UI = /^@\/components\/ui\/[\w-]+$/;
 for (const file of files) {
   const source = readFileSync(file, "utf8");
+  const kit = KIT.test(file);
   for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["'](@\/[^"'?]+)/g)) {
-    if (!ALLOWED.has(match[1])) problems.push(`${path.relative(root, file)} imports "${match[1]}"; use a relative path.`);
+    if (ALLOWED.has(match[1]) || (kit && UI.test(match[1]))) continue;
+    problems.push(`${path.relative(root, file)} imports "${match[1]}"; use a relative path.`);
   }
 }
 

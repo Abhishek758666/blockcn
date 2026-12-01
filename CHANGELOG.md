@@ -5,7 +5,7 @@
 ### Fixed
 
 - Versions: renaming or deleting a version reports a storage failure in the history panel instead of an unhandled rejection. Opening a document that already has that snapshot no longer stores another copy, so a capped history keeps the versions you named.
-- Slash menu and Ask AI: Enter chooses the row that is on screen. Filtering (`/code`, `/table`, `/callout`) no longer leaves the menu open when the highlight still pointed at the previous list. Arrow-key selection stays put when the same rows are sent again.
+- Slash menu and Ask AI: Enter chooses the row that is on screen. Filtering (`/code`, `/table`, `/callout`) no longer leaves the menu open when the highlight still pointed at the previous list. Arrow-key selection stays put when the same rows are sent again. Typing after a columns layout starts in the last column.
 - Page links: a read-only editor does not refresh titles into the shared document, and a refresh on an editable editor does not count as a save. A failed lookup by id no longer marks a renamed page missing. Typing beside `[[` while a new page is being created still inserts the link.
 - The vanilla editor's `onChange` ignores housekeeping transactions, matching the documented "local document change".
 - A comment mention search that fails no longer rejects the render; the suggestion list stays closed.

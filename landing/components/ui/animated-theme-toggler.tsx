@@ -73,12 +73,14 @@ export const AnimatedThemeToggler = ({
 
   return (
     <button
+      type="button"
+      aria-label="Toggle theme"
       ref={buttonRef}
       onClick={toggleTheme}
-      className={cn(className)}
+      className={cn("cursor-pointer", className)}
       {...props}
     >
-      {isDark ? <Sun /> : <Moon />}
+      {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
       <span className="sr-only">Toggle theme</span>
     </button>
   )

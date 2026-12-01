@@ -564,6 +564,7 @@ Verdict: **not ready to announce yet.** Product blockers K3–K14 and the CI gzi
 - [x] K25 **L** (R) Markdown export of a code block with suggestions writes `data-language`, `data-filename`, and `data-highlight` (values escaped). Import reads `data-language` as well as the `language-` class. Test: `suggestions.test.ts`.
 - [x] K26 **L** (C) Shipped `.tsx` files that use hooks or component state start with `"use client"` (60 files, including the three UI kits). The registry stamp already keeps that directive first.
 - [x] Found in e2e after K26: Enter in the slash menu swallowed the key while the highlight still pointed at the previous list, so `/code`, `/callout`, `/table`, and `/gallery` left the menu open. `useActiveEntry` now follows the visible rows in the same render. Arrow selection is unchanged when the same rows arrive again. Test: `SlashMenu.test.tsx`.
+- [x] Found in e2e: choosing a columns layout from the slash menu left the caret in the paragraph after the layout, so the next slash command (`/toggle`) never opened. The caret is put back in the last column. Test: `columns.test.tsx`, `e2e/drag.spec.ts`.
 
 - Still open from the last audit: L12 (all-add-ons bundle 441.78 KB in a fresh app after the L22 dedupe; document per-add-on cost or lazy-load).
 

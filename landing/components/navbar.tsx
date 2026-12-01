@@ -94,7 +94,8 @@ export const Navbar = () => {
             </div>
             <div className="flex gap-4 w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
             <AnimatedThemeToggler />
-              <a
+            <button className="cursor-pointer">
+              <Link
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noreferrer"
@@ -102,7 +103,8 @@ export const Navbar = () => {
                 className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Github className="size-5 text-black dark:text-white" />
-              </a>
+              </Link>
+            </button>
               <MainButton
                 size="sm"
                 className="rounded-full text-sm px-3!"

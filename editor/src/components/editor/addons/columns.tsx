@@ -1,8 +1,8 @@
+"use client";
 import { columnsExport } from "./columnsSerialize";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useMessages } from "../../../components/editor/messagesContext";
-import { Extension, Node, combineTransactionSteps, getChangedRanges, mergeAttributes } from "@tiptap/core";
-import type { Editor } from "@tiptap/core";
+import { Extension, Node, combineTransactionSteps, getChangedRanges, mergeAttributes, type Editor } from "@tiptap/core";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { AttrStep } from "@tiptap/pm/transform";

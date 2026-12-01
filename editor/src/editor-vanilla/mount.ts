@@ -1,4 +1,6 @@
 import { Editor, type Content, type JSONContent } from "@tiptap/core";
+import type { Transaction } from "@tiptap/pm/state";
+import { isLocalDocChange } from "../editor-core/changeMeta";
 import { editorDirection } from "../editor-core/direction";
 import { getMessages } from "../editor-core/i18n/I18n";
 import type { PartialMessages } from "../editor-core/i18n/messages";
@@ -134,9 +136,15 @@ export function mountBlockcnEditor(element: HTMLElement, options: MountBlockcnEd
       button.disabled = !buttons[index].enabled();
     });
   };
-  const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+  const onTransaction = ({
+    transaction,
+    appendedTransactions,
+  }: {
+    transaction: Transaction;
+    appendedTransactions?: Transaction[];
+  }) => {
     refresh();
-    if (transaction.docChanged) options.onChange?.(editor.getJSON(), editor);
+    if (isLocalDocChange(transaction, appendedTransactions)) options.onChange?.(editor.getJSON(), editor);
   };
   editor.on("transaction", onTransaction);
   editor.on("update", refresh);

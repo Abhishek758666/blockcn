@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NOT_AN_EDIT_META } from "../editor-core/changeMeta";
 import { mountBlockcnEditor, type MountBlockcnEditorOptions } from "./mount";
 
 const hosts: HTMLElement[] = [];
@@ -55,6 +56,16 @@ describe("mountBlockcnEditor", () => {
     expect(bold?.disabled).toBe(false);
     bold?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(editor.getHTML()).toContain("<strong>Hello</strong>");
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("K22 does not fire onChange for a housekeeping transaction", () => {
+    const onChange = vi.fn() as NonNullable<MountBlockcnEditorOptions["onChange"]>;
+    const { editor } = open("<p>Hello</p>", { onChange });
+    editor.view.dispatch(editor.state.tr.insertText("!", 1).setMeta(NOT_AN_EDIT_META, true));
+    expect(editor.getText()).toContain("!");
+    expect(onChange).not.toHaveBeenCalled();
+    editor.commands.insertContent("?");
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 });

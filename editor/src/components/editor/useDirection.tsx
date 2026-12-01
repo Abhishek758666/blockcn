@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import { editorDirection, type TextDirection } from "../../editor-core/direction";

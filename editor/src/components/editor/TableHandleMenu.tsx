@@ -1,3 +1,5 @@
+"use client";
+
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";

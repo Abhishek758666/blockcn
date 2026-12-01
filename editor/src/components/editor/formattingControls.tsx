@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/only-export-components -- compound component parts */
 import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";

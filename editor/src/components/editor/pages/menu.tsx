@@ -1,3 +1,5 @@
+"use client";
+
 import { forwardRef, useEffect, useId, useImperativeHandle, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";

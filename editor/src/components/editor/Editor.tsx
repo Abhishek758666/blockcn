@@ -1,3 +1,5 @@
+"use client";
+
 import { useContext, useLayoutEffect, useMemo, createContext, type ComponentProps, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { EditorContent, useEditorState } from "@tiptap/react";

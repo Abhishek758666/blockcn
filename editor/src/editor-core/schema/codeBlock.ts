@@ -185,6 +185,18 @@ export const codeBlockExtension = CodeBlockLowlight.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      language: {
+        default: this.options.defaultLanguage,
+        rendered: false,
+        parseHTML: (element: HTMLElement) => {
+          const stored = element.getAttribute("data-language");
+          if (stored) return stored;
+          const prefix = this.options.languageClassPrefix || "language-";
+          const classNames = [...(element.firstElementChild?.classList ?? [])];
+          const language = classNames.find((name) => name.startsWith(prefix))?.slice(prefix.length);
+          return language || null;
+        },
+      },
       filename: {
         default: null,
         parseHTML: (element: HTMLElement) => element.getAttribute("data-filename"),

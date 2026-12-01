@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/only-export-components -- compound component */
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";

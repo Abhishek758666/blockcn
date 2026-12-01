@@ -441,9 +441,16 @@ export function serializeMarkdown(
       // A fence shows HTML literally, so a block with pending suggestions is written as raw
       // HTML (`<pre><code>` with `<ins>`/`<del>`), which Markdown allows, like inline suggestions.
       if (codeHasSuggestions(node)) {
+        // A fence would show the suggestion tags as text. The attributes are the ones
+        // import reads back: language, filename, and highlighted lines.
         const language = typeof node.attrs?.language === "string" ? node.attrs.language.replace(/[^\w+#.-]/g, "") : "";
+        const filename = typeof node.attrs?.filename === "string" ? node.attrs.filename.replace(/[\r\n]/g, "") : "";
+        const highlight = typeof node.attrs?.highlightLines === "string" ? node.attrs.highlightLines.replace(/[^0-9,\- ]/g, "") : "";
         const langClass = language ? ` class="language-${language}"` : "";
-        return aligned(`<pre><code${langClass}>${codeHtml(node, editor.schema, true)}</code></pre>\n`);
+        const langAttr = language ? ` data-language="${escapeHtml(language)}"` : "";
+        const fileAttr = filename ? ` data-filename="${escapeHtml(filename)}"` : "";
+        const highlightAttr = highlight.trim() ? ` data-highlight="${escapeHtml(highlight.replace(/\s+/g, ""))}"` : "";
+        return aligned(`<pre${langAttr}${fileAttr}${highlightAttr}><code${langClass}>${codeHtml(node, editor.schema, true)}</code></pre>\n`);
       }
       const code = nodeText(node);
       const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));

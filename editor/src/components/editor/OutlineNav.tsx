@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";

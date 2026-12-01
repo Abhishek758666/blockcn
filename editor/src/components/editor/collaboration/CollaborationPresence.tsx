@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { WebSocketStatus } from "@hocuspocus/provider";

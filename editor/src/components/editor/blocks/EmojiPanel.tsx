@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Editor } from "@tiptap/core";
 import { useMessages } from "../../../components/editor/messagesContext";

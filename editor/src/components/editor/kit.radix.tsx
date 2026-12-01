@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * The editor's UI kit: everything it renders from your component library goes through here,
  * so the rest of the editor stays the same whichever library you use.

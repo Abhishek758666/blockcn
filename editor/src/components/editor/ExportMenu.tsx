@@ -1,3 +1,5 @@
+"use client";
+
 import { useRef, useState } from "react";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";

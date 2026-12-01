@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor } from "@tiptap/core";
 import { useMessages } from "../../../components/editor/messagesContext";
@@ -99,11 +101,16 @@ export function CommentComposer({
       return;
     }
     let live = true;
-    void Promise.resolve(source(query.query)).then((found) => {
-      if (!live) return;
-      setItems(found.slice(0, 6));
-      setIndex(0);
-    });
+    void Promise.resolve(source(query.query))
+      .then((found) => {
+        if (!live) return;
+        setItems(found.slice(0, 6));
+        setIndex(0);
+      })
+      .catch(() => {
+        if (!live) return;
+        setItems([]);
+      });
     return () => {
       live = false;
     };

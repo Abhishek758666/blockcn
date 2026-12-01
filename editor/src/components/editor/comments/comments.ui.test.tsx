@@ -18,7 +18,7 @@ import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { useEditor } from "@/components/editor/useEditor";
 import { createMentionExtensions } from "@/components/editor/addons/mentions";
 import { editorExtensions } from "@/components/editor/reactExtensions";
-import { createCommentExtensions, createMemoryCommentStore, type CommentAuthor, type CommentStore } from "./comments";
+import { createCommentExtensions, createMemoryCommentStore, type CommentAuthor, type CommentStore, type FetchCommentMentions } from "./comments";
 import { CommentsLayer } from "./CommentsLayer";
 import { CommentsSidebar } from "./CommentsSidebar";
 import { bodyToDraft, draftToBody, mentionQueryAt } from "./CommentComposer";
@@ -34,18 +34,22 @@ function Harness({
   store,
   user,
   editable = true,
+  mentions,
   onEditor,
 }: {
   store: CommentStore;
   user: CommentAuthor;
   editable?: boolean;
+  mentions?: FetchCommentMentions;
   onEditor: (editor: EditorInstance) => void;
 }) {
   const editor = useEditor({
     extensions: [
       ...editorExtensions,
-      ...createMentionExtensions({ fetchMentions: (query) => PEOPLE.filter((person) => person.label.toLowerCase().includes(query.toLowerCase())) }),
-      ...createCommentExtensions({ getCurrentUser: () => user, storage: store }),
+      ...(mentions
+        ? []
+        : createMentionExtensions({ fetchMentions: (query) => PEOPLE.filter((person) => person.label.toLowerCase().includes(query.toLowerCase())) })),
+      ...createCommentExtensions({ getCurrentUser: () => user, storage: store, mentions }),
     ],
     content: "<p>Hello brave new world</p>",
     editable,
@@ -67,7 +71,7 @@ function Harness({
   );
 }
 
-async function mount(options: { store?: CommentStore; user?: CommentAuthor; editable?: boolean } = {}) {
+async function mount(options: { store?: CommentStore; user?: CommentAuthor; editable?: boolean; mentions?: FetchCommentMentions } = {}) {
   let editor!: EditorInstance;
   const store = options.store ?? createMemoryCommentStore();
   render(
@@ -75,6 +79,7 @@ async function mount(options: { store?: CommentStore; user?: CommentAuthor; edit
       store={store}
       user={options.user ?? { id: "ada", name: "Ada" }}
       editable={options.editable}
+      mentions={options.mentions}
       onEditor={(instance) => (editor = instance)}
     />,
   );
@@ -188,6 +193,21 @@ describe("comment UI", { timeout: 20_000 }, () => {
     await waitFor(() => expect(store.list()[0]?.comments[0].body).toBe("Ask @[Grace Hopper](grace)"));
     const chip = await screen.findAllByText("@Grace Hopper");
     expect(chip[0].classList.contains("mention")).toBe(true);
+  });
+
+  it("K23 a rejected mention lookup does not reject the render", async () => {
+    const { editor } = await mount({ mentions: () => Promise.reject(new Error("offline")) });
+    await selectBrave(editor);
+    act(() => {
+      editor.commands.startComment();
+    });
+    const composer = (await screen.findByRole("combobox", { name: "New comment" })) as HTMLTextAreaElement;
+    fireEvent.change(composer, { target: { value: "Ask @gr", selectionStart: 7, selectionEnd: 7 } });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(composer.value).toBe("Ask @gr");
   });
 
   it("only the author sees Edit and Delete", async () => {

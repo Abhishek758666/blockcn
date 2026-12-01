@@ -1,3 +1,5 @@
+"use client";
+
 /* oxlint-disable react/only-export-components -- compound component and menu-item helpers */
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";

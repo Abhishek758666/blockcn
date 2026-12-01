@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import type { Transaction } from "@tiptap/pm/state";
 import { useEditorContext } from "../../components/editor/editorContext";

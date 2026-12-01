@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { ChevronLeft, ChevronRight, ImageOff, Images, Plus, Trash2, Upload, X } from "lucide-react";

@@ -1,3 +1,5 @@
+"use client";
+
 import { useEditorState } from "@tiptap/react";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";

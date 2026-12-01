@@ -1,3 +1,5 @@
+"use client";
+
 import { useId } from "react";
 import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
 import { Button, Input } from "./kit";

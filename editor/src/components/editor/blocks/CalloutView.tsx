@@ -1,3 +1,5 @@
+"use client";
+
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "lucide-react";
 import { memo, useState } from "react";

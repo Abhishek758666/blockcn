@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * The list behind the slash menu and Ask AI: a grouped listbox whose highlighted option is
  * driven from outside (the editor, or a text input), so focus never moves into it.
@@ -28,28 +30,36 @@ export function optionDomId(listId: string, entryId: string) {
 /**
  * Highlight state for a list whose keyboard focus lives elsewhere. Resets to the first enabled
  * entry when the set of entries changes; `move` skips disabled entries and wraps.
+ *
+ * The reset is applied during render. A `useEffect` would leave Enter one frame behind: the menu
+ * already shows the filtered rows, but the key handler still highlights the previous list and
+ * swallows Enter without choosing anything (`/code`, `/table`, `/callout`).
  */
 export function useActiveEntry(entries: EditorListEntry[]) {
   const key = entries.map((entry) => `${entry.id}:${entry.disabled ? 1 : 0}`).join("\n");
-  const firstEnabled = () => entries.find((entry) => !entry.disabled)?.id ?? null;
-  const [active, setActive] = useState<string | null>(firstEnabled);
+  const firstId = entries.find((entry) => !entry.disabled)?.id ?? null;
+  const [storedKey, setStoredKey] = useState(key);
+  const [active, setActiveState] = useState<string | null>(firstId);
   // Bumped on keyboard moves only: the list scrolls for those, not for hover.
   const [keyboardMoves, setKeyboardMoves] = useState(0);
-  useEffect(() => {
-    setActive(firstEnabled());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  const storedEnabled = active != null && entries.some((entry) => entry.id === active && !entry.disabled);
+  const resolved = storedKey === key && storedEnabled ? active : firstId;
+  const setActive = (id: string | null) => {
+    setStoredKey(key);
+    setActiveState(id);
+  };
   const move = (delta: number) => {
     if (entries.length === 0) return;
-    let index = entries.findIndex((entry) => entry.id === active);
+    let index = entries.findIndex((entry) => entry.id === resolved);
     for (let step = 0; step < entries.length; step++) {
       index = (index + delta + entries.length) % entries.length;
       if (!entries[index]?.disabled) break;
     }
     setKeyboardMoves((count) => count + 1);
-    setActive(entries[index]?.id ?? null);
+    setStoredKey(key);
+    setActiveState(entries[index]?.id ?? null);
   };
-  return { active, setActive, move, keyboardMoves };
+  return { active: resolved, setActive, move, keyboardMoves };
 }
 
 type EditorListProps = {

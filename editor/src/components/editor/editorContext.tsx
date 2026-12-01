@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, useContext } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";

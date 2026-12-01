@@ -1,3 +1,5 @@
+"use client";
+
 import { Component, Fragment, type ComponentType, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";

@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- Versions: renaming or deleting a version reports a storage failure in the history panel instead of an unhandled rejection. Opening a document that already has that snapshot no longer stores another copy, so a capped history keeps the versions you named.
+- Slash menu and Ask AI: Enter chooses the row that is on screen. Filtering (`/code`, `/table`, `/callout`) no longer leaves the menu open when the highlight still pointed at the previous list. Arrow-key selection stays put when the same rows are sent again.
+- Page links: a read-only editor does not refresh titles into the shared document, and a refresh on an editable editor does not count as a save. A failed lookup by id no longer marks a renamed page missing. Typing beside `[[` while a new page is being created still inserts the link.
+- The vanilla editor's `onChange` ignores housekeeping transactions, matching the documented "local document change".
+- A comment mention search that fails no longer rejects the render; the suggestion list stays closed.
+- Markdown export of a code block with pending suggestions keeps its language, filename, and highlighted lines, and importing that Markdown reads them back.
+- Shipped React components that use hooks or state start with `"use client"`, so a Next.js server component can import them.
+- editor-ui 0.2.1, editor-core 0.1.16, editor-shell 0.2.1, editor-vanilla 0.1.2, media-blocks 0.2.1, excalidraw-block 0.1.4, table-toolbar 0.2.1, export-menu 0.2.1, ai-menu 0.2.1, collaboration 0.1.4, columns 0.1.5, mentions 0.1.5, toc 0.1.3, comments 0.2.1, versions 0.2.1, suggestions 0.1.5, link-preview 0.1.4, pages 0.1.4: the fixes above.
 - A fresh `shadcn add @blockcn/editor-shell` no longer fails on a missing `@/lib/utils`. `editor-ui` now pulls in shadcn's `utils` item instead of assuming `shadcn init` created it. Current shadcn styles write `export { cn } from "cn"`; older ones write the `clsx` + `tailwind-merge` version.
 - Security: `editor.getHTML()` no longer writes a `javascript:` (or other unsafe) URL into a link mention's `href`. The live view and export were already safe; apps that store and render `getHTML()` were not.
 - Markdown import, paste, and Ask AI no longer fail with "Invalid JSON content" when a list item starts with an image or a quote (`- ![shot](a.png) text`, `- > quote`).

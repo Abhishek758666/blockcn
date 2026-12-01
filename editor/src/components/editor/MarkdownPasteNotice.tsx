@@ -1,3 +1,5 @@
+"use client";
+
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorContext } from "../../components/editor/editorContext";

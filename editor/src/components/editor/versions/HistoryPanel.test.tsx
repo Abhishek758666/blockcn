@@ -135,4 +135,28 @@ describe("history panel", () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(gets).toBe(1);
   });
+
+  it("K15 shows a message when naming a version fails", async () => {
+    const base = createMemoryVersionStore();
+    const storage: VersionStorage = {
+      list: () => base.list(),
+      get: (id) => base.get(id),
+      save: async (version) => {
+        if (version.name === "Broken") throw new Error("disk full");
+        await base.save(version);
+      },
+      delete: (id) => base.delete(id),
+    };
+    let editor!: EditorInstance;
+    render(<Harness storage={storage} onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(editor).toBeDefined());
+    await versionsOf(editor)!.save();
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Untitled version/ }));
+    fireEvent.change(screen.getByLabelText("Version name"), { target: { value: "Broken" } });
+    fireEvent.click(screen.getByRole("button", { name: "Name this version" }));
+    expect(await screen.findByText("Couldn't save this version.")).toBeTruthy();
+    expect(versionsOf(editor)!.getError()).toBe("disk full");
+    expect(screen.queryByRole("button", { name: /Broken/ })).toBeNull();
+  });
 });

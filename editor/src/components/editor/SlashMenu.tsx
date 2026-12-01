@@ -1,3 +1,5 @@
+"use client";
+
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { setPopupAria } from "../../editor-core/popup";

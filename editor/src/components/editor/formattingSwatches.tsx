@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { useEditorState } from "@tiptap/react";
 import { Highlighter, Palette } from "lucide-react";

@@ -1,3 +1,5 @@
+"use client";
+
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import { AlertCircle, X } from "lucide-react";

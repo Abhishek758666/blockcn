@@ -42,8 +42,7 @@ declare module "../../scripts/build-registry.mjs" {
     dependencies?: string[];
   };
   type Registry = { items: RegistryItem[] };
-  export const ARIA_BUNDLED: string[];
-  export function rebaseRegistryDependencies(deps: string[], base: string): string[];
-  export function baseRegistry(registry: Registry): Registry;
-  export function ariaRegistry(registry: Registry): Registry;
+  export const LIBRARY_PACKAGES: Record<"radix" | "base" | "aria", string>;
+  export function rebaseRegistryDependencies(deps: string[], library: string): string[];
+  export function libraryRegistry(registry: Registry, library: "radix" | "base" | "aria"): Registry;
 }

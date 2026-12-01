@@ -7,13 +7,9 @@ import { acceptForKind, formatFileSize, validateUploadFile } from "../../lib/med
 import { safeUrl, validateMediaUrl } from "../../lib/mediaUrl";
 import { cn } from "@/lib/utils";
 import { useDirection } from "./useDirection";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import type { GalleryImage } from "./gallery";
-import { keepFocus, noReturnFocus } from "./primitives";
+import { Button, DialogClose, DialogDescription, DialogTitle, EditorDialog, EditorPopover, Input, TriggerButton, buttonVariants } from "./kit";
 
 /** Data URLs live in the document, so keep each file small. */
 const GALLERY_FILE_MAX = 2 * 1024 * 1024;
@@ -293,15 +289,19 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
         </div>
       )}
 
-      <Dialog open={current != null} onOpenChange={(next) => { if (!next) setOpen(null); }}>
+      <EditorDialog
+        open={current != null && open != null}
+        onOpenChange={(next) => {
+          if (!next) setOpen(null);
+        }}
+        showCloseButton={false}
+        dir={dir}
+        className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-3xl"
+        onKeyDown={onLightboxKey}
+        keepFocusOnClose
+      >
         {current && open != null ? (
-          <DialogContent
-            showCloseButton={false}
-            dir={dir}
-            className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-3xl"
-            onKeyDown={onLightboxKey}
-            {...noReturnFocus()}
-          >
+          <>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <DialogTitle className="sr-only">{messages.lightbox}</DialogTitle>
@@ -354,9 +354,9 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
             ) : current.alt ? (
               <p className={CAPTION_CLASS}>{current.alt}</p>
             ) : null}
-          </DialogContent>
+          </>
         ) : null}
-      </Dialog>
+      </EditorDialog>
     </NodeViewWrapper>
   );
 }
@@ -504,115 +504,114 @@ function AddImages({
   };
 
   return (
-    <Popover
+    <EditorPopover
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
         if (!next) setError(null);
       }}
-    >
-      <PopoverTrigger
-        type="button"
-        data-export="hide"
-        onMouseDown={holdEditor}
-        className={
+      trigger={
+        <TriggerButton
+          type="button"
+          data-export="hide"
+          onMouseDown={holdEditor}
+          className={
           empty
-            ? "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-8 text-sm text-muted-foreground transition-colors hover:bg-muted"
-            : "flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-xs text-muted-foreground transition-colors hover:bg-muted"
-        }
-      >
-        {empty ? <Images className="size-4" /> : <Plus className="size-4" />}
-        {messages.galleryEmpty}
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-80 p-3"
-        align="start"
-        {...keepFocus()}
-        onMouseDown={stopEditor}
-        onKeyDown={stopEditor}
-      >
-        <div className="flex flex-col gap-3">
-          <div role="tablist" className="flex gap-1 border-b border-border">
-            {(["upload", "link"] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => {
-                  setTab(id);
-                  setError(null);
-                }}
-                className={cn(
-                  "-mb-px border-b-2 px-2 pb-1.5 text-sm transition-colors",
-                  tab === id
-                    ? "border-primary font-medium text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {id === "upload" ? messages.tabs.upload : messages.tabs.embed}
-              </button>
-            ))}
-          </div>
-          {tab === "upload" ? (
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                aria-describedby={shownError ? errorId : undefined}
-                onClick={() => inputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setDragging(false);
-                  void pick([...event.dataTransfer.files]);
-                }}
-                className={cn(
-                  "flex flex-col items-center gap-1 rounded-md border border-dashed border-border px-3 py-6 text-sm text-muted-foreground transition-colors hover:bg-muted",
-                  dragging && "border-ring bg-muted",
-                )}
-              >
-                <Upload className="size-4" />
-                <span>{format(messages.dropZone, { file: messages.kinds.image.file })}</span>
-              </button>
-              <input
-                ref={inputRef}
-                type="file"
-                hidden
-                multiple
-                accept={acceptForKind("image")}
-                onChange={(event) => {
-                  void pick([...(event.target.files ?? [])]);
-                  event.target.value = "";
-                }}
-              />
-            </div>
-          ) : (
-            <MediaUrlFields
-              value={url}
-              error={error}
-              placeholder={messages.kinds.image.placeholder}
-              submitLabel={messages.galleryAdd}
-              kind="image"
-              onChange={(value) => {
-                setUrl(value);
-                const result = validateMediaUrl("image", value);
-                setError(value.trim() && !result.ok ? messages.url[result.code] : null);
+          ? "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-8 text-sm text-muted-foreground transition-colors hover:bg-muted"
+          : "flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-xs text-muted-foreground transition-colors hover:bg-muted"
+          }
+        >
+          {empty ? <Images className="size-4" /> : <Plus className="size-4" />}
+          {messages.galleryEmpty}
+        </TriggerButton>
+      }
+      className="w-80 p-3"
+      align="start"
+      keepFocus
+      onContentMouseDown={stopEditor}
+      onContentKeyDown={stopEditor}
+    >
+      <div className="flex flex-col gap-3">
+        <div role="tablist" className="flex gap-1 border-b border-border">
+          {(["upload", "link"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => {
+                setTab(id);
+                setError(null);
               }}
-              onSubmit={submitUrl}
-            />
-          )}
-          {tab === "upload" && shownError ? (
-            <p id={errorId} className="text-xs text-destructive" role="alert">
-              {shownError}
-            </p>
-          ) : null}
+              className={cn(
+                "-mb-px border-b-2 px-2 pb-1.5 text-sm transition-colors",
+                tab === id
+                  ? "border-primary font-medium text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {id === "upload" ? messages.tabs.upload : messages.tabs.embed}
+            </button>
+          ))}
         </div>
-      </PopoverContent>
-    </Popover>
+        {tab === "upload" ? (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              aria-describedby={shownError ? errorId : undefined}
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setDragging(false);
+                void pick([...event.dataTransfer.files]);
+              }}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-md border border-dashed border-border px-3 py-6 text-sm text-muted-foreground transition-colors hover:bg-muted",
+                dragging && "border-ring bg-muted",
+              )}
+            >
+              <Upload className="size-4" />
+              <span>{format(messages.dropZone, { file: messages.kinds.image.file })}</span>
+            </button>
+            <input
+              ref={inputRef}
+              type="file"
+              hidden
+              multiple
+              accept={acceptForKind("image")}
+              onChange={(event) => {
+                void pick([...(event.target.files ?? [])]);
+                event.target.value = "";
+              }}
+            />
+          </div>
+        ) : (
+          <MediaUrlFields
+            value={url}
+            error={error}
+            placeholder={messages.kinds.image.placeholder}
+            submitLabel={messages.galleryAdd}
+            kind="image"
+            onChange={(value) => {
+              setUrl(value);
+              const result = validateMediaUrl("image", value);
+              setError(value.trim() && !result.ok ? messages.url[result.code] : null);
+            }}
+            onSubmit={submitUrl}
+          />
+        )}
+        {tab === "upload" && shownError ? (
+          <p id={errorId} className="text-xs text-destructive" role="alert">
+            {shownError}
+          </p>
+        ) : null}
+      </div>
+    </EditorPopover>
   );
 }

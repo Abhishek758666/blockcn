@@ -14,7 +14,6 @@ import { createBlockcnEditor } from "@/components/editor/preset";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { demoAddons } from "@/demo/addons";
 import { DemoBar } from "@/demo/DemoBar";
-import { triggerAs } from "@/components/editor/primitives";
 import type { PartialMessages } from "@/editor-core/i18n/messages";
 import type { TextDirection } from "@/editor-core/direction";
 
@@ -75,19 +74,17 @@ export const EditorPage = memo(function EditorPage({
                   <ExportMenu iconOnly />
                   <HistoryPanel iconOnly />
                   <Tooltip>
-                    <TooltipTrigger
-                      {...triggerAs(
-                        <button
-                          type="button"
-                          onClick={reset}
-                          data-i18n-ignore=""
-                          aria-label="Reset document"
-                          className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-background transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                        >
-                          <RotateCcw className="size-4" />
-                        </button>,
-                      )}
-                    />
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={reset}
+                        data-i18n-ignore=""
+                        aria-label="Reset document"
+                        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-background transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <RotateCcw className="size-4" />
+                      </button>
+                    </TooltipTrigger>
                     <TooltipContent data-i18n-ignore="">Reset document</TooltipContent>
                   </Tooltip>
                 </div>

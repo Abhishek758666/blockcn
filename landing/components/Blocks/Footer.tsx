@@ -119,7 +119,7 @@ export const Footer = () => {
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
+              className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
               >
                 <Github className="size-4" />
                 Star on GitHub

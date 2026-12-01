@@ -8,7 +8,7 @@ import {
   getMarkdownPastePrompt,
   subscribeMarkdownPaste,
 } from "../../editor-core/paste/markdownPaste";
-import { Button } from "@/components/ui/button";
+import { Button } from "./kit";
 
 /**
  * Offers to convert an ambiguous Markdown paste. The live region stays mounted

@@ -13,16 +13,8 @@ import {
   Square,
   X,
 } from "lucide-react";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input, ScrollArea } from "../kit";
+import { EditorList, matchesQuery, optionDomId, useActiveEntry, type EditorListGroup } from "../EditorList";
 import {
   ASK_AI_LOCK,
   getAskAIPreview,
@@ -327,6 +319,28 @@ export function AskAIPanel({
     return autoUpdate(reference, panel, update, { animationFrame: true });
   }, [open, previewing, from, to, editor]);
 
+  // The action list, filtered by the prompt; arrows and Enter in the input move and choose.
+  const actionGroups = groupAskAIActions(actions, mode === "selection" && selectedText.length > 0, allMessages);
+  const query = prompt.trim();
+  const listGroups: EditorListGroup[] = actionGroups.map((group) => ({
+    id: group.id,
+    title: group.title,
+    entries: group.items
+      .filter((entry) => !query || matchesQuery(`${group.title} ${entry.label}`, query))
+      .map((entry) => ({
+        id: `${entry.id}-${entry.param ?? entry.label}`,
+        content: (
+          <>
+            <entry.icon className="size-4 text-muted-foreground" />
+            {entry.label}
+          </>
+        ),
+      })),
+  }));
+  const listEntries = listGroups.flatMap((group) => group.entries);
+  const { active, setActive, move, keyboardMoves } = useActiveEntry(listEntries);
+  const [listId, setListId] = useState<string | null>(null);
+
   if (!open) return null;
 
   const rewritesSelection = (actionId: string) => {
@@ -426,7 +440,20 @@ export function AskAIPanel({
       .run();
   };
 
-  const groups = groupAskAIActions(actions, mode === "selection" && selectedText.length > 0, allMessages);
+  const chooseAction = (id: string | null) => {
+    for (const group of actionGroups) {
+      const entry = group.items.find((item) => `${item.id}-${item.param ?? item.label}` === id);
+      if (entry) {
+        runRequest({
+          action: entry.id,
+          param: entry.param,
+          text: selectedText || undefined,
+          instruction: prompt.trim() || undefined,
+        });
+        return;
+      }
+    }
+  };
   const placement = getAskAIPreview(editor.state)?.placement;
 
   const panel = (
@@ -441,17 +468,28 @@ export function AskAIPanel({
     >
       {positioned &&
         (!previewing ? (
-          <Command shouldFilter className="max-h-[24rem]">
+          <div data-slot="ask-ai" className="flex max-h-[24rem] flex-col">
             <div className="flex items-center gap-2 border-b border-border px-2">
               <Sparkles className="size-4 shrink-0 text-muted-foreground" />
               <Input
                 ref={inputRef}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
+                role="combobox"
+                aria-expanded="true"
+                aria-autocomplete="list"
+                aria-controls={listId ?? undefined}
+                aria-activedescendant={listId && active ? optionDomId(listId, active) : undefined}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && prompt.trim()) {
                     event.preventDefault();
                     submitPrompt();
+                  } else if (event.key === "Enter" && active) {
+                    event.preventDefault();
+                    chooseAction(active);
+                  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    move(event.key === "ArrowDown" ? 1 : -1);
                   }
                 }}
                 placeholder={
@@ -475,39 +513,19 @@ export function AskAIPanel({
             </div>
 
             <ScrollArea className="h-[min(18rem,50vh)]">
-              <CommandList className="max-h-none overflow-visible p-1" label={messages.listLabel}>
-                <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
-                  {messages.noResults}
-                </CommandEmpty>
-                {groups.map((group, index) => (
-                  <div key={group.id}>
-                    {/* Decorative: a separator role isn't allowed inside a listbox. */}
-                    {index > 0 && <div aria-hidden="true" className="-mx-1 my-1 h-px bg-border" />}
-                    <CommandGroup heading={group.title}>
-                      {group.items.map((entry) => (
-                        <CommandItem
-                          key={`${entry.id}-${entry.param ?? entry.label}`}
-                          value={`${group.title} ${entry.label}`}
-                          onSelect={() =>
-                            runRequest({
-                              action: entry.id,
-                              param: entry.param,
-                              text: selectedText || undefined,
-                              instruction: prompt.trim() || undefined,
-                            })
-                          }
-                          className="gap-2"
-                        >
-                          <entry.icon className="size-4 text-muted-foreground" />
-                          {entry.label}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </div>
-                ))}
-              </CommandList>
+              <EditorList
+                slot="ask-ai"
+                label={messages.listLabel}
+                groups={listGroups}
+                active={active}
+                onHover={setActive}
+                onChoose={chooseAction}
+                empty={messages.noResults}
+                keyboardMoves={keyboardMoves}
+                onListId={setListId}
+              />
             </ScrollArea>
-          </Command>
+          </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5 p-1.5">
             {truncated && finished ? (

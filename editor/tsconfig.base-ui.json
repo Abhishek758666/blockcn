@@ -13,5 +13,5 @@
     }
   },
   "include": ["src/components/editor", "src/editor-core", "src/lib", "src/components/ui-base"],
-  "exclude": ["src/**/*.radix.tsx", "src/**/*.radix.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/test/**"]
+  "exclude": ["src/**/*.radix.tsx", "src/**/*.radix.ts", "src/**/*.aria.tsx", "src/**/*.aria.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/test/**"]
 }

@@ -16,18 +16,6 @@ import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { HIGHLIGHT_PALETTE, TEXT_PALETTE, type ColorSwatch } from "../../lib/colorPalette";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { tableCellBackgrounds } from "./tableExtensions";
 import {
   clearTableLine,
@@ -40,7 +28,7 @@ import {
   type TableAxis,
 } from "./tableOps";
 import { TABLE_MENU_EVENT, type TableMenuEventDetail } from "./tableView";
-import { returnFocusToEditor, triggerAs } from "./primitives";
+import { Menu, MenuCheckboxItem, MenuGroup, MenuItem, MenuSeparator, MenuSub } from "./kit";
 
 interface Anchor {
   left: number;
@@ -164,118 +152,112 @@ export function TableHandleMenu({ editor: editorProp }: { editor?: Editor } = {}
   const colorName = (swatch: ColorSwatch) => (swatch.id && messages.colors[swatch.id]) || swatch.name;
 
   return (
-    <DropdownMenu open={menu != null && table != null} onOpenChange={(open) => !open && close()} modal={false}>
-      <DropdownMenuTrigger
-        {...triggerAs(
-    <span
-            aria-hidden="true"
-            tabIndex={-1}
-            className="pointer-events-none fixed"
-            style={anchor ? { left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height } : { display: "none" }}
-          />
-        )}
-      />
-      <DropdownMenuContent
-        side="bottom"
-        align="start"
-        className="w-56"
-        aria-label={axis === "row" ? labels.rowOptions : labels.columnOptions}
-        // The trigger is an empty stand-in for the grip, so it can't name the menu.
-        aria-labelledby={undefined}
-        {...returnFocusToEditor(editor)}
-      >
-        {menu && menu.index === 0 ? (
-          <>
-            <DropdownMenuCheckboxItem
-              checked={header}
-              onClick={() =>
-                onLine((current) => {
-                  if (axis === "row") current.chain().focus().toggleHeaderRow().run();
-                  else current.chain().focus().toggleHeaderColumn().run();
-                })
-              }
-            >
-              {axis === "row" ? <PanelTop /> : <PanelLeft />}
-              {axis === "row" ? labels.headerRow : labels.headerColumn}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator />
-          </>
-        ) : null}
-        {colors ? (
-          <>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
+    <Menu
+      trigger={{ rect: anchor }}
+      open={menu != null && table != null}
+      onOpenChange={(open) => !open && close()}
+      modal={false}
+      side="bottom"
+      align="start"
+      className="w-56"
+      aria-label={axis === "row" ? labels.rowOptions : labels.columnOptions}
+      returnFocusTo={editor}
+    >
+      {menu && menu.index === 0 ? (
+        <>
+          <MenuCheckboxItem
+            checked={header}
+            onSelect={() =>
+              onLine((current) => {
+                if (axis === "row") current.chain().focus().toggleHeaderRow().run();
+                else current.chain().focus().toggleHeaderColumn().run();
+              })
+            }
+          >
+            {axis === "row" ? <PanelTop /> : <PanelLeft />}
+            {axis === "row" ? labels.headerRow : labels.headerColumn}
+          </MenuCheckboxItem>
+          <MenuSeparator />
+        </>
+      ) : null}
+      {colors ? (
+        <>
+          <MenuSub
+            label={
+              <>
                 <ColorGlyph />
                 {labels.color}
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-80 w-52 overflow-y-auto">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">{labels.textColor}</DropdownMenuLabel>
-                {TEXT_PALETTE.map((swatch) => (
-                  <DropdownMenuItem key={`text-${swatch.name}`} onClick={() => setColor("textColor", swatch)}>
-                    <ColorGlyph text={swatch.value} />
-                    {colorName(swatch)}
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-xs text-muted-foreground">{labels.backgroundColor}</DropdownMenuLabel>
-                {HIGHLIGHT_PALETTE.map((swatch) => (
-                  <DropdownMenuItem key={`bg-${swatch.name}`} onClick={() => setColor("backgroundColor", swatch)}>
-                    <ColorGlyph background={swatch.value} />
-                    {colorName(swatch)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuSeparator />
-          </>
-        ) : null}
-        {axis === "row" ? (
-          <>
-            <DropdownMenuItem onClick={() => onLine((current) => current.chain().focus().addRowBefore().run())}>
-              <ArrowUpToLine />
-              {labels.insertAbove}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onLine((current) => current.chain().focus().addRowAfter().run())}>
-              <ArrowDownToLine />
-              {labels.insertBelow}
-            </DropdownMenuItem>
-          </>
-        ) : (
-          <>
-            <DropdownMenuItem onClick={() => onLine((current) => current.chain().focus().addColumnBefore().run())}>
-              <ArrowLeftToLine className="rtl:-scale-x-100" />
-              {labels.insertLeft}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onLine((current) => current.chain().focus().addColumnAfter().run())}>
-              <ArrowRightToLine className="rtl:-scale-x-100" />
-              {labels.insertRight}
-            </DropdownMenuItem>
-          </>
-        )}
-        <DropdownMenuItem disabled={!plain} onClick={() => runOps(duplicateTableLine)}>
-          <Copy />
-          {labels.duplicate}
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!plain} onClick={() => runOps(clearTableLine)}>
-          <Eraser />
-          {labels.clearContents}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() =>
-            onLine((current) => {
-              const chain = current.chain().focus();
-              if (onlyLine) chain.deleteTable().run();
-              else if (axis === "row") chain.deleteRow().run();
-              else chain.deleteColumn().run();
-            })
-          }
-        >
-          <Trash2 />
-          {axis === "row" ? labels.deleteRow : labels.deleteColumn}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+              </>
+            }
+            className="max-h-80 w-52 overflow-y-auto"
+          >
+            <MenuGroup label={labels.textColor} labelClassName="text-xs text-muted-foreground">
+              {TEXT_PALETTE.map((swatch) => (
+                <MenuItem key={`text-${swatch.name}`} onSelect={() => setColor("textColor", swatch)}>
+                  <ColorGlyph text={swatch.value} />
+                  {colorName(swatch)}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+            <MenuSeparator />
+            <MenuGroup label={labels.backgroundColor} labelClassName="text-xs text-muted-foreground">
+              {HIGHLIGHT_PALETTE.map((swatch) => (
+                <MenuItem key={`bg-${swatch.name}`} onSelect={() => setColor("backgroundColor", swatch)}>
+                  <ColorGlyph background={swatch.value} />
+                  {colorName(swatch)}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+          </MenuSub>
+          <MenuSeparator />
+        </>
+      ) : null}
+      {axis === "row" ? (
+        <>
+          <MenuItem onSelect={() => onLine((current) => current.chain().focus().addRowBefore().run())}>
+            <ArrowUpToLine />
+            {labels.insertAbove}
+          </MenuItem>
+          <MenuItem onSelect={() => onLine((current) => current.chain().focus().addRowAfter().run())}>
+            <ArrowDownToLine />
+            {labels.insertBelow}
+          </MenuItem>
+        </>
+      ) : (
+        <>
+          <MenuItem onSelect={() => onLine((current) => current.chain().focus().addColumnBefore().run())}>
+            <ArrowLeftToLine className="rtl:-scale-x-100" />
+            {labels.insertLeft}
+          </MenuItem>
+          <MenuItem onSelect={() => onLine((current) => current.chain().focus().addColumnAfter().run())}>
+            <ArrowRightToLine className="rtl:-scale-x-100" />
+            {labels.insertRight}
+          </MenuItem>
+        </>
+      )}
+      <MenuItem disabled={!plain} onSelect={() => runOps(duplicateTableLine)}>
+        <Copy />
+        {labels.duplicate}
+      </MenuItem>
+      <MenuItem disabled={!plain} onSelect={() => runOps(clearTableLine)}>
+        <Eraser />
+        {labels.clearContents}
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem
+        variant="destructive"
+        onSelect={() =>
+          onLine((current) => {
+            const chain = current.chain().focus();
+            if (onlyLine) chain.deleteTable().run();
+            else if (axis === "row") chain.deleteRow().run();
+            else chain.deleteColumn().run();
+          })
+        }
+      >
+        <Trash2 />
+        {axis === "row" ? labels.deleteRow : labels.deleteColumn}
+      </MenuItem>
+    </Menu>
   );
 }

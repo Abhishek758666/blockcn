@@ -53,7 +53,7 @@ function resolve(spec: string, from: string): string | null {
     }
     base = parts.join("/");
   }
-  // The Radix file of a per-library pair (primitives.radix.tsx), as Vite and tsconfig.app.json resolve it.
+  // The Radix file of a per-library set (kit.radix.tsx), as Vite and tsconfig.app.json resolve it.
   for (const candidate of [base, `${base}.radix.tsx`, `${base}.radix.ts`, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
     if (candidate in sources) return candidate;
   }
@@ -161,25 +161,27 @@ describe("registry.json", () => {
     expect(problems).toEqual([]);
   });
 
-  // scripts/build-registry.mjs writes the Base UI build by swapping each `.radix` file for its
-  // `.base` sibling at the same target, so the pair has to exist and export the same names.
-  it("each per-library file has a Radix and a Base UI version with the same exports, installed at one path", () => {
+  // scripts/build-registry.mjs writes the Base UI and React Aria builds by swapping each `.radix`
+  // file for its `.base` / `.aria` sibling at the same target, so all three must exist and export
+  // the same names.
+  it("each per-library file has a Radix, Base UI, and React Aria version with the same exports, installed at one path", () => {
     const problems: string[] = [];
+    const names = (source: string) =>
+      [...source.matchAll(/^export (?:async )?(?:function|const|type|interface|class) (\w+)|^export \{([^}]*)\}/gm)]
+        .flatMap((match) => (match[1] ? [match[1]] : match[2]!.split(",").map((name) => name.trim().split(/\s+as\s+/).pop()!)))
+        .filter(Boolean)
+        .sort();
     for (const item of items) {
       for (const file of item.files as { path: string; target?: string }[]) {
         if (!/\.radix\.tsx?$/.test(file.path)) continue;
-        const basePath = file.path.replace(".radix.", ".base.");
         const target = file.path.replace(".radix.", ".");
         if (file.target !== target) problems.push(`${file.path} should target ${target}`);
-        const radix = sources[file.path];
-        const base = sources[basePath];
-        if (base === undefined) {
-          problems.push(`${basePath} is missing`);
-          continue;
+        const radix = names(sources[file.path]!);
+        for (const library of ["base", "aria"]) {
+          const sibling = file.path.replace(".radix.", `.${library}.`);
+          if (sources[sibling] === undefined) problems.push(`${sibling} is missing`);
+          else if (names(sources[sibling]).join() !== radix.join()) problems.push(`${file.path} and ${sibling} export different names`);
         }
-        const names = (source: string) =>
-          [...source.matchAll(/^export (?:async )?(?:function|const|type|interface|class) (\w+)/gm)].map((match) => match[1]).sort();
-        if (names(radix!).join() !== names(base).join()) problems.push(`${file.path} and ${basePath} export different names`);
       }
     }
     expect(problems).toEqual([]);

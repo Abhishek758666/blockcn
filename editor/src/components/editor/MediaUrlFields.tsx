@@ -1,7 +1,6 @@
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
+import { Button, Input } from "./kit";
 
 interface MediaUrlFieldsProps {
   value: string;

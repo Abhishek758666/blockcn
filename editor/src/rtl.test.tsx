@@ -148,8 +148,8 @@ describe("P3: RTL", () => {
       editor.commands.focus();
       editor.commands.insertContent("/");
     });
-    await waitFor(() => expect(document.querySelector("[cmdk-root]")).not.toBeNull());
-    expect(document.querySelector("[cmdk-root]")?.closest("[dir]")?.getAttribute("dir")).toBe("rtl");
+    await waitFor(() => expect(document.querySelector('[data-slot="slash-menu"]')).not.toBeNull());
+    expect(document.querySelector('[data-slot="slash-menu"]')?.closest("[dir]")?.getAttribute("dir")).toBe("rtl");
   });
 
 });

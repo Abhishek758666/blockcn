@@ -175,7 +175,7 @@ describe("P2: every string in the chrome comes from messages", () => {
       editor.commands.focus();
       editor.commands.insertContent("/");
     });
-    await waitFor(() => expect(document.querySelector("[cmdk-root]")).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-slot="slash-menu"]')).not.toBeNull());
     expect(untranslated()).toEqual([]);
     act(() => {
       editor.commands.insertContent("zzzzzz");

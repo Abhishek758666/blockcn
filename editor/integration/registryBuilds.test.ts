@@ -1,11 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ARIA_BUNDLED, ariaRegistry, baseRegistry, rebaseRegistryDependencies } from "../../scripts/build-registry.mjs";
+import { LIBRARY_PACKAGES, libraryRegistry, rebaseRegistryDependencies } from "../../scripts/build-registry.mjs";
 
 const editorDir = path.resolve(import.meta.dirname, "..");
 const registry = JSON.parse(readFileSync(path.join(editorDir, "registry.json"), "utf8"));
-const editorUi = (items: { name: string }[]) => items.find((item) => item.name === "editor-ui") as (typeof registry.items)[number];
+
+/** Packages from a component library that a file imports. */
+function libraryImports(source: string) {
+  return [...source.matchAll(/from "(radix-ui|@radix-ui\/[\w-]+|@base-ui\/react[\w/-]*|react-aria-components|cmdk)"/g)].map((match) => match[1]);
+}
 
 describe("per-library registry builds", () => {
   it("keeps each build's blockcn dependencies inside its own folder", () => {
@@ -15,29 +19,23 @@ describe("per-library registry builds", () => {
     ]);
   });
 
-  it("Base UI: swaps each .radix file for its .base sibling at the same target, and radix-ui for @base-ui/react", () => {
-    const ui = editorUi(baseRegistry(registry).items);
-    for (const file of ui.files) {
-      expect(file.path).not.toMatch(/\.radix\./);
-      expect(existsSync(path.join(editorDir, file.path)), file.path).toBe(true);
+  it.each(["radix", "base", "aria"] as const)("the %s build imports only its own library", (library) => {
+    const own = { radix: /^radix-ui$/, base: /^@base-ui\/react/, aria: /^react-aria-components$/ }[library];
+    const built = libraryRegistry(registry, library);
+    for (const item of built.items) {
+      for (const file of item.files) {
+        expect(file.path, file.path).not.toMatch(library === "radix" ? /\.(base|aria)\./ : /\.radix\./);
+        expect(existsSync(path.join(editorDir, file.path)), file.path).toBe(true);
+        if (!file.path.endsWith(".tsx")) continue;
+        for (const spec of libraryImports(readFileSync(path.join(editorDir, file.path), "utf8"))) {
+          expect(spec, `${item.name}: ${file.path}`).toMatch(own);
+        }
+      }
+      for (const dep of item.dependencies ?? []) {
+        for (const other of Object.entries(LIBRARY_PACKAGES).filter(([name]) => name !== library)) {
+          expect(dep.startsWith(other[1].replace(/@[^@]*$/, "")), `${item.name} depends on ${dep}`).toBe(false);
+        }
+      }
     }
-    expect(ui.dependencies.some((dep: string) => dep.startsWith("radix-ui"))).toBe(false);
-    expect(ui.dependencies.some((dep: string) => dep.startsWith("@base-ui/react"))).toBe(true);
-  });
-
-  it("React Aria: bundles the Radix copies the editor cannot take from aria-nova, and depends on the rest", () => {
-    const ui = editorUi(ariaRegistry(registry).items);
-    const source = editorUi(registry.items);
-    for (const name of ARIA_BUNDLED) {
-      const file = ui.files.find((entry: { target?: string }) => entry.target === `src/components/editor/ui/${name}.tsx`);
-      expect(file?.path, name).toBe(`src/components/ui/${name}.tsx`);
-      expect(existsSync(path.join(editorDir, file!.path)), name).toBe(true);
-    }
-    // Every shadcn component editor-ui needs comes from exactly one place.
-    const fromProject = ui.registryDependencies.filter((dep: string) => dep !== "utils");
-    expect([...fromProject, ...ARIA_BUNDLED].sort()).toEqual(source.registryDependencies.filter((dep: string) => dep !== "utils").sort());
-    // tsconfig.aria.json type-checks the editor against exactly these aria-nova files.
-    const aria = readFileSync(path.join(editorDir, "tsconfig.aria.json"), "utf8");
-    for (const name of fromProject) expect(aria, name).toContain(`"@/components/ui/${name}": ["./src/components/ui-aria/${name}.tsx"]`);
   });
 });

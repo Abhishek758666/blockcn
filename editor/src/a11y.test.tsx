@@ -293,7 +293,7 @@ describe("P5: axe on the demo", () => {
       editor.commands.focus();
       editor.commands.insertContent("/");
     });
-    await waitFor(() => expect(document.querySelector("[cmdk-root]")).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-slot="slash-menu"]')).not.toBeNull());
     await tick();
     expect(await seriousViolations()).toEqual([]);
   });
@@ -388,8 +388,8 @@ describe("P5: keyboard and ARIA behaviour", () => {
       editor.commands.focus();
       editor.commands.insertContent("/");
     });
-    await waitFor(() => expect(document.querySelector("[cmdk-list]")).not.toBeNull());
-    const list = document.querySelector<HTMLElement>("[cmdk-list]")!;
+    await waitFor(() => expect(document.querySelector('[data-slot="slash-menu-list"]')).not.toBeNull());
+    const list = document.querySelector<HTMLElement>('[data-slot="slash-menu-list"]')!;
     expect(list.getAttribute("role")).toBe("listbox");
     expect(list.getAttribute("aria-label")).toBe("Blocks");
     await waitFor(() => expect(dom.getAttribute("aria-controls")).toBe(list.id));
@@ -438,8 +438,7 @@ describe("P5: keyboard and ARIA behaviour", () => {
         content: [{ type: "callout", attrs: { emoji: "💡", color: "yellow" }, content: [{ type: "paragraph" }] }],
       });
     });
-    const trigger = await screen.findByRole("button", { name: "Callout icon" });
-    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("button", { name: "Callout icon" }));
     fireEvent.click(await screen.findByRole("tab", { name: "Emoji" }));
     const search = await screen.findByRole("searchbox", { name: "Search emoji" });
     fireEvent.change(search, { target: { value: "pizza" } });

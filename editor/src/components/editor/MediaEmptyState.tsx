@@ -2,12 +2,6 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
 import { useMessages } from "../../components/editor/messagesContext";
@@ -15,7 +9,7 @@ import { format, type Messages } from "../../editor-core/i18n/messages";
 import { acceptForKind, validateUploadFile } from "../../lib/mediaUpload";
 import { validateMediaUrl, type MediaKind } from "../../lib/mediaUrl";
 import { cn } from "@/lib/utils";
-import { keepFocus } from "./primitives";
+import { Button, EditorPopover, TriggerButton } from "./kit";
 
 const noopSubscribe = () => () => {};
 
@@ -294,79 +288,78 @@ export function MediaEmptyState({
     : [{ id: "link", label: messages.tabs.embed }];
 
   return (
-    <Popover
+    <EditorPopover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setError(null);
       }}
+      trigger={
+        <TriggerButton
+          type="button"
+          disabled={!editable}
+          onMouseDown={(event) => event.preventDefault()}
+          className={cn(BOX_CLASS, "transition-colors hover:bg-muted disabled:pointer-events-none")}
+        >
+          <Icon className="size-4" />
+          {label}
+        </TriggerButton>
+      }
+      className="w-80 p-3"
+      align="start"
+      keepFocus
     >
-      <PopoverTrigger
-        type="button"
-        disabled={!editable}
-        onMouseDown={(event) => event.preventDefault()}
-        className={cn(BOX_CLASS, "transition-colors hover:bg-muted disabled:pointer-events-none")}
-      >
-        <Icon className="size-4" />
-        {label}
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-80 p-3"
-        align="start"
-        {...keepFocus()}
-      >
-        <div className="flex flex-col gap-3">
-          <div role="tablist" className="flex gap-1 border-b border-border">
-            {tabs.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.id}
-                onClick={() => setTab(item.id)}
-                className={cn(
-                  "-mb-px border-b-2 px-2 pb-1.5 text-sm transition-colors",
-                  tab === item.id
-                    ? "border-primary font-medium text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {tab === "upload" && unavailable ? (
-            <p className="flex items-start gap-2 text-xs text-destructive" role="alert">
-              <AlertCircle className="mt-px size-3.5 shrink-0" />
-              {unavailable}
-            </p>
-          ) : tab === "upload" ? (
-            <MediaFileFields
-              kind={kind}
-              label={fileLabel}
-              messages={messages}
-              onFile={upload}
-              validate={(file) => manager?.validate(file) ?? null}
-            />
-          ) : (
-            <>
-              {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-              <MediaUrlFields
-                value={draftUrl}
-                error={error}
-                placeholder={placeholder}
-                submitLabel={format(messages.embed, { noun })}
-                kind={kind}
-                onChange={(value) => {
-                  setDraftUrl(value);
-                  setError(null);
-                }}
-                onSubmit={applyUrl}
-              />
-            </>
-          )}
+      <div className="flex flex-col gap-3">
+        <div role="tablist" className="flex gap-1 border-b border-border">
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "-mb-px border-b-2 px-2 pb-1.5 text-sm transition-colors",
+                tab === item.id
+                  ? "border-primary font-medium text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
-      </PopoverContent>
-    </Popover>
+        {tab === "upload" && unavailable ? (
+          <p className="flex items-start gap-2 text-xs text-destructive" role="alert">
+            <AlertCircle className="mt-px size-3.5 shrink-0" />
+            {unavailable}
+          </p>
+        ) : tab === "upload" ? (
+          <MediaFileFields
+            kind={kind}
+            label={fileLabel}
+            messages={messages}
+            onFile={upload}
+            validate={(file) => manager?.validate(file) ?? null}
+          />
+        ) : (
+          <>
+            {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+            <MediaUrlFields
+              value={draftUrl}
+              error={error}
+              placeholder={placeholder}
+              submitLabel={format(messages.embed, { noun })}
+              kind={kind}
+              onChange={(value) => {
+                setDraftUrl(value);
+                setError(null);
+              }}
+              onSubmit={applyUrl}
+            />
+          </>
+        )}
+      </div>
+    </EditorPopover>
   );
 }

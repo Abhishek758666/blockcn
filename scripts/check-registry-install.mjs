@@ -27,15 +27,15 @@ import { ALL_APP, FULL_APP, MATH_APP } from "./install-apps.mjs";
 /** Measured 425.05–426.25 KB on 2026-11-29 after the radix-ui caret fix (L22). */
 export const GZIP_LIMIT_KB = 432;
 /**
- * The Base UI app (public/r/base). Measured 466.42 KB on 2026-12-01: Base UI's primitives plus
- * the Radix dialog that cmdk (shadcn's Command) always brings, which the Radix app shares.
+ * The Base UI app (public/r/base). Measured 447.64 KB on 2026-12-01: Base UI's primitives for
+ * the project's own components (no Radix: the slash menu no longer uses cmdk).
  */
-export const BASE_GZIP_LIMIT_KB = 472;
+export const BASE_GZIP_LIMIT_KB = 452;
 /**
- * The React Aria app (public/r/aria). Measured 428.89 KB on 2026-12-01: react-aria-components
- * for the project's own input, textarea, separator, and scroll-area, plus the bundled Radix copies.
+ * The React Aria app (public/r/aria). Measured 447.77 KB on 2026-12-01: react-aria-components
+ * for the project's own components, and no other library.
  */
-export const ARIA_GZIP_LIMIT_KB = 436;
+export const ARIA_GZIP_LIMIT_KB = 452;
 /** Every add-on statically imported (ALL_APP). Measured 468.64 KB on 2026-11-29. */
 export const ALL_ITEMS_GZIP_LIMIT_KB = 480;
 const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
@@ -205,7 +205,16 @@ export async function initProject(parent, name, template, base) {
 
 export async function addItems(project, origin, names, base = "radix") {
   for (const name of names) {
-    await run(shadcn, ["add", `${origin}/${buildFor(base)}/${name}.json`, "-y", "-o", "-c", project], editor);
+    // Each add also fetches shadcn's own items from ui.shadcn.com, which now and then times out.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await run(shadcn, ["add", `${origin}/${buildFor(base)}/${name}.json`, "-y", "-o", "-c", project], editor);
+        break;
+      } catch (error) {
+        if (attempt >= 3) throw error;
+        console.log(`shadcn add ${name} failed (attempt ${attempt}); retrying`);
+      }
+    }
   }
 }
 

@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 import { AlertCircle, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { getUploadManager, type UploadNotice } from "./mediaUpload";
 import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
+import { Button } from "./kit";
 
 const EMPTY: UploadNotice[] = [];
 const noopSubscribe = () => () => {};

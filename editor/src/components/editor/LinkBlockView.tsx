@@ -3,13 +3,8 @@ import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { MediaUrlFields } from "./MediaUrlFields";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
-import { keepFocus } from "./primitives";
+import { EditorPopover, TriggerButton } from "./kit";
 
 type MediaAlign = "left" | "center" | "right";
 
@@ -63,14 +58,14 @@ export function LinkBlockView({
   if (!src) {
     return (
       <NodeViewWrapper as="div" contentEditable={false} className="my-1 w-full">
-        <Popover
+        <EditorPopover
           open={open}
           onOpenChange={(next) => {
             setOpen(next);
             if (!next) setError(null);
           }}
-        >
-          <PopoverTrigger
+          trigger={
+            <TriggerButton
               type="button"
               disabled={!editable}
               onMouseDown={(event) => event.preventDefault()}
@@ -78,29 +73,28 @@ export function LinkBlockView({
             >
               <Link2 className="size-4" />
               {messages.media.kinds.link.add}
-            </PopoverTrigger>
-          <PopoverContent
-            className="w-72 p-3"
-            align="start"
-            {...keepFocus()}
-          >
-            <div className="flex flex-col gap-3">
-              <p className="text-sm font-medium">{messages.media.embedLinkTitle}</p>
-              <MediaUrlFields
-                value={draftUrl}
-                error={error}
-                placeholder={messages.media.kinds.link.placeholder}
-                submitLabel={messages.media.tabs.embed}
-                kind="link"
-                onChange={(value) => {
-                  setDraftUrl(value);
-                  setError(null);
-                }}
-                onSubmit={applyUrl}
-              />
-            </div>
-          </PopoverContent>
-        </Popover>
+            </TriggerButton>
+          }
+          className="w-72 p-3"
+          align="start"
+          keepFocus
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-medium">{messages.media.embedLinkTitle}</p>
+            <MediaUrlFields
+              value={draftUrl}
+              error={error}
+              placeholder={messages.media.kinds.link.placeholder}
+              submitLabel={messages.media.tabs.embed}
+              kind="link"
+              onChange={(value) => {
+                setDraftUrl(value);
+                setError(null);
+              }}
+              onSubmit={applyUrl}
+            />
+          </div>
+        </EditorPopover>
       </NodeViewWrapper>
     );
   }

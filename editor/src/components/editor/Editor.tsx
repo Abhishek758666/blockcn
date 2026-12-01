@@ -14,7 +14,7 @@ import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
 import { mergeMessages, type PartialMessages } from "../../editor-core/i18n/messages";
 import type { TextDirection } from "../../editor-core/direction";
 import { DirectionContext } from "./useDirection";
-import { DirectionProvider } from "./primitives";
+import { DirectionProvider } from "./kit";
 import { cn } from "@/lib/utils";
 import "./editor.css";
 

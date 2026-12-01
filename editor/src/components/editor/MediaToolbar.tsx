@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -12,41 +12,21 @@ import {
   TextCursorInput,
   Trash2,
 } from "lucide-react";
-import { Toggle, toggleVariants } from "@/components/ui/toggle";
-import { Separator } from "@/components/ui/separator";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";
 import { format } from "../../editor-core/i18n/messages";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { MediaUrlFields } from "./MediaUrlFields";
 import {
   fileNameFromUrl,
   validateMediaUrl,
   type MediaKind,
 } from "../../lib/mediaUrl";
-import { returnFocusToEditor, triggerAs } from "./primitives";
+import { EditorPopover, IconTooltip, Separator, Toggle, TriggerButton, buttonVariants, toggleVariants } from "./kit";
 
 type MediaAlign = "left" | "center" | "right";
 type MediaNodeType = "image" | "videoBlock" | "audioBlock" | "fileBlock" | "linkBlock";
-
-function IconTooltip({ label, children }: { label: string; children: ReactElement }) {
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger {...triggerAs(children)} />
-        <TooltipContent side="top">{label}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
 
 const ALIGN_OPTIONS: {
   value: MediaAlign;
@@ -95,51 +75,56 @@ function MediaBackgroundButton({
   // Closed here, not by focus leaving: Base UI popovers stay open when focus moves to the editor.
   const [open, setOpen] = useState(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <IconTooltip label={messages.media.toolbar.backgroundColor}>
-        <PopoverTrigger
+    <EditorPopover
+      open={open}
+      onOpenChange={setOpen}
+      tooltip={messages.media.toolbar.backgroundColor}
+      trigger={
+        <TriggerButton
           className={toggleVariants({ size: "sm" })}
           aria-label={messages.media.toolbar.backgroundColor}
           aria-pressed={!!background}
           onMouseDown={(event) => event.preventDefault()}
         >
           <Palette className="size-4" />
-        </PopoverTrigger>
-      </IconTooltip>
-      <PopoverContent className="w-56 p-3" align="start" {...returnFocusToEditor(editor)}>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {COLOR_OPTIONS.map((color) => {
-              const active = background === color.value;
-              const name = messages.colors[color.label.toLowerCase()] ?? color.label;
-              return (
-                <button
-                  key={color.label}
-                  type="button"
-                  title={name}
-                  aria-label={name}
-                  aria-pressed={active}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setOpen(false);
-                    editor.chain().focus().updateAttributes(nodeType, { background: color.value }).run();
-                  }}
-                  className={`size-6 rounded-full border border-border transition-shadow ${
-                    active ? "ring-2 ring-ring ring-offset-1" : ""
-                  } ${
-                    color.value == null
-                      ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
-                      : ""
-                  }`}
-                  style={color.value != null ? { backgroundColor: color.swatch } : undefined}
-                />
-              );
-            })}
-          </div>
+        </TriggerButton>
+      }
+      className="w-56 p-3"
+      align="start"
+      returnFocusTo={editor}
+    >
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">{messages.media.toolbar.background}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {COLOR_OPTIONS.map((color) => {
+            const active = background === color.value;
+            const name = messages.colors[color.label.toLowerCase()] ?? color.label;
+            return (
+              <button
+                key={color.label}
+                type="button"
+                title={name}
+                aria-label={name}
+                aria-pressed={active}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setOpen(false);
+                  editor.chain().focus().updateAttributes(nodeType, { background: color.value }).run();
+                }}
+                className={`size-6 rounded-full border border-border transition-shadow ${
+                  active ? "ring-2 ring-ring ring-offset-1" : ""
+                } ${
+                  color.value == null
+                    ? "bg-[linear-gradient(to_bottom_right,transparent_46%,var(--border)_46%,var(--border)_54%,transparent_54%)]"
+                    : ""
+                }`}
+                style={color.value != null ? { backgroundColor: color.swatch } : undefined}
+              />
+            );
+          })}
         </div>
-      </PopoverContent>
-    </Popover>
+      </div>
+    </EditorPopover>
   );
 }
 
@@ -225,77 +210,84 @@ export function MediaToolbar({ editor, nodeType }: MediaToolbarProps) {
         <MediaBackgroundButton editor={editor} nodeType={nodeType} background={background} />
       )}
 
-      <Popover
+      <EditorPopover
         open={urlOpen}
         onOpenChange={(open) => {
           setUrlOpen(open);
           setUrlError(null);
           if (open) setUrlDraft(src);
         }}
-      >
-        <IconTooltip label={format(messages.media.toolbar.replace, { noun })}>
-          <PopoverTrigger
+        tooltip={format(messages.media.toolbar.replace, { noun })}
+        trigger={
+          <TriggerButton
             className={toggleVariants({ size: "sm" })}
             aria-label={format(messages.media.toolbar.replace, { noun })}
             onMouseDown={(event) => event.preventDefault()}
           >
             <Link2 className="size-4" />
-          </PopoverTrigger>
-        </IconTooltip>
-        <PopoverContent className="w-80" align="start" {...returnFocusToEditor(editor)}>
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">
-              {capitalize(format(messages.media.toolbar.urlTitle, { noun }))}
-            </p>
-            <MediaUrlFields
-              value={urlDraft}
-              error={urlError}
-              placeholder={messages.media.kinds[copy.kind].placeholder}
-              submitLabel={format(messages.media.toolbar.update, { noun })}
-              kind={copy.kind}
-              onChange={(value) => {
-                setUrlDraft(value);
-                setUrlError(null);
-              }}
-              onSubmit={applyUrl}
-            />
-          </div>
-        </PopoverContent>
-      </Popover>
+          </TriggerButton>
+        }
+        className="w-80"
+        align="start"
+        returnFocusTo={editor}
+      >
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">
+            {capitalize(format(messages.media.toolbar.urlTitle, { noun }))}
+          </p>
+          <MediaUrlFields
+            value={urlDraft}
+            error={urlError}
+            placeholder={messages.media.kinds[copy.kind].placeholder}
+            submitLabel={format(messages.media.toolbar.update, { noun })}
+            kind={copy.kind}
+            onChange={(value) => {
+              setUrlDraft(value);
+              setUrlError(null);
+            }}
+            onSubmit={applyUrl}
+          />
+        </div>
+      </EditorPopover>
 
       {nodeType === "image" ? (
-        <Popover open={altOpen} onOpenChange={setAltOpen}>
-          <IconTooltip label={messages.media.toolbar.alt}>
-            <PopoverTrigger
+        <EditorPopover
+          open={altOpen}
+          onOpenChange={setAltOpen}
+          tooltip={messages.media.toolbar.alt}
+          trigger={
+            <TriggerButton
               className={toggleVariants({ size: "sm" })}
               aria-label={messages.media.toolbar.alt}
               onMouseDown={(event) => event.preventDefault()}
             >
               <TextCursorInput className="size-4" />
-            </PopoverTrigger>
-          </IconTooltip>
-          <PopoverContent className="w-72" align="start" {...returnFocusToEditor(editor)}>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {messages.media.toolbar.alt}
-              <input
-                aria-label={messages.media.toolbar.alt}
-                placeholder={messages.media.toolbar.altPlaceholder}
-                defaultValue={alt}
-                className="rounded-md border border-border bg-background px-2 py-1 text-sm font-normal"
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter") return;
-                  const value = event.currentTarget.value.trim();
-                  editor.chain().focus().updateAttributes("image", { alt: value || null }).run();
-                  setAltOpen(false);
-                }}
-                onBlur={(event) => {
-                  const value = event.currentTarget.value.trim();
-                  editor.chain().focus().updateAttributes("image", { alt: value || null }).run();
-                }}
-              />
-            </label>
-          </PopoverContent>
-        </Popover>
+            </TriggerButton>
+          }
+          className="w-72"
+          align="start"
+          returnFocusTo={editor}
+        >
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {messages.media.toolbar.alt}
+            <input
+              aria-label={messages.media.toolbar.alt}
+              placeholder={messages.media.toolbar.altPlaceholder}
+              defaultValue={alt}
+              className="rounded-md border border-border bg-background px-2 py-1 text-sm font-normal"
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                const value = event.currentTarget.value.trim();
+                editor.chain().focus().updateAttributes("image", { alt: value || null }).run();
+                setAltOpen(false);
+              }}
+              onBlur={(event) => {
+                const value = event.currentTarget.value.trim();
+                editor.chain().focus().updateAttributes("image", { alt: value || null }).run();
+              }}
+            />
+          </label>
+        </EditorPopover>
       ) : null}
 
       {nodeType === "image" ? (

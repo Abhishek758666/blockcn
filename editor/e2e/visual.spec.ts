@@ -151,7 +151,7 @@ test("the slash menu open", async ({ page }) => {
   await freeze(page, "light");
   await emptyDocument(page);
   await page.keyboard.type("/");
-  const menu = page.locator("[cmdk-root]");
+  const menu = page.locator('[data-slot="slash-menu"]');
   await expect(menu).toBeVisible();
   await expect(menu).toHaveScreenshot("menu-slash.png");
 });

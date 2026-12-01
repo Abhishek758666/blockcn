@@ -7,22 +7,25 @@
       "name": "editor-ui",
       "type": "registry:ui",
       "title": "Editor UI primitives",
-      "description": "The shadcn/ui components the editor renders with: button, command, dialog, dropdown-menu, input, input-group, popover, scroll-area, separator, tabs, textarea, toggle, and tooltip. They come from your own components/ui. Any you do not have yet are installed from shadcn in your project's style; the ones you have are kept.",
+      "description": "The editor's bridge to your shadcn/ui components: kit.tsx (the only file that differs between the Radix, Base UI, and React Aria builds) and EditorList.tsx (the slash menu and Ask AI list, no component library). It renders your own button, dialog, dropdown-menu, input, popover, scroll-area, separator, tabs, textarea, toggle, and tooltip; any you do not have yet are installed from shadcn in your project's style.",
       "files": [
         {
-          "path": "src/components/editor/primitives.radix.tsx",
+          "path": "src/components/editor/kit.radix.tsx",
           "type": "registry:component",
-          "target": "src/components/editor/primitives.tsx"
+          "target": "src/components/editor/kit.tsx"
+        },
+        {
+          "path": "src/components/editor/EditorList.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/EditorList.tsx"
         }
       ],
       "registryDependencies": [
         "utils",
         "button",
-        "command",
         "dialog",
         "dropdown-menu",
         "input",
-        "input-group",
         "popover",
         "scroll-area",
         "separator",

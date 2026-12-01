@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { AnchoredPopover } from "../primitives";
+import { AnchoredPopover } from "../kit";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { useDirection } from "../useDirection";

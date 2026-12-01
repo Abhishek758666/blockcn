@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { Check, Pencil, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format, type Messages } from "../../../editor-core/i18n/messages";
 import { mentionColor } from "../../../lib/mentionColor";
@@ -10,6 +9,7 @@ import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { deleteComment, editComment, isOwnComment, reopenThread, replyToThread, resolveThread } from "./commentActions";
 import type { CommentEntry, CommentThread } from "./commentTypes";
 import { cn } from "@/lib/utils";
+import { Button } from "../kit";
 
 const MENTION_TOKEN = /@\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 

@@ -20,8 +20,26 @@ import {
   AlignLeft,
   Share2,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import type { CSSProperties, ReactNode } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useReducedMotion,
+} from "motion/react";
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import {
+  AskAIDemo,
+  CollabDemo,
+  ExportDemo,
+  MediaDemo,
+  SlashDemo,
+} from "./feature-demos";
 import { Logo } from "./logo";
 import Text from "../ui/text";
 
@@ -30,8 +48,10 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const features: {
   title: string;
   description: string;
-  icon: LucideIcon;
+  // icon: LucideIcon;
   visual: ReactNode;
+  /** Replays how the editor does it. Plays on hover, or in view on touch. */
+  demo: ReactNode;
   /** Wide cards fill half the row on desktop; the rest share a row in thirds. */
   wide?: boolean;
 }[] = [
@@ -39,37 +59,42 @@ const features: {
     title: "Live collaboration",
     description:
       "Edit together with live cursors, names, and presence. Self-host it, or point it at the cloud.",
-    icon: Users,
+    // icon: Users,
     visual: <CollabVisual />,
+    demo: <CollabDemo />,
     wide: true,
   },
   {
     title: "Ask AI",
     description:
       "Rewrite, summarize, or translate in the page. Bring your own model, then accept or reject the result.",
-    icon: Sparkles,
+    // icon: Sparkles,
     visual: <AskAIVisual />,
+    demo: <AskAIDemo />,
     wide: true,
   },
   {
     title: "Slash commands",
     description: "Type / to insert a block, then drag the handle to reorder it.",
-    icon: Slash,
+    // icon: Slash,
     visual: <SlashVisual />,
+    demo: <SlashDemo />,
   },
   {
     title: "Media and tables",
     description:
       "Images, real tables, and whiteboards live in the page with the rest of the document.",
-    icon: Table2,
+    // icon: Table2,
     visual: <MediaVisual />,
+    demo: <MediaDemo />,
   },
   {
     title: "HTML and Markdown export",
     description:
       "Turn any page into clean HTML or Markdown for your API, CMS, or repo.",
-    icon: Share2,
+    // icon: Share2,
     visual: <ExportVisual />,
+    demo: <ExportDemo />,
   },
 ];
 
@@ -81,11 +106,6 @@ export function FeaturesSection() {
     >
      
       <div className="relative isolate overflow-hidden">
-        {/* Soft primary wash behind the cards */}
-        {/* <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_40%_at_15%_10%,color-mix(in_oklab,var(--primary)_12%,transparent),transparent),radial-gradient(ellipse_50%_40%_at_90%_60%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent)]"
-        /> */}
 
         <motion.div
           className="px-6 pt-16 pb-12 text-center border-b"
@@ -103,7 +123,7 @@ export function FeaturesSection() {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 gap-4 p-6 pb-16 md:grid-cols-6">
+        <div className="grid grid-cols-1 gap-0 md:grid-cols-6">
           {features.map((feature, index) => (
             <FeatureCard key={feature.title} {...feature} index={index} />
           ))}
@@ -113,21 +133,47 @@ export function FeaturesSection() {
   );
 }
 
+const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
+
+/** True on devices with a real hover; touch screens play the demos in view. */
+function useCanHover() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(HOVER_QUERY);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(HOVER_QUERY).matches,
+    () => true,
+  );
+}
+
 function FeatureCard({
   title,
   description,
-  icon: Icon,
+  // icon: Icon,
   visual,
+  demo,
   wide,
   index,
 }: (typeof features)[number] & { index: number }) {
   const reduce = useReducedMotion() === true;
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.6 });
+  const canHover = useCanHover();
+  const [hovered, setHovered] = useState(false);
+  const playing = canHover ? hovered : inView;
 
   return (
     <motion.div
+      ref={ref}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
       // Same glass bezel as the hero editor
       className={cn(
-        "rounded-[22px] bg-white/60 p-1.5 shadow-[0_12px_32px_-16px] shadow-primary/25 ring-1 ring-border/70 backdrop-blur-md dark:bg-white/5 dark:ring-white/10",
+        "rounded-none",
         wide ? "md:col-span-3" : "md:col-span-2",
       )}
       initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 24 }}
@@ -139,13 +185,8 @@ function FeatureCard({
         ease: EASE,
       }}
     >
-      <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-linear-to-b from-primary/[0.07] to-card to-60% ring-1 ring-black/5 dark:ring-white/10">
+      <div className={cn("flex h-full flex-col overflow-hidden rounded-none border-1", (index  === 0 || index ===2) && "border-l-0", (index  === 1 || index ===4) && "border-r-0")}>
         <div className="px-7 pt-7">
-          {wide && (
-            <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-background shadow-[0_6px_16px_-6px_rgba(0,0,0,0.2)] ring-1 ring-border">
-              <Icon className="size-5 text-primary" />
-            </div>
-          )}
           <h3 className="text-lg font-medium tracking-tight text-foreground">
             {title}
           </h3>
@@ -154,12 +195,40 @@ function FeatureCard({
           </p>
         </div>
         <div
+          aria-hidden
           className={cn(
-            "flex flex-1 items-end justify-center px-7 pt-8",
-            wide ? "min-h-72 pb-0" : "min-h-56 pb-7",
+            "relative flex flex-1 px-7 pt-8",
+            wide ? "min-h-72 pb-0" : "min-h-72 pb-7",
           )}
         >
-          {visual}
+          {/* Illustration at rest; the live demo replaces it while playing */}
+          <motion.div
+            className="flex w-full items-end justify-center"
+            animate={{
+              opacity: playing ? 0 : 1,
+              scale: playing && !reduce ? 0.96 : 1,
+            }}
+            transition={{ duration: 0.25, ease: EASE }}
+          >
+            {visual}
+          </motion.div>
+          <AnimatePresence>
+            {playing && (
+              <motion.div
+                key="demo"
+                className={cn(
+                  "absolute inset-0 flex items-end justify-center px-7 pt-6",
+                  wide ? "pb-0" : "pb-7",
+                )}
+                initial={{ opacity: 0, y: reduce ? 0 : 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduce ? 0 : 12 }}
+                transition={{ duration: 0.3, ease: EASE }}
+              >
+                {demo}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </motion.div>
@@ -353,7 +422,7 @@ function MediaVisual() {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <div className="relative h-24 overflow-hidden rounded-xl border bg-linear-to-br from-primary/25 via-sky-100 to-background shadow-sm dark:via-primary/15 dark:to-background">
+      <div className="relative h-24 overflow-hidden rounded-xl border bg-primary/10 shadow-sm">
         <svg
           viewBox="0 0 120 48"
           className="absolute inset-x-4 top-5 h-10 text-primary/70"

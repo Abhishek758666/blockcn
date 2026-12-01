@@ -20,5 +20,12 @@ export const GITHUB_URL = "https://github.com/Abhishek758666/blockcn";
 /** Where the Sponsor page sends people. Payment happens there: this site has no backend for it. */
 export const SPONSOR_URL = origin(
   process.env.NEXT_PUBLIC_SPONSOR_URL,
-  "https://github.com/sponsors/Abhishek758666",
+  "https://buymemomo.com/blockcn",
 );
+
+/** Name of the platform behind SPONSOR_URL, for button labels. */
+export const SPONSOR_PLATFORM = "Buy Me Momo";
+
+/** The author, credited in the footer. */
+export const AUTHOR_NAME = "Abhishek";
+export const AUTHOR_URL = "https://www.abhishekhati.com.np/";

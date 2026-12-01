@@ -4,7 +4,6 @@ import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FlutedBackground } from "@/components/ui/fluted-background";
 
 const items = [
   {
@@ -56,9 +55,9 @@ export function AddonsSection() {
   return (
     <section
       id="addons"
-      className="relative isolate overflow-hidden  border-b border-x w-full scroll-mt-24"
+      className="relative isolate overflow-hidden bg-primary border-b border-x w-full scroll-mt-24"
     >
-      <FlutedBackground variant="hanging" animated wave="left" />
+      <RibbonBackground />
       <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-12">
           <Badge
@@ -85,37 +84,38 @@ export function AddonsSection() {
         </div>
 
         {/* Same glass bezel as the hero editor */}
-        <div className="mx-auto max-w-5xl rounded-[22px] bg-white/20 p-2 ring-1 ring-white/40 backdrop-blur-md dark:bg-white/5 dark:ring-white/10">
-          <div className="grid gap-px overflow-hidden rounded-2xl bg-border shadow-2xl shadow-black/20 ring-1 ring-black/5 md:grid-cols-2 dark:ring-white/10">
+        <div className="mx-auto max-w-5xl rounded-[26px] bg-white/20 p-2 ring-1 ring-white/40 backdrop-blur-md dark:bg-white/5 dark:ring-white/10">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {items.map((entry) => (
               <div
                 key={entry.item}
                 className={cn(
-                  "relative flex flex-col gap-4 bg-card p-8",
-                  entry.highlighted && "ring-1 ring-inset ring-primary/30",
+                  "relative flex min-w-0 flex-col gap-5 rounded-[18px] bg-card p-6 shadow-lg shadow-black/10 ring-1 ring-black/5 sm:p-8 dark:ring-white/10",
+                  entry.highlighted &&
+                    "bg-linear-to-b from-primary/8 to-card to-60% ring-primary/30 dark:ring-primary/40",
                 )}
               >
                 <div>
-                  <div className="mb-2 flex items-center gap-2">
+                  <div className="mb-1.5 flex items-center gap-2">
                     <span className="text-lg font-medium tracking-tight">
                       {entry.name}
                     </span>
                     {entry.highlighted && (
-                      <Badge className="bg-primary text-primary-foreground">
+                      <Badge className="border-0 bg-primary px-2.5 text-primary-foreground [box-shadow:0px_1px_8px_0px_color-mix(in_oklab,white_7%,transparent)_inset,0px_0px_4.3px_0px_color-mix(in_oklab,var(--primary)_11%,transparent)_inset,0px_0px_0px_2px_var(--primary),0px_-1px_0px_1px_color-mix(in_oklab,white_18%,transparent)_inset,0px_3px_4px_0px_color-mix(in_oklab,var(--primary)_22%,transparent)] dark:[box-shadow:0px_1px_8px_0px_color-mix(in_oklab,black_7%,transparent)_inset,0px_0px_4.3px_0px_color-mix(in_oklab,var(--primary)_11%,transparent)_inset,0px_0px_0px_2px_var(--primary),0px_-1px_0px_1px_color-mix(in_oklab,black_18%,transparent)_inset,0px_3px_4px_0px_color-mix(in_oklab,var(--primary)_22%,transparent)]">
                         Start here
                       </Badge>
                     )}
                   </div>
-                  <div className="text-muted-foreground text-balance text-sm">
+                  <p className="text-muted-foreground text-balance text-sm">
                     {entry.description}
-                  </div>
+                  </p>
                 </div>
 
-                <ul role="list" className="space-y-3 text-sm">
+                <ul role="list" className="space-y-2.5 text-sm">
                   {entry.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-3">
+                    <li key={feature} className="flex items-start gap-3">
                       <Check
-                        className="text-primary size-4 shrink-0"
+                        className="text-primary mt-0.5 size-4 shrink-0"
                         strokeWidth={2.5}
                       />
                       <span>{feature}</span>
@@ -125,7 +125,7 @@ export function AddonsSection() {
 
                 <CopyCommand
                   command={installCommand(entry.item)}
-                  className="mt-auto"
+                  className="mt-auto min-w-0"
                 />
               </div>
             ))}
@@ -133,5 +133,99 @@ export function AddonsSection() {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Geometric "ribbon" backdrop: a stadium behind the heading, with a
+ * diagonal band entering top-left and a wedge falling away bottom-right.
+ * Built from the primary color so it follows the theme token.
+ */
+function RibbonBackground() {
+  // Same hue, more light and chroma: brighter blue, not washed-out white.
+  const bright = "oklch(from var(--primary) calc(l + 0.06) calc(c + 0.03) h)";
+  const brighter = "oklch(from var(--primary) calc(l + 0.1) calc(c + 0.05) h)";
+  const line = "rgb(255 255 255 / 0.32)";
+
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
+      <svg
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 1600 1000"
+        preserveAspectRatio="xMidYMin slice"
+        fill="none"
+        shapeRendering="geometricPrecision"
+      >
+        <defs>
+          {/* Primary on the left, getting brighter toward the right */}
+          <linearGradient id="addons-bg" x1="0" y1="0.3" x2="1" y2="0.7">
+            <stop offset="0" style={{ stopColor: "var(--primary)" }} />
+            <stop offset="0.5" style={{ stopColor: "var(--primary)" }} />
+            <stop offset="1" style={{ stopColor: brighter }} />
+          </linearGradient>
+          <linearGradient id="addons-pill" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" style={{ stopColor: "var(--primary)" }} />
+            <stop offset="1" style={{ stopColor: bright }} />
+          </linearGradient>
+          <linearGradient id="addons-wedge" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0" style={{ stopColor: brighter, stopOpacity: 0.9 }} />
+            <stop offset="1" style={{ stopColor: bright, stopOpacity: 0.15 }} />
+          </linearGradient>
+          <radialGradient id="addons-glow" cx="0.85" cy="0.3" r="0.6">
+            <stop offset="0" style={{ stopColor: brighter, stopOpacity: 0.6 }} />
+            <stop offset="1" style={{ stopColor: brighter, stopOpacity: 0 }} />
+          </radialGradient>
+        </defs>
+
+        <rect width="1600" height="1000" fill="url(#addons-bg)" />
+
+        {/*
+          All edges are tangent to the stadium (center-left 400,210 /
+          center-right 1200,210, r=140), so fills and lines meet the curve
+          cleanly instead of crossing it.
+        */}
+        {/* Top-left facet, faint */}
+        <path d="M0 0H412L0 412Z" fill="#fff" fillOpacity="0.04" />
+        {/* Right column, brighter */}
+        <path
+          d="M1340 0H1600V1000H1340Z"
+          style={{ fill: bright, fillOpacity: 0.6 }}
+        />
+        {/* Bottom-right wedge, brighter */}
+        <path
+          d="M1299 309A140 140 0 0 0 1340 210V1000H608Z"
+          fill="url(#addons-wedge)"
+        />
+
+        {/* Stadium behind the heading */}
+        <rect
+          x="260"
+          y="70"
+          width="1080"
+          height="280"
+          rx="140"
+          fill="url(#addons-pill)"
+          stroke={line}
+          strokeWidth="1.25"
+          vectorEffect="non-scaling-stroke"
+        />
+
+        {/* Guide lines, each continuing a tangent of the stadium */}
+        <g
+          stroke={line}
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          shapeRendering="geometricPrecision"
+        >
+          <path d="M412 0L301 111" vectorEffect="non-scaling-stroke" />
+          <path d="M1299 309L608 1000" vectorEffect="non-scaling-stroke" />
+          <path d="M1340 210V1000" vectorEffect="non-scaling-stroke" />
+        </g>
+
+        <rect width="1600" height="1000" fill="url(#addons-glow)" />
+      </svg>
+      {/* Tone it down a touch in dark mode */}
+      <div className="absolute inset-0 dark:bg-black/25" />
+    </div>
   );
 }

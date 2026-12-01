@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MainButton } from "@/components/ui/main-button";
 import Text from "@/components/ui/text";
-import { SPONSOR_URL } from "@/lib/site";
+import { SPONSOR_PLATFORM, SPONSOR_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -27,7 +27,7 @@ const tiers: {
     monthly: 5,
     oneTime: 15,
     description: "A coffee for the maintainer.",
-    perks: ["Sponsor badge on your GitHub profile", "Our genuine thanks"],
+    perks: ["A spot on the sponsor wall", "Our genuine thanks"],
   },
   {
     name: "Backer",
@@ -91,7 +91,7 @@ export function SponsorTiers() {
         </Text>
         <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted-foreground">
           Every tier helps the same way: more time on blockcn. Checkout happens
-          on GitHub Sponsors, and you can change or cancel any time.
+          on {SPONSOR_PLATFORM}.
         </p>
 
         <div
@@ -219,7 +219,7 @@ export function SponsorTiers() {
       </div>
 
       <p className="-mt-8 pb-12 text-center text-sm text-muted-foreground">
-        Want a different amount? GitHub Sponsors lets you pick a custom one.
+        Want a different amount? {SPONSOR_PLATFORM} lets you pick a custom one.
       </p>
     </section>
   );

@@ -4,7 +4,8 @@
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" },
     { "path": "./tsconfig.integration.json" },
-    { "path": "./tsconfig.base-ui.json" }
+    { "path": "./tsconfig.base-ui.json" },
+    { "path": "./tsconfig.aria.json" }
   ],
   "compilerOptions": {
     "paths": {

@@ -1,0 +1,20 @@
+{
+  // The registry's React Aria build (public/r/aria), as a React Aria project receives it.
+  // input, textarea, separator, and scroll-area are the project's own (stock shadcn aria-nova
+  // here). The other components the editor uses are bundled Radix copies under
+  // components/editor/ui, so they resolve to this repo's components/ui (scripts/build-registry.mjs).
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.aria.tsbuildinfo",
+    "moduleSuffixes": [".radix", ""],
+    "paths": {
+      "@/components/ui/input": ["./src/components/ui-aria/input.tsx"],
+      "@/components/ui/textarea": ["./src/components/ui-aria/textarea.tsx"],
+      "@/components/ui/separator": ["./src/components/ui-aria/separator.tsx"],
+      "@/components/ui/scroll-area": ["./src/components/ui-aria/scroll-area.tsx"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/components/editor", "src/editor-core", "src/lib", "src/components/ui", "src/components/ui-aria"],
+  "exclude": ["src/**/*.base.tsx", "src/**/*.base.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/test/**"]
+}

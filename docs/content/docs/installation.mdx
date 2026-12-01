@@ -82,7 +82,7 @@ Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn
 | --- | --- |
 | `radix-*`, `new-york`, `default` | Radix. Renders with your `components/ui`; any component it needs that you don't have is installed from shadcn in your style. |
 | `base-*` | Base UI. Renders with your `components/ui`, the same way. |
-| `aria-*` | For now, the previous build: it brings its own Radix primitives under `components/editor/ui` and leaves your `components/ui` alone. A React Aria build is on the way. |
+| `aria-*` | React Aria. Uses your `input`, `textarea`, `separator`, and `scroll-area`. React Aria's button, toggle, tabs, menus, popovers, tooltips, dialog, and command list take different props and are built differently (for example, its `Popover` is the content and there is no `PopoverContent`), so the editor brings Radix copies of those under `components/editor/ui`. Your `components/ui` is not touched. |
 
 If you changed one of those components, `shadcn add` asks before replacing it (`The file button.tsx already exists. Would you like to overwrite?`). Answer **No** to keep yours; the editor uses whatever your `components/ui` exports. Don't pass `--overwrite` unless you want shadcn's copies back.
 

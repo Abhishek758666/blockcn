@@ -28,6 +28,6 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  // The Base UI build is checked by tsconfig.base-ui.json.
-  "exclude": ["src/**/*.base.tsx", "src/**/*.base.ts", "src/components/ui-base"]
+  // The Base UI and React Aria builds are checked by tsconfig.base-ui.json and tsconfig.aria.json.
+  "exclude": ["src/**/*.base.tsx", "src/**/*.base.ts", "src/components/ui-base", "src/components/ui-aria"]
 }

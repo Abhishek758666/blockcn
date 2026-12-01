@@ -31,6 +31,11 @@ export const GZIP_LIMIT_KB = 432;
  * the Radix dialog that cmdk (shadcn's Command) always brings, which the Radix app shares.
  */
 export const BASE_GZIP_LIMIT_KB = 472;
+/**
+ * The React Aria app (public/r/aria). Measured 428.89 KB on 2026-12-01: react-aria-components
+ * for the project's own input, textarea, separator, and scroll-area, plus the bundled Radix copies.
+ */
+export const ARIA_GZIP_LIMIT_KB = 436;
 /** Every add-on statically imported (ALL_APP). Measured 468.64 KB on 2026-11-29. */
 export const ALL_ITEMS_GZIP_LIMIT_KB = 480;
 const PRODUCTION_REGISTRY = "https://blockcn.dev/r/";
@@ -165,7 +170,9 @@ export async function prepareRegistry(dest) {
   cpSync(built, dest, { recursive: true });
   const jsonFiles = readdirSync(path.join(dest, "radix")).filter((name) => name.endsWith(".json"));
   if (jsonFiles.length === 0) throw new Error(`the build wrote no JSON in ${built}/radix`);
-  if (!existsSync(path.join(dest, "base", "editor-ui.json"))) throw new Error(`the build wrote no Base UI items in ${built}/base`);
+  for (const base of ["base", "aria"]) {
+    if (!existsSync(path.join(dest, base, "editor-ui.json"))) throw new Error(`the build wrote no ${base} items in ${built}/${base}`);
+  }
   return jsonFiles;
 }
 
@@ -184,8 +191,8 @@ export function rewriteRegistry(dest, origin) {
 
 /** The folder blockcn.dev serves to a project of this component library (see landing/next.config.ts). */
 export function buildFor(base) {
-  if (base === "radix" || base === "base") return base;
-  return "legacy";
+  if (base === "radix" || base === "base" || base === "aria") return base;
+  throw new Error(`no registry build for component library "${base}"`);
 }
 
 export async function initProject(parent, name, template, base) {
@@ -407,6 +414,11 @@ async function main() {
     patchUpstreamScrollArea(base);
     writeViteApp(base, FULL_APP);
     await checkVite(base, "vite-base", sizes, BASE_GZIP_LIMIT_KB);
+
+    const aria = await initProject(work, "aria-nova", "vite", "aria");
+    await addItems(aria, origin, ITEMS, "aria");
+    writeViteApp(aria, FULL_APP);
+    await checkVite(aria, "vite-aria", sizes, ARIA_GZIP_LIMIT_KB);
 
     const all = await initProject(work, "all-items", "vite", "radix");
     await addItems(all, origin, ALL_ITEMS);

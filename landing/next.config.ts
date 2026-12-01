@@ -29,12 +29,11 @@ const nextConfig: NextConfig = {
         source: "/r/:style(base-[a-z0-9-]+)/:path*",
         destination: `${PLAYGROUND_URL}/r/base/:path*`,
       },
-      // No native React Aria build yet: the frozen build with bundled primitives.
       {
         source: "/r/:style(aria-[a-z0-9-]+)/:path*",
-        destination: `${PLAYGROUND_URL}/r/legacy/:path*`,
+        destination: `${PLAYGROUND_URL}/r/aria/:path*`,
       },
-      // /r/radix/…, /r/legacy/…, pinned versions, and the old base-less /r/<item>.json.
+      // /r/radix/…, /r/base/…, /r/aria/…, pinned versions, and the base-less /r/<item>.json (Radix).
       { source: "/r/:path*", destination: `${PLAYGROUND_URL}/r/:path*` },
     ];
   },

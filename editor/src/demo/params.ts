@@ -114,6 +114,14 @@ export function toggleParam(search: string, key: string, onValue: string): strin
   return params.toString();
 }
 
+/**
+ * Add-on, language, direction, and read-only toggles stay in the current tab.
+ * Starting or leaving a room does not: that mounts a different editor.
+ */
+export function keepsDemoSession(currentSearch: string, nextSearch: string): boolean {
+  return new URLSearchParams(currentSearch).get("room") === new URLSearchParams(nextSearch).get("room");
+}
+
 /** `?room=` plus the current toggles. `seed=1` tells that tab to load the saved snapshot once. */
 export function collaborateSearch(search: string, room: string): string {
   const params = new URLSearchParams(search);

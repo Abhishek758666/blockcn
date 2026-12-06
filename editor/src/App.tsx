@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEditor } from "@/components/editor/useEditor";
 import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
+import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { readDemoParams } from "@/demo/params";
+import { DEMO_ADDON_IDS } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
@@ -42,11 +43,13 @@ function App() {
 }
 
 function LocalEditorPage() {
-  const params = useMemo(() => readDemoParams(window.location.search), []);
+  const params = useDemoParams();
   const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
-  const [initial] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
+  // Saved in the toggle handler before the URL changes, so a rebuilt editor keeps what was just typed.
+  const snapshot = `${params.readOnly}:${DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}`;
+  const content = useMemo(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT, [snapshot]);
   const editor = useEditor(
-    { extensions: kit.extensions, content: initial, editable: !params.readOnly },
+    { extensions: kit.extensions, content, editable: !params.readOnly },
     [kit.extensions, params.readOnly],
   );
   useAutosave(editor, (json) => saveDemo("local", json));

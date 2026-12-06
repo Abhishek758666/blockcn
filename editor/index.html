@@ -2,12 +2,55 @@
 <html lang="en" suppressHydrationWarning>
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <title>blockcn</title>
+    <title>blockcn playground — try the Notion-style block editor</title>
+    <meta name="description" content="Try blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui, with slash commands, comments, Ask AI and real-time collaboration." />
+    <link rel="canonical" href="https://playground.blockcn.dev/" />
+
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="blockcn" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://playground.blockcn.dev/" />
+    <meta property="og:title" content="blockcn playground — try the Notion-style block editor" />
+    <meta property="og:description" content="Try blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui, with slash commands, comments, Ask AI and real-time collaboration." />
+    <meta property="og:image" content="https://playground.blockcn.dev/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="blockcn: the block editor you own. Built on Tiptap and shadcn/ui." />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="blockcn playground — try the Notion-style block editor" />
+    <meta name="twitter:description" content="Try blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui, with slash commands, comments, Ask AI and real-time collaboration." />
+    <meta name="twitter:image" content="https://playground.blockcn.dev/og.png" />
+    <meta name="twitter:image:alt" content="blockcn: the block editor you own. Built on Tiptap and shadcn/ui." />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "blockcn playground",
+        "url": "https://playground.blockcn.dev/",
+        "description": "Try blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui, with slash commands, comments, Ask AI and real-time collaboration.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "isPartOf": { "@type": "WebSite", "name": "blockcn", "url": "https://blockcn.dev/" }
+      }
+    </script>
   </head>
   <body>
+    <!-- The page's heading for search engines and screen readers; the editor itself has no h1. -->
+    <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">blockcn playground: a Notion-style block editor for shadcn/ui</h1>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

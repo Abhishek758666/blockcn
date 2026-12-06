@@ -1,0 +1,14 @@
+{
+  "name": "blockcn playground",
+  "short_name": "blockcn",
+  "description": "Try blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#437cfc",
+  "icons": [
+    { "src": "/logo-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/logo-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

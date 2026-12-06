@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collaborateSearch, DEMO_ADDON_IDS, readAddons, readDemoParams, setLang, toggleAddon, toggleParam } from "./params";
+import { collaborateSearch, DEMO_ADDON_IDS, keepsDemoSession, readAddons, readDemoParams, setLang, toggleAddon, toggleParam } from "./params";
 
 describe("demo URL params", () => {
   it("treats a missing addons param as every add-on", () => {
@@ -22,6 +22,14 @@ describe("demo URL params", () => {
     expect(readDemoParams("?lang=nope").lang).toBeUndefined();
     expect(setLang("?room=abc", "es")).toBe("room=abc&lang=es");
     expect(setLang("?lang=es", "en")).toBe("");
+  });
+
+  it("keeps the collaboration session when an add-on toggles and drops it when the room changes", () => {
+    expect(keepsDemoSession("?room=abc", toggleAddon("?room=abc", "math"))).toBe(true);
+    expect(keepsDemoSession("?room=abc", toggleParam("?room=abc", "dir", "rtl"))).toBe(true);
+    expect(keepsDemoSession("", toggleAddon("", "math"))).toBe(true);
+    expect(keepsDemoSession("?room=abc", "lang=de")).toBe(false);
+    expect(keepsDemoSession("", collaborateSearch("", "room-1"))).toBe(false);
   });
 
   it("opens a shareable room and asks that tab to seed it once", () => {

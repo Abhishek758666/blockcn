@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
+import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
 import { readDemoParams } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
@@ -34,12 +35,15 @@ export default function CollaborativeEditorPage({
   url: string;
   token?: string;
 }) {
-  const params = useMemo(() => readDemoParams(window.location.search), []);
+  const params = useDemoParams();
+  // Garbage collection is fixed when the doc is created. Toggling Versions must
+  // not open a second connection just to flip it.
+  const [gc] = useState(() => !readDemoParams(window.location.search).addons.has("versions"));
   const collaboration = useCollaboration({
     url,
     room,
     token,
-    gc: params.addons.has("versions") ? false : true,
+    gc,
     onAuthenticationFailed: (reason) =>
       console.warn(`Collaboration: the server rejected the connection (${reason}).`),
   });

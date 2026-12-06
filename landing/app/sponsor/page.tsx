@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/sponsor" },
-  openGraph: { type: "website", siteName: "blockcn", url: "/sponsor", title, description },
+  openGraph: { type: "website", siteName: "blockcn", locale: "en_US", url: "/sponsor", title, description },
   twitter: { card: "summary_large_image", title, description },
 };
 

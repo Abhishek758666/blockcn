@@ -36,6 +36,7 @@ import { useEditorContext } from "@/components/editor/editorContext";
 import { useMessages } from "@/components/editor/messagesContext";
 import { suggestionMode, suggestionsOf } from "@/components/editor/suggestions/suggestionExtension";
 import type { SuggestionMode } from "@/components/editor/suggestions/suggestionTypes";
+import { navigateDemo } from "@/demo/demoNavigation";
 import {
   DEMO_ADDON_IDS,
   DEMO_LANGUAGES,
@@ -59,8 +60,7 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
 
   function go(search: string) {
     if (editor) saveDemo(storageId, editor.getJSON());
-    const next = search ? `/?${search}` : "/";
-    window.location.assign(next);
+    navigateDemo(search);
   }
 
   return (
@@ -223,7 +223,7 @@ export function PlaygroundMode({ storageId }: { storageId: string }) {
 
   function go(search: string) {
     if (editor) saveDemo(storageId, editor.getJSON());
-    window.location.assign(search ? `/?${search}` : "/");
+    navigateDemo(search);
   }
 
   function choose(next: SuggestionMode) {
@@ -272,7 +272,7 @@ export function CollaborateControl({ editor, storageId }: { editor: EditorInstan
 
   function go(search: string) {
     if (editor) saveDemo(storageId, editor.getJSON());
-    window.location.assign(search ? `/?${search}` : "/");
+    navigateDemo(search);
   }
 
   function collaborate() {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
 import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { readDemoParams } from "@/demo/params";
+import { DEMO_ADDON_IDS, readDemoParams } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
 import { loadDemo } from "@/demo/storage";
 import { EditorPage } from "@/demo/EditorPage";
@@ -52,6 +52,8 @@ export default function CollaborativeEditorPage({
   if (!collaboration.session) return null;
   return (
     <CollaborativeEditor
+      // Add-ons rebuild the editor: a new key remounts it with its UI, on the same connection.
+      key={DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}
       room={room}
       dir={params.dir}
       lang={params.lang}

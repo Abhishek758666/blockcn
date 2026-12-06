@@ -88,7 +88,7 @@ export const EditorPage = memo(function EditorPage({
           </aside>
 
           <main className="min-w-0 pb-24 w-full mx-auto">
-            <div className="sticky top-0 z-20 py-4 mb-4 flex w-full flex-wrap items-center gap-3 border-b bg-background/90 px-10 py-2 backdrop-blur-md">
+            <div data-playground-header="" className="sticky top-0 z-20 py-4 mb-4 flex w-full flex-wrap items-center gap-3 border-b bg-background/90 px-10 py-2 backdrop-blur-md">
               {headerStart}
               <CollaborateControl editor={editor} storageId={storageId} />
             </div>

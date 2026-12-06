@@ -95,7 +95,6 @@ test("each block type in the starter document", async ({ page }) => {
     ["heading-1", "h1"],
     ["paragraph", "p"],
     ["heading-2", "h2"],
-    ["heading-3", "h3"],
     ["heading-4", "h4"],
     ["aligned", "p"],
     ["bullet-list", "ul:not([data-type='taskList'])"],

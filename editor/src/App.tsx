@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEditor } from "@/components/editor/useEditor";
@@ -6,7 +6,7 @@ import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
 import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { DEMO_ADDON_IDS } from "@/demo/params";
+import { DEMO_ADDON_IDS, type DemoParams } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
@@ -44,14 +44,17 @@ function App() {
 
 function LocalEditorPage() {
   const params = useDemoParams();
+  // Add-ons and read-only rebuild the editor. A new key mounts a fresh editor and
+  // UI together, as the old page reload did; swapping the editor under mounted
+  // toolbars ran their selectors against the destroyed one.
+  const key = `${params.readOnly}:${DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}`;
+  return <LocalEditor key={key} params={params} />;
+}
+
+function LocalEditor({ params }: { params: DemoParams }) {
   const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
   // Saved in the toggle handler before the URL changes, so a rebuilt editor keeps what was just typed.
-  const snapshot = `${params.readOnly}:${DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}`;
-  const content = useMemo(() => {
-    // snapshot is the cache key: the saved document is re-read when add-ons or read-only change.
-    void snapshot;
-    return loadDemo("local") ?? DEMO_EDITOR_CONTENT;
-  }, [snapshot]);
+  const [content] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
   const editor = useEditor(
     { extensions: kit.extensions, content, editable: !params.readOnly },
     [kit.extensions, params.readOnly],

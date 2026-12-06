@@ -28,8 +28,10 @@ test("every demo toggle renders without console errors", async ({ page }) => {
   await expect(page).toHaveURL(/dir=rtl/);
   await expect(page.locator("[data-editor-frame]")).toHaveAttribute("dir", "rtl");
 
-  await settings.getByRole("button", { name: "English" }).click();
-  await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
+  // The playground has no language menu; a sample locale comes from `?lang=`.
+  const url = new URL(page.url());
+  url.searchParams.set("lang", "de");
+  await page.goto(url.toString());
   await expect(editor(page)).toHaveAttribute("aria-label", "Texteditor");
 
   for (const name of ["Media", "Whiteboard", "AI", "Columns", "Math", "Mentions", "Contents", "Comments", "Versions", "Suggestions", "Table"]) {
@@ -39,10 +41,13 @@ test("every demo toggle renders without console errors", async ({ page }) => {
     await expect(toggle).toHaveAttribute("aria-checked", "false");
   }
 
-  await settings.getByRole("button", { name: "Read-only" }).click();
+  // Viewing in the mode menu is the read-only link.
+  await page.getByRole("button", { name: /^Editing mode:/ }).click();
+  await page.getByRole("menuitemradio", { name: "Ansehen" }).click();
+  await expect(page).toHaveURL(/readonly=1/);
   await expect(editor(page)).toHaveAttribute("contenteditable", "false");
 
-  await settings.getByRole("button", { name: "Start a room" }).click();
+  await page.getByRole("button", { name: "Start a room" }).click();
   await expect(page).toHaveURL(/room=/);
   await expect(editor(page)).toBeVisible();
   await expect(page.getByText(/Room:/)).toBeVisible();

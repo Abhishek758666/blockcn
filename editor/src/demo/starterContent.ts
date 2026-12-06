@@ -3,7 +3,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 
 /** The playground's cover image, served from `public/`. */
-export const DEMO_COVER_SRC = `${import.meta.env.BASE_URL}/og.webp`;
+export const DEMO_COVER_SRC = `${import.meta.env.BASE_URL}og.webp`;
 
 /**
  * The playground's starter document: the library's DEFAULT_EDITOR_CONTENT

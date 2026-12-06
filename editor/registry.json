@@ -422,7 +422,7 @@
         "@tiptap/extension-underline@3.29.0"
       ],
       "meta": {
-        "version": "0.1.17"
+        "version": "0.1.18"
       }
     },
     {
@@ -632,7 +632,7 @@
         "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -875,7 +875,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {

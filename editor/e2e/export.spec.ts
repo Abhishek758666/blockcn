@@ -76,7 +76,8 @@ test("HTML export is a static, self-contained page of the whole document", async
   const failures: string[] = [];
   page.on("requestfailed", (request) => failures.push(request.url()));
   await page.setContent(html, { waitUntil: "load" });
-  await expect(page.locator(".blockcn-export-page h1")).toHaveText(/Welcome to Blockcn/i);
+  // The demo document has an h1 per section; the title is the first.
+  await expect(page.locator(".blockcn-export-page h1").first()).toHaveText(/Welcome to Blockcn/i);
   await expect(page.locator(".blockcn-export-page .katex").first()).toBeVisible();
   // Toggles still open and close.
   const toggle = page.locator(".blockcn-export-page .toggle").first();

@@ -24,6 +24,8 @@ const MAX_MARKER_LINES = 20;
 const SCROLL_OFFSET = 80;
 
 function blockElement(editor: Editor, pos: number): HTMLElement | null {
+  // No view while the editor is unmounted (a remount, or before the first mount).
+  if (editor.isDestroyed) return null;
   const dom = editor.view.nodeDOM(pos);
   return dom instanceof HTMLElement ? dom : null;
 }
@@ -42,7 +44,7 @@ function intersectsViewport(rect: DOMRect): boolean {
  * the topmost heading still on screen.
  */
 function activeOutlinePos(editor: Editor, items: OutlineItem[]): number | null {
-  if (items.length === 0) return null;
+  if (items.length === 0 || editor.isDestroyed) return null;
 
   const { from } = editor.state.selection;
   const sel = editor.view.domAtPos(Math.max(from, 0));
@@ -249,6 +251,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
     collectOutline(editor.state.doc, levels).find((entry) => entry.id === item.id)?.pos ?? item.pos;
 
   const scrollTo = (pos: number) => {
+    if (editor.isDestroyed) return;
     const dom = editor.view.nodeDOM(pos);
     if (dom instanceof HTMLElement) {
       const top =

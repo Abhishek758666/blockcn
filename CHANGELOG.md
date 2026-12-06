@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- editor-shell 0.2.2: the outline no longer throws when it reads the editor while the editor is unmounted, for example while an app rebuilds it with new extensions.
+- excalidraw-block 0.1.6: the full-screen whiteboard waits for the dialog's opening animation before it mounts, so the canvas fills the dialog instead of leaving a gap at the right and bottom. The dialog is wider on large screens.
+- editor-core 0.1.18: the starter document's section headings are level 1, and its sub-sections level 2.
 - export-menu 0.2.2: the icon-only file menu uses the standard icon button size.
 - Versions: renaming or deleting a version reports a storage failure in the history panel instead of an unhandled rejection. Opening a document that already has that snapshot no longer stores another copy, so a capped history keeps the versions you named.
 - Slash menu and Ask AI: Enter chooses the row that is on screen. Filtering (`/code`, `/table`, `/callout`) no longer leaves the menu open when the highlight still pointed at the previous list. Arrow-key selection stays put when the same rows are sent again. Typing after a columns layout starts in the last column.

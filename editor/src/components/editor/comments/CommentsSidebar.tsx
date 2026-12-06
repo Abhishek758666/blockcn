@@ -89,7 +89,8 @@ export function CommentsSidebar({ editor: editorProp, className }: { editor?: Ed
   const [panel, setPanel] = useState("comments");
   const headingId = useId();
   const suggestionTitle = catalog.suggestions.title;
-  const hasSuggestions = Boolean(editor.storage.suggestions?.cards);
+  // The suggestions add-on is optional: without it installed, Storage has no `suggestions` key to type against.
+  const hasSuggestions = Boolean((editor.storage as { suggestions?: { cards?: unknown } }).suggestions?.cards);
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
   const visible = anchored
     .map((id) => byId.get(id))

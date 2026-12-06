@@ -1,5 +1,7 @@
 import { Footer } from "@/components/Blocks/Footer";
 import { Navbar } from "@/components/navbar";
+import { ClickTracker } from "@/components/click-tracker";
+import { PostHogPageView, PostHogProvider } from "@posthog/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
@@ -42,11 +44,15 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable}  antialiased`}
       >
-        <div className="max-w-[1200px] relative mx-auto">
-          <Navbar />
-          {children}
-          <Footer />
-        </div>
+        <PostHogProvider clientOptions={{ api_host: "/ingest", defaults: "2026-08-30" }} bootstrapFlags>
+          <PostHogPageView captureRouteTemplate />
+          <ClickTracker surface="landing" />
+          <div className="max-w-[1200px] relative mx-auto">
+            <Navbar />
+            {children}
+            <Footer />
+          </div>
+        </PostHogProvider>
       </body>
     </html>
   );

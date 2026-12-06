@@ -9,6 +9,8 @@ import { visualizer } from 'rollup-plugin-visualizer'
 const analyze = process.env.ANALYZE === '1'
 
 export default defineConfig({
+  // The playground reads the same PostHog variables as the Next apps.
+  envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   plugins: [
     react(),
     tailwindcss(),

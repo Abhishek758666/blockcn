@@ -13,6 +13,8 @@ allowBuilds:
   protobufjs: true
   # Ships prebuilt binaries; its install script only compiles from source (needs make).
   better-sqlite3: false
+  # PostHog pulls this in. The published build does not need its install script.
+  core-js: false
 
 # Keep the editor on the versions its previous lockfile resolved.
 # Nested TipTap packages use caret ranges, so the pin has to cover the whole tree.

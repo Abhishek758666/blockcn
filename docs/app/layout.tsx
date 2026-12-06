@@ -1,4 +1,6 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
+import { PostHogPageView, PostHogProvider } from '@posthog/next';
+import { ClickTracker } from '@/components/click-tracker';
 import type { Metadata } from 'next';
 import './global.css';
 import { Geist, Geist_Mono } from 'next/font/google';
@@ -32,7 +34,11 @@ export default function Layout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen">
-        <RootProvider>{children}</RootProvider>
+        <PostHogProvider clientOptions={{ api_host: '/ingest', defaults: '2026-08-30' }} bootstrapFlags>
+          <PostHogPageView captureRouteTemplate />
+          <ClickTracker surface="docs" />
+          <RootProvider>{children}</RootProvider>
+        </PostHogProvider>
       </body>
     </html>
   );

@@ -22,7 +22,8 @@ import {
 import { demoFetchMentions } from "@/demo/mentions";
 import type { PageItem } from "@/components/editor/pages/pages";
 import { DEFAULT_VERSION_INTERVAL_MS } from "@/components/editor/versions/versions";
-import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";
+import { createMemoryVersionStore, createServerVersionStorage } from "@/components/editor/versions/versionStore";
+import { demoServerEndpoints } from "@/demo/server";
 
 function demoVersionInterval(): number {
   if (typeof window === "undefined") return DEFAULT_VERSION_INTERVAL_MS;
@@ -37,11 +38,12 @@ function viteEnv(key: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-const UPLOAD_URL = viteEnv("VITE_UPLOAD_URL");
+const SERVER = demoServerEndpoints();
+const UPLOAD_URL = SERVER.upload;
 const UPLOAD_TOKEN = viteEnv("VITE_UPLOAD_TOKEN");
-const UNFURL_URL = viteEnv("VITE_UNFURL_URL");
+const UNFURL_URL = SERVER.unfurl;
 
-/** Hostname as the title, unless `VITE_UNFURL_URL` points at `GET /api/unfurl`. */
+/** Hostname as the title, unless the example server's `GET /api/unfurl` is configured. */
 async function demoFetchMetadata(url: string) {
   if (!UNFURL_URL) {
     try {
@@ -65,7 +67,10 @@ export function demoCommentUser(editor: Editor) {
 }
 
 /** The demo's add-ons, table first (its slash category leads). Collaboration stays out. */
-export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNode>[] {
+export function demoAddons(
+  enabled?: ReadonlySet<string>,
+  session?: { room?: string; token?: string },
+): BlockcnAddon<ReactNode>[] {
   const all: BlockcnAddon<ReactNode>[] = [
     table(),
     media({
@@ -84,7 +89,7 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
     }),
     excalidraw(),
     ai({
-      endpoint: viteEnv("VITE_AI_URL"),
+      endpoint: SERVER.ai,
       autocomplete:
         typeof window !== "undefined" && new URLSearchParams(window.location.search).has("autocomplete"),
     }),
@@ -95,7 +100,10 @@ export function demoAddons(enabled?: ReadonlySet<string>): BlockcnAddon<ReactNod
     // EditorPage renders CommentsLayer outside Editor.Chrome so read-only viewers can open threads.
     comments({ getCurrentUser: demoCommentUser, chrome: false }),
     versions({
-      storage: createMemoryVersionStore(),
+      storage:
+        session?.room && SERVER.versions
+          ? createServerVersionStorage({ endpoint: SERVER.versions, room: session.room, token: session.token })
+          : createMemoryVersionStore(),
       getCurrentUser: demoCommentUser,
       intervalMs: demoVersionInterval(),
       chrome: false,

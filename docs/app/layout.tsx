@@ -1,7 +1,7 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import { PostHogPageView, PostHogProvider } from '@posthog/next';
 import { ClickTracker } from '@/components/click-tracker';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './global.css';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { siteUrl } from '@/lib/shared';
@@ -19,11 +19,22 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    template: '%s · blockcn docs',
-    default: 'blockcn docs: a Notion-style editor for shadcn/ui',
+    template: '%s · Blockcn docs',
+    default: 'Blockcn docs: a Notion-style editor for shadcn/ui',
   },
   description:
     'Install a Notion-style block editor into your Next.js or React app with one shadcn command. Tables, media, Ask AI and real-time collaboration included.',
+  applicationName: 'Blockcn docs',
+  // Pages set their own title, description, URL and image; these are the shared defaults.
+  openGraph: { type: 'website', siteName: 'Blockcn docs', locale: 'en_US' },
+  twitter: { card: 'summary_large_image' },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+  ],
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {

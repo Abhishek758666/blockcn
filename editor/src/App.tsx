@@ -4,9 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEditor } from "@/components/editor/useEditor";
 import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
+import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { readDemoParams } from "@/demo/params";
-import { sampleLocale } from "@/demo/sampleLocale";
+import { DEMO_ADDON_IDS, type DemoParams } from "@/demo/params";
+import { localeFor } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
 import { takeUrlParam } from "@/demoUrlToken";
@@ -42,11 +43,20 @@ function App() {
 }
 
 function LocalEditorPage() {
-  const params = useMemo(() => readDemoParams(window.location.search), []);
+  const params = useDemoParams();
+  // Add-ons and read-only rebuild the editor. A new key mounts a fresh editor and
+  // UI together, as the old page reload did; swapping the editor under mounted
+  // toolbars ran their selectors against the destroyed one.
+  const key = `${params.readOnly}:${DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}`;
+  return <LocalEditor key={key} params={params} />;
+}
+
+function LocalEditor({ params }: { params: DemoParams }) {
   const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
-  const [initial] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
+  // Saved in the toggle handler before the URL changes, so a rebuilt editor keeps what was just typed.
+  const [content] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
   const editor = useEditor(
-    { extensions: kit.extensions, content: initial, editable: !params.readOnly },
+    { extensions: kit.extensions, content, editable: !params.readOnly },
     [kit.extensions, params.readOnly],
   );
   useAutosave(editor, (json) => saveDemo("local", json));
@@ -55,7 +65,7 @@ function LocalEditorPage() {
     <EditorPage
       editor={editor}
       dir={params.dir}
-      messages={params.lang === "de" ? sampleLocale : undefined}
+      messages={localeFor(params.lang)}
       chrome={kit.chrome}
       comments={params.addons.has("comments")}
     />

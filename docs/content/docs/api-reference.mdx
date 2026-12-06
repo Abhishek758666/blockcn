@@ -12,7 +12,7 @@ import { useEditor, DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor
 const editor = useEditor(options?, deps?); // Editor | null
 ```
 
-It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/getting-started/install/react). These have blockcn defaults:
+It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/getting-started/install/react). These have Blockcn defaults:
 
 <TypeTable
   type={{
@@ -330,7 +330,7 @@ const fr: PartialMessages = {
 | Link preview | `createLinkPreviewExtensions({ fetchMetadata })` from `linkPreview/linkPreview` | none | a menu after a lone URL is pasted. Embed is shown when the host is on the media allowlist |
 | Pages | `createPageExtensions({ fetchPages, createPage, onNavigate })` from `pages/pages`. `fetchPages` is required | `PAGE_SLASH_CATEGORY` | `[[` inserts an inline mention. The slash item inserts a block. The app owns routing |
 | Versions | `createVersionExtensions({ storage, getCurrentUser, intervalMs?, maxVersions? })` from `versions/versionExtension` | none | `<HistoryPanel />` from `versions/HistoryPanel`. See [Version history](/docs/versions). |
-| Suggestions | `createSuggestionExtensions({ getCurrentUser, mode? })` from `suggestions/suggestionExtension` | none | `<SuggestionModeToggle />` and `<SuggestionCards />`. The comments sidebar shows the cards when both add-ons are installed. See [Suggestions](/docs/suggestions). |
+| Suggestions | `createSuggestionExtensions({ getCurrentUser, mode? })` from `suggestions/suggestionExtension` | none | `<SuggestionModeToggle />` and `<SuggestionCards />`. The comments sidebar gives the cards their own tab when both add-ons are installed. See [Suggestions](/docs/suggestions). |
 
 ## createMediaExtensions
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { History } from "lucide-react";
@@ -14,32 +13,10 @@ import { versionsOf } from "./versionExtension";
 import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
 import "./versions.css";
-import { IconTooltip } from "../kit";
+import { Button, EditorPopover, Menu, MenuRadioGroup, MenuRadioItem } from "../kit";
 
 const EMPTY: VersionMeta[] = [];
-const PANEL_WIDTH = 320;
-const PANEL_MARGIN = 8;
 const DIFF_DEBOUNCE_MS = 150;
-
-/** Keep the list on screen, beside the button, even when a sidebar clips overflow. */
-function placeHistoryPanel(button: HTMLElement, panel: HTMLElement) {
-  const rect = button.getBoundingClientRect();
-  const width = Math.min(PANEL_WIDTH, window.innerWidth - PANEL_MARGIN * 2);
-  const rtl = getComputedStyle(button).direction === "rtl";
-  const besideEnd = rtl ? rect.left : rect.right - width;
-  const besideStart = rtl ? rect.right - width : rect.left;
-  const fits = (left: number) => left >= PANEL_MARGIN && left + width <= window.innerWidth - PANEL_MARGIN;
-  let left = fits(besideEnd) ? besideEnd : besideStart;
-  left = Math.min(Math.max(left, PANEL_MARGIN), window.innerWidth - PANEL_MARGIN - width);
-  let top = rect.bottom + 4;
-  const height = panel.offsetHeight;
-  if (height && top + height > window.innerHeight - PANEL_MARGIN && rect.top - height - 4 >= PANEL_MARGIN) {
-    top = rect.top - height - 4;
-  }
-  panel.style.left = `${Math.round(left)}px`;
-  panel.style.top = `${Math.round(Math.max(PANEL_MARGIN, top))}px`;
-  panel.style.width = `${Math.round(width)}px`;
-}
 
 function formatWhen(ms: number): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(ms);
@@ -102,24 +79,6 @@ export function HistoryPanel({
     // Documents are immutable: a new one is a change.
     equalityFn: Object.is,
   });
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const button = buttonRef.current;
-    const panel = panelRef.current;
-    if (!button || !panel) return;
-    const place = () => placeHistoryPanel(button, panel);
-    place();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
-    observer?.observe(panel);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -208,40 +167,45 @@ export function HistoryPanel({
   }
 
   const changed = parts?.some((part) => part.type !== "equal") ?? false;
-
-  const button = (
-    <button
-      ref={buttonRef}
-      type="button"
-      aria-expanded={open}
-      aria-controls={panelId}
-      aria-label={iconOnly ? messages.open : undefined}
-      className={cn(
-        "rounded-md border border-border bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-        iconOnly ? "inline-flex size-9 items-center justify-center" : "px-2 py-1 text-xs",
-      )}
-      onClick={() => setOpen((value) => !value)}
-    >
-      {iconOnly ? <History className="size-4" aria-hidden /> : messages.open}
-    </button>
-  );
+  const compareLabel =
+    compare === "current"
+      ? messages.current
+      : (metas.find((version) => version.id === compare)?.name ?? messages.current);
 
   return (
     <div data-blockcn-history="" className={cn("relative", className)}>
-      {iconOnly ? (
-        <IconTooltip label={messages.open}>{button}</IconTooltip>
-      ) : (
-        button
-      )}
-      {open
-        ? createPortal(
+      <EditorPopover
+        open={open}
+        onOpenChange={setOpen}
+        tooltip={iconOnly ? messages.open : undefined}
+        side="bottom"
+        align="start"
+        className="max-h-96 w-80 overflow-y-auto p-3"
+        aria-label={messages.title}
+        trigger={
+          iconOnly ? (
+            <Button ref={buttonRef} type="button" variant="outline" size="icon" aria-controls={panelId} aria-label={messages.open}>
+              <History aria-hidden />
+            </Button>
+          ) : (
+            <button
+              ref={buttonRef}
+              type="button"
+              aria-controls={panelId}
+              className="rounded-md border border-border bg-background px-2 py-1 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              {messages.open}
+            </button>
+          )
+        }
+      >
         <div
           ref={panelRef}
           id={panelId}
           role="region"
           aria-labelledby={headingId}
           tabIndex={-1}
-          className="fixed z-50 flex max-h-96 max-w-[calc(100vw-1rem)] flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-popover p-3 text-start text-sm text-popover-foreground shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex flex-col gap-2 text-start text-sm outline-none"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -308,23 +272,35 @@ export function HistoryPanel({
           )}
           {selected ? (
             <>
-              <label className="flex flex-col gap-1 text-xs">
-                {messages.compare}
-                <select
-                  className="rounded-md border border-border bg-background px-2 py-1 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  value={compare}
-                  onChange={(event) => setCompare(event.target.value)}
+              <div className="flex flex-col gap-1 text-xs">
+                <span id={`${panelId}-compare`}>{messages.compare}</span>
+                <Menu
+                  modal={false}
+                  align="start"
+                  aria-label={messages.compare}
+                  className="max-h-64 w-72"
+                  trigger={
+                    <button
+                      type="button"
+                      aria-labelledby={`${panelId}-compare`}
+                      className="rounded-md border border-border bg-background px-2 py-1 text-start text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      {compareLabel}
+                    </button>
+                  }
                 >
-                  <option value="current">{messages.current}</option>
-                  {metas
-                    .filter((version) => version.id !== selected)
-                    .map((version) => (
-                      <option key={version.id} value={version.id}>
-                        {version.name ?? formatWhen(version.createdAt)}
-                      </option>
-                    ))}
-                </select>
-              </label>
+                  <MenuRadioGroup value={compare} onValueChange={setCompare}>
+                    <MenuRadioItem value="current">{messages.current}</MenuRadioItem>
+                    {metas
+                      .filter((version) => version.id !== selected)
+                      .map((version) => (
+                        <MenuRadioItem key={version.id} value={version.id}>
+                          {version.name ?? formatWhen(version.createdAt)}
+                        </MenuRadioItem>
+                      ))}
+                  </MenuRadioGroup>
+                </Menu>
+              </div>
               <div role="region" aria-label={messages.previewRegion} className="rounded-md border border-border p-2 text-xs whitespace-pre-wrap">
                 {preview ? documentText(preview) : messages.empty}
               </div>
@@ -387,10 +363,8 @@ export function HistoryPanel({
               </form>
             </>
           ) : null}
-        </div>,
-        document.body,
-      )
-        : null}
+        </div>
+      </EditorPopover>
     </div>
   );
 }

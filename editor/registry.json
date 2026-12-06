@@ -422,7 +422,7 @@
         "@tiptap/extension-underline@3.29.0"
       ],
       "meta": {
-        "version": "0.1.17"
+        "version": "0.1.18"
       }
     },
     {
@@ -632,7 +632,7 @@
         "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -875,7 +875,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {
@@ -1024,7 +1024,7 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -1462,7 +1462,7 @@
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -1537,14 +1537,14 @@
         "y-protocols@1.0.7"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
       "name": "suggestions",
       "type": "registry:component",
       "title": "Suggestions",
-      "description": "Suggesting mode for tracked changes. Insertions and deletions become marks; inserting or deleting a top-level block, and Turn into, are stored on the block. SuggestionModeToggle switches editing, suggesting, and viewing. SuggestionCards lists accept and reject. The comments sidebar shows those cards when both add-ons are installed. Contributes createSuggestionExtensions({ getCurrentUser }).",
+      "description": "Suggesting mode for tracked changes. Insertions and deletions become marks; inserting or deleting a top-level block, and Turn into, are stored on the block. SuggestionModeToggle switches editing, suggesting, and viewing. SuggestionCards lists accept and reject. The comments sidebar shows those cards on their own tab when both add-ons are installed. Contributes createSuggestionExtensions({ getCurrentUser }).",
       "files": [
         {
           "path": "src/components/editor/suggestions/suggestionTypes.ts",
@@ -1619,7 +1619,7 @@
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {

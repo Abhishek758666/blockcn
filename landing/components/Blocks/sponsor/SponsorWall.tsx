@@ -22,7 +22,7 @@ export function SponsorWall() {
         <Text variant="base" className="mt-4 max-w-xl">
           {sponsors.length === 0
             ? "No sponsors yet. The first spot on this wall is yours."
-            : "The people and teams keeping blockcn free. Thank you."}
+            : "The people and teams keeping Blockcn free. Thank you."}
         </Text>
       </div>
 

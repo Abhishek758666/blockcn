@@ -43,7 +43,7 @@ export function SponsorImpact() {
             Where it goes
           </Badge>
           <Text variant="heading2" className="mx-auto text-white">
-            Every dollar buys time on blockcn
+            Every dollar buys time on Blockcn
           </Text>
           <Text variant="base" className="text-white/80 dark:text-white/75">
             Sponsorship turns spare-time maintenance into focused work. Here is

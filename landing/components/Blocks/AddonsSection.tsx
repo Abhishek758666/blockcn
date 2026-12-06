@@ -79,7 +79,7 @@ export function AddonsSection() {
             <code className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-xs text-white">
               npx shadcn@latest init
             </code>{" "}
-            first, then add the blockcn registry to{" "}
+            first, then add the Blockcn registry to{" "}
             <code className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-xs text-white">
               components.json
             </code>

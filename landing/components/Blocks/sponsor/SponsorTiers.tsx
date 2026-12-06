@@ -33,7 +33,7 @@ const tiers: {
     name: "Backer",
     monthly: 25,
     oneTime: 75,
-    description: "For developers shipping blockcn.",
+    description: "For developers shipping Blockcn.",
     perks: [
       "Everything in Supporter",
       "Your name in the README",
@@ -45,7 +45,7 @@ const tiers: {
     name: "Sponsor",
     monthly: 100,
     oneTime: 300,
-    description: "For teams with blockcn in production.",
+    description: "For teams with Blockcn in production.",
     perks: [
       "Everything in Backer",
       "Small logo on this page and the README",
@@ -90,7 +90,7 @@ export function SponsorTiers() {
           Pick what feels right.
         </Text>
         <Text variant="base" className="mt-4 max-w-xl">
-          Every tier helps the same way: more time on blockcn. Checkout happens
+          Every tier helps the same way: more time on Blockcn. Checkout happens
           on {SPONSOR_PLATFORM}.
         </Text>
 

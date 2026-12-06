@@ -1,2 +1,4 @@
 /* Media that renders differently run to run, hidden for whole-document screenshots (visual.spec.ts). */
 .callout-emoji, .video-block, .excalidraw-block, audio, [data-embed-frame] { visibility: hidden !important; }
+/* The playground's sticky header floats over the document while a tall shot scrolls; it is not part of the document. */
+[data-playground-header] { visibility: hidden !important; }

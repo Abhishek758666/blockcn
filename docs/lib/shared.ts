@@ -1,6 +1,6 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
-export const appName = 'blockcn';
+export const appName = 'Blockcn';
 
 /** This site's public address, for absolute URLs in metadata (social cards). */
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://docs.blockcn.dev').replace(/\/+$/, '');

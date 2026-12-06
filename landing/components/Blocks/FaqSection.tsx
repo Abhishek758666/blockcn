@@ -9,9 +9,9 @@ import {
 
 const items = [
   {
-    title: "What is blockcn?",
+    title: "What is Blockcn?",
     content:
-      "blockcn is a Notion-style block editor distributed as a shadcn/ui registry. It's built on Tiptap and ProseMirror, and `shadcn add` copies its source straight into your project — the editor, its slash menu, toolbars and blocks become files you own and can change.",
+      "Blockcn is a Notion-style block editor distributed as a shadcn/ui registry. It's built on Tiptap and ProseMirror, and `shadcn add` copies its source straight into your project — the editor, its slash menu, toolbars and blocks become files you own and can change.",
   },
   {
     title: "How is this different from installing an editor package?",
@@ -52,7 +52,7 @@ export function FaqSection() {
           variant="base"
           className="mt-3 max-w-md"
         >
-          Answers to common questions about blockcn and its features. Anything
+          Answers to common questions about Blockcn and its features. Anything
           else? Read the{" "}
           <a href={DOCS_URL} className="underline underline-offset-4">
             docs

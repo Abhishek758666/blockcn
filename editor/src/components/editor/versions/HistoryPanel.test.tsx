@@ -51,6 +51,10 @@ function Harness({
   );
 }
 
+function openHistory() {
+  fireEvent.click(screen.getByRole("button", { name: "History" }));
+}
+
 async function mount(editable = true) {
   let editor!: EditorInstance;
   render(<Harness editable={editable} onEditor={(instance) => (editor = instance)} />);
@@ -63,7 +67,7 @@ describe("history panel", () => {
     const editor = await mount();
     await versionsOf(editor)!.save();
     editor.commands.insertContent(" world");
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    openHistory();
     fireEvent.click(await screen.findByRole("button", { name: /Ada/ }));
     expect((await screen.findByRole("region", { name: "Version preview" })).textContent).toContain("Hello");
     await waitFor(() => expect(document.querySelector("ins")?.textContent).toContain("world"));
@@ -76,7 +80,7 @@ describe("history panel", () => {
   it("names the selected version", async () => {
     const editor = await mount();
     await versionsOf(editor)!.save();
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    openHistory();
     fireEvent.click(await screen.findByRole("button", { name: /Untitled version/ }));
     fireEvent.change(screen.getByLabelText("Version name"), { target: { value: "Launch" } });
     fireEvent.click(screen.getByRole("button", { name: "Name this version" }));
@@ -100,7 +104,7 @@ describe("history panel", () => {
   it("has no serious axe violations while open", async () => {
     const editor = await mount();
     await versionsOf(editor)!.save();
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    openHistory();
     fireEvent.click(await screen.findByRole("button", { name: /Ada/ }));
     await screen.findByRole("region", { name: "Version preview" });
     const results = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
@@ -125,7 +129,7 @@ describe("history panel", () => {
     render(<Harness storage={storage} onEditor={(instance) => (editor = instance)} />);
     await waitFor(() => expect(editor).toBeDefined());
     await versionsOf(editor)!.save();
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    openHistory();
     fireEvent.click(await screen.findByRole("button", { name: /Ada/ }));
     await screen.findByRole("region", { name: "Version preview" });
     expect(gets).toBe(1);
@@ -151,7 +155,7 @@ describe("history panel", () => {
     render(<Harness storage={storage} onEditor={(instance) => (editor = instance)} />);
     await waitFor(() => expect(editor).toBeDefined());
     await versionsOf(editor)!.save();
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    openHistory();
     fireEvent.click(await screen.findByRole("button", { name: /Untitled version/ }));
     fireEvent.change(screen.getByLabelText("Version name"), { target: { value: "Broken" } });
     fireEvent.click(screen.getByRole("button", { name: "Name this version" }));

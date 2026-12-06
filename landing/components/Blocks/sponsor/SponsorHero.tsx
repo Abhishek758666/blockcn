@@ -63,7 +63,7 @@ export function SponsorHero() {
 
           <motion.div variants={itemVariants}>
             <Text variant="base" className="text-center">
-              blockcn has no paid tier and no cloud upsell. Sponsorships pay for
+              Blockcn has no paid tier and no cloud upsell. Sponsorships pay for
               the time that goes into new blocks, bug fixes, docs, and keeping
               the playground online.
             </Text>

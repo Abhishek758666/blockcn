@@ -77,7 +77,7 @@ function Hub({ size = "md" }: { size?: "sm" | "md" }) {
         >
           <Logo
             size={size === "sm" ? 48 : 72}
-            aria-label="blockcn"
+            aria-label="Blockcn"
             role="img"
           />
         </span>

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
+import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { readDemoParams } from "@/demo/params";
-import { sampleLocale } from "@/demo/sampleLocale";
+import { DEMO_ADDON_IDS, readDemoParams } from "@/demo/params";
+import { localeFor } from "@/demo/sampleLocale";
 import { loadDemo } from "@/demo/storage";
 import { EditorPage } from "@/demo/EditorPage";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/components/editor/collaboration/collaborationExtensions";
 import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
 import type { TextDirection } from "@/editor-core/direction";
+import type { DemoParams } from "@/demo/params";
 
 /**
  * The demo's collaborative page. App.tsx loads it lazily, so Yjs and the
@@ -33,12 +35,15 @@ export default function CollaborativeEditorPage({
   url: string;
   token?: string;
 }) {
-  const params = useMemo(() => readDemoParams(window.location.search), []);
+  const params = useDemoParams();
+  // Garbage collection is fixed when the doc is created. Toggling Versions must
+  // not open a second connection just to flip it.
+  const [gc] = useState(() => !readDemoParams(window.location.search).addons.has("versions"));
   const collaboration = useCollaboration({
     url,
     room,
     token,
-    gc: params.addons.has("versions") ? false : true,
+    gc,
     onAuthenticationFailed: (reason) =>
       console.warn(`Collaboration: the server rejected the connection (${reason}).`),
   });
@@ -47,6 +52,8 @@ export default function CollaborativeEditorPage({
   if (!collaboration.session) return null;
   return (
     <CollaborativeEditor
+      // Add-ons rebuild the editor: a new key remounts it with its UI, on the same connection.
+      key={DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}
       room={room}
       dir={params.dir}
       lang={params.lang}
@@ -75,7 +82,7 @@ function CollaborativeEditor({
 }: {
   room: string;
   dir?: TextDirection;
-  lang?: "de";
+  lang?: DemoParams["lang"];
   readOnly: boolean;
   seed: boolean;
   addons: ReturnType<typeof readDemoParams>["addons"];
@@ -127,7 +134,7 @@ function CollaborativeEditor({
     <EditorPage
       editor={editor}
       dir={dir}
-      messages={lang === "de" ? sampleLocale : undefined}
+      messages={localeFor(lang)}
       chrome={kit.chrome}
       comments={addons.has("comments")}
       storageId={room}

@@ -42,7 +42,7 @@ export function OwnTheCodeSection() {
             Not an SDK. Code you own.
           </Text>
           <Text variant="base">
-            Most editor SDKs hand you a black box and a prop table. blockcn
+            Most editor SDKs hand you a black box and a prop table. Blockcn
             hands you the actual Tiptap schema, the drag-and-drop logic, and the
             shadcn chrome — in your repo, under your version control, from the
             first install.
@@ -60,7 +60,7 @@ export function OwnTheCodeSection() {
             <div className="px-5 py-3 text-muted-foreground">
               Typical editor SDK
             </div>
-            <div className="px-5 py-3 text-primary">blockcn</div>
+            <div className="px-5 py-3 text-primary">Blockcn</div>
           </div>
           {rows.map((row, index) => (
             <div

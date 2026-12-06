@@ -99,7 +99,7 @@ export const Navbar = () => {
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="blockcn on GitHub"
+                aria-label="Blockcn on GitHub"
                 className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Github className="size-5 text-black dark:text-white" />

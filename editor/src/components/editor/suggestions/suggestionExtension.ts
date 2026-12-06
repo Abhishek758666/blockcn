@@ -32,7 +32,7 @@ export const suggestionPluginKey = new PluginKey<SuggestionPluginState>("blockcn
 export interface SuggestionsStorage {
   options: SuggestionsOptions | null;
   /** Returns the card list, once the suggestions UI module has loaded. */
-  cards: () => ReturnType<typeof suggestionCards>;
+  cards: (props?: { embedded?: boolean }) => ReturnType<typeof suggestionCards>;
 }
 
 declare module "@tiptap/core" {

@@ -10,12 +10,12 @@ import { sampleLocale } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
 import { takeUrlParam } from "@/demoUrlToken";
+import { demoServerEndpoints } from "@/demo/server";
 
 // Collaboration (Yjs, Hocuspocus) is only downloaded for ?room= pages.
 const CollaborativeEditorPage = lazy(() => import("@/demo/CollaborativeEditorPage"));
 
-const COLLAB_URL =
-  import.meta.env.VITE_COLLAB_URL ?? "ws://localhost:8001/collaboration";
+const COLLAB_URL = demoServerEndpoints().collab;
 
 function App() {
   // Open /?room=<name> in two tabs to collaborate; without it, edit locally.

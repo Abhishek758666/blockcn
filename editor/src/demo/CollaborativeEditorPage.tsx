@@ -53,6 +53,7 @@ export default function CollaborativeEditorPage({
       readOnly={params.readOnly}
       seed={params.seed}
       addons={params.addons}
+      token={token}
       user={user}
       session={collaboration.session}
       collaboration={collaboration}
@@ -67,6 +68,7 @@ function CollaborativeEditor({
   readOnly,
   seed,
   addons,
+  token,
   user,
   session,
   collaboration,
@@ -77,11 +79,12 @@ function CollaborativeEditor({
   readOnly: boolean;
   seed: boolean;
   addons: ReturnType<typeof readDemoParams>["addons"];
+  token?: string;
   user: CollaborationUser;
   session: CollaborationSession;
   collaboration: UseCollaborationResult;
 }) {
-  const kit = useMemo(() => buildDemoKit(addons, { history: false }), [addons]);
+  const kit = useMemo(() => buildDemoKit(addons, { history: false, room, token }), [addons, room, token]);
   const extensions = useMemo(
     () => [...kit.extensions, ...createCollaborationExtensions(session, user)],
     [kit, session, user],

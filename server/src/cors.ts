@@ -3,16 +3,21 @@ import { STREAM_PROTOCOL_HEADER } from "./ai/route.js";
 
 const isLocalhost = (origin: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
 
+/** Hosts that ship this repo's editor. Allowed when CORS_ORIGINS is unset. */
+const BLOCKCN_ORIGINS = ["https://playground.blockcn.dev", "https://blockcn.dev", "https://www.blockcn.dev"];
+
 /**
  * CORS_ORIGINS is a comma-separated allowlist ("*" allows any origin). When
- * unset, only localhost origins are allowed, which suits local development.
+ * unset, localhost and the blockcn sites are allowed, so the playground can
+ * call Ask AI on the API host. A set value replaces that list.
  */
 export function originAllowlist(env: NodeJS.ProcessEnv = process.env): (origin: string) => boolean {
   const configured = env.CORS_ORIGINS?.split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);
   if (configured?.includes("*")) return () => true;
-  return (origin) => (configured?.length ? configured.includes(origin) : isLocalhost(origin));
+  return (origin) =>
+    configured?.length ? configured.includes(origin) : isLocalhost(origin) || BLOCKCN_ORIGINS.includes(origin);
 }
 
 /**

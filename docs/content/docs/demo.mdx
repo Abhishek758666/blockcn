@@ -15,7 +15,7 @@ pnpm --dir server dev
 pnpm --dir editor dev
 ```
 
-The editor expects the server at `ws://localhost:8001/collaboration`. Override it with `VITE_COLLAB_URL`, `VITE_AI_URL`, and `VITE_UPLOAD_URL` in `editor/.env`. See [Backend](/docs/backend) for `COLLAB_SEED`, tokens, and uploads.
+The editor expects the server at `ws://localhost:8001/collaboration`. Set `VITE_API_URL` to that server's origin and Ask AI, uploads, unfurl, versions, and collaboration all use it. `VITE_COLLAB_URL`, `VITE_AI_URL`, and `VITE_UPLOAD_URL` override one path. On `*.blockcn.dev`, an unset origin uses `https://api.blockcn.dev`. See [Backend](/docs/backend) for `COLLAB_SEED`, tokens, and uploads.
 
 ## Deploy
 
@@ -25,10 +25,10 @@ Build the editor from the repo root. `pnpm --dir editor build` also stamps the r
 
 | Host | What to publish | Notes |
 | --- | --- | --- |
-| Vercel | `editor/dist` | Root directory: the repo. Install: `pnpm install`. Build: `pnpm --dir editor build`. Output: `editor/dist`. Set `VITE_COLLAB_URL`, `VITE_AI_URL`, and `VITE_UPLOAD_URL` before the build. Vite inlines them. |
+| Vercel | `editor/dist` | Root directory: the repo. Install: `pnpm install`. Build: `pnpm --dir editor build`. Output: `editor/dist`. Set `VITE_API_URL` before the build (Vite inlines it). The playground host already falls back to `https://api.blockcn.dev`. |
 | Netlify | `editor/dist` | Same build. Publish directory `editor/dist`. The WebSocket server is not a Netlify function. |
 
-`VITE_COLLAB_URL` looks like `wss://collab.example.com/collaboration`. `VITE_AI_URL` looks like `https://collab.example.com/api/ai`.
+`VITE_API_URL` looks like `https://collab.example.com`. `VITE_COLLAB_URL` looks like `wss://collab.example.com/collaboration`. `VITE_AI_URL` looks like `https://collab.example.com/api/ai`.
 
 Run the server on a host that accepts WebSockets and a persistent disk (a VM, Fly.io, or Railway). From the repo:
 

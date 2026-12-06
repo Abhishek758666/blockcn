@@ -444,6 +444,8 @@ export const defaultMessages = {
 
   excalidraw: {
     select: "Select Excalidraw",
+    expand: "Full screen",
+    close: "Close full screen",
   },
 
   exportMenu: {

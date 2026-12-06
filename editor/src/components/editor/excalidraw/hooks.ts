@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { safeUrl } from "../../../lib/mediaUrl";
@@ -132,6 +132,8 @@ export type ExcalidrawSceneController = {
   initialScene: PersistedScene;
   persistScene: NonNullable<ExcalidrawProps["onChange"]>;
   bindApi: (api: ExcalidrawImperativeAPI) => void;
+  /** Writes the live canvas immediately and returns that scene JSON. */
+  flush: () => string;
 };
 
 export type UseExcalidrawSceneOptions = {
@@ -168,6 +170,9 @@ export function useExcalidrawScene({
   const persistTimer = useRef<number | null>(null);
   const pendingPersist = useRef<string | null>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  // A flush can be newer than the node attribute until React re-renders.
+  // A canvas that mounts in that gap must load the flush, not the attribute.
+  const savedAhead = useRef(false);
   const onPersistRef = useRef(onPersist);
   onPersistRef.current = onPersist;
   const parseRef = useRef(parse);
@@ -227,7 +232,11 @@ export function useExcalidrawScene({
   );
 
   useEffect(() => {
-    if (sceneJson === lastWritten.current) return;
+    if (sceneJson === lastWritten.current) {
+      savedAhead.current = false;
+      return;
+    }
+    if (savedAhead.current) return;
     const api = apiRef.current;
     if (!api) return;
     applyExternalScene(api, sceneJson);
@@ -253,18 +262,35 @@ export function useExcalidrawScene({
   const bindApi = useCallback(
     (api: ExcalidrawImperativeAPI) => {
       apiRef.current = api;
-      const latest = sceneJsonRef.current;
-      if (latest !== lastWritten.current) {
-        applyExternalScene(api, latest);
+      if (savedAhead.current) {
+        applyExternalScene(api, lastWritten.current);
+        return;
       }
+      const latest = sceneJsonRef.current;
+      if (latest !== lastWritten.current) applyExternalScene(api, latest);
     },
     [applyExternalScene],
   );
+
+  const flush = useCallback(() => {
+    const api = apiRef.current;
+    const next = api
+      ? toJson(api.getSceneElementsIncludingDeleted() as SceneElements, api.getAppState(), api.getFiles())
+      : pendingPersist.current ?? lastWritten.current;
+    cancelPendingPersist();
+    savedAhead.current = true;
+    if (next !== lastWritten.current) {
+      lastWritten.current = next;
+      onPersistRef.current(next);
+    }
+    return lastWritten.current;
+  }, [cancelPendingPersist, toJson]);
 
   return {
     initialScene: initialScene.current,
     persistScene,
     bindApi,
+    flush,
   };
 }
 
@@ -329,6 +355,9 @@ export type UseExcalidrawBlockConfig = {
 export type ExcalidrawBlockValue = ExcalidrawBlockMeta & {
   theme: ExcalidrawTheme;
   scene: ExcalidrawSceneController;
+  /** The drawing is open in the large dialog. */
+  expanded: boolean;
+  setExpanded: (expanded: boolean) => void;
 };
 
 /**
@@ -346,7 +375,10 @@ export function useExcalidrawBlock(
     selector: ({ editor: current }) => current.isEditable,
   });
   const meta = getExcalidrawBlockMeta(props, editable);
-  const interactive = editable && props.selected;
+  const [expanded, setExpanded] = useState(false);
+  // The dialog takes focus, which can drop the node selection. Keep drawing
+  // and saving on while it is open.
+  const interactive = editable && (props.selected || expanded);
   const updateAttributesRef = useRef(props.updateAttributes);
   updateAttributesRef.current = props.updateAttributes;
 
@@ -361,5 +393,5 @@ export function useExcalidrawBlock(
     ...(config.pickAppState ? { pickAppState: config.pickAppState } : {}),
   });
 
-  return { ...meta, editable, interactive, theme, scene };
+  return { ...meta, editable, interactive, theme, scene, expanded, setExpanded };
 }

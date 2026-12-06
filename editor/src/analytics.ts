@@ -1,5 +1,3 @@
-import posthog from "posthog-js";
-
 const CONTROL = "a, button, [role='menuitem'], [role='option']";
 // Document text, comments, and the writing surface are not click labels.
 const SKIP =
@@ -12,20 +10,23 @@ function envString(name: string): string | undefined {
 
 /**
  * The playground is a Vite app, so it uses posthog-js directly.
- * Same project key as the Next apps. No-op until that key is set.
+ * The library loads in its own chunk so the main playground bundle stays small.
+ * No-op until a project key is set.
  */
 export function startAnalytics() {
   const key = envString("VITE_POSTHOG_KEY") ?? envString("NEXT_PUBLIC_POSTHOG_KEY");
   if (!key) return;
   const host = envString("VITE_POSTHOG_HOST") ?? envString("NEXT_PUBLIC_POSTHOG_HOST") ?? "https://us.i.posthog.com";
-  posthog.init(key, {
-    api_host: host,
-    defaults: "2026-08-30",
+  void import("posthog-js").then(({ default: posthog }) => {
+    posthog.init(key, {
+      api_host: host,
+      defaults: "2026-08-30",
+    });
+    trackClicks(posthog);
   });
-  trackClicks();
 }
 
-function trackClicks() {
+function trackClicks(posthog: { capture: (event: string, properties: Record<string, string>) => void }) {
   document.addEventListener("click", (event) => {
     const node = event.target;
     if (!(node instanceof Element)) return;

@@ -7,12 +7,14 @@ import {
   Check,
   ChevronDown,
   Columns2,
+  Eye,
   GitPullRequest,
   History,
   Image as ImageIcon,
   Link2,
   ListTree,
   MessageSquare,
+  Pencil,
   PenLine,
   Sigma,
   Sparkles,
@@ -28,6 +30,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useEditorContext } from "@/components/editor/editorContext";
 import { useMessages } from "@/components/editor/messagesContext";
@@ -53,27 +56,11 @@ import { saveDemo } from "@/demo/storage";
  */
 export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; storageId: string }) {
   const params = readDemoParams(window.location.search);
-  const [copied, setCopied] = useState(false);
 
   function go(search: string) {
     if (editor) saveDemo(storageId, editor.getJSON());
     const next = search ? `/?${search}` : "/";
     window.location.assign(next);
-  }
-
-  function collaborate() {
-    const room = crypto.randomUUID().slice(0, 8);
-    if (editor) saveDemo(room, editor.getJSON());
-    go(collaborateSearch(window.location.search, room));
-  }
-
-  function copyLink() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("seed");
-    void navigator.clipboard?.writeText(url.toString()).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    });
   }
 
   return (
@@ -84,34 +71,15 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
       data-i18n-ignore=""
       className="flex w-full min-w-0 flex-col gap-7"
     >
+      {/* <Row label="Language">
+        <LanguageMenu lang={params.lang ?? "en"} onPick={(lang) => go(setLang(window.location.search, lang))} />
+      </Row> */}
       <AddonList
         on={params.addons}
         rtl={params.dir === "rtl"}
         onToggle={(id) => go(toggleAddon(window.location.search, id))}
         onRtl={() => go(toggleParam(window.location.search, "dir", "rtl"))}
       />
-      <Row label="Language">
-        <LanguageMenu lang={params.lang ?? "en"} onPick={(lang) => go(setLang(window.location.search, lang))} />
-      </Row>
-      <section className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Collaborate</h2>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {params.room
-            ? "This tab is in a shared room. Copy the link and open it in a second tab. Both tabs edit the same document."
-            : "Start a room from this document, then open the link in a second tab. Anyone with the link can type here with you."}
-        </p>
-        {params.room ? (
-          <Button type="button" size="sm" variant="outline" className="w-full" onClick={copyLink}>
-            {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
-            {copied ? "Copied" : "Copy link"}
-          </Button>
-        ) : (
-          <Button type="button" size="sm" className="w-full" onClick={collaborate}>
-            <Users aria-hidden />
-            Start a room
-          </Button>
-        )}
-      </section>
     </div>
   );
 }
@@ -156,7 +124,7 @@ function AddonList({
         <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Add-ons</h2>
         <p className="text-xs text-muted-foreground">{summary}</p>
       </div>
-      <div className="flex max-h-44 flex-col gap-3 pt-2 overflow-y-auto rounded-lg bg-card lg:max-h-none">
+      <div className="flex max-h-44 flex-col gap-3 pt-2 overflow-y-auto lg:max-h-none">
         {ADDON_GROUPS.map((group) => (
           <div key={group.label} className="flex flex-col gap-0.5">
             <p className="text-[0.65rem] border-t pt-2 font-medium tracking-wide text-muted-foreground uppercase">{group.label}</p>
@@ -232,10 +200,16 @@ function LanguageMenu({ lang, onPick }: { lang: DemoLang; onPick: (lang: DemoLan
   );
 }
 
+const MODE_ICONS: Record<SuggestionMode, LucideIcon> = {
+  editing: Pencil,
+  suggesting: GitPullRequest,
+  viewing: Eye,
+};
+
 /**
- * Editing, suggesting, and viewing. Viewing and the read-only link are one
- * control: both mean the document cannot be edited. Without the suggestions
- * add-on, only that lock remains.
+ * Editing, suggesting, and viewing, as an icon that opens a menu. Viewing and
+ * the read-only link are one control: both mean the document cannot be edited.
+ * Without the suggestions add-on, only editing and viewing remain.
  */
 export function PlaygroundMode({ storageId }: { storageId: string }) {
   const editor = useEditorContext();
@@ -243,7 +217,9 @@ export function PlaygroundMode({ storageId }: { storageId: string }) {
   const installed = Boolean(suggestionsOf(editor));
   const mode = useEditorState({ editor, selector: ({ editor: current }) => suggestionMode(current) });
   const readOnly = readDemoParams(window.location.search).readOnly;
-  const selected: SuggestionMode | "readonly" = !installed ? (readOnly ? "viewing" : "editing") : readOnly ? "viewing" : mode;
+  const selected: SuggestionMode = !installed || readOnly ? (readOnly ? "viewing" : "editing") : mode;
+  const modes: SuggestionMode[] = installed ? ["editing", "suggesting", "viewing"] : ["editing", "viewing"];
+  const Icon = MODE_ICONS[selected];
 
   function go(search: string) {
     if (editor) saveDemo(storageId, editor.getJSON());
@@ -260,31 +236,82 @@ export function PlaygroundMode({ storageId }: { storageId: string }) {
     editor?.commands.setSuggestionMode(next);
   }
 
-  if (!installed) {
-    return (
-      <Chip on={readOnly} onClick={() => choose("viewing")}>
-        Read-only
-      </Chip>
-    );
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="icon" aria-label={`${messages.modeLabel}: ${messages[selected]}`}>
+              <Icon />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>{messages[selected]}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="start" className="w-44">
+        <DropdownMenuRadioGroup value={selected} onValueChange={(value) => choose(value as SuggestionMode)}>
+          {modes.map((value) => {
+            const ItemIcon = MODE_ICONS[value];
+            return (
+              <DropdownMenuRadioItem key={value} value={value}>
+                <ItemIcon />
+                {messages[value]}
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Start a shared room, or copy the link once this tab is already in one. */
+export function CollaborateControl({ editor, storageId }: { editor: EditorInstance | null; storageId: string }) {
+  const params = readDemoParams(window.location.search);
+  const [copied, setCopied] = useState(false);
+
+  function go(search: string) {
+    if (editor) saveDemo(storageId, editor.getJSON());
+    window.location.assign(search ? `/?${search}` : "/");
   }
 
-  const modes: SuggestionMode[] = ["editing", "suggesting", "viewing"];
+  function collaborate() {
+    const room = crypto.randomUUID().slice(0, 8);
+    if (editor) saveDemo(room, editor.getJSON());
+    go(collaborateSearch(window.location.search, room));
+  }
+
+  function copyLink() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("seed");
+    void navigator.clipboard?.writeText(url.toString()).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  const hint = params.room
+    ? "Copy the link and open it in a second tab. Both tabs edit the same document."
+    : "Start a room from this document, then open the link in a second tab.";
+
   return (
-    <div role="group" aria-label={messages.modeLabel} className="flex w-fit gap-0.5 rounded-md bg-muted p-0.5 lg:w-full">
-      {modes.map((value) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={selected === value}
-          className={cn(
-            "flex-1 rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-            selected === value ? "bg-background shadow-sm" : "text-muted-foreground",
+    <div className="ms-auto" data-i18n-ignore="">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {params.room ? (
+            <Button type="button" size="sm" variant="outline" onClick={copyLink}>
+              {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+              {copied ? "Copied" : "Copy link"}
+            </Button>
+          ) : (
+            <Button type="button" size="sm" onClick={collaborate}>
+              <Users aria-hidden />
+              Start a room
+            </Button>
           )}
-          onClick={() => choose(value)}
-        >
-          {messages[value]}
-        </button>
-      ))}
+        </TooltipTrigger>
+        <TooltipContent>{hint}</TooltipContent>
+      </Tooltip>
     </div>
   );
 }
@@ -298,21 +325,3 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        on
-          ? "border-primary/25 bg-primary/10 font-medium text-foreground hover:bg-primary/15"
-          : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-      )}
-    >
-      {on ? <Check aria-hidden className="-ms-0.5 size-3" /> : null}
-      {children}
-    </button>
-  );
-}

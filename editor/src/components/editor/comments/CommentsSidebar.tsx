@@ -95,7 +95,7 @@ export function CommentsSidebar({ editor: editorProp, className }: { editor?: Ed
     .map((id) => byId.get(id))
     .filter((thread): thread is CommentThread => Boolean(thread && thread.status === show));
   const filters = (
-    <div className={cn("flex gap-0.5 rounded-md bg-muted p-0.5", hasSuggestions && "w-full")} role="group" aria-label={messages.title}>
+    <div className="flex w-fit gap-0.5 rounded-md bg-muted p-0.5" role="group" aria-label={messages.title}>
       {(["open", "resolved"] as const).map((value) => (
         <button
           key={value}
@@ -103,8 +103,7 @@ export function CommentsSidebar({ editor: editorProp, className }: { editor?: Ed
           aria-pressed={show === value}
           className={cn(
             "rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-            hasSuggestions && "flex-1",
-            show === value ? "bg-background shadow-sm" : "text-muted-foreground",
+            show === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
           )}
           onClick={() => setShow(value)}
         >
@@ -149,10 +148,14 @@ export function CommentsSidebar({ editor: editorProp, className }: { editor?: Ed
       <h2 id={headingId} className="sr-only">
         {messages.title}, {suggestionTitle}
       </h2>
-      <Tabs value={panel} onValueChange={setPanel} className="gap-3">
-        <TabsList className="w-full">
-          <TabsTrigger value="comments">{messages.title}</TabsTrigger>
-          <TabsTrigger value="suggestions">{suggestionTitle}</TabsTrigger>
+      <Tabs value={panel} onValueChange={setPanel} className="gap-4">
+        <TabsList variant="line" className="h-9! w-full justify-start gap-1 rounded-none border-b bg-transparent p-0">
+          <TabsTrigger value="comments" className="h-9 flex-none rounded-none px-2.5 after:bottom-[-1px]!">
+            {messages.title}
+          </TabsTrigger>
+          <TabsTrigger value="suggestions" className="h-9 flex-none rounded-none px-2.5 after:bottom-[-1px]!">
+            {suggestionTitle}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="comments" className="flex flex-col gap-3">
           {filters}

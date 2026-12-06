@@ -58,7 +58,7 @@ function FileMenu({ editor: editorProp, hooks, iconOnly = false }: ExportMenuPro
   const trigger = (
     <Button
       variant="outline"
-      size={iconOnly ? "icon-lg" : "default"}
+      size={iconOnly ? "icon" : "default"}
       disabled={pending !== null}
       aria-label={iconOnly ? triggerLabel : undefined}
     >

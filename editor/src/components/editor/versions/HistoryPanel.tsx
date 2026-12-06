@@ -13,7 +13,7 @@ import { versionsOf } from "./versionExtension";
 import type { DiffPart, VersionMeta } from "./versionTypes";
 import { cn } from "@/lib/utils";
 import "./versions.css";
-import { EditorPopover, Menu, MenuRadioGroup, MenuRadioItem } from "../kit";
+import { Button, EditorPopover, Menu, MenuRadioGroup, MenuRadioItem } from "../kit";
 
 const EMPTY: VersionMeta[] = [];
 const DIFF_DEBOUNCE_MS = 150;
@@ -183,18 +183,20 @@ export function HistoryPanel({
         className="max-h-96 w-80 overflow-y-auto p-3"
         aria-label={messages.title}
         trigger={
-          <button
-            ref={buttonRef}
-            type="button"
-            aria-controls={panelId}
-            aria-label={iconOnly ? messages.open : undefined}
-            className={cn(
-              "rounded-md border border-border bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              iconOnly ? "inline-flex size-9 items-center justify-center" : "px-2 py-1 text-xs",
-            )}
-          >
-            {iconOnly ? <History className="size-4" aria-hidden /> : messages.open}
-          </button>
+          iconOnly ? (
+            <Button ref={buttonRef} type="button" variant="outline" size="icon" aria-controls={panelId} aria-label={messages.open}>
+              <History aria-hidden />
+            </Button>
+          ) : (
+            <button
+              ref={buttonRef}
+              type="button"
+              aria-controls={panelId}
+              className="rounded-md border border-border bg-background px-2 py-1 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              {messages.open}
+            </button>
+          )
         }
       >
         <div

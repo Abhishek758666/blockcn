@@ -17,6 +17,9 @@ import { DOCS_ORIGIN, PLAYGROUND_URL } from "./lib/site";
  */
 const nextConfig: NextConfig = {
   agentRules: false,
+  // PostHog ingest paths end in a slash (/ingest/e/). Without this, Next answers
+  // them with a 308 before the proxy forwards them.
+  skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
       // `@blockcn` resolves to /r/{style}/{name}.json, with the project's components.json style.

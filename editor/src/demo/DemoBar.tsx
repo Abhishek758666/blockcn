@@ -5,7 +5,6 @@ import {
   ArrowRightLeft,
   AtSign,
   Check,
-  ChevronDown,
   Columns2,
   Eye,
   GitPullRequest,
@@ -39,15 +38,12 @@ import type { SuggestionMode } from "@/components/editor/suggestions/suggestionT
 import { navigateDemo } from "@/demo/demoNavigation";
 import {
   DEMO_ADDON_IDS,
-  DEMO_LANGUAGES,
   collaborateSearch,
   demoAddonLabel,
   readDemoParams,
-  setLang,
   toggleAddon,
   toggleParam,
   type DemoAddonId,
-  type DemoLang,
 } from "@/demo/params";
 import { saveDemo } from "@/demo/storage";
 
@@ -71,9 +67,6 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
       data-i18n-ignore=""
       className="flex w-full min-w-0 flex-col gap-7"
     >
-      {/* <Row label="Language">
-        <LanguageMenu lang={params.lang ?? "en"} onPick={(lang) => go(setLang(window.location.search, lang))} />
-      </Row> */}
       <AddonList
         on={params.addons}
         rtl={params.dir === "rtl"}
@@ -174,29 +167,6 @@ function AddonSwitch({
         <span className={cn("absolute top-0.5 size-3 rounded-full bg-background shadow-sm transition-transform", on ? "start-3.5" : "start-0.5")} />
       </span>
     </button>
-  );
-}
-
-function LanguageMenu({ lang, onPick }: { lang: DemoLang; onPick: (lang: DemoLang) => void }) {
-  const current = DEMO_LANGUAGES.find((language) => language.id === lang) ?? DEMO_LANGUAGES[0];
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" size="sm" variant="outline" className="w-full justify-between">
-          {current.label}
-          <ChevronDown aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-64 w-52">
-        <DropdownMenuRadioGroup value={lang} onValueChange={(value) => onPick(value as DemoLang)}>
-          {DEMO_LANGUAGES.map((language) => (
-            <DropdownMenuRadioItem key={language.id} value={language.id}>
-              {language.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 
@@ -316,12 +286,4 @@ export function CollaborateControl({ editor, storageId }: { editor: EditorInstan
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase max-lg:sr-only">{label}</h2>
-      <div className="flex min-w-0 flex-wrap gap-1">{children}</div>
-    </section>
-  );
-}
 

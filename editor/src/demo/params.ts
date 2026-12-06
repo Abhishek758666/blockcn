@@ -95,7 +95,7 @@ export function toggleAddon(search: string, id: DemoAddonId): string {
 
 function readLang(search: string): DemoParams["lang"] {
   const raw = new URLSearchParams(search).get("lang");
-  if (!raw || raw === "en" || !isDemoLang(raw)) return undefined;
+  if (!raw || !isDemoLang(raw) || raw === "en") return undefined;
   return raw;
 }
 

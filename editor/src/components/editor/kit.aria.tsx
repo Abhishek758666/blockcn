@@ -146,8 +146,20 @@ export function Tabs({ value, onValueChange, children, className }: { value: str
   );
 }
 
-export function TabsList({ className, children }: { className?: string; children: ReactNode }) {
-  return <UiTabsList className={className}>{children}</UiTabsList>;
+export function TabsList({
+  className,
+  variant,
+  children,
+}: {
+  className?: string;
+  variant?: "default" | "line";
+  children: ReactNode;
+}) {
+  return (
+    <UiTabsList variant={variant} className={className}>
+      {children}
+    </UiTabsList>
+  );
 }
 
 /** `onClick` is accepted for parity; selection already goes through Tabs' `onValueChange`. */

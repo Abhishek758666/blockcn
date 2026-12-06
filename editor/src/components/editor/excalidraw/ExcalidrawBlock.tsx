@@ -6,10 +6,13 @@ import {
   lazy,
   Suspense,
   useContext,
+  useLayoutEffect,
+  useRef,
   useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { Maximize2, X } from "lucide-react";
@@ -132,6 +135,48 @@ function ExcalidrawBlockFallback({ className, children }: FallbackProps) {
   );
 }
 
+/** Ancestor animations that end on their own (an infinite one never settles). */
+function runningAncestorAnimations(element: Element): Animation[] {
+  const doc = element.ownerDocument;
+  if (typeof doc.getAnimations !== "function") return [];
+  return doc.getAnimations().filter((animation) => {
+    const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+    if (!target || target === element || !target.contains(element)) return false;
+    if (animation.playState === "finished") return false;
+    return Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity);
+  });
+}
+
+/**
+ * False while an ancestor is still animating in (the dialog's zoom-in).
+ * Excalidraw sizes its canvas from getBoundingClientRect when it mounts, so
+ * mounting inside a scaled-down ancestor leaves a gap on the right and bottom
+ * that a later refresh cannot reliably undo (scene setup writes the stale size back).
+ */
+function useAncestorAnimationsSettled(ref: RefObject<HTMLElement | null>): boolean {
+  const [settled, setSettled] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const running = runningAncestorAnimations(element);
+    if (running.length === 0) {
+      setSettled(true);
+      return;
+    }
+    let active = true;
+    const done = () => {
+      if (active) setSettled(true);
+    };
+    void Promise.allSettled(running.map((animation) => animation.finished)).then(done);
+    const fallback = window.setTimeout(done, 1000);
+    return () => {
+      active = false;
+      window.clearTimeout(fallback);
+    };
+  }, [ref]);
+  return settled;
+}
+
 type CanvasProps = {
   className?: string;
   fallback?: ReactNode;
@@ -149,9 +194,12 @@ function ExcalidrawBlockCanvas({
 }: CanvasProps) {
   const { interactive, theme, scene } = useExcalidrawBlockContext();
   const seeded = seed ?? scene.initialScene;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const settled = useAncestorAnimationsSettled(containerRef);
 
   return (
     <div
+      ref={containerRef}
       data-excalidraw-interactive={interactive ? "" : undefined}
       className={cn("absolute inset-0", className)}
       onPointerDown={(event) => {
@@ -167,7 +215,7 @@ function ExcalidrawBlockCanvas({
     >
       <LazyMount className="size-full" placeholder={<div className="size-full bg-muted/40" />}>
         <Suspense fallback={fallback ?? <ExcalidrawBlockFallback />}>
-          <Excalidraw
+          {settled ? <Excalidraw
           theme={theme}
           viewModeEnabled={!interactive}
           handleKeyboardGlobally={false}
@@ -195,7 +243,7 @@ function ExcalidrawBlockCanvas({
             scene.persistScene(elements, appState, files);
             onChange?.(elements, appState, files);
           }}
-        />
+        /> : <div className="size-full" />}
         </Suspense>
       </LazyMount>
     </div>
@@ -278,7 +326,7 @@ function ExcalidrawBlockDefault() {
         dir={dir}
         showCloseButton={false}
         keepFocusOnClose
-        className="flex h-[min(92vh,56rem)] w-[min(96vw,90rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="flex h-[min(92vh,56rem)] w-[min(98vw,120rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
       >
         <DialogTitle className="sr-only">{messages.expand}</DialogTitle>
         <DialogDescription className="sr-only">{messages.expand}</DialogDescription>

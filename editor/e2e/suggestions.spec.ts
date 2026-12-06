@@ -13,6 +13,7 @@ test("suggest an edit and accept it", async ({ page }) => {
   await expect(surface).toBeFocused();
   await page.keyboard.type("Quill");
   await expect(surface.locator("h1").first().locator("ins")).toHaveText("Quill");
+  await page.getByRole("tab", { name: "Suggestions" }).click();
   await page.locator("[data-blockcn-suggestions]").getByRole("button", { name: "Accept", exact: true }).click();
   await expect(surface).toContainText("Quill");
   await expect(surface.locator("ins")).toHaveCount(0);

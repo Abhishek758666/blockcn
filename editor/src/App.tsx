@@ -6,7 +6,7 @@ import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
 import { buildDemoKit } from "@/demo/kit";
 import { readDemoParams } from "@/demo/params";
-import { sampleLocale } from "@/demo/sampleLocale";
+import { localeFor } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
 import { takeUrlParam } from "@/demoUrlToken";
@@ -55,7 +55,7 @@ function LocalEditorPage() {
     <EditorPage
       editor={editor}
       dir={params.dir}
-      messages={params.lang === "de" ? sampleLocale : undefined}
+      messages={localeFor(params.lang)}
       chrome={kit.chrome}
       comments={params.addons.has("comments")}
     />

@@ -15,7 +15,7 @@ Suggestion mode records edits instead of applying them. A reader accepts or reje
 npx shadcn@latest add @blockcn/suggestions
 ```
 
-The comments add-on is optional. When both are installed, suggestion cards render inside the comments sidebar.
+The comments add-on is optional. When both are installed, the sidebar has a Comments tab and a Suggestions tab.
 
 </Step>
 <Step>
@@ -47,7 +47,7 @@ export function Page() {
         <Editor.Content />
         <Editor.Chrome />
       </Editor.Frame>
-      {/* Skip this when CommentsSidebar is mounted. It shows the cards itself. */}
+      {/* Skip this when CommentsSidebar is mounted. Its Suggestions tab shows the cards. */}
       <SuggestionCards />
     </Editor>
   );

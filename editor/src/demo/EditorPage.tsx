@@ -9,11 +9,10 @@ import { CommentsLayer } from "@/components/editor/comments/CommentsLayer";
 import { CommentsSidebar } from "@/components/editor/comments/CommentsSidebar";
 import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
 import { SuggestionCards } from "@/components/editor/suggestions/SuggestionCards";
-import { SuggestionModeToggle } from "@/components/editor/suggestions/SuggestionModeToggle";
 import { createBlockcnEditor } from "@/components/editor/preset";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { demoAddons } from "@/demo/addons";
-import { DemoBar } from "@/demo/DemoBar";
+import { DemoBar, PlaygroundMode } from "@/demo/DemoBar";
 import type { PartialMessages } from "@/editor-core/i18n/messages";
 import type { TextDirection } from "@/editor-core/direction";
 
@@ -66,7 +65,7 @@ export const EditorPage = memo(function EditorPage({
 
             <div className="flex w-full flex-wrap items-center gap-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-7">
               <SidebarSection title="Mode">
-                <SuggestionModeToggle className="w-fit lg:w-full [&>button]:flex-1" />
+                <PlaygroundMode storageId={storageId} />
               </SidebarSection>
 
               <SidebarSection title="Document">

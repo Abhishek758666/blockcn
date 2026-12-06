@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/core";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../kit";
 import { CommentBody, CommentThreadView } from "./CommentThreadView";
 import { threadRange } from "./commentPlugin";
 import type { CommentThread } from "./commentTypes";
@@ -69,8 +70,8 @@ function ThreadCard({ editor, thread, active, canComment }: { editor: Editor; th
 
 /** Suggestions register their card list here so this sidebar can show them without importing that add-on. */
 function SuggestionSlot({ editor }: { editor: Editor }) {
-  const cards = (editor.storage as { suggestions?: { cards?: () => ReactNode } }).suggestions?.cards;
-  return cards?.() ?? null;
+  const cards = (editor.storage as { suggestions?: { cards?: (props?: { embedded?: boolean }) => ReactNode } }).suggestions?.cards;
+  return cards?.({ embedded: true }) ?? null;
 }
 
 /**
@@ -79,57 +80,88 @@ function SuggestionSlot({ editor }: { editor: Editor }) {
  */
 export function CommentsSidebar({ editor: editorProp, className }: { editor?: Editor; className?: string }) {
   const editor = useEditorContext(editorProp);
-  const messages = useMessages(editor).comments;
+  const catalog = useMessages(editor);
+  const messages = catalog.comments;
   const ui = useCommentUi(editor);
   const threads = useCommentThreads(editor);
   const anchored = useAnchoredThreadIds(editor);
   const [show, setShow] = useState<"open" | "resolved">("open");
+  const [panel, setPanel] = useState("comments");
   const headingId = useId();
+  const suggestionTitle = catalog.suggestions.title;
+  const hasSuggestions = Boolean(editor.storage.suggestions?.cards);
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
   const visible = anchored
     .map((id) => byId.get(id))
     .filter((thread): thread is CommentThread => Boolean(thread && thread.status === show));
+  const filters = (
+    <div className={cn("flex gap-0.5 rounded-md bg-muted p-0.5", hasSuggestions && "w-full")} role="group" aria-label={messages.title}>
+      {(["open", "resolved"] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={show === value}
+          className={cn(
+            "rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            hasSuggestions && "flex-1",
+            show === value ? "bg-background shadow-sm" : "text-muted-foreground",
+          )}
+          onClick={() => setShow(value)}
+        >
+          {value === "open" ? messages.showOpen : messages.showResolved}
+        </button>
+      ))}
+    </div>
+  );
+  const threadsList = visible.length === 0 ? (
+    <p className="text-xs text-muted-foreground">{show === "open" ? messages.empty : messages.emptyResolved}</p>
+  ) : (
+    <ul className="flex flex-col gap-2">
+      {visible.map((thread) => (
+        <ThreadCard
+          key={thread.id}
+          editor={editor}
+          thread={thread}
+          // The popover already shows a thread opened from the text; the card only expands for the sidebar's own pick.
+          active={thread.id === ui.activeThreadId && ui.activeSource === "sidebar"}
+          canComment={ui.canComment}
+        />
+      ))}
+    </ul>
+  );
+
+  if (!hasSuggestions) {
+    return (
+      <aside aria-labelledby={headingId} data-blockcn-comments-sidebar="" className={cn("flex flex-col gap-3 text-sm", className)}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id={headingId} className="text-sm font-semibold">
+            {messages.title}
+          </h2>
+          {filters}
+        </div>
+        {threadsList}
+      </aside>
+    );
+  }
 
   return (
     <aside aria-labelledby={headingId} data-blockcn-comments-sidebar="" className={cn("flex flex-col gap-3 text-sm", className)}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 id={headingId} className="text-sm font-semibold">
-          {messages.title}
-        </h2>
-        <div className="flex gap-0.5 rounded-md bg-muted p-0.5" role="group" aria-label={messages.title}>
-          {(["open", "resolved"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={show === value}
-              className={cn(
-                "rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                show === value ? "bg-background shadow-sm" : "text-muted-foreground",
-              )}
-              onClick={() => setShow(value)}
-            >
-              {value === "open" ? messages.showOpen : messages.showResolved}
-            </button>
-          ))}
-        </div>
-      </div>
-      {visible.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{show === "open" ? messages.empty : messages.emptyResolved}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {visible.map((thread) => (
-            <ThreadCard
-              key={thread.id}
-              editor={editor}
-              thread={thread}
-              // The popover already shows a thread opened from the text; the card only expands for the sidebar's own pick.
-              active={thread.id === ui.activeThreadId && ui.activeSource === "sidebar"}
-              canComment={ui.canComment}
-            />
-          ))}
-        </ul>
-      )}
-      <SuggestionSlot editor={editor} />
+      <h2 id={headingId} className="sr-only">
+        {messages.title}, {suggestionTitle}
+      </h2>
+      <Tabs value={panel} onValueChange={setPanel} className="gap-3">
+        <TabsList className="w-full">
+          <TabsTrigger value="comments">{messages.title}</TabsTrigger>
+          <TabsTrigger value="suggestions">{suggestionTitle}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="comments" className="flex flex-col gap-3">
+          {filters}
+          {threadsList}
+        </TabsContent>
+        <TabsContent value="suggestions">
+          <SuggestionSlot editor={editor} />
+        </TabsContent>
+      </Tabs>
     </aside>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useEditor } from "@/components/editor/useEditor";
 import { buildDemoKit } from "@/demo/kit";
 import { readDemoParams } from "@/demo/params";
-import { sampleLocale } from "@/demo/sampleLocale";
+import { localeFor } from "@/demo/sampleLocale";
 import { loadDemo } from "@/demo/storage";
 import { EditorPage } from "@/demo/EditorPage";
 import {
@@ -19,6 +19,7 @@ import {
 } from "@/components/editor/collaboration/collaborationExtensions";
 import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";
 import type { TextDirection } from "@/editor-core/direction";
+import type { DemoParams } from "@/demo/params";
 
 /**
  * The demo's collaborative page. App.tsx loads it lazily, so Yjs and the
@@ -75,7 +76,7 @@ function CollaborativeEditor({
 }: {
   room: string;
   dir?: TextDirection;
-  lang?: "de";
+  lang?: DemoParams["lang"];
   readOnly: boolean;
   seed: boolean;
   addons: ReturnType<typeof readDemoParams>["addons"];
@@ -127,7 +128,7 @@ function CollaborativeEditor({
     <EditorPage
       editor={editor}
       dir={dir}
-      messages={lang === "de" ? sampleLocale : undefined}
+      messages={localeFor(lang)}
       chrome={kit.chrome}
       comments={addons.has("comments")}
       storageId={room}

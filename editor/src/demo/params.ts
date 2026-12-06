@@ -32,10 +32,35 @@ export function readAddons(search: string): Set<DemoAddonId> {
   return new Set(raw.split(",").filter(isDemoAddonId));
 }
 
+/** Sample locales the playground can switch to. English omits `lang` from the URL. */
+export const DEMO_LANGUAGES = [
+  { id: "en", label: "English" },
+  { id: "de", label: "Deutsch" },
+  { id: "es", label: "Español" },
+  { id: "fr", label: "Français" },
+  { id: "pt", label: "Português" },
+  { id: "it", label: "Italiano" },
+  { id: "nl", label: "Nederlands" },
+  { id: "hi", label: "हिन्दी" },
+  { id: "ar", label: "العربية" },
+  { id: "ja", label: "日本語" },
+  { id: "zh", label: "中文" },
+  { id: "ko", label: "한국어" },
+] as const;
+
+export type DemoLang = (typeof DEMO_LANGUAGES)[number]["id"];
+
+const DEMO_LANG_IDS = new Set<string>(DEMO_LANGUAGES.map((language) => language.id));
+
+export function isDemoLang(value: string): value is DemoLang {
+  return DEMO_LANG_IDS.has(value);
+}
+
 export interface DemoParams {
   addons: Set<DemoAddonId>;
   dir?: "rtl";
-  lang?: "de";
+  /** Absent for English. */
+  lang?: Exclude<DemoLang, "en">;
   readOnly: boolean;
   room: string | null;
   seed: boolean;
@@ -46,7 +71,7 @@ export function readDemoParams(search: string): DemoParams {
   return {
     addons: readAddons(search),
     dir: params.get("dir") === "rtl" ? "rtl" : undefined,
-    lang: params.get("lang") === "de" ? "de" : undefined,
+    lang: readLang(search),
     readOnly: params.get("readonly") === "1",
     room: params.get("room"),
     seed: params.get("seed") === "1",
@@ -65,6 +90,20 @@ export function toggleAddon(search: string, id: DemoAddonId): string {
   if (enabled.has(id)) enabled.delete(id);
   else enabled.add(id);
   writeAddons(params, enabled);
+  return params.toString();
+}
+
+function readLang(search: string): DemoParams["lang"] {
+  const raw = new URLSearchParams(search).get("lang");
+  if (!raw || raw === "en" || !isDemoLang(raw)) return undefined;
+  return raw;
+}
+
+/** Search string after choosing a language. English drops the param. */
+export function setLang(search: string, lang: DemoLang): string {
+  const params = new URLSearchParams(search);
+  if (lang === "en") params.delete("lang");
+  else params.set("lang", lang);
   return params.toString();
 }
 

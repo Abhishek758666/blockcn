@@ -66,29 +66,34 @@ function Card({ editor, item, canDecide }: { editor: Editor; item: SuggestionIte
   );
 }
 
-/** Suggestion cards. Rendered inside the comments sidebar when both add-ons are installed. */
-export function SuggestionCards({ className }: { className?: string }) {
+/** Suggestion cards. On the comments sidebar's Suggestions tab when both add-ons are installed. */
+export function SuggestionCards({ className, embedded = false }: { className?: string; embedded?: boolean }) {
   const editor = useEditorContext();
   const messages = useMessages(editor).suggestions;
   const headingId = useId();
   const items = useEditorState({ editor, selector: ({ editor: current }) => suggestionItems(current.state.doc) });
   const canDecide = editor.isEditable && !isEditorLocked(editor);
   if (!(editor.storage as { suggestions?: { options?: unknown } }).suggestions?.options) return null;
+  const bulk = items.length > 1 && canDecide ? (
+    <div className="flex gap-1">
+      <button type="button" className="rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" onClick={() => editor.commands.acceptAllSuggestions()}>
+        {messages.acceptAll}
+      </button>
+      <button type="button" className="rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" onClick={() => editor.commands.rejectAllSuggestions()}>
+        {messages.rejectAll}
+      </button>
+    </div>
+  ) : null;
   return (
-    <section aria-labelledby={headingId} data-blockcn-suggestions="" className={cn("flex flex-col gap-2 text-sm", className)}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 id={headingId} className="text-sm font-semibold">{messages.title}</h3>
-        {items.length > 1 && canDecide ? (
-          <div className="flex gap-1">
-            <button type="button" className="rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" onClick={() => editor.commands.acceptAllSuggestions()}>
-              {messages.acceptAll}
-            </button>
-            <button type="button" className="rounded-sm px-2 py-0.5 text-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" onClick={() => editor.commands.rejectAllSuggestions()}>
-              {messages.rejectAll}
-            </button>
-          </div>
-        ) : null}
-      </div>
+    <section aria-labelledby={embedded ? undefined : headingId} data-blockcn-suggestions="" className={cn("flex flex-col gap-2 text-sm", className)}>
+      {embedded ? (
+        bulk ? <div className="flex justify-end">{bulk}</div> : null
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <h3 id={headingId} className="text-sm font-semibold">{messages.title}</h3>
+          {bulk}
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="text-xs text-muted-foreground">{messages.empty}</p>
       ) : (

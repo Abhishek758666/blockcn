@@ -55,6 +55,10 @@
 
 - A whiteboard has a full-screen button. It opens the drawing in a dialog and writes the scene back when the dialog closes.
 - excalidraw-block 0.1.5: the full-screen whiteboard.
+- versions 0.2.2: Compare with in version history is a dropdown menu.
+- Comments and suggestions each have a tab in the sidebar when both add-ons are installed. Open and Resolved stay on the Comments tab.
+- comments 0.2.2: the sidebar tabs between comments and suggestions.
+- suggestions 0.1.6: suggestion cards omit their heading on the sidebar's Suggestions tab.
 - editor-core 0.1.17: "Full screen" and "Close full screen" in the message catalog.
 - Inside a column layout, the slash menu offers **Add column**, which adds an empty column beside the caret's column, evens the widths, and moves the caret into it (`insertColumnAfter`). Backspace in an empty column still removes it.
 - Suggesting mode: forward Delete walks forward through the text and extends one deletion instead of deleting the same character again. A deletion across paragraphs keeps them as paragraphs, along with any picture or rule inside, so Reject restores them and Accept joins them. A paste of several paragraphs into a paragraph is tracked, and rejecting it joins the paragraph again. Replace All is tracked.

@@ -19,14 +19,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    template: '%s · blockcn docs',
-    default: 'blockcn docs: a Notion-style editor for shadcn/ui',
+    template: '%s · Blockcn docs',
+    default: 'Blockcn docs: a Notion-style editor for shadcn/ui',
   },
   description:
     'Install a Notion-style block editor into your Next.js or React app with one shadcn command. Tables, media, Ask AI and real-time collaboration included.',
-  applicationName: 'blockcn docs',
+  applicationName: 'Blockcn docs',
   // Pages set their own title, description, URL and image; these are the shared defaults.
-  openGraph: { type: 'website', siteName: 'blockcn docs', locale: 'en_US' },
+  openGraph: { type: 'website', siteName: 'Blockcn docs', locale: 'en_US' },
   twitter: { card: 'summary_large_image' },
 };
 

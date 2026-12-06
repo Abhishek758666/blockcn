@@ -78,7 +78,7 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       ],
     },
 
-    heading(2, "Writing"),
+    heading(1, "Writing"),
     commands(["/text", "/h1", "/h2", "/h3"], "Start a paragraph or heading with "),
     paragraph([
       text("Text can be "),
@@ -112,9 +112,9 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       content: [text("Centered paragraph, for when a line deserves the spotlight.", [{ type: "italic" }])],
     },
 
-    heading(2, "Lists and tasks"),
+    heading(1, "Lists and tasks"),
     commands(["/bullet", "/numbered", "/todo"], "Make a list with "),
-    heading(3, "Launch checklist"),
+    heading(2, "Launch checklist"),
     {
       type: "taskList",
       content: [
@@ -147,7 +147,7 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       ],
     },
 
-    heading(2, "Callouts, toggles, quotes and code"),
+    heading(1, "Callouts, toggles, quotes and code"),
     commands(["/callout", "/toggle", "/quote", "/code", "/separator"], "Group and set apart content with "),
     {
       type: "callout",
@@ -175,7 +175,7 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
     },
     { type: "horizontalRule" },
 
-    heading(2, "Tables, columns and math"),
+    heading(1, "Tables, columns and math"),
     commands(["/table", "/columns", "/math", "/excalidraw"], "Lay out and calculate with "),
     {
       type: "table",
@@ -213,7 +213,7 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
     { type: "blockMath", attrs: { latex: "e^{i\\pi} + 1 = 0" } },
     { type: "excalidrawBlock" },
 
-    heading(2, "Media"),
+    heading(1, "Media"),
     commands(["/image", "/gallery", "/video", "/audio", "/file", "/link", "/embed"], "Bring in media with "),
     {
       type: "gallery",
@@ -252,7 +252,7 @@ export const DEFAULT_EDITOR_CONTENT: JSONContent = {
       attrs: { src: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3532.2192281806306!2d85.34623757526249!3d27.710516725352043!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb191aaaaaaaab%3A0x424c7d0a60df9091!2sPashupatinath%20Temple!5e0!3m2!1sen!2snp!4v1795792131560!5m2!1sen!2snp", width: 600, height: 450, style: "border:0;", allowfullscreen: "", loading: "lazy", referrerpolicy: "strict-origin-when-cross-origin" },
     },
 
-    heading(2, "Mentions, emoji and pages"),
+    heading(1, "Mentions, emoji and pages"),
     paragraph([
       text("Type "),
       text("@", [{ type: "code" }]),

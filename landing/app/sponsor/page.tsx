@@ -3,15 +3,15 @@ import { SponsorHero } from "@/components/Blocks/sponsor/SponsorHero";
 import { SponsorWall } from "@/components/Blocks/sponsor/SponsorWall";
 import { SponsorOtherWays } from "@/components/Blocks/sponsor/SponsorOtherWays";
 
-const title = "Sponsor blockcn";
+const title = "Sponsor Blockcn";
 const description =
-  "blockcn is free and MIT-licensed. Sponsor its development to keep the editor, its add-ons, and the docs maintained.";
+  "Blockcn is free and MIT-licensed. Sponsor its development to keep the editor, its add-ons, and the docs maintained.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/sponsor" },
-  openGraph: { type: "website", siteName: "blockcn", locale: "en_US", url: "/sponsor", title, description },
+  openGraph: { type: "website", siteName: "Blockcn", locale: "en_US", url: "/sponsor", title, description },
   twitter: { card: "summary_large_image", title, description },
 };
 

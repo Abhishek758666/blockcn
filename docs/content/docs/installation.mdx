@@ -8,7 +8,7 @@ icon: Package
   The [Quick start](/docs/quick-start) covers the same steps with less detail. This page explains what each step does.
 </Callout>
 
-blockcn is published as a shadcn registry at `https://blockcn.dev/r`. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a blockcn package.
+Blockcn is published as a shadcn registry at `https://blockcn.dev/r`. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a Blockcn package.
 
 ## Requirements
 
@@ -62,7 +62,7 @@ npx shadcn@latest init
 </Step>
 <Step>
 
-### Register the blockcn registry
+### Register the Blockcn registry
 
 Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/<item>` knows where to fetch from:
 
@@ -89,7 +89,7 @@ If you changed one of those components, `shadcn add` asks before replacing it (`
 Each build contains only its own library. The one file that differs between them is `src/components/editor/kit.tsx`: it renders your components with that library's API (how a trigger wraps a button, menus and their checkbox and radio items, where focus goes when a popup closes, the direction provider). The slash menu and Ask AI list use no component library at all (`EditorList.tsx`), so they behave the same everywhere. Everything else is the same code.
 
 <Callout title="Base UI: TS6133 in scroll-area.tsx">
-  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not blockcn's.
+  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not Blockcn's.
 </Callout>
 
 </Step>

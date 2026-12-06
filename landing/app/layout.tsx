@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const title = "blockcn — Notion-style block editor for shadcn/ui";
+const title = "Blockcn — Notion-style block editor for shadcn/ui";
 const description =
   "A Notion-style block editor built on Tiptap and shadcn/ui, with Ask AI and real-time collaboration. Install it with one command and own every line.";
 
@@ -30,9 +30,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title,
   description,
-  applicationName: "blockcn",
+  applicationName: "Blockcn",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: "blockcn", locale: "en_US", url: "/", title, description },
+  openGraph: { type: "website", siteName: "Blockcn", locale: "en_US", url: "/", title, description },
   twitter: { card: "summary_large_image", title, description },
 };
 
@@ -50,13 +50,13 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
-      name: "blockcn",
+      name: "Blockcn",
       description,
       inLanguage: "en",
     },
     {
       "@type": "SoftwareSourceCode",
-      name: "blockcn",
+      name: "Blockcn",
       description,
       url: SITE_URL,
       codeRepository: GITHUB_URL,

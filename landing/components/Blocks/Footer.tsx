@@ -100,7 +100,7 @@ export const Footer = () => {
                Open source, MIT licensed
               </Text>
               <Text variant="heading2" className="text-white">
-                Keep blockcn free for everyone
+                Keep Blockcn free for everyone
               </Text>
               <Text variant="base" className="text-white">
                 Sponsorships pay for new blocks, docs, and the time to fix your
@@ -133,11 +133,11 @@ export const Footer = () => {
           <Link
             href="/"
             className="inline-flex items-center gap-2"
-            aria-label="blockcn home"
+            aria-label="Blockcn home"
           >
             <Logo size={28} />
             <span className="text-xl font-semibold tracking-tight text-foreground">
-              blockcn
+              Blockcn
             </span>
           </Link>
           <Text
@@ -197,7 +197,7 @@ export const Footer = () => {
           variant="sm"
           className="font-normal text-muted-foreground dark:text-muted-foreground"
         >
-          © {new Date().getFullYear()} blockcn · MIT License · Built with Tiptap
+          © {new Date().getFullYear()} Blockcn · MIT License · Built with Tiptap
           and shadcn/ui
         </Text>
         <Text

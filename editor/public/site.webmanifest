@@ -1,7 +1,7 @@
 {
-  "name": "blockcn playground",
-  "short_name": "blockcn",
-  "description": "Try blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui.",
+  "name": "Blockcn playground",
+  "short_name": "Blockcn",
+  "description": "Try Blockcn in your browser: a Notion-style block editor built on Tiptap and shadcn/ui.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

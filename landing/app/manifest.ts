@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "blockcn — Notion-style block editor for shadcn/ui",
-    short_name: "blockcn",
+    name: "Blockcn — Notion-style block editor for shadcn/ui",
+    short_name: "Blockcn",
     description:
       "A Notion-style block editor built on Tiptap and shadcn/ui. Install it with one command and own every line.",
     start_url: "/",

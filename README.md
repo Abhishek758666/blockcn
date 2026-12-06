@@ -1,4 +1,4 @@
-# blockcn
+# Blockcn
 
 A Notion-style block editor for React, built on Tiptap and distributed as a [shadcn](https://ui.shadcn.com) registry. `shadcn add` copies the source into your project, so you own and can change every file. There is no npm package.
 
@@ -32,7 +32,7 @@ npx shadcn@latest add @blockcn/editor-shell
 | `landing/` | Landing page |
 | `templates/addon/` | Starter for community add-ons |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to work on blockcn itself.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to work on Blockcn itself.
 
 ## License
 

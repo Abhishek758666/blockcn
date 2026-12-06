@@ -59,7 +59,7 @@ export const EditorPage = memo(function EditorPage({
             <h2 data-i18n-ignore="" className="sr-only">Playground controls</h2>
             <div data-i18n-ignore="" className="flex items-center gap-2 select-none">
               <BrandMark />
-              <span className="font-semibold tracking-tight">blockcn</span>
+              <span className="font-semibold tracking-tight">Blockcn</span>
               <span className="rounded-full border px-2 py-0.5 text-[0.7rem] whitespace-nowrap text-muted-foreground">
                 Playground
               </span>

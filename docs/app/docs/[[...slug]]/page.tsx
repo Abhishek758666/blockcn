@@ -28,8 +28,8 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     url: `${siteUrl}${page.url}`,
     image: `${siteUrl}${getPageImageUrl(page).url}`,
     inLanguage: 'en',
-    isPartOf: { '@type': 'WebSite', name: 'blockcn docs', url: `${siteUrl}/docs` },
-    about: { '@type': 'SoftwareSourceCode', name: 'blockcn', codeRepository: `https://github.com/${gitConfig.user}/${gitConfig.repo}` },
+    isPartOf: { '@type': 'WebSite', name: 'Blockcn docs', url: `${siteUrl}/docs` },
+    about: { '@type': 'SoftwareSourceCode', name: 'Blockcn', codeRepository: `https://github.com/${gitConfig.user}/${gitConfig.repo}` },
   };
 
   return (
@@ -72,7 +72,7 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
     url: getPageImageUrl(page).url,
     width: 1200,
     height: 630,
-    alt: `${page.data.title} · blockcn docs`,
+    alt: `${page.data.title} · Blockcn docs`,
   };
 
   // openGraph and twitter replace the layout's objects (metadata merges shallowly), so repeat the shared fields.
@@ -82,16 +82,16 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
     alternates: { canonical: page.url },
     openGraph: {
       type: 'article',
-      siteName: 'blockcn docs',
+      siteName: 'Blockcn docs',
       locale: 'en_US',
       url: page.url,
-      title: `${page.data.title} · blockcn docs`,
+      title: `${page.data.title} · Blockcn docs`,
       description: page.data.description,
       images: [image],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${page.data.title} · blockcn docs`,
+      title: `${page.data.title} · Blockcn docs`,
       description: page.data.description,
       images: [image],
     },

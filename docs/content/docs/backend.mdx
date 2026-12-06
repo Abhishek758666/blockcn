@@ -70,7 +70,7 @@ UPLOADS_ALLOW_ANONYMOUS=true
 | `AI_MAX_CONTEXT_CHARS` | No | Document context is trimmed to this. Defaults to `8000`. |
 | `AI_MAX_BODY` | No | Largest JSON body. Defaults to `64kb`. |
 | `AI_RATE_LIMIT` / `AI_RATE_LIMIT_WINDOW_MS` | No | Requests per IP per window. Default `20` per `60000` ms; over the limit returns `429`. |
-| `CORS_ORIGINS` | No | Comma-separated browser origins allowed to call the server, or `*`. Unset allows `localhost` and the blockcn sites (`playground.blockcn.dev`, `blockcn.dev`, `www.blockcn.dev`). A set value replaces that list. |
+| `CORS_ORIGINS` | No | Comma-separated browser origins allowed to call the server, or `*`. Unset allows `localhost` and the Blockcn sites (`playground.blockcn.dev`, `blockcn.dev`, `www.blockcn.dev`). A set value replaces that list. |
 | `TRUST_PROXY` | No | Behind a reverse proxy, so rate limits see client IPs. `true` or `false`, a number of proxy hops (e.g. `1`), or a comma-separated list of proxy IPs and subnets (`10.0.0.0/8, loopback`; `linklocal` and `uniquelocal` also work). An invalid value stops the server at startup with a message naming it. Prefer a hop count or a list over `true`, which trusts any `X-Forwarded-For`. |
 | `PORT` | No | Defaults to `8001`. HTTP and WebSocket share it. |
 | `COLLAB_SECRET` | For collaboration | HS256 key, 32+ characters, for room tokens. See [Authentication](/docs/collaboration#authentication). |
@@ -133,7 +133,7 @@ createMediaExtensions({
 
 In this repo's demo app, set `VITE_UPLOAD_URL=http://localhost:8001/api/upload` in `editor/.env.local` instead.
 
-Browsers on `localhost` and the blockcn sites can call the server directly. For any other origin, list it in `CORS_ORIGINS`. The server exposes the `X-Blockcn-Stream` response header to those origins; if you put your own proxy or CORS layer in front, expose it too (`Access-Control-Expose-Headers: X-Blockcn-Stream`), or cross-origin clients can't tell a cut-off answer from a finished one. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint. The demo app's Vite dev server already proxies `/api` to port 8001.
+Browsers on `localhost` and the Blockcn sites can call the server directly. For any other origin, list it in `CORS_ORIGINS`. The server exposes the `X-Blockcn-Stream` response header to those origins; if you put your own proxy or CORS layer in front, expose it too (`Access-Control-Expose-Headers: X-Blockcn-Stream`), or cross-origin clients can't tell a cut-off answer from a finished one. In Next.js you can also proxy `/api/ai` to the server and leave `AskAI` on its default endpoint. The demo app's Vite dev server already proxies `/api` to port 8001.
 
 </Step>
 </Steps>

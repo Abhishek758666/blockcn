@@ -3,7 +3,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 
 /** The playground's cover image, served from `public/`. */
-export const DEMO_COVER_SRC = `${import.meta.env.BASE_URL}blockcn-cover.webp`;
+export const DEMO_COVER_SRC = `${import.meta.env.BASE_URL}/og.png`;
 
 /**
  * The playground's starter document: the library's DEFAULT_EDITOR_CONTENT
@@ -17,7 +17,7 @@ export const DEMO_EDITOR_CONTENT: JSONContent = {
       type: "image",
       attrs: {
         src: DEMO_COVER_SRC,
-        alt: "blockcn: the block editor you own, built on Tiptap and shadcn/ui",
+        alt: "Blockcn: the block editor you own, built on Tiptap and shadcn/ui",
       },
     },
     ...(DEFAULT_EDITOR_CONTENT.content ?? []),

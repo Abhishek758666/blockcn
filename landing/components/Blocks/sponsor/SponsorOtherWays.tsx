@@ -14,7 +14,7 @@ import { GITHUB_URL, SITE_URL, SPONSOR_PLATFORM, SPONSOR_URL } from "@/lib/site"
 const ways: { title: string; description: string; href: string; icon: LucideIcon }[] = [
   {
     title: "Star the repo",
-    description: "Stars help other developers find blockcn.",
+    description: "Stars help other developers find Blockcn.",
     href: GITHUB_URL,
     icon: Star,
   },
@@ -34,7 +34,7 @@ const ways: { title: string; description: string; href: string; icon: LucideIcon
     title: "Spread the word",
     description: "Post what you built with it.",
     href: `https://x.com/intent/post?text=${encodeURIComponent(
-      `I'm using blockcn, a Notion-style block editor for shadcn/ui → ${SITE_URL}`,
+      `I'm using Blockcn, a Notion-style block editor for shadcn/ui → ${SITE_URL}`,
     )}`,
     icon: Share2,
   },
@@ -77,7 +77,7 @@ export function SponsorOtherWays() {
 
       <div className="flex flex-col items-center gap-4 border-t px-6 py-16 text-center">
         <Text variant="heading2" className="mx-auto">
-          Ready to back blockcn?
+          Ready to back Blockcn?
         </Text>
         <Text variant="base" className="max-w-md">
           Any amount helps. Pay in a minute on {SPONSOR_PLATFORM}, one-time or

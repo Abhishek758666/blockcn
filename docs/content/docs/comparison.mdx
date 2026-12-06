@@ -1,6 +1,6 @@
 ---
 title: Comparison
-description: How blockcn compares with BlockNote, Novel, Plate, Lexical, and Tiptap's templates, as of 15 October 2026.
+description: How Blockcn compares with BlockNote, Novel, Plate, Lexical, and Tiptap's templates, as of 15 October 2026.
 icon: Scale
 ---
 
@@ -8,7 +8,7 @@ Checked on **15 October 2026**. Figures for other projects are from the pages li
 
 ## What was measured here
 
-The blockcn demo entry from `pnpm --dir editor build` on this date was `index-9DjVs-MA.js`, **362.01 KB gzip** (Vite 8). That entry is the editor plus the demo shell. The CSS file was 37.11 KB gzip and is not in that number. KaTeX (about 77 KB gzip) and the whiteboard load as separate chunks. Collaboration loads only when the URL has `?room=`.
+The Blockcn demo entry from `pnpm --dir editor build` on this date was `index-9DjVs-MA.js`, **362.01 KB gzip** (Vite 8). That entry is the editor plus the demo shell. The CSS file was 37.11 KB gzip and is not in that number. KaTeX (about 77 KB gzip) and the whiteboard load as separate chunks. Collaboration loads only when the URL has `?room=`.
 
 A fresh Vite app after `shadcn add` of every registry item, measured by `scripts/check-registry-install.mjs` in this repo on this date, was **390.12 KB gzip** for both the radix and base presets. React is inside that app. The gate has since been re-baselined to 432 KB (measured ~425 KB on 2026-11-29 after `radix-ui` caret alignment).
 
@@ -18,7 +18,7 @@ These numbers are not comparable, one for one, with a package measured without R
 
 | | How you install it | License, as stated by the project |
 | --- | --- | --- |
-| blockcn | shadcn registry. `shadcn add` copies source into your repo. There is no blockcn npm package. | MIT. [LICENSE](https://github.com/Abhishek758666/blockcn/blob/main/LICENSE). The code `shadcn add` copies into your repo is yours to change and ship, including in closed-source and commercial apps. |
+| Blockcn | shadcn registry. `shadcn add` copies source into your repo. There is no Blockcn npm package. | MIT. [LICENSE](https://github.com/Abhishek758666/blockcn/blob/main/LICENSE). The code `shadcn add` copies into your repo is yours to change and ship, including in closed-source and commercial apps. |
 | [BlockNote](https://www.blocknotejs.org/pricing) | npm packages (`@blocknote/react` 0.55.0 on npm, about 10 days before this date). | Core, including collaboration and comments: MPL-2.0. XL packages (`@blocknote/xl-*`: AI, columns, exporters): GPL-3.0, or a commercial license for closed source. [Pricing](https://www.blocknotejs.org/pricing), [npm](https://www.npmjs.com/package/@blocknote/react). |
 | [Novel](https://github.com/steven-tey/novel) | npm package `novel` 1.0.2, last published 18 January 2025. Depends on Tiptap 2.11. | Apache-2.0. [GitHub license](https://github.com/steven-tey/novel/blob/main/LICENSE), [npm](https://www.npmjs.com/package/novel). |
 | [Plate](https://platejs.org/docs) | `platejs` and `@platejs/*` packages, plus Plate UI copied in through the shadcn CLI. | MIT for the repository, unless a package directory says otherwise. [`@platejs/yjs` 53.0.0](https://registry.npmjs.org/@platejs/yjs) (23 April 2026) is MIT. [Repo license](https://github.com/udecode/plate/blob/HEAD/LICENSE). |
@@ -31,7 +31,7 @@ Plate also sells [Plate Plus](https://pro.platejs.org/) (personal €299, teams 
 
 ## Styling
 
-blockcn's CSS ships in the copied source and reads `--blockcn-*` variables that fall back to shadcn tokens. You edit that file.
+Blockcn's CSS ships in the copied source and reads `--blockcn-*` variables that fall back to shadcn tokens. You edit that file.
 
 Plate UI is also copied source, and the Plate docs say the UI layer stays in your app. BlockNote, Novel, and Lexical publish components or a headless core as packages; how much of the paint you own depends on the package. Tiptap's open-source editor is headless. Its templates include UI under the Pro license. **Not confirmed** from these pages: whether BlockNote or Novel expect you to restyle by overriding a package stylesheet or by forking.
 
@@ -39,7 +39,7 @@ Plate UI is also copied source, and the Plate docs say the UI layer stays in you
 
 | | Collaboration | AI | Accessibility | RTL | i18n |
 | --- | --- | --- | --- | --- | --- |
-| blockcn | Yjs, in the `collaboration` registry item. The example server in this repo is the reference backend. | Client only. You point it at your endpoint. | axe-core and keyboard tests in this repo. Not a WCAG certification. | `dir`, logical CSS, and an end-to-end check for `?dir=rtl`. | One English catalog. Pass a partial object to translate it. |
+| Blockcn | Yjs, in the `collaboration` registry item. The example server in this repo is the reference backend. | Client only. You point it at your endpoint. | axe-core and keyboard tests in this repo. Not a WCAG certification. | `dir`, logical CSS, and an end-to-end check for `?dir=rtl`. | One English catalog. Pass a partial object to translate it. |
 | BlockNote | Yjs, included in the MPL core. [Homepage](https://www.blocknotejs.org/). | `@blocknote/xl-ai`, GPL-3.0 or commercial. [AI docs](https://www.blocknotejs.org/docs/features/ai). | **Not confirmed** on the pages checked. | **Not confirmed.** | **Not confirmed.** |
 | Novel | **Not described** in the README checked this date. | OpenAI completions through the Vercel AI SDK, in the [README](https://github.com/steven-tey/novel/blob/main/README.md). | **Not confirmed.** | **Not confirmed.** | **Not confirmed.** |
 | Plate | `@platejs/yjs` (Hocuspocus and WebRTC). [Docs](https://platejs.org/docs/yjs). | Described in the [introduction](https://platejs.org/docs). Plate Plus adds an AI template. | **Not confirmed.** | **Not confirmed** for Plate's own editor CSS. shadcn's CLI can rewrite physical classes to logical ones ([January 2026 changelog](https://ui.shadcn.com/docs/changelog/2026-01-rtl)); that does not by itself say the editor is RTL. | **Not confirmed.** |
@@ -50,8 +50,8 @@ Plate UI is also copied source, and the Plate docs say the UI layer stays in you
 
 | | Figure | What it includes | Source |
 | --- | --- | --- | --- |
-| blockcn demo entry | 362.01 KB gzip | Editor and demo shell. CSS, KaTeX, whiteboard, and collaboration are other files. React is in the app. | This repo, 15 October 2026. |
-| blockcn after `shadcn add` | 390.12 KB gzip | Vite app with every registry item. React included. | `scripts/check-registry-install.mjs` in this repo. |
+| Blockcn demo entry | 362.01 KB gzip | Editor and demo shell. CSS, KaTeX, whiteboard, and collaboration are other files. React is in the app. | This repo, 15 October 2026. |
+| Blockcn after `shadcn add` | 390.12 KB gzip | Vite app with every registry item. React included. | `scripts/check-registry-install.mjs` in this repo. |
 | BlockNote | 386.1 KB gzip | `@blocknote/react` 0.54.2 plus `@blocknote/mantine` and Mantine. React external. CSS excluded. | [EditorStack](https://www.editorstack.cc/libraries/blocknote), last verified 17 September 2026. npm has since published 0.55.0, which this figure does not cover. |
 | Lexical core | 61.5 KB min+gzip | The `lexical` package alone, not a toolbar, slash menu, or block UI. | [bundlephobia.com/package/lexical](https://bundlephobia.com/package/lexical), read 15 October 2026. The page did not show the version in the excerpt saved here. |
 | Novel, Plate, Tiptap template | **Not confirmed** | No measurement from the project pages checked this date. | |

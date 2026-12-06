@@ -393,7 +393,7 @@ export {
   CommentsLayer,
 } from "./components/editor/comments/CommentsLayer";
 export {
-  /** Every anchored thread, open or resolved; works read-only. @category comments */
+  /** Every anchored thread, open or resolved; works read-only. With suggestions installed, Comments and Suggestions are separate tabs. @category comments */
   CommentsSidebar,
 } from "./components/editor/comments/CommentsSidebar";
 export {

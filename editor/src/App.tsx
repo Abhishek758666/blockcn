@@ -47,7 +47,11 @@ function LocalEditorPage() {
   const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
   // Saved in the toggle handler before the URL changes, so a rebuilt editor keeps what was just typed.
   const snapshot = `${params.readOnly}:${DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}`;
-  const content = useMemo(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT, [snapshot]);
+  const content = useMemo(() => {
+    // snapshot is the cache key: the saved document is re-read when add-ons or read-only change.
+    void snapshot;
+    return loadDemo("local") ?? DEMO_EDITOR_CONTENT;
+  }, [snapshot]);
   const editor = useEditor(
     { extensions: kit.extensions, content, editable: !params.readOnly },
     [kit.extensions, params.readOnly],

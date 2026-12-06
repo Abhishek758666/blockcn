@@ -5,8 +5,6 @@ import { DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 /** The playground's cover image, served from `public/`. */
 export const DEMO_COVER_SRC = `${import.meta.env.BASE_URL}/og.webp`;
 
-
-console.log(DEMO_COVER_SRC);
 /**
  * The playground's starter document: the library's DEFAULT_EDITOR_CONTENT
  * with a cover image on top. The cover is a file of this site, so it stays out

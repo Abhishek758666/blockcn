@@ -1,7 +1,25 @@
 import { useState, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Check, ChevronDown, Link2, Users } from "lucide-react";
+import {
+  ArrowRightLeft,
+  AtSign,
+  Check,
+  ChevronDown,
+  Columns2,
+  GitPullRequest,
+  History,
+  Image as ImageIcon,
+  Link2,
+  ListTree,
+  MessageSquare,
+  PenLine,
+  Sigma,
+  Sparkles,
+  Table,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,6 +42,7 @@ import {
   setLang,
   toggleAddon,
   toggleParam,
+  type DemoAddonId,
   type DemoLang,
 } from "@/demo/params";
 import { saveDemo } from "@/demo/storage";
@@ -65,16 +84,12 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
       data-i18n-ignore=""
       className="flex w-full min-w-0 flex-col gap-7"
     >
-      <Row label="Add-ons">
-        {DEMO_ADDON_IDS.map((id) => (
-          <Chip key={id} on={params.addons.has(id)} onClick={() => go(toggleAddon(window.location.search, id))}>
-            {demoAddonLabel(id)}
-          </Chip>
-        ))}
-        <Chip on={params.dir === "rtl"} onClick={() => go(toggleParam(window.location.search, "dir", "rtl"))}>
-          RTL
-        </Chip>
-      </Row>
+      <AddonList
+        on={params.addons}
+        rtl={params.dir === "rtl"}
+        onToggle={(id) => go(toggleAddon(window.location.search, id))}
+        onRtl={() => go(toggleParam(window.location.search, "dir", "rtl"))}
+      />
       <Row label="Language">
         <LanguageMenu lang={params.lang ?? "en"} onPick={(lang) => go(setLang(window.location.search, lang))} />
       </Row>
@@ -98,6 +113,99 @@ export function DemoBar({ editor, storageId }: { editor: EditorInstance | null; 
         )}
       </section>
     </div>
+  );
+}
+
+const ADDON_ICONS: Record<DemoAddonId, LucideIcon> = {
+  media: ImageIcon,
+  excalidraw: PenLine,
+  ai: Sparkles,
+  columns: Columns2,
+  math: Sigma,
+  mentions: AtSign,
+  toc: ListTree,
+  comments: MessageSquare,
+  versions: History,
+  suggestions: GitPullRequest,
+  table: Table,
+};
+
+/** Grouped so the sidebar lists add-ons by what they do, instead of a wrap of chips. */
+const ADDON_GROUPS: { label: string; ids: DemoAddonId[] }[] = [
+  { label: "Writing", ids: ["table", "columns", "math", "toc", "ai"] },
+  { label: "Media", ids: ["media", "excalidraw"] },
+  { label: "Review", ids: ["comments", "suggestions", "mentions", "versions"] },
+];
+
+function AddonList({
+  on,
+  rtl,
+  onToggle,
+  onRtl,
+}: {
+  on: Set<DemoAddonId>;
+  rtl: boolean;
+  onToggle: (id: DemoAddonId) => void;
+  onRtl: () => void;
+}) {
+  const enabled = DEMO_ADDON_IDS.filter((id) => on.has(id)).length;
+  const summary = enabled === DEMO_ADDON_IDS.length ? "All on" : `${enabled} of ${DEMO_ADDON_IDS.length}`;
+  return (
+    <section className="flex min-w-0 flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Add-ons</h2>
+        <p className="text-xs text-muted-foreground">{summary}</p>
+      </div>
+      <div className="flex max-h-44 flex-col gap-3 pt-2 overflow-y-auto rounded-lg bg-card lg:max-h-none">
+        {ADDON_GROUPS.map((group) => (
+          <div key={group.label} className="flex flex-col gap-0.5">
+            <p className="text-[0.65rem] border-t pt-2 font-medium tracking-wide text-muted-foreground uppercase">{group.label}</p>
+            {group.ids.map((id) => (
+              <AddonSwitch key={id} icon={ADDON_ICONS[id]} on={on.has(id)} onClick={() => onToggle(id)}>
+                {demoAddonLabel(id)}
+              </AddonSwitch>
+            ))}
+          </div>
+        ))}
+        <div className="flex flex-col gap-0.5 border-t pt-2">
+          <p className="text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">Direction</p>
+          <AddonSwitch icon={ArrowRightLeft} on={rtl} onClick={onRtl}>
+            Right to left
+          </AddonSwitch>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AddonSwitch({
+  icon: Icon,
+  on,
+  onClick,
+  children,
+}: {
+  icon: LucideIcon;
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onClick}
+      className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-start text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <Icon aria-hidden className={cn("size-3.5 shrink-0", on ? "text-foreground" : "text-muted-foreground")} />
+      <span className={cn("min-w-0 flex-1 truncate", on ? "text-foreground" : "text-muted-foreground")}>{children}</span>
+      <span
+        aria-hidden
+        className={cn("relative h-4 w-7 shrink-0 rounded-full transition-colors", on ? "bg-primary" : "bg-muted-foreground/25")}
+      >
+        <span className={cn("absolute top-0.5 size-3 rounded-full bg-background shadow-sm transition-transform", on ? "start-3.5" : "start-0.5")} />
+      </span>
+    </button>
   );
 }
 

@@ -15,8 +15,7 @@ import {
   EXCALIDRAW_SLASH_CATEGORY,
   type JSONContent,
 } from "@blockcn/editor";
-import { CopyCommand } from "./copy-command";
-import { installCommand } from "@/lib/registry";
+import { ComingSoon } from "./coming-soon";
 
 const extensions = [
   ...createEditorExtensions({
@@ -74,10 +73,7 @@ export function HeroEditor() {
           </div>
         </div>
         <div className="flex items-center gap-2 border-b border-black/8 bg-background px-3 py-1.5 backdrop-blur-md ">
-          <CopyCommand
-            command={installCommand("editor-shell")}
-            className="h-8 min-w-0 flex-1 rounded-md  bg-white px-3 py-0 shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:border-black/15 hover:shadow-none dark:border-white/10 dark:bg-[#1c1c1e]"
-          />
+          <ComingSoon className="h-8 min-w-0 flex-1 rounded-md bg-white px-3 py-0 shadow-[0_1px_0_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-[#1c1c1e]" />
           <div className="shrink-0">
             <ExportMenu />
           </div>

@@ -76,8 +76,8 @@ const Hero = () => {
             <motion.div variants={itemVariants}>
               <Text variant="base" className="text-center">
                 Blocks, tables, media, whiteboards, AI, and real-time
-                collaboration installed directly into your repo with one shadcn
-                command. No SDK. No lock-in.
+                collaboration, installed into your repo. No SDK. No lock-in.
+                Install is coming soon.
               </Text>
             </motion.div>
 

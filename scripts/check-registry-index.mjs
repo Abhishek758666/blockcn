@@ -18,13 +18,9 @@ function escapeMdx(text) {
     .join("");
 }
 
-function install(name) {
-  return `npx shadcn@latest add @blockcn/${name}`;
-}
-
 const rows = registry.items.map((item) => {
   const version = item.meta?.version ?? "";
-  return `| \`${item.name}\` | ${version} | \`${install(item.name)}\` |`;
+  return `| \`${item.name}\` | ${version} | Coming soon |`;
 });
 
 const sections = registry.items.flatMap((item) => [
@@ -32,21 +28,23 @@ const sections = registry.items.flatMap((item) => [
   "",
   escapeMdx(item.description ?? ""),
   "",
-  "```npm",
-  install(item.name),
-  "```",
+  "Coming soon.",
   "",
 ]);
 
 const page = `---
 title: Registry
-description: First-party registry items and the command that installs each one.
+description: First-party registry items. Install is coming soon.
 icon: Library
 ---
 
-Each row is one item in \`editor/registry.json\`. The command copies that item and the items it lists as registry dependencies. This page is generated from the registry. \`pnpm --dir editor typecheck\` fails when the two drift.
+<Callout title="Coming soon">
+  Install is not available yet. The editor is still in development.
+</Callout>
 
-The commands use the \`@blockcn\` namespace. Register it once in \`components.json\`:
+Each row is one item in \`editor/registry.json\`. Install is coming soon. This page is generated from the registry. \`pnpm --dir editor typecheck\` fails when the two drift.
+
+When install opens, the commands will use the \`@blockcn\` namespace. Register it once in \`components.json\`:
 
 \`\`\`json title="components.json"
 {

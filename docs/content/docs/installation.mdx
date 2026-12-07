@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: What the shadcn registry will install, where the files go, and what your project needs. Install is coming soon.
+description: What the shadcn registry installs, where the files go, and what your project needs.
 icon: Package
 ---
 
@@ -8,7 +8,7 @@ icon: Package
   The [Quick start](/docs/quick-start) covers the same steps with less detail. This page explains what each step does.
 </Callout>
 
-Blockcn will be published as a shadcn registry at `https://blockcn.dev/r`. Install is coming soon. `shadcn add` will copy source files into your repo and install the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a Blockcn package.
+Blockcn is published as a shadcn registry at `https://blockcn.dev/r`. On a staging deploy, the same path is that site's `/r`, so `shadcn add` installs the staging build. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a Blockcn package.
 
 ## Requirements
 
@@ -55,9 +55,9 @@ There is no server render step, so you can mount the editor directly.
 
 ### Initialize shadcn
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest init
+```
 
 </Step>
 <Step>
@@ -66,13 +66,7 @@ There is no server render step, so you can mount the editor directly.
 
 Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/<item>` knows where to fetch from:
 
-```json title="components.json"
-{
-  "registries": {
-    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
-  }
-}
-```
+<RegistryConfig />
 
 Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
 
@@ -97,9 +91,9 @@ Each build contains only its own library. The one file that differs between them
 
 ### Add the editor
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/editor-shell
+```
 
 `editor-shell` pulls in its dependencies automatically:
 
@@ -117,9 +111,9 @@ Each build contains only its own library. The one file that differs between them
 
 Each add-on is its own registry item. Add the ones you need:
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/<item>
+```
 
 | Item | Adds | Docs |
 | --- | --- | --- |
@@ -199,6 +193,6 @@ Mermaid, which the whiteboard uses, imports KaTeX 0.16. The math add-on imports 
 
 ## Updating
 
-Install is coming soon. When it is available, run the same `shadcn add` command again to pull the latest version. shadcn asks before overwriting each file you've changed, so review the diff with git before accepting.
+Run the same `shadcn add` command again to pull the latest version. shadcn asks before overwriting each file you've changed, so review the diff with git before accepting.
 
 Next: [render the basic editor](/docs/basic).

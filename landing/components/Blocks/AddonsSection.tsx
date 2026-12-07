@@ -1,5 +1,6 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
+import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -63,14 +64,14 @@ export function AddonsSection() {
             variant="outline"
             className="mb-6 border-white/40 bg-white/10 text-white backdrop-blur"
           >
-            Coming soon
+            Free to install
           </Badge>
           <Text variant="heading2" className="mx-auto text-white">
             Install only what you need
           </Text>
           <Text variant="base" className="text-white/80 dark:text-white/75">
             Start with the editor, then add tables, AI, and collaboration as
-            your product needs them. Every add-on will be one command — and once
+            your product needs them. Every add-on is one command — and once
             it&apos;s installed, it&apos;s your code.
           </Text>
           {/*           <Text variant="sm" className="mt-4 font-normal text-white/70 dark:text-white/70">
@@ -132,7 +133,10 @@ export function AddonsSection() {
                   ))}
                 </ul>
 
-                <ComingSoon className="mt-auto min-w-0" />
+                <CopyCommand
+                  command={installCommand(entry.item)}
+                  className="mt-auto min-w-0"
+                />
               </div>
             ))}
           </div>

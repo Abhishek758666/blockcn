@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 
 const title = "Blockcn — Notion-style block editor for shadcn/ui";
 const description =
-  "A Notion-style block editor built on Tiptap and shadcn/ui, with Ask AI and real-time collaboration. Install is coming soon.";
+  "A Notion-style block editor built on Tiptap and shadcn/ui, with Ask AI and real-time collaboration. Install it with one command and own every line.";
 
 // The favicon, icons, manifest, and Open Graph/Twitter images are files in app/;
 // metadataBase makes their URLs absolute.

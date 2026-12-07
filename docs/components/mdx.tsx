@@ -21,6 +21,7 @@ import {
 import type { ComponentProps } from 'react';
 import type { MDXComponents } from 'mdx/types';
 import { cn } from '@/lib/cn';
+import { RegistryConfig } from '@/components/registry-config';
 
 // Icons available inside MDX, e.g. <Card icon={<Rocket />} … />
 const icons = { BookOpen, Code2, Package, PenTool, Rocket, Save, Server, Sparkles, Table2, Users, Wrench };
@@ -53,6 +54,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Tab,
     Tabs,
     TypeTable,
+    RegistryConfig,
     ...components,
   } satisfies MDXComponents;
 }

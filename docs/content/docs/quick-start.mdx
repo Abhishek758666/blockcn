@@ -1,10 +1,10 @@
 ---
 title: Quick start
-description: The shortest path to a working editor. Install is coming soon.
+description: Go from an empty project to a working block editor in about five minutes.
 icon: Rocket
 ---
 
-This page is the shortest path to a working editor. Install is coming soon. Each step links to a longer explanation if you need it.
+This page is the shortest path to a working editor. Each step links to a longer explanation if you need it.
 
 <Callout title="Before you start">
   You need Node.js 20+ and a React app on **Tailwind CSS v4** with a `src/` directory. If you already have one, skip step 1.
@@ -42,9 +42,9 @@ Then follow the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite
 
 ### Initialize shadcn
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest init
+```
 
 This adds your theme tokens, `tw-animate-css` and `src/lib/utils.ts`. The editor is styled with these tokens.
 
@@ -55,13 +55,7 @@ This adds your theme tokens, `tw-animate-css` and `src/lib/utils.ts`. The editor
 
 Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/<item>` knows where to fetch from:
 
-```json title="components.json"
-{
-  "registries": {
-    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
-  }
-}
-```
+<RegistryConfig />
 
 Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
 
@@ -70,9 +64,9 @@ Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn
 
 ### Add the editor
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/editor-shell
+```
 
 This copies the editor into `src/` and installs Tiptap and the other packages it needs.
 

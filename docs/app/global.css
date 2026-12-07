@@ -6,17 +6,41 @@
    doesn't recognize yet and warns about on every build. Skip generating it. */
 @source not inline('[&_::highlight(fd-search)]:{underline,text-fd-primary}');
 
-/* blockcn brand: same primary blue as the landing page */
+/* blockcn brand: same primary blue as the landing page.
+   Neutrals: a clean page with panels a half-step off it. Fumadocs' neutral
+   preset makes cards darker than the page (94.7% on 96%), which reads muddy. */
 :root {
   --color-fd-primary: #437cfc;
   --color-fd-primary-foreground: #ffffff;
   --color-fd-ring: #437cfc;
+
+  --color-fd-background: #ffffff;
+  --color-fd-card: #fafafa;
+  --color-fd-popover: #ffffff;
+  --color-fd-muted: #f4f4f5;
+  --color-fd-secondary: #f4f4f5;
+  --color-fd-accent: #f0f0f2;
+  --color-fd-border: #e8e8eb;
 }
 
 .dark {
   --color-fd-primary: #6b98ff;
   --color-fd-primary-foreground: #0a0a0a;
   --color-fd-ring: #6b98ff;
+
+  --color-fd-background: #0a0a0b;
+  --color-fd-card: #111113;
+  --color-fd-popover: #111113;
+  --color-fd-muted: #18181b;
+  --color-fd-secondary: #18181b;
+  --color-fd-accent: #1f1f23;
+  --color-fd-border: #232327;
+}
+
+/* Fumadocs lifts the dark sidebar's muted/secondary; keep it in our scale */
+.dark #nd-sidebar {
+  --color-fd-muted: #18181b;
+  --color-fd-secondary: #18181b;
 }
 
 @theme {
@@ -45,7 +69,7 @@ html > body[data-scroll-locked] {
    inset: a light top highlight plus a faint inner shade, so they read as
    gently recessed panels instead of flat outlined boxes. */
 :root {
-  --bc-surface-border: color-mix(in oklab, var(--color-fd-border) 80%, transparent);
+  --bc-surface-border: var(--color-fd-border);
   --bc-surface-inset:
     inset 0 1px 0 0 rgb(255 255 255 / 0.7),
     inset 0 0 0 1px rgb(255 255 255 / 0.35),
@@ -97,7 +121,83 @@ a.rounded-xl[data-card]:hover {
   color: var(--color-fd-primary);
 }
 
-/* Tables: the header row reads as a quiet band */
+/* Tables: a card-toned panel, a quiet header band and soft row rules */
+.prose :where(table) {
+  background-color: var(--color-fd-card);
+}
+
 .prose :where(thead) {
-  background-color: color-mix(in oklab, var(--color-fd-muted) 60%, transparent);
+  background-color: color-mix(in oklab, var(--color-fd-muted) 70%, transparent);
+}
+
+.prose :where(th, td) {
+  border-color: var(--bc-surface-border);
+}
+
+.prose :where(tbody tr) {
+  transition: background-color 150ms ease;
+}
+
+.prose :where(tbody tr:hover) {
+  background-color: color-mix(in oklab, var(--color-fd-primary) 3%, transparent);
+}
+
+/* ── Search ──────────────────────────────────────────────────────────── */
+
+/* Sidebar / navbar trigger: same panel language as cards */
+[data-search-full],
+[data-search] {
+  background-color: var(--color-fd-card);
+  border-color: var(--bc-surface-border);
+  box-shadow: var(--bc-surface-inset);
+  transition:
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    color 150ms ease;
+}
+
+[data-search-full]:hover,
+[data-search]:hover {
+  background-color: var(--color-fd-card);
+  border-color: color-mix(in oklab, var(--color-fd-primary) 30%, var(--color-fd-border));
+  box-shadow: var(--bc-surface-inset-hover);
+}
+
+/* Keyboard hint chips inside the trigger */
+[data-search-full] kbd {
+  border-color: var(--bc-surface-border);
+  background-color: var(--color-fd-background);
+  box-shadow: var(--bc-surface-inset);
+}
+
+/* Dialog: soft border, inset, lighter drop shadow */
+[role='dialog']:has([data-fd-search-dialog-input]) {
+  border-color: var(--bc-surface-border);
+  box-shadow:
+    var(--bc-surface-inset),
+    0 24px 48px -16px rgb(0 0 0 / 0.18),
+    0 0 0 1px rgb(0 0 0 / 0.02);
+}
+
+.dark [role='dialog']:has([data-fd-search-dialog-input]) {
+  box-shadow:
+    var(--bc-surface-inset),
+    0 24px 48px -16px rgb(0 0 0 / 0.7);
+}
+
+[role='dialog'] > div:has(> [data-fd-search-dialog-input]) {
+  border-color: var(--bc-surface-border);
+}
+
+/* Esc button next to the input: quiet */
+[role='dialog'] > div:has(> [data-fd-search-dialog-input]) > button {
+  border-color: var(--bc-surface-border);
+  background-color: var(--color-fd-card);
+  box-shadow: var(--bc-surface-inset);
+}
+
+/* Highlighted result: faint brand tint instead of a gray slab */
+[role='dialog']:has([data-fd-search-dialog-input]) [role='option'][aria-selected='true'] {
+  background-color: color-mix(in oklab, var(--color-fd-primary) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-fd-primary) 14%, transparent);
 }

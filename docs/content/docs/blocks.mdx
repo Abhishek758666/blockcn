@@ -21,9 +21,9 @@ Each add-on has up to three parts:
 
 Skip this step if you don't need tables.
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/table-toolbar
+```
 
 </Step>
 <Step>
@@ -173,11 +173,23 @@ Keep `accept` and `maxSize` in step with your backend's limits; the server still
 
 ## Math, columns, mentions and contents
 
-These are separate registry items. `editor-shell` does not copy them.
+These are separate registry items. `editor-shell` does not copy them. Install the ones you want:
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/math
+```
+
+```npm
+npx shadcn@latest add @blockcn/columns
+```
+
+```npm
+npx shadcn@latest add @blockcn/mentions
+```
+
+```npm
+npx shadcn@latest add @blockcn/toc
+```
 
 Math pulls in KaTeX. Columns, mentions and the table of contents are layout and reference blocks most documents do not need. Spread the extension array and pass the slash category, the same way as media:
 

@@ -8,7 +8,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
 
 const DragHandle = lazy(() => import("@tiptap/extension-drag-handle-react"));
-import { GripVertical, Plus } from "lucide-react";
+import { GripVertical, Plus } from "./icons";
 import { BlockIconView } from "./coreIcons";
 import {
   getTopLevelBlockAt,

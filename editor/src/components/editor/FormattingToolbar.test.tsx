@@ -15,7 +15,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { afterEach, expect, it } from "vitest";
-import { Italic, Pin } from "lucide-react";
+import { Italic, Pin } from "./icons";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { editorExtensions } from "@/components/editor/reactExtensions";
 

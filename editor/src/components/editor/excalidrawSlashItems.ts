@@ -1,4 +1,4 @@
-import { Shapes } from "lucide-react";
+import { Shapes } from "./icons";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,

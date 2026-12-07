@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { ExternalLink, Link2 } from "lucide-react";
+import { ExternalLink, Link2 } from "./icons";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
 import { EditorPopover, TriggerButton } from "./kit";

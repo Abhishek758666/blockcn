@@ -2,7 +2,7 @@ import { Extension, mergeAttributes } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Mention from "@tiptap/extension-mention";
 import Suggestion from "@tiptap/suggestion";
-import { AtSign, Smile } from "lucide-react";
+import { AtSign, Smile } from "../icons";
 import type { Editor } from "@tiptap/core";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {

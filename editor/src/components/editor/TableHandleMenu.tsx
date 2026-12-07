@@ -13,7 +13,7 @@ import {
   PanelLeft,
   PanelTop,
   Trash2,
-} from "lucide-react";
+} from "./icons";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";

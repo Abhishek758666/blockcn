@@ -1,6 +1,6 @@
 import { Editor } from "@tiptap/core";
 import { isValidElement } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "./icons";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mentionLabel } from "@/components/editor/addons/mentions";
 import { defaultFetchMentions } from "@/demo/mentions";

@@ -15,7 +15,7 @@ import {
   type RefObject,
 } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, X } from "../icons";
 import type { ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { cn } from "@/lib/utils";
 import { LazyMount } from "../../../components/editor/LazyMount";

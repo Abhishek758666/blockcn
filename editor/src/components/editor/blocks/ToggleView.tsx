@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../icons";
 import { TOGGLE_OPEN_META } from "../../../editor-core/schema/toggleBlock";
 
 /**

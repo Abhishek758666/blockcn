@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { ResolvedPos } from "@tiptap/pm/model";
-import { BetweenVerticalEnd, Columns2, Columns3, Columns4, type LucideIcon } from "lucide-react";
+import { BetweenVerticalEnd, Columns2, Columns3, Columns4, type LucideIcon } from "../icons";
 import {
   SLASH_CATEGORY_ADVANCED,
   SLASH_CATEGORY_ORDER,

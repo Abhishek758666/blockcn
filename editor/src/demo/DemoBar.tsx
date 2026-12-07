@@ -20,7 +20,7 @@ import {
   Table,
   Users,
   type LucideIcon,
-} from "lucide-react";
+} from "../components/editor/icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

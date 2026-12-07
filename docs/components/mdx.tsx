@@ -17,7 +17,7 @@ import {
   Table2,
   Users,
   Wrench,
-} from 'lucide-react';
+} from "../../editor/src/components/editor/icons";
 import type { ComponentProps } from 'react';
 import type { MDXComponents } from 'mdx/types';
 import { cn } from '@/lib/cn';

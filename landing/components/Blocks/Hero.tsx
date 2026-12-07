@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { motion, type Variants } from "motion/react";
 import Text from "../ui/text";
 import { Button } from "../ui/button";
-import { ArrowRight, Layers2 } from "lucide-react";
+import { ArrowRight, Layers2 } from "../../../editor/src/components/editor/icons";
 import { MainButton } from "../ui/main-button";
 import { FlutedBackground } from "../ui/fluted-background";
 import { DOCS_URL } from "@/lib/site";

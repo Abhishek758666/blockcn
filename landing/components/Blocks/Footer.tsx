@@ -1,6 +1,6 @@
 import { REGISTRY_URL } from "@/lib/registry";
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Github, Heart } from "lucide-react";
+import { ArrowUpRight, BookOpen, Github, Heart } from "../../../editor/src/components/editor/icons";
 import { Logo } from "./logo";
 import {
   AUTHOR_NAME,

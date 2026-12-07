@@ -272,7 +272,7 @@ const OWNED_BY: Record<string, readonly string[]> = {
 };
 
 /** Every shadcn app already has these (`shadcn init` installs them); items declare a minimum, not a pin. */
-const SHARED_WITH_SHADCN = new Set(["radix-ui", "lucide-react"]);
+const SHARED_WITH_SHADCN = new Set(["radix-ui"]);
 
 /** Supplied by every React app the registry installs into. */
 const HOST_PACKAGES = new Set(["react", "react-dom"]);

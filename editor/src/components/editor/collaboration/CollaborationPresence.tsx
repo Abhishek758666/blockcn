@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { WebSocketStatus } from "@hocuspocus/provider";
-import { Eye } from "lucide-react";
+import { Eye } from "../icons";
 import {
   collaborationConnection,
   type CollaborationConnection,

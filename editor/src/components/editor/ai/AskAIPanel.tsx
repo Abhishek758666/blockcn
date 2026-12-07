@@ -14,7 +14,7 @@ import {
   Sparkles,
   Square,
   X,
-} from "lucide-react";
+} from "../icons";
 import { Button, Input, ScrollArea } from "../kit";
 import { EditorList, matchesQuery, optionDomId, useActiveEntry, type EditorListGroup } from "../EditorList";
 import {

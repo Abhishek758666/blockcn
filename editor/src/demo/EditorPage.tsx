@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, memo, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw } from "../components/editor/icons";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";

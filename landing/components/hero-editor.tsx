@@ -16,7 +16,7 @@ import {
   type JSONContent,
 } from "@blockcn/editor";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "../../editor/src/components/editor/icons";
 import { CopyCommand } from "./copy-command";
 import { installCommand } from "@/lib/registry";
 import { PLAYGROUND_URL } from "@/lib/site";

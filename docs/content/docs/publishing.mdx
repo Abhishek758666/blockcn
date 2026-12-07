@@ -37,7 +37,7 @@ Source: `templates/addon/src/addon.tsx`
 ```tsx
 import type { ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import { Megaphone } from "lucide-react";
+import { Megaphone } from "@/components/editor/icons";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { useEditorContext } from "@/components/editor/editorContext";
 import { createBlockcnEditor, defineAddon } from "@/components/editor/preset";
@@ -248,8 +248,7 @@ Source: `templates/addon/registry.json`
   ],
   "dependencies": [
     "@tiptap/core@3.29.0",
-    "@tiptap/react@3.29.0",
-    "lucide-react@^1.26.0"
+    "@tiptap/react@3.29.0"
   ],
   "meta": {
     "version": "0.1.0"

@@ -2,7 +2,7 @@ import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
 import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
-import { Check } from "lucide-react";
+import { Check } from "../../../editor/src/components/editor/icons";
 import { cn } from "@/lib/utils";
 
 const items = [

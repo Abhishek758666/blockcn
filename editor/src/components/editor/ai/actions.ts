@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "../icons";
 import type { Messages } from "../../../editor-core/i18n/messages";
 import {
   ArrowDownWideNarrow,
@@ -14,7 +14,7 @@ import {
   PenLine,
   SpellCheck2,
   Wand2,
-} from "lucide-react";
+} from "../icons";
 
 /** Action id sent to the server. Any string; the server accepts ids in its own prompt map. */
 export type AskAIActionId = string;

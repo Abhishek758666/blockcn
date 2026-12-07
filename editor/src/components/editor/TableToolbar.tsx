@@ -25,7 +25,7 @@ import {
   TableCellsMerge,
   Trash2,
   type LucideIcon,
-} from "lucide-react";
+} from "./icons";
 import { useRovingToolbar } from "./useRovingToolbar";
 import { cn } from "@/lib/utils";
 import { isEditorLocked } from "../../editor-core/lock/EditorLock";

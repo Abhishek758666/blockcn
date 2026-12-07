@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { Video } from "lucide-react";
+import { Video } from "./icons";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { parseVideoUrl } from "../../lib/mediaUrl";
 import { LazyMount } from "../../components/editor/LazyMount";

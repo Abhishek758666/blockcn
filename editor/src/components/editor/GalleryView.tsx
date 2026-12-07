@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
-import { ChevronLeft, ChevronRight, ImageOff, Images, Plus, Trash2, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, Images, Plus, Trash2, Upload, X } from "./icons";
 import { useMessages } from "../../components/editor/messagesContext";
 import { format, type Messages } from "../../editor-core/i18n/messages";
 import { acceptForKind, formatFileSize, validateUploadFile } from "../../lib/mediaUpload";

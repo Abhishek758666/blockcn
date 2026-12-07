@@ -36,11 +36,10 @@
       ],
       "dependencies": [
         "radix-ui@^1.8.1",
-        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -426,6 +425,23 @@
       }
     },
     {
+      "name": "editor-icons",
+      "type": "registry:component",
+      "title": "Editor icons",
+      "description": "Inline stroke icons from the free Pikaicons set. Installed with the editor shell, math, and mentions.",
+      "files": [
+        {
+          "path": "src/components/editor/icons.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/icons.tsx"
+        }
+      ],
+      "registryDependencies": [],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
       "name": "editor-shell",
       "type": "registry:block",
       "title": "Editor Shell",
@@ -614,7 +630,8 @@
       ],
       "registryDependencies": [
         "https://blockcn.dev/r/editor-core.json",
-        "https://blockcn.dev/r/editor-ui.json"
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-icons.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -623,7 +640,6 @@
         "@tiptap/extension-drag-handle@3.29.0",
         "@tiptap/extension-drag-handle-react@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-collaboration@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/extension-node-range@3.29.0",
@@ -632,7 +648,7 @@
         "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -798,14 +814,13 @@
       "dependencies": [
         "@tiptap/react@3.29.0",
         "@tiptap/extension-image@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -869,13 +884,12 @@
         "@excalidraw/excalidraw@0.18.1",
         "next-themes@0.4.6",
         "@tiptap/core@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.6"
+        "version": "0.1.7"
       }
     },
     {
@@ -933,14 +947,13 @@
       "dependencies": [
         "@tiptap/react@3.29.0",
         "@tiptap/extension-table@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -1019,12 +1032,11 @@
         "@tiptap/core@3.29.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
-        "lucide-react@^1.26.0",
         "docx@9.15.3",
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -1118,14 +1130,13 @@
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@^1.26.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -1187,12 +1198,11 @@
         "yjs@13.6.33",
         "y-protocols@1.0.7",
         "@hocuspocus/provider@4.7.0",
-        "lucide-react@^1.26.0",
         "y-indexeddb@9.0.12",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     },
     {
@@ -1228,16 +1238,16 @@
         }
       ],
       "registryDependencies": [
-        "https://blockcn.dev/r/editor-core.json"
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-icons.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
         "katex@0.19.0",
-        "lucide-react@^1.26.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -1284,13 +1294,12 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {
@@ -1316,7 +1325,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockcn.dev/r/editor-core.json"
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-icons.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1325,12 +1335,11 @@
         "@tiptap/extension-mention@3.29.0",
         "@tiptap/suggestion@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {
@@ -1362,13 +1371,12 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -1457,12 +1465,11 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -1537,7 +1544,7 @@
         "y-protocols@1.0.7"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -1735,12 +1742,11 @@
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
         "@tiptap/suggestion@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     }
   ]

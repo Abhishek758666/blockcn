@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "./icons";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
 import { useMessages } from "../../components/editor/messagesContext";

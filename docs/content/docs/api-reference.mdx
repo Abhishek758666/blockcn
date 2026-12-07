@@ -206,7 +206,7 @@ import { Editor } from "@/components/editor/Editor";
 `children` replaces the default buttons. Each part reads the editor from context:
 
 ```tsx
-import { Bold, Italic } from "lucide-react";
+import { Bold, Italic } from "@/components/editor/icons";
 
 <Editor.FormattingToolbar>
   <Editor.FormattingToolbar.MarkToggle mark="bold" icon={Bold} label="Bold" shortcut="Mod-B" />
@@ -221,7 +221,7 @@ import { Bold, Italic } from "lucide-react";
 `items` sets the order and the subset. `filter` removes ids from that list, or from the defaults when `items` is omitted. `children` still replaces the row. A `FormattingToolbar.Button` uses the same toggle, label, and roving tabindex as the built-ins, so arrows, Home, End, Escape, and Alt+F10 include it. `TurnInto` is not in the default row; add `"turnInto"` to `items` to show it.
 
 ```tsx
-import { Pin } from "lucide-react";
+import { Pin } from "@/components/editor/icons";
 
 <Editor.FormattingToolbar
   items={["bold", "italic", "separator", "link"]}

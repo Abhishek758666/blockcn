@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { Link2, ArrowDown, ArrowUp } from "lucide-react";
+import { Link2, ArrowDown, ArrowUp } from "./icons";
 import type { Editor } from "@tiptap/core";
 import type { BlockIcon } from "../../editor-core/icon";
 import { announceTurnedInto, stampAnnouncement } from "../../editor-core/a11y/announce";

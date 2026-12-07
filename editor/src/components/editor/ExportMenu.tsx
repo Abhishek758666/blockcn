@@ -5,7 +5,7 @@ import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";
 import type { Editor } from "@tiptap/core";
-import { Check, ClipboardPaste, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "lucide-react";
+import { Check, ClipboardPaste, Copy, Download, FileCode, FileText, FileType, FileUp, Printer } from "./icons";
 import { useExport, type UseExportOptions } from "./useExport";
 import {
   Button,

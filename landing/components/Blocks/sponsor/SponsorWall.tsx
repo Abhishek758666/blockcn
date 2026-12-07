@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus } from "../../../../editor/src/components/editor/icons";
 import Text from "@/components/ui/text";
 import { SPONSOR_URL } from "@/lib/site";
 

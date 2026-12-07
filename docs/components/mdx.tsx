@@ -1,8 +1,9 @@
 import defaultMdxComponents from 'fumadocs-ui/mdx';
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import { Accordion, Accordions as BaseAccordions } from 'fumadocs-ui/components/accordion';
+import { Callout as BaseCallout } from 'fumadocs-ui/components/callout';
 import { File, Files, Folder } from 'fumadocs-ui/components/files';
 import { Step, Steps } from 'fumadocs-ui/components/steps';
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Tab, Tabs as BaseTabs } from 'fumadocs-ui/components/tabs';
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 import {
   BookOpen,
@@ -17,15 +18,31 @@ import {
   Users,
   Wrench,
 } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import type { MDXComponents } from 'mdx/types';
+import { cn } from '@/lib/cn';
 
 // Icons available inside MDX, e.g. <Card icon={<Rocket />} … />
 const icons = { BookOpen, Code2, Package, PenTool, Rocket, Save, Server, Sparkles, Table2, Users, Wrench };
+
+// Panels share the `bc-surface` inset defined in app/global.css.
+function Callout({ className, ...props }: ComponentProps<typeof BaseCallout>) {
+  return <BaseCallout className={cn('bc-surface', className)} {...props} />;
+}
+
+function Tabs({ className, ...props }: ComponentProps<typeof BaseTabs>) {
+  return <BaseTabs className={cn('bc-surface', className as string)} {...props} />;
+}
+
+function Accordions({ className, ...props }: ComponentProps<typeof BaseAccordions>) {
+  return <BaseAccordions className={cn('bc-surface', className as string)} {...props} />;
+}
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     ...icons,
+    Callout,
     Accordion,
     Accordions,
     File,

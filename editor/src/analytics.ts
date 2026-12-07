@@ -11,11 +11,12 @@ function envString(name: string): string | undefined {
 /**
  * The playground is a Vite app, so it uses posthog-js directly.
  * The library loads in its own chunk so the main playground bundle stays small.
- * No-op until a project key is set.
+ * No-op until a real project key is set. A placeholder such as `<ph_project_api_key>`
+ * is not a key: PostHog would answer 400 and 401, which the browser logs as errors.
  */
 export function startAnalytics() {
   const key = envString("VITE_POSTHOG_KEY") ?? envString("NEXT_PUBLIC_POSTHOG_KEY");
-  if (!key) return;
+  if (!key || !key.startsWith("phc_")) return;
   const host = envString("VITE_POSTHOG_HOST") ?? envString("NEXT_PUBLIC_POSTHOG_HOST") ?? "https://us.i.posthog.com";
   void import("posthog-js").then(({ default: posthog }) => {
     posthog.init(key, {

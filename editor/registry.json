@@ -46,7 +46,7 @@
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-free Tiptap/ProseMirror schema, commands, and a DOM slash menu for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider). No React. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring — install those and compose their extensions and slash categories with createEditorExtensions. The React slash menu and React node views ship with editor-shell.",
+      "description": "Framework-free Tiptap/ProseMirror schema, commands, and a DOM slash menu for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider). No React. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring. In a React app, build the editor with createBlockcnEditor from editor-shell and pass those add-ons to it. The React slash menu and React node views ship with editor-shell.",
       "files": [
         {
           "path": "src/editor-core/schema/types.ts",
@@ -683,7 +683,7 @@
       "name": "media-blocks",
       "type": "registry:component",
       "title": "Media Blocks",
-      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Supports file upload, paste and drop through `createMediaExtensions({ uploadFile })`. Contributes `mediaExtensions` (spread into your extensions array) and `MEDIA_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Supports file upload, paste and drop through `createMediaExtensions({ uploadFile })`. Add `media()` to `createBlockcnEditor({ addons })`. `mediaExtensions` and `MEDIA_SLASH_CATEGORY` are exported for composing extensions yourself.",
       "files": [
         {
           "path": "src/components/editor/ImageBlockView.tsx",
@@ -827,7 +827,7 @@
       "name": "excalidraw-block",
       "type": "registry:component",
       "title": "Excalidraw Block",
-      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Contributes `excalidrawExtensions` (spread into your extensions array) and `EXCALIDRAW_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Add `excalidraw()` to `createBlockcnEditor({ addons })`. `excalidrawExtensions` and `EXCALIDRAW_SLASH_CATEGORY` are exported for composing extensions yourself.",
       "files": [
         {
           "path": "src/components/editor/ExcalidrawBlockView.tsx",
@@ -896,7 +896,7 @@
       "name": "table-toolbar",
       "type": "registry:component",
       "title": "Table",
-      "description": "Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Contributes `tableExtensions` (spread into your extensions array), `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`), and `TableHandleMenu` (render it in `Editor.Chrome`). The older floating `TableToolbar` is still included for apps that compose it themselves.",
+      "description": "Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Add `table()` to `createBlockcnEditor({ addons })`; its `TableHandleMenu` comes back in `kit.chrome`. `tableExtensions` and `TABLE_SLASH_CATEGORY` are exported for composing extensions yourself. The older floating `TableToolbar` is still included for apps that compose it themselves.",
       "files": [
         {
           "path": "src/components/editor/TableHandleMenu.tsx",
@@ -1043,7 +1043,7 @@
       "name": "ai-menu",
       "type": "registry:component",
       "title": "Ask AI Menu",
-      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` for the slash menu's \"Ask AI\" item. Add `ai()` to `createBlockcnEditor({ addons })` to register all of them. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
@@ -1143,7 +1143,7 @@
       "name": "collaboration",
       "type": "registry:component",
       "title": "Real-time Collaboration",
-      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createBlockcnEditor({ history: false }).extensions` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
       "files": [
         {
           "path": "src/components/editor/collaboration/useCollaboration.ts",
@@ -1209,7 +1209,7 @@
       "name": "math",
       "type": "registry:component",
       "title": "Math",
-      "description": "KaTeX inline math and math blocks. Contributes mathExtensions (spread into your extensions array) and MATH_SLASH_CATEGORY (pass into createEditorExtensions({ slashCategories })). Also registers a Turn into action.",
+      "description": "KaTeX inline math and math blocks. Add math() to createBlockcnEditor({ addons }). mathExtensions and MATH_SLASH_CATEGORY are exported for composing extensions yourself. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/mathSerialize.ts",

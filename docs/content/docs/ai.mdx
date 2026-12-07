@@ -36,27 +36,22 @@ Use one of these:
 
 ### Wire it into the editor
 
-You add three things: the extension, the slash item, and the `<AskAI />` panel. Passing `onAskAI` to the toolbar also adds an **Ask AI** button when text is selected.
+Add `ai()` to `addons`. It registers the extension and the slash items, and puts the `<AskAI />` panel in `kit.chrome`. The toolbar's **Ask AI** button is not automatic: pass `onAskAI` to `Editor.FormattingToolbar` to show it when text is selected.
 
 ```tsx title="src/components/block-editor.tsx"
 "use client";
 
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { AskAI as AskAIExtension } from "@/editor-core/ai/AskAIExtension"; // [!code highlight]
-import { AI_SLASH_CATEGORY } from "@/components/editor/ai/aiSlashItems"; // [!code highlight]
-import { AskAI } from "@/components/editor/ai/AskAI"; // [!code highlight]
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { ai } from "@/components/editor/ai/aiAddon"; // [!code highlight]
 
-const extensions = [
-  ...createEditorExtensions({
-    slashCategories: [AI_SLASH_CATEGORY], // [!code highlight]
-  }),
-  AskAIExtension, // [!code highlight]
-];
+const kit = createBlockcnEditor({
+  addons: [ai({ endpoint: "/api/ai" })], // [!code highlight]
+});
 
 export function BlockEditor() {
-  const editor = useEditor({ extensions });
+  const editor = useEditor({ extensions: kit.extensions });
   if (!editor) return null;
 
   return (
@@ -71,7 +66,7 @@ export function BlockEditor() {
               editor.commands.openAskAI({ mode: "selection", from, to });
             }}
           />
-          <AskAI endpoint={process.env.NEXT_PUBLIC_AI_URL} />
+          {kit.chrome}
         </Editor.Chrome>
       </Editor.Frame>
       <Editor.Outline />
@@ -80,9 +75,9 @@ export function BlockEditor() {
 }
 ```
 
-If you've already added media or table extensions, keep them in the same list. Only the highlighted lines are new.
+If you've already added media or table add-ons, keep them in the same `addons` list. Only the highlighted lines are new.
 
-Read the endpoint from configuration rather than hardcoding it. In Vite that's `import.meta.env.VITE_AI_URL`; in Next.js, `process.env.NEXT_PUBLIC_AI_URL`. Leave it unset to post to `/api/ai` on your own origin.
+In a real app, read the endpoint from configuration rather than hardcoding it: `import.meta.env.VITE_AI_URL` in Vite, `process.env.NEXT_PUBLIC_AI_URL` in Next.js (`process` doesn't exist in a Vite browser bundle). Leave it unset to post to `/api/ai` on your own origin.
 
 </Step>
 <Step>
@@ -96,7 +91,7 @@ Read the endpoint from configuration rather than hardcoding it. In Vite that's `
 </Steps>
 
 <Callout type="info" title="Endpoint default">
-  Without an `endpoint` prop, `AskAI` posts to `/api/ai` on the same origin. In Next.js you can add a route at `src/app/api/ai/route.ts` (or proxy that path to your backend) and leave the prop out.
+  Without an `endpoint`, `ai()` posts to `/api/ai` on the same origin. In Next.js you can add a route at `src/app/api/ai/route.ts` (or proxy that path to your backend) and leave the prop out.
 </Callout>
 
 ## Transports
@@ -112,16 +107,17 @@ Read the endpoint from configuration rather than hardcoding it. In Vite that's `
 Every transport takes `headers` (an object, or a function that runs per request so tokens can refresh), `credentials` and `fetch`:
 
 ```tsx
+import { ai } from "@/components/editor/ai/aiAddon";
 import { sseTransport } from "@/components/editor/ai/transport";
 
 const transport = sseTransport("/api/ai", {
   headers: async () => ({ Authorization: `Bearer ${await getToken()}` }),
 });
 
-<AskAI transport={transport} />;
+createBlockcnEditor({ addons: [ai({ transport })] });
 ```
 
-To only add headers to the default transport, pass `headers` to `AskAI` directly: `<AskAI headers={{ Authorization: "Bearer …" }} />`.
+To only add headers to the default plain-text stream, use `ai({ transport: plainTextTransport("/api/ai", { headers }) })`. If you render `<AskAI />` yourself instead of using `ai()`, it also takes `headers` directly.
 
 A custom transport is an async generator:
 
@@ -144,6 +140,8 @@ Each request carries a `context` object with the document title, the block(s) th
 <AskAI context={{ blocksBefore: 5, blocksAfter: 1, maxChars: 8000 }} />
 <AskAI context={false} />
 ```
+
+`context` is a prop of the `<AskAI />` component. `ai()` doesn't take it yet, so to change it, compose the AI extensions yourself (see [Custom blocks](/docs/custom-blocks)) and render `<AskAI context={…} />` in `Editor.Chrome`.
 
 Context goes to the same backend as the selected text. If your documents are sensitive, apply the same data rules to both.
 
@@ -244,5 +242,5 @@ export async function POST(req: Request) {
 ```
 
 ```tsx
-<AskAI transport={aiSdkTransport("/api/ai")} />
+ai({ transport: aiSdkTransport("/api/ai") })
 ```

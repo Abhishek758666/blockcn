@@ -11,3 +11,4 @@ editor/src/editor-core/perf-latest.json
 .env
 .env.local
 CHANGELOG.md
+BEFORE_LAUNCH_FIXES.md

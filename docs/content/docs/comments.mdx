@@ -27,21 +27,24 @@ npx shadcn@latest add @blockcn/comments
 
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
-import { createCommentExtensions } from "@/components/editor/comments/comments";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { comments } from "@/components/editor/comments/commentsAddon";
 import { CommentsLayer } from "@/components/editor/comments/CommentsLayer";
 import { CommentsSidebar } from "@/components/editor/comments/CommentsSidebar";
 import { currentUser } from "@/lib/auth";
 
-const extensions = [
-  ...createEditorExtensions(),
-  ...createCommentExtensions({
-    getCurrentUser: () => ({ id: currentUser.id, name: currentUser.name }),
-  }),
-];
+const kit = createBlockcnEditor({
+  addons: [
+    comments({
+      getCurrentUser: () => ({ id: currentUser.id, name: currentUser.name }),
+      // CommentsLayer is rendered below, outside Editor.Chrome, so it also works read-only.
+      chrome: false,
+    }),
+  ],
+});
 
 export function EditorWithComments() {
-  const editor = useEditor({ extensions });
+  const editor = useEditor({ extensions: kit.extensions });
   return (
     <Editor editor={editor}>
       <div className="grid gap-8 xl:grid-cols-[minmax(0,48rem)_20rem]">
@@ -99,9 +102,10 @@ The anchor is a `comment` mark with a `threadId` on the text, saved with the doc
 - **Without collaboration**, the default store is memory, which is lost on reload. Load and save threads with `createMemoryCommentStore`:
 
 ```ts
-import { createCommentExtensions, createMemoryCommentStore } from "@/components/editor/comments/comments";
+import { comments } from "@/components/editor/comments/commentsAddon";
+import { createMemoryCommentStore } from "@/components/editor/comments/comments";
 
-const extensions = createCommentExtensions({
+comments({
   getCurrentUser,
   storage: createMemoryCommentStore({
     threads: await api.loadThreads(documentId),

@@ -13,6 +13,10 @@ import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { getPageImageUrl, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/shared';
 
+// Quiet page actions: no fill or outline until hovered.
+const subtleButton =
+  'h-8 rounded-lg border-transparent bg-transparent px-2.5 text-[0.8125rem] font-normal text-fd-muted-foreground hover:bg-fd-accent/70 hover:text-fd-foreground data-[popup-open]:bg-fd-accent/70';
+
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
   const page = source.getPage(params.slug);
@@ -38,14 +42,24 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
+      <p className="not-prose inline-flex w-fit items-center gap-2 rounded-full border border-fd-border/70 bg-fd-card px-3 py-1 text-xs text-fd-muted-foreground shadow-[inset_0_-6px_16px_-10px_rgb(0_0_0/0.08)]">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-fd-primary" />
+        <span>
+          <span className="font-medium text-fd-foreground">Coming soon.</span> The editor is still in development, so it
+          cannot be installed yet.
+        </span>
+      </p>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
-      <div className="flex flex-row gap-2 items-center border-b pb-6">
-        <MarkdownCopyButton markdownUrl={markdownUrl} />
-        <ViewOptionsPopover
-          markdownUrl={markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/docs/content/docs/${page.path}`}
-        />
+      <div className="border-b border-fd-border/70 pb-6">
+        <div className="flex flex-row gap-1 items-center -ms-2.5">
+          <MarkdownCopyButton markdownUrl={markdownUrl} className={subtleButton} />
+          <ViewOptionsPopover
+            className={subtleButton}
+            markdownUrl={markdownUrl}
+            githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/docs/content/docs/${page.path}`}
+          />
+        </div>
       </div>
       <DocsBody>
         <MDX

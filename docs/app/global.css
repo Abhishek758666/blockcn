@@ -33,7 +33,71 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-/* Inline `code` in prose picks up a subtle brand tint */
+/* Inline `code` in prose: a faint brand tint, no hard outline */
 .prose :where(:not(pre) > code) {
   color: var(--color-fd-primary);
+  background-color: color-mix(in oklab, var(--color-fd-primary) 7%, transparent);
+  border-color: color-mix(in oklab, var(--color-fd-primary) 12%, transparent);
+}
+
+/* ── Surfaces ────────────────────────────────────────────────────────────
+   Cards, callouts, tabs, accordions, code blocks and tables share one soft
+   inset: a light top highlight plus a faint inner shade, so they read as
+   gently recessed panels instead of flat outlined boxes. */
+:root {
+  --bc-surface-border: color-mix(in oklab, var(--color-fd-border) 80%, transparent);
+  --bc-surface-inset:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.7),
+    inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    inset 0 -8px 24px -12px rgb(0 0 0 / 0.06);
+  --bc-surface-inset-hover:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.8),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-fd-primary) 10%, transparent),
+    inset 0 -10px 28px -12px color-mix(in oklab, var(--color-fd-primary) 12%, transparent);
+}
+
+.dark {
+  --bc-surface-inset:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px rgb(255 255 255 / 0.015),
+    inset 0 -8px 24px -12px rgb(0 0 0 / 0.5);
+  --bc-surface-inset-hover:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-fd-primary) 14%, transparent),
+    inset 0 -10px 28px -12px color-mix(in oklab, var(--color-fd-primary) 16%, transparent);
+}
+
+.rounded-xl[data-card],
+.bc-surface,
+.prose figure.shiki:not(.bc-surface figure),
+.prose :where(table) {
+  border-color: var(--bc-surface-border);
+  box-shadow: var(--bc-surface-inset);
+}
+
+/* Cards: calm hover — tint the inset and border instead of flooding the background */
+.rounded-xl[data-card] {
+  transition:
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+a.rounded-xl[data-card]:hover {
+  background-color: var(--color-fd-card);
+  border-color: color-mix(in oklab, var(--color-fd-primary) 30%, var(--color-fd-border));
+  box-shadow: var(--bc-surface-inset-hover);
+}
+
+/* Card icon chip: drop the heavy drop shadow, match the inset language */
+.rounded-xl[data-card] > .not-prose:first-child {
+  box-shadow: var(--bc-surface-inset);
+  background-color: var(--color-fd-background);
+  border-color: var(--bc-surface-border);
+  color: var(--color-fd-primary);
+}
+
+/* Tables: the header row reads as a quiet band */
+.prose :where(thead) {
+  background-color: color-mix(in oklab, var(--color-fd-muted) 60%, transparent);
 }

@@ -39,10 +39,12 @@ export function LinkBlockView({
   const host = src ? hostnameFromUrl(src) : "";
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL field follows the block's src
     setDraftUrl(src ?? "");
   }, [src]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- selecting an empty link block opens its URL field
     if (!src && selected && editable) setOpen(true);
   }, [src, selected, editable]);
 

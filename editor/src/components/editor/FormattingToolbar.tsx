@@ -61,7 +61,8 @@ function FormattingToolbarRoot({
 }: Omit<FormattingToolbarProps, "onAskAI" | "items" | "filter">) {
   const editor = useEditorContext(editorProp);
   const label = useMessages(editor).toolbar.label;
-  const roving = useRovingToolbar(editor);
+  // Destructured: React Compiler lint reads `x.ref` as a ref object and flags the whole result during render.
+  const { ref: attachToolbar, onKeyDown: onToolbarKeyDown, onFocus: onToolbarFocus } = useRovingToolbar(editor);
   // The default toolbar only shows for a selection. While the caret is just typing, its
   // controls are not mounted, so none of their state selectors run on each keystroke.
   // A custom `shouldShow` may show it for a caret, so it keeps the controls mounted.
@@ -89,9 +90,9 @@ function FormattingToolbarRoot({
           role="toolbar"
           aria-label={label}
           aria-orientation="horizontal"
-          ref={roving.ref}
-          onKeyDown={roving.onKeyDown}
-          onFocus={roving.onFocus}
+          ref={attachToolbar}
+          onKeyDown={onToolbarKeyDown}
+          onFocus={onToolbarFocus}
           className="flex items-center gap-0.5 [&>*]:shrink-0"
         >
           {mounted ? children : null}

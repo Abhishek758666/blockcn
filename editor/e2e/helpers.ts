@@ -48,13 +48,20 @@ export async function dropFile(page: Page, name: string, type: string, bytes: nu
 /** Moves the menu highlight onto `item` with ArrowDown, then stops. */
 export async function highlightMenuItem(page: Page, item: Locator) {
   await expect(item).toBeVisible();
-  for (let step = 0; step < 12; step += 1) {
-    const highlighted = await item.evaluate(
+  const isHighlighted = () =>
+    item.evaluate(
       (element) =>
         element.hasAttribute("data-highlighted") ||
         element.getAttribute("aria-selected") === "true" ||
         element === document.activeElement,
     );
+  for (let step = 0; step < 12; step += 1) {
+    // The highlight renders after the key press. Reading it at once on a slow
+    // machine sees the previous item, and one more ArrowDown skips past this one.
+    const highlighted = await expect
+      .poll(isHighlighted, { timeout: 400 })
+      .toBe(true)
+      .then(() => true, () => false);
     if (highlighted) return;
     await page.keyboard.press("ArrowDown");
   }

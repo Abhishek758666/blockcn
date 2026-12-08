@@ -21,6 +21,7 @@ export function useTypewriter(text: string): { visible: string; caughtUp: boolea
 
   // A new run clears `text`; start the reveal over rather than jumping ahead.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new run clears the text, so the reveal starts over
     if (text.length < length) setLength(0);
   }, [text, length]);
 

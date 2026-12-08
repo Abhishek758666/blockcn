@@ -210,7 +210,8 @@ function TableControls({ items, filter }: { items?: readonly TableToolbarItemId[
 function TableToolbarView({ editor, children, items, filter }: TableToolbarProps = {}) {
   const current = useEditorContext(editor);
   const messages = useMessages(current).table;
-  const toolbar = useRovingToolbar(current);
+  // Destructured: React Compiler lint reads `x.ref` as a ref object and flags the whole result during render.
+  const { ref: attachToolbar, onKeyDown: onToolbarKeyDown, onFocus: onToolbarFocus } = useRovingToolbar(current);
   return (
     <EditorContext.Provider value={{ editor: current }}>
       <BubbleMenu
@@ -225,9 +226,9 @@ function TableToolbarView({ editor, children, items, filter }: TableToolbarProps
           role="toolbar"
           aria-label={messages.label}
           className="flex max-w-[calc(100vw-16px)] items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-popover p-1 shadow-md"
-          ref={toolbar.ref}
-          onKeyDown={toolbar.onKeyDown}
-          onFocus={toolbar.onFocus}
+          ref={attachToolbar}
+          onKeyDown={onToolbarKeyDown}
+          onFocus={onToolbarFocus}
         >
           {children ?? <TableControls items={items} filter={filter} />}
         </div>

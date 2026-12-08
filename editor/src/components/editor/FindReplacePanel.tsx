@@ -36,10 +36,12 @@ export function FindReplacePanel() {
   const [replaceDraft, setReplaceDraft] = useState("");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the field follows the query set from outside (Ctrl+F, the API)
     setDraft(find?.query ?? "");
   }, [find?.query, find?.focus]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the field follows the replacement set from outside
     setReplaceDraft(find?.replacement ?? "");
   }, [find?.replacement, find?.focus]);
 

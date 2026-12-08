@@ -87,6 +87,7 @@ export function HistoryPanel({
 
   useEffect(() => {
     if (!open || !versions || !selected) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- nothing selected, nothing to preview
       setPreview(null);
       return;
     }
@@ -109,6 +110,7 @@ export function HistoryPanel({
 
   useEffect(() => {
     if (!open || !versions || !selected || !preview) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no preview, no diff
       setParts(null);
       return;
     }

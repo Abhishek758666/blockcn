@@ -166,6 +166,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   useEffect(() => () => clearCloseTimer(), []);
 
   const itemsRef = useRef(items);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   itemsRef.current = items;
 
   // The outline only depends on the document. While typing it catches up after a short
@@ -234,6 +235,7 @@ export function OutlineNav({ editor }: OutlineNavProps) {
   // A new outline (headings added, removed, or renamed) picks its active row at once.
   useEffect(() => {
     const next = activeOutlinePos(editor, items);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the highlight follows the editor's selection and headings
     setActivePos((current) => (current === next ? current : next));
   }, [editor, items]);
 

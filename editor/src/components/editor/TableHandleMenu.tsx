@@ -114,6 +114,7 @@ export function TableHandleMenu({ editor: editorProp }: { editor?: Editor } = {}
   }, [menu]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a menu open when the editor turns read-only closes
     if (!editable) setMenu(null);
   }, [editable]);
 

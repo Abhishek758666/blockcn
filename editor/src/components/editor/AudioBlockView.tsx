@@ -32,6 +32,7 @@ export function AudioBlockView({
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new src clears the previous load error
     setLoadError(false);
   }, [src]);
 

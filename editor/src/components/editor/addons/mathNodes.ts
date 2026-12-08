@@ -272,7 +272,16 @@ export const BlockMath = Node.create<MathNodeOptions>({
           const node = this.type.create({ latex: "" });
           const whole =
             $from.parent.isTextblock && range.from === $from.start() && range.to === $from.end();
-          state.tr.replaceWith(whole ? $from.before() : range.from, whole ? $from.after() : range.to, node);
+          const at = whole ? $from.before() : range.from;
+          state.tr.replaceWith(at, whole ? $from.after() : range.to, node);
+          // Open the empty block's LaTeX field, as the slash item does. Left node-selected, the
+          // block was replaced by the first character typed. Wait a frame for its view to exist.
+          const editor = this.editor;
+          requestAnimationFrame(() => {
+            if (editor.isDestroyed) return;
+            const pos = findMathNear(editor, at, this.name);
+            if (pos != null) openMathEditor(editor, pos);
+          });
         },
       }),
     ];

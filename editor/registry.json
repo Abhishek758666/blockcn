@@ -548,6 +548,11 @@
           "target": "src/components/editor/blocks/coreBlocks.ts"
         },
         {
+          "path": "src/components/editor/blocks/caretOnMount.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/caretOnMount.tsx"
+        },
+        {
           "path": "src/components/editor/blocks/CalloutView.tsx",
           "type": "registry:component",
           "target": "src/components/editor/blocks/CalloutView.tsx"

@@ -42,6 +42,7 @@ export function useDocumentStats(editor: Editor | null, { throttleMs = 0 }: UseD
 
   useEffect(() => {
     if (!editor) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no editor, no stats
       setStats(null);
       return;
     }

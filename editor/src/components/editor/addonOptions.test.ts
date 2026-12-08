@@ -84,6 +84,13 @@ describe("add-on options", () => {
     expect(painted.extensionManager.extensions.find((entry) => entry.name === "table")?.options.resizable).toBe(true);
   });
 
+  it("tableCellBackgrounds is false for a destroyed editor instead of throwing", () => {
+    // StrictMode renders the table menu once more with the editor it just destroyed, whose schema is null.
+    const editor = new Editor({ extensions: [...createEditorExtensions(), ...table().extensions], content: paragraph });
+    editor.destroy();
+    expect(tableCellBackgrounds(editor)).toBe(false);
+  });
+
   it("ai uses transport instead of endpoint, and passes actions and systemPrompt", () => {
     const transport: AskAITransport = async function* () {
       yield "ok";

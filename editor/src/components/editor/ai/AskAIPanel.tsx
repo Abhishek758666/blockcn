@@ -202,14 +202,17 @@ export function AskAIPanel({
     editor.commands.closeAskAI();
   }, [editor, reset]);
 
+  // eslint-disable-next-line react-hooks/immutability -- it clears editor.storage, Tiptap's mutable extension storage, not React state
   useEffect(() => {
     if (open) {
       const queued = editor.storage.askAI.queuedAction;
       if (queued) {
         queuedRef.current = queued;
+        // eslint-disable-next-line react-hooks/immutability -- see above
         editor.storage.askAI.queuedAction = null;
       }
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- each open starts with an empty prompt
     setPrompt("");
     setPositioned(false);
     reset();
@@ -396,6 +399,7 @@ export function AskAIPanel({
     runRequest({ action: "custom", text: selectedText || undefined, instruction });
   };
 
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   startQueuedRef.current = (queued) => {
     if (!actions.some((entry) => entry.id === queued.id)) return;
     runRequest({

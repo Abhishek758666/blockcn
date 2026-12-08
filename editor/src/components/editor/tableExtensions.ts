@@ -159,6 +159,8 @@ export interface TableOptions {
 }
 
 export function tableCellBackgrounds(editor: Editor) {
+  // Tiptap clears `schema` on destroy, and StrictMode renders the menus once more with that editor.
+  if (editor.isDestroyed) return false;
   const attrs = editor.schema.nodes.tableCell?.spec.attrs;
   return attrs != null && "backgroundColor" in attrs;
 }

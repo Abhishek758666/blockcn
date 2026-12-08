@@ -364,6 +364,7 @@ function SideMenuHandle({
   const [hovered, setHovered] = useState<TopLevelBlock | null>(null);
   const hoveredNode = useRef<{ node: PMNode; pos: number } | null>(null);
   const gutterFor = useRef<(node: PMNode, pos: number) => ReturnType<typeof listItemVirtualElement>>(() => null);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   gutterFor.current = (node, pos) =>
     listItemVirtualElement(editor, node, pos, dir) ?? containerGutterElement(editor, node, pos, dir);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -411,6 +412,7 @@ function SideMenuHandle({
     seenMenu.current = menuRequest;
     const block = getTopLevelBlockAt(editor.view, editor.state.selection.from);
     if (!block) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the block menu from the keyboard targets the caret's block
     setHovered(block);
     if (!touch) revealBlockHandle(editor, block, dir);
     setMenuOpenLocked(true);

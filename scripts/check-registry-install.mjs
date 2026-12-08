@@ -279,6 +279,22 @@ function ensureNodeTypes(project) {
   }
 }
 
+/**
+ * `npm run lint` in a fresh Next app must pass with every item installed: create-next-app's
+ * eslint-config-next includes the React Compiler rules (react-hooks/refs, set-state-in-effect, …).
+ * Warnings are allowed, as `next lint` / `eslint .` allow them. Skipped if the app has no ESLint config.
+ */
+export async function lintNext(project) {
+  const configs = ["eslint.config.mjs", "eslint.config.js", "eslint.config.ts", ".eslintrc.json"];
+  if (!configs.some((name) => existsSync(path.join(project, name)))) {
+    console.log(`${path.basename(project)}: no ESLint config, lint skipped`);
+    return;
+  }
+  const [cmd, args] = pm(project, ["eslint", "."]);
+  await run(cmd, args, project);
+  console.log(`${path.basename(project)}: eslint . passed`);
+}
+
 export async function typecheck(project) {
   ensureNodeTypes(project);
   const [cmd, args] = pm(project, ["tsc", "-b"]);
@@ -358,6 +374,7 @@ export async function checkVite(project, label, sizes, limitKb = GZIP_LIMIT_KB) 
 export async function checkNext(project, sizes, label = "next-radix") {
   await installAndCheckTiptap(project);
   await typecheck(project);
+  await lintNext(project);
   const [buildCmd, buildArgs] = pm(project, ["next", "build"]);
   const output = await capture(buildCmd, buildArgs, project);
   const rows = output

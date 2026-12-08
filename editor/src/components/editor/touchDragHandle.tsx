@@ -82,13 +82,14 @@ export function TouchGrip({
 }) {
   const drag = useRef<TouchDragState>(idleTouchDrag());
   const blockRef = useRef(block);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   blockRef.current = block;
   const point = useRef<TouchPoint | null>(null);
   const suppress = useRef(false);
   const timer = useRef<number | null>(null);
   const listen = useRef<(() => void) | null>(null);
   const [top, setTop] = useState<number | null>(null);
-  const [phase, setPhase] = useState(drag.current.phase);
+  const [phase, setPhase] = useState(() => idleTouchDrag().phase);
 
   const stopTimer = () => {
     if (timer.current != null) window.clearTimeout(timer.current);

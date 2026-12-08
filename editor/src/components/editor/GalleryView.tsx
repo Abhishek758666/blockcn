@@ -64,11 +64,13 @@ export function GalleryView({ node, editor, selected, getPos, updateAttributes }
 
   useEffect(() => {
     if (open == null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the open image in range after images are removed
     if (images.length === 0) setOpen(null);
     else if (open >= images.length) setOpen(images.length - 1);
   }, [images.length, open]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- selecting an empty gallery opens its add menu
     if (images.length === 0 && selected && editable) setAddOpen(true);
   }, [images.length, selected, editable]);
 
@@ -431,6 +433,7 @@ function AltField({
   const value = useRef(alt);
   const saved = useRef(alt);
   const commit = useRef(onCommit);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   commit.current = onCommit;
   useEffect(
     () => () => {
@@ -482,6 +485,7 @@ function AddImages({
   const [error, setError] = useState<string | null>(null);
   const shownError = error ?? notice;
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- an upload notice switches to the tab that shows it
     if (notice) setTab("upload");
   }, [notice]);
   const [dragging, setDragging] = useState(false);

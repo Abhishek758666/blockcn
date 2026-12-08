@@ -34,7 +34,7 @@ const ALIASES: readonly (readonly string[])[] = [
 function iconArtwork(): Map<string, string> {
   const source = readFileSync(path.join(__dirname, "icons.tsx"), "utf8");
   const icons = new Map<string, string>();
-  for (const match of source.matchAll(/export const (\w+) = createIcon\("[^"]+", (\[.*?\])\);/g)) {
+  for (const match of source.matchAll(/export const (\w+) = \/\* @__PURE__ \*\/ createIcon\("[^"]+", (\[.*?\])\);/g)) {
     icons.set(match[1], match[2]);
   }
   return icons;
@@ -49,6 +49,14 @@ describe("icons", () => {
     const shared = [...byArtwork.values()].filter((names) => names.length > 1).map((names) => names.sort().join(", "));
     const allowed = ALIASES.map((names) => [...names].sort().join(", "));
     expect(shared.sort()).toEqual(allowed.sort());
+  });
+
+  it("marks every icon pure, so apps only bundle the icons they import", () => {
+    const source = readFileSync(path.join(__dirname, "icons.tsx"), "utf8");
+    const calls = source.match(/= (?:\/\* @__PURE__ \*\/ )?createIcon\(/g) ?? [];
+    const pure = source.match(/= \/\* @__PURE__ \*\/ createIcon\(/g) ?? [];
+    expect(calls.length).toBeGreaterThan(100);
+    expect(pure.length).toBe(calls.length);
   });
 
   it("draws the drag grip as two columns of dots", () => {

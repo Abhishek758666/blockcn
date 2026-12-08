@@ -176,6 +176,7 @@ export function AnchoredPopover({
   ...aria
 }: AnchoredPopoverProps) {
   const latest = useRef(getRect);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   latest.current = getRect;
   const anchor = useMemo(() => ({ current: { getBoundingClientRect: () => latest.current() } }), []);
   return (

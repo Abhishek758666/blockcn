@@ -21,6 +21,7 @@ export function ToggleView({ node, editor, getPos }: NodeViewProps) {
   const [open, setOpen] = useState(defaultOpen);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the node's open attribute when it changes (undo, collaboration)
     setOpen(defaultOpen);
   }, [defaultOpen]);
 

@@ -70,3 +70,29 @@ test("copy link to block writes a hash for that block", async ({ page, context }
   expect(id.startsWith("block-")).toBe(true);
   await expect(editor(page).locator("p").first()).toHaveAttribute("id", id);
 });
+
+// The block's editable content mounts after React renders it. Type at once, with no click into the
+// block, so the caret has to be there already.
+for (const [command, type] of [
+  ["code", "codeBlock"],
+  ["callout", "callout"],
+  ["toggle", "toggle"],
+] as const) {
+  test(`typing right after /${command} writes inside the new block`, async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type(`/${command}`);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("abc");
+    await expect
+      .poll(() =>
+        editor(page).evaluate((element, blockType) => {
+          type Json = { type: string; text?: string; content?: Json[] };
+          const doc = (element as HTMLElement & { editor: { getJSON(): Json } }).editor.getJSON();
+          const text = (node: Json): string => (node.text ?? "") + (node.content ?? []).map(text).join("");
+          const block = doc.content?.find((node) => node.type === blockType);
+          return block ? text(block) : null;
+        }, type),
+      )
+      .toBe("abc");
+  });
+}

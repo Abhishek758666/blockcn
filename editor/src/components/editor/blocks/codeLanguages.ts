@@ -129,8 +129,8 @@ export function loadCodeLanguage(language: string): Promise<boolean> {
     pending = (async () => {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
-          const module = await loader();
-          lowlight.register(language, module.default);
+          const grammar = await loader();
+          lowlight.register(language, grammar.default);
           return true;
         } catch {
           if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 50 * 2 ** attempt));

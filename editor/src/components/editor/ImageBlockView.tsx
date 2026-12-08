@@ -49,6 +49,7 @@ export function ImageBlockView({
   });
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new src clears the previous load error and layout
     setLoadError(false);
     setLaidOut(null);
   }, [src]);

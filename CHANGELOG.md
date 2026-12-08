@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- all 0.1.0: `npx shadcn@latest add @blockcn/all` installs the editor and every add-on. The non-React editor stays a separate install.
+
 ### Fixed
 
 - editor-shell 0.2.2: the outline no longer throws when it reads the editor while the editor is unmounted, for example while an app rebuilds it with new extensions.

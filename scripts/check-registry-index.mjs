@@ -48,6 +48,14 @@ The commands use the \`@blockcn\` namespace. Register it once in \`components.js
 
 <RegistryConfig />
 
+One command installs the editor and every add-on:
+
+\`\`\`npm
+npx shadcn@latest add @blockcn/all
+\`\`\`
+
+\`editor-vanilla\`, the editor for a page without React, is not included.
+
 | Item | Version | Install |
 | --- | --- | --- |
 ${rows.join("\n")}

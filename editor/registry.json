@@ -1748,6 +1748,34 @@
       "meta": {
         "version": "0.1.5"
       }
+    },
+    {
+      "name": "all",
+      "type": "registry:block",
+      "title": "All features",
+      "description": "The editor and every add-on in one install: tables, media, the whiteboard, math, columns, mentions, the table of contents, page links, link previews, export, Ask AI, collaboration, comments, suggestions, and version history. Includes editor-shell. The non-React editor (editor-vanilla) is separate. Installing copies the files; register each add-on with createBlockcnEditor, as its guide describes.",
+      "files": [],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-shell.json",
+        "https://blockcn.dev/r/table-toolbar.json",
+        "https://blockcn.dev/r/media-blocks.json",
+        "https://blockcn.dev/r/excalidraw-block.json",
+        "https://blockcn.dev/r/math.json",
+        "https://blockcn.dev/r/columns.json",
+        "https://blockcn.dev/r/mentions.json",
+        "https://blockcn.dev/r/toc.json",
+        "https://blockcn.dev/r/pages.json",
+        "https://blockcn.dev/r/link-preview.json",
+        "https://blockcn.dev/r/export-menu.json",
+        "https://blockcn.dev/r/ai-menu.json",
+        "https://blockcn.dev/r/collaboration.json",
+        "https://blockcn.dev/r/comments.json",
+        "https://blockcn.dev/r/suggestions.json",
+        "https://blockcn.dev/r/versions.json"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
     }
   ]
 }

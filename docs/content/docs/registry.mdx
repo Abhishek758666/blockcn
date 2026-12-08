@@ -10,6 +10,14 @@ The commands use the `@blockcn` namespace. Register it once in `components.json`
 
 <RegistryConfig />
 
+One command installs the editor and every add-on:
+
+```npm
+npx shadcn@latest add @blockcn/all
+```
+
+`editor-vanilla`, the editor for a page without React, is not included.
+
 | Item | Version | Install |
 | --- | --- | --- |
 | `editor-ui` | 0.2.2 | `npx shadcn@latest add @blockcn/editor-ui` |
@@ -32,6 +40,7 @@ The commands use the `@blockcn` namespace. Register it once in `components.json`
 | `suggestions` | 0.1.6 | `npx shadcn@latest add @blockcn/suggestions` |
 | `link-preview` | 0.1.4 | `npx shadcn@latest add @blockcn/link-preview` |
 | `pages` | 0.1.5 | `npx shadcn@latest add @blockcn/pages` |
+| `all` | 0.1.0 | `npx shadcn@latest add @blockcn/all` |
 
 ## What each item is
 
@@ -193,4 +202,12 @@ An inline page mention and a page link block. Insert with [[ or the slash menu. 
 
 ```npm
 npx shadcn@latest add @blockcn/pages
+```
+
+### all
+
+The editor and every add-on in one install: tables, media, the whiteboard, math, columns, mentions, the table of contents, page links, link previews, export, Ask AI, collaboration, comments, suggestions, and version history. Includes editor-shell. The non-React editor (editor-vanilla) is separate. Installing copies the files; register each add-on with createBlockcnEditor, as its guide describes.
+
+```npm
+npx shadcn@latest add @blockcn/all
 ```

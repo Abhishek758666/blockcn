@@ -30,7 +30,8 @@ function iconPlugin() {
       console.warn(`[icons] Unknown icon: ${name}`);
       return;
     }
-    return createElement(Icon);
+    // The sidebar renders this beside the title inside one link, so the element needs a key.
+    return createElement(Icon, { key: name });
   }
   function replaceIcon<T extends { icon?: ReactNode }>(node: T): T {
     if (node.icon === undefined || typeof node.icon === 'string') node.icon = resolveIcon(node.icon);

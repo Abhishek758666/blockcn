@@ -100,7 +100,7 @@ Preset options sit under the options passed to the hook: defaults, then the pres
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 ```
 
-This builds the schema without React. The slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` from the React preset passes both. Pages without React use `mountBlockcnEditor(element)` from `editor-vanilla`.
+This builds the schema without React. The slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` from the React preset passes both, plus `keyChrome`, which gives each add-on's chrome a React `key` so `{kit.chrome}` renders without a key warning. Pages without React use `mountBlockcnEditor(element)` from `editor-vanilla`.
 
 <TypeTable
   type={{

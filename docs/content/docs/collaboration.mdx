@@ -140,6 +140,7 @@ The example server only accepts connections without a token when `COLLAB_ALLOW_A
 | `useEditor({ content: "" })` | If every client passed a starting document, each one would insert it again. |
 | Seed new rooms on the server | The server's `seed` hook fills a brand-new room once, even when several people open it at the same moment. Clients that each seed an empty room would insert the content twice. |
 | Wait for `collaboration.session` | The Y.Doc and provider are created in an effect, so the session is `null` on the first render. |
+| `useCollaboration({ gc: false })` with [version history](/docs/versions) | Yjs garbage-collects deleted text by default. With it on, a saved version can't be restored once the page has reloaded. |
 
 ## Starter content
 

@@ -32,7 +32,7 @@ cd my-app
 npm install tailwindcss @tailwindcss/vite
 ```
 
-Then follow the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite) to add `@tailwindcss/vite` to `vite.config.ts`, add `@import "tailwindcss";` to `src/index.css`, and set up the `@/*` alias in `tsconfig.json` and `vite.config.ts`.
+Then follow the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite) to add `@tailwindcss/vite` to `vite.config.ts`, add `@import "tailwindcss";` to `src/index.css`, and set up the `@/*` alias in `tsconfig.json` and `vite.config.ts`. Use only `"paths": { "@/*": ["./src/*"] }` for the alias: TypeScript 7 rejects the guide's `baseUrl` (TS5102).
 
 </Tab>
 </Tabs>

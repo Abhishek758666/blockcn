@@ -54,7 +54,14 @@ export function BlockEditor() {
         <Editor.Content />
         <Editor.Chrome>
           <Editor.SideMenu />
-          <Editor.FormattingToolbar />
+          {/* ai() adds the panel; the toolbar's Ask AI button needs onAskAI. */}
+          <Editor.FormattingToolbar
+            onAskAI={() => {
+              if (!editor) return;
+              const { from, to } = editor.state.selection;
+              editor.commands.openAskAI({ mode: "selection", from, to });
+            }}
+          />
           {kit.chrome}
         </Editor.Chrome>
       </Editor.Frame>

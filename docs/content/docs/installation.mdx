@@ -43,7 +43,7 @@ The editor touches the DOM, so you'll render it from a client component with `ss
 </Tab>
 <Tab value="Vite">
 
-Create a TypeScript React app and add Tailwind CSS v4 by following the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite). It also shows how to set up the `@/*` alias in both `tsconfig.json` and `vite.config.ts`.
+Create a TypeScript React app and add Tailwind CSS v4 by following the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite). It also shows how to set up the `@/*` alias in both `tsconfig.json` and `vite.config.ts`. TypeScript 7 rejects the `baseUrl` that guide adds (TS5102); set only `"paths": { "@/*": ["./src/*"] }`.
 
 There is no server render step, so you can mount the editor directly.
 
@@ -58,6 +58,10 @@ There is no server render step, so you can mount the editor directly.
 ```npm
 npx shadcn@latest init
 ```
+
+`shadcn init` now defaults to the `base-nova` style, which is Base UI. Blockcn has a build for each library (see the table below), so keep the default or pick Radix or React Aria there.
+
+In a new Next.js app, check `src/app/globals.css` afterwards. Current `shadcn init` writes `--font-sans: var(--font-sans);`, which refers to itself, so the page (and the editor) falls back to a serif font. Point it at the font your layout loads: `--font-sans: var(--font-geist-sans);`.
 
 </Step>
 <Step>
@@ -83,7 +87,7 @@ If you changed one of those components, `shadcn add` asks before replacing it (`
 Each build contains only its own library. The one file that differs between them is `src/components/editor/kit.tsx`: it renders your components with that library's API (how a trigger wraps a button, menus and their checkbox and radio items, where focus goes when a popup closes, the direction provider). The slash menu and Ask AI list use no component library at all (`EditorList.tsx`), so they behave the same everywhere. Everything else is the same code.
 
 <Callout title="Base UI: TS6133 in scroll-area.tsx">
-  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not Blockcn's.
+  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not Blockcn's. Make the edit after you've added the items you want. Once the file is changed, each later `shadcn add` asks to overwrite it: answer **No**. With `--yes`, or in CI where nobody can answer, shadcn then writes no files at all and still exits 0.
 </Callout>
 
 </Step>
@@ -94,6 +98,8 @@ Each build contains only its own library. The one file that differs between them
 ```npm
 npx shadcn@latest add @blockcn/editor-shell
 ```
+
+shadcn may print *Remember to wrap your app with `TooltipProvider`*. The editor doesn't need it: it wraps its own tooltips. Add one only for tooltips of your own.
 
 `editor-shell` pulls in its dependencies automatically:
 

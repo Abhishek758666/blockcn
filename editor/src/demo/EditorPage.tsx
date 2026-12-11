@@ -96,7 +96,7 @@ export const EditorPage = memo(function EditorPage({
               Press <kbd className="rounded border bg-background px-1 font-mono text-xs">/</kbd> for blocks, select text
               to format it, and drag the handle to move blocks. Your edits stay in this browser.
             </p> */}
-            <div className={`relative w-full ${dir === "rtl" ? "pl-8" : "pr-8"}`}>
+            <div className={`ph-no-capture relative w-full ${dir === "rtl" ? "pl-8" : "pr-8"}`}>
               <Editor.Frame>
                 <Editor.Content />
                 <Editor.Chrome>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   createBlockcnEditor as assembleEditor,
   defineAddon,
@@ -25,6 +25,8 @@ export function createBlockcnEditor(options: CreateBlockcnEditorOptions<ReactNod
       callout: calloutExtension,
       toggle: toggleExtension,
     },
+    // A key per add-on, so rendering `{kit.chrome}` (an array) does not warn.
+    keyChrome: (chrome, id) => <Fragment key={id}>{chrome}</Fragment>,
     ...options,
   });
 }

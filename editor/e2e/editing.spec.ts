@@ -96,3 +96,28 @@ for (const [command, type] of [
       .toBe("abc");
   });
 }
+
+// Labels with spaces can be typed in full. Before, the space closed the menu.
+for (const [label, selector] of [
+  ["Heading 2", "h2"],
+  ["2 columns", '.columns[data-columns="2"]'],
+  ["Table of contents", ".toc-block"],
+] as const) {
+  test(`typing "/${label}" and Enter inserts ${label}`, async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type(`/${label.toLowerCase()}`);
+    const menu = page.locator('[data-slot="slash-menu"]');
+    await expect(menu.getByRole("option").first()).toContainText(label);
+    await page.keyboard.press("Enter");
+    await expect(menu).toHaveCount(0);
+    await expect(editor(page).locator(selector)).toHaveCount(1);
+    await expect(editor(page)).not.toContainText(`/${label.toLowerCase()}`);
+  });
+}
+
+test("a slash in prose followed by a space does not keep the menu open", async ({ page }) => {
+  await emptyDocument(page);
+  await page.keyboard.type("use / to insert");
+  await expect(page.locator('[data-slot="slash-menu"]')).toHaveCount(0);
+  await expect(editor(page)).toContainText("use / to insert");
+});

@@ -43,7 +43,7 @@ async function sourceToDocument(editor: Editor, source: ImportSource): Promise<J
   }
   if (source.kind === "html") return htmlToDocument(editor, source.text);
   if (!markdownManagerFor(editor.extensionManager.extensions)) await loadMarkdownManager();
-  const json = parseMarkdown(editor.extensionManager.extensions, source.text);
+  const json = parseMarkdown(editor.extensionManager.extensions, source.text, editor.schema);
   if (!json) throw new Error("Markdown did not parse");
   return json;
 }

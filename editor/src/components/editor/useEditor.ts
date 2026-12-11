@@ -82,6 +82,9 @@ const DEFAULT_OPTIONS: UseEditorOptions = {
   extensions: editorExtensions,
   content: "",
   editable: true,
+  // Explicit, so Tiptap does not warn in Next.js. The editor is created after mount everywhere
+  // (SSR-safe), and the hook returns null until then, as documented.
+  immediatelyRender: false,
   editorProps: {
     attributes: {
       class: EDITOR_CLASS_NAME,

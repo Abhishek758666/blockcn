@@ -8,6 +8,20 @@
 
 ### Fixed
 
+- editor-core 0.1.18: the slash menu stays open for item labels with spaces, so `/heading 2`, `/2 col`, and `/table of contents` find and insert their items. Before, the space closed the menu. A slash followed by a space (`use / to …`), two spaces in a row, or a spaced query that matches nothing still closes it.
+- editor-core 0.1.18: rendering `{kit.chrome}` no longer logs React's "Each child in a list should have a unique key" warning. `createBlockcnEditor` keys each add-on's chrome by its id. `createEditorKit` takes a new `keyChrome` option for non-React hosts.
+- editor-shell 0.2.3: `useEditor` sets Tiptap's `immediatelyRender: false`, so Next.js dev no longer logs "Next.js detected. `immediatelyRender` defaults to false" on every load. The editor is client-only, so nothing changes: it is still `null` on the first render.
+- Markdown import, the import preview, Markdown paste, and Ask AI insertions parse with the editor's own schema. Before, they rebuilt it from every extension, including the kits' children, which logged "Duplicate extension names" on each import.
+- Docs:
+  - The Custom blocks example wires the toolbar's Ask AI button with `onAskAI`. `ai()` does not add the button by itself.
+  - Installation covers:
+    - TypeScript 7 rejecting `baseUrl` (TS5102).
+    - `shadcn init` defaulting to Base UI.
+    - The Next font variable that points at itself.
+    - Answering No to the `scroll-area` overwrite prompt, since `--yes` writes nothing.
+    - Not needing a `TooltipProvider`.
+  - Backend lists `GET /api/unfurl`, shows the current startup banner, gives the pnpm build allowlist for a copied `server/`, and notes that `COLLAB_SEED=demo` expects every add-on.
+  - Collaboration says to use `gc: false` with version history.
 - editor-ui 0.2.2: in a Base UI project, opening a table row or column menu no longer logs "Base UI: A component that acts as a button expected a native `<button>`".
 - `npm run lint` passes in a fresh Next.js app with every item installed. The installed files had 55 errors under `eslint-config-next`'s React Compiler rules (`react-hooks/refs`, `set-state-in-effect`, `immutability`), plus a variable named `module` and an `any`. The toolbars no longer trip the rule, the variable is renamed, and the rest carry an `eslint-disable-next-line` with the reason. These rules are about the React Compiler's optimizations; the code was correct, and the compiler skips a component that breaks them. The registry install check now runs `eslint .` in its Next app.
 - editor-shell 0.2.3: text typed right after inserting a code block, callout, or toggle from the slash menu goes inside the new block. Before, it landed in the paragraph after it unless you clicked into the block first.

@@ -70,3 +70,54 @@ test("copy link to block writes a hash for that block", async ({ page, context }
   expect(id.startsWith("block-")).toBe(true);
   await expect(editor(page).locator("p").first()).toHaveAttribute("id", id);
 });
+
+// The block's editable content mounts after React renders it. Type at once, with no click into the
+// block, so the caret has to be there already.
+for (const [command, type] of [
+  ["code", "codeBlock"],
+  ["callout", "callout"],
+  ["toggle", "toggle"],
+] as const) {
+  test(`typing right after /${command} writes inside the new block`, async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type(`/${command}`);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("abc");
+    await expect
+      .poll(() =>
+        editor(page).evaluate((element, blockType) => {
+          type Json = { type: string; text?: string; content?: Json[] };
+          const doc = (element as HTMLElement & { editor: { getJSON(): Json } }).editor.getJSON();
+          const text = (node: Json): string => (node.text ?? "") + (node.content ?? []).map(text).join("");
+          const block = doc.content?.find((node) => node.type === blockType);
+          return block ? text(block) : null;
+        }, type),
+      )
+      .toBe("abc");
+  });
+}
+
+// Labels with spaces can be typed in full. Before, the space closed the menu.
+for (const [label, selector] of [
+  ["Heading 2", "h2"],
+  ["2 columns", '.columns[data-columns="2"]'],
+  ["Table of contents", ".toc-block"],
+] as const) {
+  test(`typing "/${label}" and Enter inserts ${label}`, async ({ page }) => {
+    await emptyDocument(page);
+    await page.keyboard.type(`/${label.toLowerCase()}`);
+    const menu = page.locator('[data-slot="slash-menu"]');
+    await expect(menu.getByRole("option").first()).toContainText(label);
+    await page.keyboard.press("Enter");
+    await expect(menu).toHaveCount(0);
+    await expect(editor(page).locator(selector)).toHaveCount(1);
+    await expect(editor(page)).not.toContainText(`/${label.toLowerCase()}`);
+  });
+}
+
+test("a slash in prose followed by a space does not keep the menu open", async ({ page }) => {
+  await emptyDocument(page);
+  await page.keyboard.type("use / to insert");
+  await expect(page.locator('[data-slot="slash-menu"]')).toHaveCount(0);
+  await expect(editor(page)).toContainText("use / to insert");
+});

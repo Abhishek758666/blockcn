@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, X } from "./icons";
 import { getUploadManager, type UploadNotice } from "./mediaUpload";
 import { useMessages } from "../../components/editor/messagesContext";
 import { format } from "../../editor-core/i18n/messages";

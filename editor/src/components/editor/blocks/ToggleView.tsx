@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../icons";
 import { TOGGLE_OPEN_META } from "../../../editor-core/schema/toggleBlock";
 
 /**
@@ -21,6 +21,7 @@ export function ToggleView({ node, editor, getPos }: NodeViewProps) {
   const [open, setOpen] = useState(defaultOpen);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the node's open attribute when it changes (undo, collaboration)
     setOpen(defaultOpen);
   }, [defaultOpen]);
 

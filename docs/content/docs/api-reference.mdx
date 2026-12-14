@@ -19,7 +19,7 @@ It takes all of Tiptap's [`useEditor` options](https://tiptap.dev/docs/editor/ge
     extensions: {
       type: 'Extensions',
       default: 'core extensions',
-      description: 'Usually built with createEditorExtensions(). Keep the array stable. The editor is not recreated when it changes unless you pass deps.',
+      description: 'Usually createBlockcnEditor().extensions. Keep the array stable. The editor is not recreated when it changes unless you pass deps.',
     },
     content: {
       type: 'Content',
@@ -100,7 +100,7 @@ Preset options sit under the options passed to the hook: defaults, then the pres
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 ```
 
-This builds the schema without React. The slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` from the React preset passes both. Pages without React use `mountBlockcnEditor(element)` from `editor-vanilla`.
+This builds the schema without React. The slash menu is a DOM list unless you pass `slashRender`, and code, callout, and toggle use their HTML unless you pass `blockViews`. `createBlockcnEditor` from the React preset passes both, plus `keyChrome`, which gives each add-on's chrome a React `key` so `{kit.chrome}` renders without a key warning. Pages without React use `mountBlockcnEditor(element)` from `editor-vanilla`.
 
 <TypeTable
   type={{
@@ -206,7 +206,7 @@ import { Editor } from "@/components/editor/Editor";
 `children` replaces the default buttons. Each part reads the editor from context:
 
 ```tsx
-import { Bold, Italic } from "lucide-react";
+import { Bold, Italic } from "@/components/editor/icons";
 
 <Editor.FormattingToolbar>
   <Editor.FormattingToolbar.MarkToggle mark="bold" icon={Bold} label="Bold" shortcut="Mod-B" />
@@ -221,7 +221,7 @@ import { Bold, Italic } from "lucide-react";
 `items` sets the order and the subset. `filter` removes ids from that list, or from the defaults when `items` is omitted. `children` still replaces the row. A `FormattingToolbar.Button` uses the same toggle, label, and roving tabindex as the built-ins, so arrows, Home, End, Escape, and Alt+F10 include it. `TurnInto` is not in the default row; add `"turnInto"` to `items` to show it.
 
 ```tsx
-import { Pin } from "lucide-react";
+import { Pin } from "@/components/editor/icons";
 
 <Editor.FormattingToolbar
   items={["bold", "italic", "separator", "link"]}

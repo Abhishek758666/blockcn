@@ -141,6 +141,18 @@ describe("registry.json", () => {
     expect(pulled).toEqual([]);
   });
 
+  // A new feature item has to be listed here or `@blockcn/all` silently omits it.
+  it("all installs the editor and every add-on, and not the non-React editor", () => {
+    const bundled = new Set(["editor-ui", "editor-core", "editor-icons", "editor-vanilla", "all"]);
+    const expected = items.map((item) => item.name).filter((name) => !bundled.has(name)).sort();
+    const declared = (byName.get("all")?.registryDependencies ?? [])
+      .map((dep) => /\/r\/([^/]+)\.json$/.exec(dep)?.[1])
+      .filter((name): name is string => name !== undefined)
+      .sort();
+    expect(declared).toEqual(expected);
+    expect(byName.get("all")?.files).toEqual([]);
+  });
+
   // The editor renders with the project's own shadcn components. This build is the Radix one
   // (blockcn.dev serves it to radix-* styles only), so it uses Radix's API, `asChild` included.
   // Every component it imports has to be a dependency of editor-ui, so `shadcn add` installs
@@ -272,7 +284,7 @@ const OWNED_BY: Record<string, readonly string[]> = {
 };
 
 /** Every shadcn app already has these (`shadcn init` installs them); items declare a minimum, not a pin. */
-const SHARED_WITH_SHADCN = new Set(["radix-ui", "lucide-react"]);
+const SHARED_WITH_SHADCN = new Set(["radix-ui"]);
 
 /** Supplied by every React app the registry installs into. */
 const HOST_PACKAGES = new Set(["react", "react-dom"]);

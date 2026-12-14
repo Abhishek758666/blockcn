@@ -100,6 +100,7 @@ export function EditorList({
   useEffect(() => onListId?.(listId), [listId, onListId]);
 
   const activeRef = useRef(active);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   activeRef.current = active;
   useEffect(() => {
     const current = activeRef.current;

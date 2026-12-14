@@ -7,7 +7,8 @@ icon: Boxes
 `editor.blocks` is a small API over the document. Each method is one transaction, so one undo puts it back. Reading `document` does not write block ids. A block that has never been linked or passed through this API has `id: null`, and `getJSON()` stays the same.
 
 ```ts
-const editor = useEditor({ extensions: createEditorExtensions() });
+const { extensions } = createBlockcnEditor(); // outside the component
+const editor = useEditor({ extensions });
 
 editor.blocks.document;
 // [{ id: null, type: "paragraph", text: "Hello", props: {} }]

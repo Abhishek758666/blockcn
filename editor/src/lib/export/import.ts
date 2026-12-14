@@ -4,7 +4,7 @@ import { loadMarkdownManager, markdownManagerFor, parseMarkdown } from "../../ed
 /** Replaces the document with Markdown parsed by the editor's schema. */
 export function importMarkdown(editor: Editor, markdown: string) {
   const apply = () => {
-    const json = parseMarkdown(editor.extensionManager.extensions, markdown);
+    const json = parseMarkdown(editor.extensionManager.extensions, markdown, editor.schema);
     if (json && !editor.isDestroyed) editor.commands.setContent(json);
   };
   if (markdownManagerFor(editor.extensionManager.extensions)) apply();

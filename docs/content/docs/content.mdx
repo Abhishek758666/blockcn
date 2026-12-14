@@ -70,13 +70,13 @@ const editor = useEditor({
 ```tsx title="src/components/block-editor.tsx"
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
 
-const extensions = createEditorExtensions();
+const { extensions } = createBlockcnEditor();
 
 export function BlockEditor({ docId, initialDoc }: { docId: string; initialDoc: JSONContent }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -156,7 +156,7 @@ The block menu then acts on the whole set, in one undo step: delete, duplicate, 
 
 ## Versions, unknown blocks, and invalid content
 
-Every document stores `attrs.schemaVersion` on the `doc` node. `BLOCKCN_SCHEMA_VERSION` is the version this build writes. Pass `migrations` to `createEditorExtensions` to bring an older document forward before it is checked. The key is the version you are migrating from, and the functions run in that order. A document with no version is treated as version 1.
+Every document stores `attrs.schemaVersion` on the `doc` node. `BLOCKCN_SCHEMA_VERSION` is the version this build writes. Pass `migrations` to `createBlockcnEditor` to bring an older document forward before it is checked. The key is the version you are migrating from, and the functions run in that order. A document with no version is treated as version 1.
 
 A node this schema does not know is kept. It is shown as "Unsupported block" and `editor.getJSON()` writes the original node back, so a save does not drop it.
 
@@ -165,9 +165,9 @@ A node this schema does not know is kept. It is shown as "Unsupported block" and
 A React node view that throws while rendering is replaced by “This block failed to render”, with Retry and Copy JSON. `onBlockError(error, node)` runs, and `getJSON()` still contains that node. Typing in other blocks keeps working. Math catches a KaTeX failure inside its own view. Mentions are marks, so they have no node view to wrap.
 
 ```ts
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
 
-const extensions = createEditorExtensions({
+const { extensions } = createBlockcnEditor({
   migrations: {
     1: (json) => ({
       ...json,

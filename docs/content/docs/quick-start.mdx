@@ -1,10 +1,10 @@
 ---
 title: Quick start
-description: The shortest path to a working editor. Install is coming soon.
+description: Go from an empty project to a working block editor in about five minutes.
 icon: Rocket
 ---
 
-This page is the shortest path to a working editor. Install is coming soon. Each step links to a longer explanation if you need it.
+This page is the shortest path to a working editor. Each step links to a longer explanation if you need it.
 
 <Callout title="Before you start">
   You need Node.js 20+ and a React app on **Tailwind CSS v4** with a `src/` directory. If you already have one, skip step 1.
@@ -32,7 +32,7 @@ cd my-app
 npm install tailwindcss @tailwindcss/vite
 ```
 
-Then follow the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite) to add `@tailwindcss/vite` to `vite.config.ts`, add `@import "tailwindcss";` to `src/index.css`, and set up the `@/*` alias in `tsconfig.json` and `vite.config.ts`.
+Then follow the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite) to add `@tailwindcss/vite` to `vite.config.ts`, add `@import "tailwindcss";` to `src/index.css`, and set up the `@/*` alias in `tsconfig.json` and `vite.config.ts`. Use only `"paths": { "@/*": ["./src/*"] }` for the alias: TypeScript 7 rejects the guide's `baseUrl` (TS5102).
 
 </Tab>
 </Tabs>
@@ -42,9 +42,9 @@ Then follow the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite
 
 ### Initialize shadcn
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest init
+```
 
 This adds your theme tokens, `tw-animate-css` and `src/lib/utils.ts`. The editor is styled with these tokens.
 
@@ -55,13 +55,7 @@ This adds your theme tokens, `tw-animate-css` and `src/lib/utils.ts`. The editor
 
 Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/<item>` knows where to fetch from:
 
-```json title="components.json"
-{
-  "registries": {
-    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
-  }
-}
-```
+<RegistryConfig />
 
 Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
 
@@ -70,11 +64,15 @@ Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn
 
 ### Add the editor
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/editor-shell
+```
 
-This copies the editor into `src/` and installs Tiptap and the other packages it needs.
+This copies the editor into `src/` and installs Tiptap and the other packages it needs. To copy every add-on as well (tables, media, Ask AI, collaboration, comments, and the rest), use `@blockcn/all` instead:
+
+```npm
+npx shadcn@latest add @blockcn/all
+```
 
 </Step>
 <Step>
@@ -88,11 +86,11 @@ Create `src/components/block-editor.tsx`:
 
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
 
 // Keep this outside the component. The editor is created once; pass deps
 // to useEditor when this array should be rebuilt.
-const extensions = createEditorExtensions();
+const { extensions } = createBlockcnEditor();
 
 export function BlockEditor() {
   // Your saved document (Tiptap JSON or HTML). Omit `content` to start empty.
@@ -168,7 +166,7 @@ export default function App() {
 npm run dev
 ```
 
-You should see a demo document. Omit `content` to start from an empty page instead. Type <kbd>/</kbd> on an empty line to insert a block, select text to format it, and drag the handle on the left to move blocks.
+You should see an **Untitled** heading. Omit `content` to start from an empty page instead. Type <kbd>/</kbd> on an empty line to insert a block, select text to format it, and drag the handle on the left to move blocks.
 
 </Step>
 </Steps>

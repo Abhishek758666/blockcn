@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, type Variants } from "motion/react";
-import { ArrowDown, ArrowUpRight, Heart } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Heart } from "../../../../editor/src/components/editor/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MainButton } from "@/components/ui/main-button";

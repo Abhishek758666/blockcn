@@ -47,10 +47,10 @@ This uses only the core schema: paragraphs, headings (H1–H4), bulleted and num
 
 At the start of a block, `# ` through `#### ` (or up to the configured heading levels), `- ` or `* `, `1. `, `> `, `[] ` or `[x] `, `---`, and three backticks plus a language convert as you type. One undo puts those characters back. Turning a block off with `core` removes its rule. Callouts and toggles are inserted from the slash menu; they have no typing shortcut. With the math add-on, `$$ ` starts a math block and `$E=mc^2$` starts inline math.
 
-Pass `core` to leave a block out or change it. `false` removes it; an object configures it. Heading levels default to 1–4 and can be 1–6. `createBlockcnEditor({ core })` takes the same option.
+Pass `core` to leave a block out or change it. `false` removes it; an object configures it. Heading levels default to 1–4 and can be 1–6. Without React, `createEditorExtensions({ core })` takes the same option.
 
 ```ts
-const extensions = createEditorExtensions({
+const { extensions } = createBlockcnEditor({
   core: {
     heading: { levels: [1, 2, 3] },
     callout: false,
@@ -63,7 +63,7 @@ A document that still contains a removed block loads as an unsupported block. `g
 `starterKit` is deep-merged over the StarterKit defaults, so you can change link behavior, the drop cursor, or turn a mark off. Where `core` and `starterKit` set the same key, `core` wins. `document` and `codeBlock` stay off, because the editor supplies those nodes. `history: false` still removes undo.
 
 ```ts
-const extensions = createEditorExtensions({
+const { extensions } = createBlockcnEditor({
   starterKit: {
     link: { openOnClick: true },
     strike: false,

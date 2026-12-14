@@ -1,7 +1,7 @@
 "use client";
 
 import Text from "../ui/text";
-import { Check } from "lucide-react";
+import { Check } from "../../../editor/src/components/editor/icons";
 import { motion } from "motion/react";
 
 const rows = [

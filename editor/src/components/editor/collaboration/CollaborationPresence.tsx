@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { WebSocketStatus } from "@hocuspocus/provider";
-import { Eye } from "lucide-react";
+import { Eye } from "../icons";
 import {
   collaborationConnection,
   type CollaborationConnection,
@@ -118,6 +118,7 @@ export function CollaborationPresence({
     if (following == null) return;
     const user = users.find((entry) => entry.clientId === following && !entry.isSelf);
     if (!user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- stop following a user who left
       setFollowing(null);
       return;
     }
@@ -132,11 +133,13 @@ export function CollaborationPresence({
 
   const visible = users.slice(0, max);
   const hidden = users.length - visible.length;
+  /* eslint-disable react-hooks/refs -- last-activity times; presence updates and the idle clock re-render this */
   const editing = showEditing
     ? users
         .filter((user) => !user.isSelf && user.cursor && !isPresenceIdle(seen.current.get(user.clientId) ?? clock, clock, idleAfterMs))
         .sort((a, b) => (seen.current.get(b.clientId) ?? 0) - (seen.current.get(a.clientId) ?? 0))[0]
     : undefined;
+  /* eslint-enable react-hooks/refs */
   const editingBlock = editing ? blockNameAtCursor(session.doc, editing.cursor) : null;
   const editingText =
     editing && editingBlock
@@ -167,6 +170,7 @@ export function CollaborationPresence({
       )}
       {editingText ? <span className="text-xs text-muted-foreground">{editingText}</span> : null}
       <div className="flex -space-x-2">
+        {/* eslint-disable-next-line react-hooks/refs -- last-activity times; presence updates and the idle clock re-render this */}
         {visible.map((user) => {
           const idle = !user.isSelf && isPresenceIdle(seen.current.get(user.clientId) ?? clock, clock, idleAfterMs);
           const name = user.isSelf ? `${user.name} (${messages.you})` : user.name;

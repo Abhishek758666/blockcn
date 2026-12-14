@@ -36,18 +36,17 @@
       ],
       "dependencies": [
         "radix-ui@^1.8.1",
-        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
       "name": "editor-core",
       "type": "registry:lib",
       "title": "Editor Core",
-      "description": "Framework-free Tiptap/ProseMirror schema, commands, and a DOM slash menu for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider). No React. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring — install those and compose their extensions and slash categories with createEditorExtensions. The React slash menu and React node views ship with editor-shell.",
+      "description": "Framework-free Tiptap/ProseMirror schema, commands, and a DOM slash menu for the core blocks (paragraph, headings, lists, to-dos, quote, callout, toggle, syntax-highlighted code, divider). No React. Math, columns, mentions, and the table of contents are separate items. No media, table, Excalidraw, or AI wiring. In a React app, build the editor with createBlockcnEditor from editor-shell and pass those add-ons to it. The React slash menu and React node views ship with editor-shell.",
       "files": [
         {
           "path": "src/editor-core/schema/types.ts",
@@ -422,7 +421,24 @@
         "@tiptap/extension-underline@3.29.0"
       ],
       "meta": {
-        "version": "0.1.18"
+        "version": "0.1.19"
+      }
+    },
+    {
+      "name": "editor-icons",
+      "type": "registry:component",
+      "title": "Editor icons",
+      "description": "Inline stroke icons from the free Pikaicons set. Installed with the editor shell, math, and mentions.",
+      "files": [
+        {
+          "path": "src/components/editor/icons.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/icons.tsx"
+        }
+      ],
+      "registryDependencies": [],
+      "meta": {
+        "version": "0.1.0"
       }
     },
     {
@@ -532,6 +548,11 @@
           "target": "src/components/editor/blocks/coreBlocks.ts"
         },
         {
+          "path": "src/components/editor/blocks/caretOnMount.tsx",
+          "type": "registry:component",
+          "target": "src/components/editor/blocks/caretOnMount.tsx"
+        },
+        {
           "path": "src/components/editor/blocks/CalloutView.tsx",
           "type": "registry:component",
           "target": "src/components/editor/blocks/CalloutView.tsx"
@@ -614,7 +635,8 @@
       ],
       "registryDependencies": [
         "https://blockcn.dev/r/editor-core.json",
-        "https://blockcn.dev/r/editor-ui.json"
+        "https://blockcn.dev/r/editor-ui.json",
+        "https://blockcn.dev/r/editor-icons.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -623,7 +645,6 @@
         "@tiptap/extension-drag-handle@3.29.0",
         "@tiptap/extension-drag-handle-react@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-collaboration@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/extension-node-range@3.29.0",
@@ -632,7 +653,7 @@
         "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -667,7 +688,7 @@
       "name": "media-blocks",
       "type": "registry:component",
       "title": "Media Blocks",
-      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Supports file upload, paste and drop through `createMediaExtensions({ uploadFile })`. Contributes `mediaExtensions` (spread into your extensions array) and `MEDIA_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "description": "Image, video, audio, file, and link block NodeViews plus their shared URL-entry UI, selection toolbar, and slash-menu entries. Supports file upload, paste and drop through `createMediaExtensions({ uploadFile })`. Add `media()` to `createBlockcnEditor({ addons })`. `mediaExtensions` and `MEDIA_SLASH_CATEGORY` are exported for composing extensions yourself.",
       "files": [
         {
           "path": "src/components/editor/ImageBlockView.tsx",
@@ -798,21 +819,20 @@
       "dependencies": [
         "@tiptap/react@3.29.0",
         "@tiptap/extension-image@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
       "name": "excalidraw-block",
       "type": "registry:component",
       "title": "Excalidraw Block",
-      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Contributes `excalidrawExtensions` (spread into your extensions array) and `EXCALIDRAW_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`).",
+      "description": "Whiteboard/diagram block NodeView backed by @excalidraw/excalidraw, with scene persistence and theme sync. Add `excalidraw()` to `createBlockcnEditor({ addons })`. `excalidrawExtensions` and `EXCALIDRAW_SLASH_CATEGORY` are exported for composing extensions yourself.",
       "files": [
         {
           "path": "src/components/editor/ExcalidrawBlockView.tsx",
@@ -869,20 +889,19 @@
         "@excalidraw/excalidraw@0.18.1",
         "next-themes@0.4.6",
         "@tiptap/core@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.6"
+        "version": "0.1.7"
       }
     },
     {
       "name": "table-toolbar",
       "type": "registry:component",
       "title": "Table",
-      "description": "Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Contributes `tableExtensions` (spread into your extensions array), `TABLE_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`), and `TableHandleMenu` (render it in `Editor.Chrome`). The older floating `TableToolbar` is still included for apps that compose it themselves.",
+      "description": "Notion-style table block: row and column grips that drag to reorder and open a menu (colour, insert, duplicate, clear contents, delete, header row and column), bars that add a row or a column, resizable columns, and per-cell text and background colours. Add `table()` to `createBlockcnEditor({ addons })`; its `TableHandleMenu` comes back in `kit.chrome`. `tableExtensions` and `TABLE_SLASH_CATEGORY` are exported for composing extensions yourself. The older floating `TableToolbar` is still included for apps that compose it themselves.",
       "files": [
         {
           "path": "src/components/editor/TableHandleMenu.tsx",
@@ -933,14 +952,13 @@
       "dependencies": [
         "@tiptap/react@3.29.0",
         "@tiptap/extension-table@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/core@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
@@ -1019,19 +1037,18 @@
         "@tiptap/core@3.29.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
-        "lucide-react@^1.26.0",
         "docx@9.15.3",
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
       "name": "ai-menu",
       "type": "registry:component",
       "title": "Ask AI Menu",
-      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` (pass into `createEditorExtensions({ slashCategories })`) for the slash menu's \"Ask AI\" item. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
+      "description": "Notion-style \"Ask AI\" panel: a floating action menu (Improve writing, Fix spelling & grammar, Make longer/shorter, Change tone, Translate, Explain, Summarize, Continue writing, Brainstorm, Outline, and a free-text prompt) that streams a completion from a configurable backend endpoint and types it into an in-document preview (rendered markdown) while the editor is locked via editor-core's EditorLock, then lets you Accept (replace the selection, fill the empty line, or insert below) or Reject it — nothing touches the document until Accept. Includes the Ask AI Tiptap extension (open/close state for the panel), a context-wrapped `<AskAI />` convenience component, and `AI_SLASH_CATEGORY` for the slash menu's \"Ask AI\" item. Add `ai()` to `createBlockcnEditor({ addons })` to register all of them. Wire the formatting toolbar's button via `Editor.FormattingToolbar`'s `onAskAI` prop. Ships a client only — point `endpoint` at your own streaming backend (defaults to \"/api/ai\", plain-text streamed response, POST { action, text?, instruction?, param?, context? }), or pass a `transport`: `plainTextTransport`, `sseTransport`, `aiSdkTransport` (Vercel AI SDK routes) or your own. Each request carries nearby document text as `context`.",
       "files": [
         {
           "path": "src/editor-core/ai/AskAIExtension.ts",
@@ -1118,21 +1135,20 @@
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@^1.26.0",
         "@tiptap/markdown@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.1"
+        "version": "0.2.2"
       }
     },
     {
       "name": "collaboration",
       "type": "registry:component",
       "title": "Real-time Collaboration",
-      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createEditorExtensions({ history: false })` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
+      "description": "Multiplayer editing over Yjs + Hocuspocus: shared document sync, remote carets/selections with names, and a presence bar (avatars + connection status). `useCollaboration({ url, room, token })` owns the Y.Doc/provider lifecycle and reports connection, read-only and auth-failure state; spread `createCollaborationExtensions(session, user)` alongside `createBlockcnEditor({ history: false }).extensions` (Collaboration brings its own Yjs-aware undo/redo); seed new rooms with `useSeedCollaborativeContent` instead of passing `content` to `useEditor`. Ships a client only — point `url` at a Hocuspocus server (any v4 server, or Tiptap Cloud).",
       "files": [
         {
           "path": "src/components/editor/collaboration/useCollaboration.ts",
@@ -1187,19 +1203,18 @@
         "yjs@13.6.33",
         "y-protocols@1.0.7",
         "@hocuspocus/provider@4.7.0",
-        "lucide-react@^1.26.0",
         "y-indexeddb@9.0.12",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
       }
     },
     {
       "name": "math",
       "type": "registry:component",
       "title": "Math",
-      "description": "KaTeX inline math and math blocks. Contributes mathExtensions (spread into your extensions array) and MATH_SLASH_CATEGORY (pass into createEditorExtensions({ slashCategories })). Also registers a Turn into action.",
+      "description": "KaTeX inline math and math blocks. Add math() to createBlockcnEditor({ addons }). mathExtensions and MATH_SLASH_CATEGORY are exported for composing extensions yourself. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/mathSerialize.ts",
@@ -1228,16 +1243,16 @@
         }
       ],
       "registryDependencies": [
-        "https://blockcn.dev/r/editor-core.json"
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-icons.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
         "katex@0.19.0",
-        "lucide-react@^1.26.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -1284,13 +1299,12 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {
@@ -1316,7 +1330,8 @@
         }
       ],
       "registryDependencies": [
-        "https://blockcn.dev/r/editor-core.json"
+        "https://blockcn.dev/r/editor-core.json",
+        "https://blockcn.dev/r/editor-icons.json"
       ],
       "dependencies": [
         "@tiptap/core@3.29.0",
@@ -1325,12 +1340,11 @@
         "@tiptap/extension-mention@3.29.0",
         "@tiptap/suggestion@3.29.0",
         "@floating-ui/dom@1.8.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.5"
+        "version": "0.1.6"
       }
     },
     {
@@ -1362,13 +1376,12 @@
       "dependencies": [
         "@tiptap/core@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0",
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.3"
+        "version": "0.1.4"
       }
     },
     {
@@ -1457,12 +1470,11 @@
         "@tiptap/core@3.29.0",
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -1537,7 +1549,7 @@
         "y-protocols@1.0.7"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -1735,12 +1747,39 @@
         "@tiptap/pm@3.29.0",
         "@tiptap/react@3.29.0",
         "@tiptap/suggestion@3.29.0",
-        "lucide-react@^1.26.0",
         "@tiptap/extension-bubble-menu@3.29.0",
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.4"
+        "version": "0.1.5"
+      }
+    },
+    {
+      "name": "all",
+      "type": "registry:block",
+      "title": "All features",
+      "description": "The editor and every add-on in one install: tables, media, the whiteboard, math, columns, mentions, the table of contents, page links, link previews, export, Ask AI, collaboration, comments, suggestions, and version history. Includes editor-shell. The non-React editor (editor-vanilla) is separate. Installing copies the files; register each add-on with createBlockcnEditor, as its guide describes.",
+      "files": [],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-shell.json",
+        "https://blockcn.dev/r/table-toolbar.json",
+        "https://blockcn.dev/r/media-blocks.json",
+        "https://blockcn.dev/r/excalidraw-block.json",
+        "https://blockcn.dev/r/math.json",
+        "https://blockcn.dev/r/columns.json",
+        "https://blockcn.dev/r/mentions.json",
+        "https://blockcn.dev/r/toc.json",
+        "https://blockcn.dev/r/pages.json",
+        "https://blockcn.dev/r/link-preview.json",
+        "https://blockcn.dev/r/export-menu.json",
+        "https://blockcn.dev/r/ai-menu.json",
+        "https://blockcn.dev/r/collaboration.json",
+        "https://blockcn.dev/r/comments.json",
+        "https://blockcn.dev/r/suggestions.json",
+        "https://blockcn.dev/r/versions.json"
+      ],
+      "meta": {
+        "version": "0.1.0"
       }
     }
   ]

@@ -254,7 +254,7 @@ function keepKnownNodes(node: JSONContent, schema: Schema): JSONContent[] {
 }
 
 function applyMarkdown(editor: Editor, text: string, range?: { from: number; to: number }): boolean {
-  const parsed = parseMarkdown(editor.extensionManager.extensions, normalizeNewlines(text));
+  const parsed = parseMarkdown(editor.extensionManager.extensions, normalizeNewlines(text), editor.schema);
   const json = parsed ? calloutsFromAdmonitions(parsed) : null;
   if (!json || editor.isDestroyed) return false;
   const prepared = json.type === "doc" ? (json.content ?? []).flatMap((node) => keepKnownNodes(node, editor.schema)) : json;

@@ -260,7 +260,10 @@ export type MenuProps = {
 /** A dropdown menu. Children are Menu* parts. */
 export function Menu({ trigger, tooltip, open, onOpenChange, modal, side, align, className, returnFocusTo, children, ...aria }: MenuProps) {
   const anchored = !("type" in trigger);
-  const menuTrigger = <DropdownMenuTrigger render={anchored ? anchorElement(trigger.rect) : trigger} />;
+  // The anchor is a <span>; Base UI logs an error if it is not told the trigger is not a native button.
+  const menuTrigger = (
+    <DropdownMenuTrigger nativeButton={!anchored} render={anchored ? anchorElement(trigger.rect) : trigger} />
+  );
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined} modal={modal}>
       {tooltip && !anchored ? <IconTooltip label={tooltip}>{menuTrigger}</IconTooltip> : menuTrigger}

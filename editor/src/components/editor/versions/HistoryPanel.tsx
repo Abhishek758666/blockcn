@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { History } from "lucide-react";
+import { History } from "../icons";
 import { useEditorContext } from "../../../components/editor/editorContext";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format } from "../../../editor-core/i18n/messages";
@@ -87,6 +87,7 @@ export function HistoryPanel({
 
   useEffect(() => {
     if (!open || !versions || !selected) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- nothing selected, nothing to preview
       setPreview(null);
       return;
     }
@@ -109,6 +110,7 @@ export function HistoryPanel({
 
   useEffect(() => {
     if (!open || !versions || !selected || !preview) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no preview, no diff
       setParts(null);
       return;
     }

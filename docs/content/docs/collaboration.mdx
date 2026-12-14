@@ -18,9 +18,9 @@ Follow [Backend](/docs/backend), or use any Hocuspocus server you already run.
 
 ### Install
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/collaboration
+```
 
 </Step>
 <Step>
@@ -35,7 +35,7 @@ A collaborative editor is set up differently from a local one. Read [the rules](
 import { useMemo, useState } from "react";
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
 import { useCollaboration } from "@/components/editor/collaboration/useCollaboration";
 import {
   createCollaborationExtensions,
@@ -75,7 +75,7 @@ function Room({
 }) {
   const extensions = useMemo(
     () => [
-      ...createEditorExtensions({ history: false }),
+      ...createBlockcnEditor({ history: false }).extensions,
       ...createCollaborationExtensions(session, user),
     ],
     [session, user],
@@ -106,7 +106,7 @@ function Room({
 }
 ```
 
-To add media, tables, the whiteboard or Ask AI, spread their extensions into the same `useMemo` list and pass their slash categories to `createEditorExtensions`, as on the [blocks](/docs/blocks) and [Ask AI](/docs/ai) pages.
+To add media, tables, the whiteboard or Ask AI, pass their add-ons to the same call, `createBlockcnEditor({ history: false, addons: [media(), table()] })`, and render `kit.chrome` inside `Editor.Chrome`, as on the [blocks](/docs/blocks) and [Ask AI](/docs/ai) pages.
 
 Pass `editor` to `CollaborationPresence` and a click on someone else's avatar scrolls to their caret and keeps following it. Typing in the editor, or Escape, stops following. An avatar fades after five minutes without a caret move (`idleAfterMs`). While someone else's caret is in a block, the bar can show `{name} is editing {block}`. `useSyncStatus(collaboration)` reports `connecting`, `connected`, `offline`, `saving` (with `pendingChanges`), or `saved`. `SyncStatus` renders that label.
 
@@ -136,10 +136,11 @@ The example server only accepts connections without a token when `COLLAB_ALLOW_A
 
 | Rule | Why |
 | --- | --- |
-| `createEditorExtensions({ history: false })` | Yjs brings its own undo/redo. Leaving the default history on logs a warning and conflicts with sync. |
+| `createBlockcnEditor({ history: false })` | Yjs brings its own undo/redo. Leaving the default history on logs a warning and conflicts with sync. |
 | `useEditor({ content: "" })` | If every client passed a starting document, each one would insert it again. |
 | Seed new rooms on the server | The server's `seed` hook fills a brand-new room once, even when several people open it at the same moment. Clients that each seed an empty room would insert the content twice. |
 | Wait for `collaboration.session` | The Y.Doc and provider are created in an effect, so the session is `null` on the first render. |
+| `useCollaboration({ gc: false })` with [version history](/docs/versions) | Yjs garbage-collects deleted text by default. With it on, a saved version can't be restored once the page has reloaded. |
 
 ## Starter content
 

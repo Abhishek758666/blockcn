@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createEditorExtensions } from "../schema/extensions";
-import { slashItems } from "./SlashCommand";
+import { slashItems, slashQueryAllowed } from "./SlashCommand";
 
 const editors: Editor[] = [];
 
@@ -41,5 +41,26 @@ describe("slash menu runtime", () => {
     });
     expect(slashItems(editor, "note").map((item) => item.id)).not.toContain("note");
     expect(editor.storage.slashCommand.emptyState).toBe("Nothing here");
+  });
+});
+
+describe("slash queries with spaces", () => {
+  it("keeps the menu open for item labels with spaces and finds them first", () => {
+    const editor = open();
+    expect(slashQueryAllowed(editor, "heading 2")).toBe(true);
+    expect(slashItems(editor, "heading 2")[0]?.id).toBe("heading2");
+    expect(slashQueryAllowed(editor, "heading ")).toBe(true);
+    expect(slashQueryAllowed(editor, "code")).toBe(true);
+  });
+
+  it("closes on a slash followed by a space, on two spaces, and when a spaced query matches nothing", () => {
+    const editor = open();
+    expect(slashQueryAllowed(editor, " to insert")).toBe(false);
+    expect(slashQueryAllowed(editor, "heading  2")).toBe(false);
+    expect(slashQueryAllowed(editor, "code is great")).toBe(false);
+  });
+
+  it("leaves a query without spaces open even with no matches, as before", () => {
+    expect(slashQueryAllowed(open(), "zzzz")).toBe(true);
   });
 });

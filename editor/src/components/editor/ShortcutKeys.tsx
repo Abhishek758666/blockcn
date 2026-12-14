@@ -10,7 +10,7 @@ import {
   Option,
   Space,
   type LucideIcon,
-} from "lucide-react";
+} from "./icons";
 import { formatShortcut, shortcutKeys, type ShortcutBinding } from "../../editor-core/commands/shortcuts";
 
 /** Same platform check as `formatShortcut`, so the icons match the accessible name. */

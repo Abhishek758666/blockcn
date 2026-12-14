@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { Video } from "lucide-react";
+import { Video } from "./icons";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { parseVideoUrl } from "../../lib/mediaUrl";
 import { LazyMount } from "../../components/editor/LazyMount";
@@ -43,6 +43,7 @@ export function VideoBlockView({
   const embed = src ? parseVideoUrl(src) : null;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new src clears the previous load error
     setLoadError(false);
   }, [src]);
 

@@ -1,0 +1,26 @@
+import { PRODUCTION_REGISTRY_URL, registryUrl } from "../../scripts/registry-host.mjs";
+
+/** The components.json entry for `@blockcn`. Staging deploys show that site's registry. */
+export function RegistryConfig() {
+  const registry = registryUrl();
+  const code = `{
+  "registries": {
+    "@blockcn": "${registry}/{style}/{name}.json"
+  }
+}`;
+
+  return (
+    <figure className="not-prose my-4">
+      <figcaption className="mb-2 font-mono text-xs text-fd-muted-foreground">components.json</figcaption>
+      <pre className="overflow-x-auto rounded-lg border border-fd-border bg-fd-secondary p-4 text-sm">
+        <code>{code}</code>
+      </pre>
+      {registry === PRODUCTION_REGISTRY_URL ? null : (
+        <p className="mt-2 text-sm text-fd-muted-foreground">
+          This staging site installs from the URL above. Production uses{" "}
+          <code>https://blockcn.dev/r/{"{style}"}/{"{name}"}.json</code>.
+        </p>
+      )}
+    </figure>
+  );
+}

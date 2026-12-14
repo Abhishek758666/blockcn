@@ -1,7 +1,7 @@
 "use client";
 
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "lucide-react";
+import { AlertOctagon, AlertTriangle, CheckCircle2, Info, StickyNote } from "../icons";
 import { memo, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useMessages } from "../../../components/editor/messagesContext";

@@ -8,17 +8,32 @@ test("a paragraph can be dragged from a column into a toggle", async ({ page }) 
   await editor(page).locator("p").first().click();
   await page.keyboard.type("/columns");
   await page.getByRole("option", { name: /^2 columns/ }).click();
+  // insertColumns focuses the last column on the next frame. Typing before that
+  // lands in the trailing paragraph, and /toggle later never opens the menu.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const node = window.getSelection()?.anchorNode;
+        const el = node instanceof Element ? node : node?.parentElement;
+        return Boolean(el?.closest("[data-column]"));
+      }),
+    )
+    .toBe(true);
   await page.keyboard.type("Moved text");
+  const left = editor(page).locator(".node-column p", { hasText: "Moved text" });
+  await expect(left).toBeVisible();
   // The editor keeps an empty paragraph after a trailing layout: the toggle goes there.
-  await editor(page).locator(":scope > p").last().click();
+  const trailing = editor(page).locator(":scope > p").last();
+  await expect(trailing).not.toContainText("Moved text");
+  await trailing.click();
   await page.keyboard.type("/toggle");
-  await page.getByRole("option", { name: /^Toggle/ }).click();
+  const toggleOption = page.getByRole("option", { name: /^Toggle/ });
+  await expect(toggleOption).toBeVisible();
+  await toggleOption.click();
   await page.keyboard.type("Summary");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Inside");
 
-  // Inserting columns leaves the caret in the last column, so the text is there.
-  const left = editor(page).locator(".node-column p", { hasText: "Moved text" });
   const toggle = page.locator("[data-toggle]");
   await expect(left).toBeInViewport();
   await expect(toggle).toBeInViewport();

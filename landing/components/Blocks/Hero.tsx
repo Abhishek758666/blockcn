@@ -5,8 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { motion, type Variants } from "motion/react";
 import Text from "../ui/text";
 import { Button } from "../ui/button";
-import { ArrowRight, Layers2 } from "lucide-react";
-import { ScrollArea } from "../ui/scroll-area";
+import { ArrowRight, Layers2 } from "../../../editor/src/components/editor/icons";
 import { MainButton } from "../ui/main-button";
 import { FlutedBackground } from "../ui/fluted-background";
 import { DOCS_URL } from "@/lib/site";
@@ -16,7 +15,7 @@ const HeroEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[20rem] items-center justify-center text-sm text-muted-foreground">
+      <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
         Loading editor…
       </div>
     ),
@@ -76,8 +75,8 @@ const Hero = () => {
             <motion.div variants={itemVariants}>
               <Text variant="base" className="text-center">
                 Blocks, tables, media, whiteboards, AI, and real-time
-                collaboration, installed into your repo. No SDK. No lock-in.
-                Install is coming soon.
+                collaboration installed directly into your repo with one shadcn
+                command. No SDK. No lock-in.
               </Text>
             </motion.div>
 
@@ -106,12 +105,13 @@ const Hero = () => {
               variants={itemVariants}
               className="mt-16 w-full rounded-[22px] bg-white/20 p-2 ring-1 ring-white/40 backdrop-blur-md dark:bg-white/5 dark:ring-white/10"
             >
-              <ScrollArea
+              {/* Fixed-height window: the editor fills it exactly and never scrolls */}
+              <div
                 id="demo"
-                className="h-[600px] w-full scroll-mt-24 overflow-hidden rounded-2xl bg-card shadow-2xl shadow-black/20 ring-1 ring-black/5 dark:ring-white/10"
+                className="relative flex h-[600px] w-full scroll-mt-24 flex-col overflow-hidden rounded-2xl bg-card shadow-2xl shadow-black/20 ring-1 ring-black/5 dark:ring-white/10"
               >
                 <HeroEditor />
-              </ScrollArea>
+              </div>
             </motion.div>
           </div>
         </div>

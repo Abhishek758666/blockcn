@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useEditorState } from "@tiptap/react";
-import { Highlighter, Palette } from "lucide-react";
+import { Highlighter, Palette } from "./icons";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";

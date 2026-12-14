@@ -13,7 +13,7 @@ import {
   RotateCw,
   TextCursorInput,
   Trash2,
-} from "lucide-react";
+} from "./icons";
 import { cn } from "@/lib/utils";
 import { useMessages } from "../../components/editor/messagesContext";
 import { popupSize } from "../../editor-core/popup";

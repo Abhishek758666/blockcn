@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { AudioLines } from "lucide-react";
+import { AudioLines } from "./icons";
 import { MediaEmptyState } from "./MediaEmptyState";
 
 type MediaAlign = "left" | "center" | "right";
@@ -32,6 +32,7 @@ export function AudioBlockView({
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new src clears the previous load error
     setLoadError(false);
   }, [src]);
 

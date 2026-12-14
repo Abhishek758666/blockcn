@@ -40,6 +40,23 @@ export default defineConfig({
       // server (`pnpm dev` in ../server). Set VITE_AI_URL to call another
       // backend directly instead.
       '/api': 'http://localhost:8001',
+      // Same path production rewrites in vercel.json. Longer prefixes are listed
+      // first because Vite uses the first matching prefix.
+      '/ingest/static': {
+        target: 'https://us-assets.i.posthog.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ingest/, ''),
+      },
+      '/ingest/array': {
+        target: 'https://us-assets.i.posthog.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ingest/, ''),
+      },
+      '/ingest': {
+        target: 'https://us.i.posthog.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ingest/, ''),
+      },
     },
   },
 })

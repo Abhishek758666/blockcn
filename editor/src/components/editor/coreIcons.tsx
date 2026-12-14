@@ -16,7 +16,7 @@ import {
   Pilcrow,
   Quote,
   type LucideIcon,
-} from "lucide-react";
+} from "./icons";
 import type { BlockIcon } from "../../editor-core/icon";
 
 /** Lucide icons for the core icon ids stored on slash and turn-into items. */

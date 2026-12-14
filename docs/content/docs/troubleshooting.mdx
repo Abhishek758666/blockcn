@@ -23,7 +23,7 @@ The editor was rendered on the server. Import it with `next/dynamic` and `{ ssr:
 <Accordion title="The editor renders, but has no styles or the colors look wrong">
 
 - Make sure you're on **Tailwind CSS v4**. v3 isn't supported.
-- Install is coming soon. When it opens, run `npx shadcn@latest init` so your theme CSS variables exist.
+- Run `npx shadcn@latest init` so your theme CSS variables exist.
 - Make sure your global CSS (with `@import "tailwindcss"`) is loaded on the page.
 
 </Accordion>
@@ -31,10 +31,19 @@ The editor was rendered on the server. Import it with `next/dynamic` and `{ ssr:
 
 Installing an add-on only copies files. You also need to:
 
-1. Spread its extensions into your `extensions` array.
-2. Pass its slash category to `createEditorExtensions({ slashCategories: [...] })`.
+1. Pass its add-on to `createBlockcnEditor({ addons: [...] })`, e.g. `table()`, `media()` or `ai()`.
+2. Render `{kit.chrome}` inside `Editor.Chrome` so its toolbars show.
 
 See [Blocks and export](/docs/blocks).
+
+</Accordion>
+<Accordion title="The slash menu shows as plain text, with no popup">
+
+The extensions came from `createEditorExtensions()`. That is the schema without React: its slash menu is the DOM menu for `mountBlockcnEditor`, which is unstyled in a React app, and code, callout and toggle have no React views. Build them with `createBlockcnEditor()` from `@/components/editor/preset` instead:
+
+```ts
+const { extensions } = createBlockcnEditor();
+```
 
 </Accordion>
 <Accordion title="The editor flickers or loses focus while typing">
@@ -58,7 +67,7 @@ Pass `onAskAI` to `Editor.FormattingToolbar`. If you use `Editor.Chrome` with no
 </Accordion>
 <Accordion title="Collaboration: the document is duplicated or the console warns about history">
 
-- Use `createEditorExtensions({ history: false })`.
+- Use `createBlockcnEditor({ history: false })`.
 - Pass `content: ""` to `useEditor` and seed with `useSeedCollaborativeContent`.
 
 See [the rules for collaborative editors](/docs/collaboration#rules-that-differ-from-a-local-editor).

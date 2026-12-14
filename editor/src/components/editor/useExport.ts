@@ -76,6 +76,7 @@ export function useExport(
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
   const pendingRef = useRef(false);
   const optionsRef = useRef(options);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   optionsRef.current = options;
 
   const exportAs = useCallback(

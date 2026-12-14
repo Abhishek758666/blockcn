@@ -13,7 +13,7 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { withBlockBoundary } from "../../../components/editor/blockErrorBoundary";
-import { Columns2 } from "lucide-react";
+import { Columns2 } from "../icons";
 import type { TurnIntoItem, TopLevelBlock } from "../../../editor-core/commands/blockCommands";
 import { allowWhileLocked } from "../../../editor-core/lock/EditorLock";
 import { useCanEdit } from "../editorContext";

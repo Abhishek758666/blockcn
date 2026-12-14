@@ -45,7 +45,7 @@ import {
   Upload,
   Wand2,
   X,
-} from "lucide-react";
+} from "../../../editor/src/components/editor/icons";
 import { motion, useReducedMotion } from "motion/react";
 import {
   createContext,

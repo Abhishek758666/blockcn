@@ -26,7 +26,7 @@ const items = [
   {
     title: "Can I install only part of it?",
     content:
-      "Coming soon. When install opens, start with the editor, then add tables, Ask AI, or collaboration individually. Each add-on is its own command, so you can leave out what you don't need.",
+      "Yes. Install the editor first, then add tables, Ask AI, or collaboration individually. Each add-on is a single shadcn command that brings its own blocks, slash-menu entries, and toolbar — leave out what you don't need.",
   },
   {
     title: "Does Ask AI need a specific AI provider?",

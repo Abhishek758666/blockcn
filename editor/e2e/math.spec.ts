@@ -42,6 +42,18 @@ test("inline math edits in place, and Esc keeps the formula", async ({ page }) =
   await expect(inline).toHaveAttribute("data-latex", "x_1");
 });
 
+test("$$ and a space opens the new math block's field, and the formula typed next renders", async ({ page }) => {
+  await emptyDocument(page);
+  // Type straight on: before, the block was left selected and the first character replaced it.
+  await page.keyboard.type("$$ E=mc^2");
+  const field = page.getByRole("textbox", { name: "LaTeX formula" });
+  await expect(field).toHaveValue("E=mc^2");
+  await page.keyboard.press("Enter");
+  const block = editor(page).locator('.block-math-inner[data-latex="E=mc^2"]');
+  await expect(block).toHaveCount(1);
+  await expect(block.locator(".katex")).toHaveCount(1);
+});
+
 test("the math block slash command opens its field", async ({ page }) => {
   await emptyDocument(page);
   await editor(page).locator("p").click();

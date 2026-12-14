@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { Pin } from "lucide-react";
+import { Pin } from "@/components/editor/icons";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 
 /** `FormattingToolbar.Button` joins the same roving tabindex as Bold and Italic. */

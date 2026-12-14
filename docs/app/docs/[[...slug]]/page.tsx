@@ -42,13 +42,6 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <p className="not-prose inline-flex w-fit items-center gap-2 rounded-full border border-fd-border/70 bg-fd-card px-3 py-1 text-xs text-fd-muted-foreground shadow-[inset_0_-6px_16px_-10px_rgb(0_0_0/0.08)]">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-fd-primary" />
-        <span>
-          <span className="font-medium text-fd-foreground">Coming soon.</span> The editor is still in development, so it
-          cannot be installed yet.
-        </span>
-      </p>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       <div className="border-b border-fd-border/70 pb-6">

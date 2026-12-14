@@ -6,7 +6,7 @@ import {
   Share2,
   Star,
   type LucideIcon,
-} from "lucide-react";
+} from "../../../../editor/src/components/editor/icons";
 import Text from "@/components/ui/text";
 import { MainButton } from "@/components/ui/main-button";
 import { GITHUB_URL, SITE_URL, SPONSOR_PLATFORM, SPONSOR_URL } from "@/lib/site";

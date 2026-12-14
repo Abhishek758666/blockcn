@@ -1,4 +1,4 @@
-import { AppWindow, AudioLines, File, Image as ImageIcon, Images, Link2, Video } from "lucide-react";
+import { AppWindow, AudioLines, File, Image as ImageIcon, Images, Link2, Video } from "./icons";
 import {
   SLASH_CATEGORY_MEDIA,
   SLASH_CATEGORY_ORDER,

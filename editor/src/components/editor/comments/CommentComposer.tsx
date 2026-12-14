@@ -97,6 +97,7 @@ export function CommentComposer({
 
   useEffect(() => {
     if (!query || !source) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no query, no mention suggestions
       setItems([]);
       return;
     }

@@ -1,7 +1,8 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { CopyCommand } from "@/components/copy-command";
 import Text from "../ui/text";
+import { installCommand } from "@/lib/registry";
 import { Badge } from "@/components/ui/badge";
-import { Check } from "lucide-react";
+import { Check } from "../../../editor/src/components/editor/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -63,15 +64,15 @@ export function AddonsSection() {
             variant="outline"
             className="mb-6 border-white/40 bg-white/10 text-white backdrop-blur"
           >
-            Coming soon
+            Free to install
           </Badge>
           <Text variant="heading2" className="mx-auto text-white">
             Install only what you need
           </Text>
           <Text variant="base" className="text-white/80 dark:text-white/75">
             Start with the editor, then add tables, AI, and collaboration as
-            your product needs them. Every add-on will be one command — and once
-            it&apos;s installed, it&apos;s your code.
+            your product needs them. Or install every feature with one command.
+            Once it&apos;s installed, it&apos;s your code.
           </Text>
           {/*           <Text variant="sm" className="mt-4 font-normal text-white/70 dark:text-white/70">
             New to shadcn? Run{" "}
@@ -92,6 +93,26 @@ export function AddonsSection() {
         {/* Same glass bezel as the hero editor */}
         <div className="mx-auto max-w-5xl rounded-[26px] bg-white/20 p-2 ring-1 ring-white/40 backdrop-blur-md dark:bg-white/5 dark:ring-white/10">
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <div className="flex flex-col gap-4 rounded-[18px] bg-card p-6 shadow-lg shadow-black/10 ring-1 ring-primary/30 sm:p-8 md:col-span-2 dark:ring-primary/40">
+              <div>
+                <div className="mb-1.5 flex items-center gap-2">
+                  <span className="text-lg font-medium tracking-tight">
+                    Every feature
+                  </span>
+                  <Badge className="border-0 bg-primary px-2.5 text-primary-foreground">
+                    One command
+                  </Badge>
+                </div>
+                <Text
+                  variant="sm"
+                  className="font-normal text-balance text-muted-foreground dark:text-muted-foreground"
+                >
+                  The editor plus tables, media, whiteboards, Ask AI,
+                  collaboration, comments, suggestions, versions, and the rest.
+                </Text>
+              </div>
+              <CopyCommand command={installCommand("all")} />
+            </div>
             {items.map((entry) => (
               <div
                 key={entry.item}
@@ -132,7 +153,10 @@ export function AddonsSection() {
                   ))}
                 </ul>
 
-                <ComingSoon className="mt-auto min-w-0" />
+                <CopyCommand
+                  command={installCommand(entry.item)}
+                  className="mt-auto min-w-0"
+                />
               </div>
             ))}
           </div>

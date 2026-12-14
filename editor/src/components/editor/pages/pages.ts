@@ -1,7 +1,7 @@
 import { Extension, type Editor, type Extensions } from "@tiptap/core";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
-import { FileText } from "lucide-react";
+import { FileText } from "../icons";
 import { isEditorLocked } from "../../../editor-core/lock/EditorLock";
 import { SLASH_CATEGORY_ADVANCED, SLASH_CATEGORY_ORDER, type SlashCategory } from "../../../editor-core/slash/items";
 import { bindExportRegistry } from "../../../lib/export/registry";

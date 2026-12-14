@@ -475,47 +475,50 @@ export function AskAIPanel({
       {positioned &&
         (!previewing ? (
           <div data-slot="ask-ai" className="flex max-h-[24rem] flex-col">
-            <div className="flex items-center gap-2 border-b border-border px-2">
-              <Sparkles className="size-4 shrink-0 text-muted-foreground" />
-              <Input
-                ref={inputRef}
-                value={prompt}
-                onChange={(event) => setPrompt(event.target.value)}
-                role="combobox"
-                aria-expanded="true"
-                aria-autocomplete="list"
-                aria-controls={listId ?? undefined}
-                aria-activedescendant={listId && active ? optionDomId(listId, active) : undefined}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && prompt.trim()) {
-                    event.preventDefault();
-                    submitPrompt();
-                  } else if (event.key === "Enter" && active) {
-                    event.preventDefault();
-                    chooseAction(active);
-                  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                    event.preventDefault();
-                    move(event.key === "ArrowDown" ? 1 : -1);
+            <div className="border-b border-border p-2">
+              <div className="flex items-center gap-1.5 rounded-lg bg-background px-2 ring-1 ring-border/70 focus-within:ring-ring/40 dark:bg-background">
+                <Sparkles className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <Input
+                  ref={inputRef}
+                  value={prompt}
+                  onChange={(event) => setPrompt(event.target.value)}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-autocomplete="list"
+                  aria-controls={listId ?? undefined}
+                  aria-activedescendant={listId && active ? optionDomId(listId, active) : undefined}
+                  aria-label={allMessages.toolbar.askAI}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && prompt.trim()) {
+                      event.preventDefault();
+                      submitPrompt();
+                    } else if (event.key === "Enter" && active) {
+                      event.preventDefault();
+                      chooseAction(active);
+                    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      move(event.key === "ArrowDown" ? 1 : -1);
+                    }
+                  }}
+                  placeholder={
+                    mode === "selection" && selectedText
+                      ? messages.placeholderSelection
+                      : messages.placeholder
                   }
-                }}
-                placeholder={
-                  mode === "selection" && selectedText
-                    ? messages.placeholderSelection
-                    : messages.placeholder
-                }
-                className="h-9 border-none px-0 shadow-none focus-visible:ring-0"
-              />
-              {prompt.trim() && (
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={messages.send}
-                  onClick={submitPrompt}
-                >
-                  <Send className="size-4" />
-                </Button>
-              )}
+                  className="h-9 border-0 bg-transparent px-0 text-sm font-normal shadow-none placeholder:font-normal focus-visible:border-transparent focus-visible:ring-0 md:text-sm dark:bg-transparent"
+                />
+                {prompt.trim() ? (
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={messages.send}
+                    onClick={submitPrompt}
+                  >
+                    <Send className="size-3.5" />
+                  </Button>
+                ) : null}
+              </div>
             </div>
 
             <ScrollArea className="h-[min(18rem,50vh)]">

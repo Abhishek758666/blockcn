@@ -50,18 +50,13 @@ describe("registry versions", () => {
     }
   });
 
-  it("requires a version bump and a changelog line when item files change", () => {
+  it("requires a version bump when item files change", () => {
     const items = [{ name: "math", meta: { version: "0.1.0" }, files: [{ path: "src/components/editor/addons/math.ts" }] }];
     const changed = new Set(["editor/src/components/editor/addons/math.ts"]);
-    expect(
-      versionProblems({ items, baseItems: items, changed, changelog: "" }),
-    ).toEqual([
+    expect(versionProblems({ items, baseItems: items, changed })).toEqual([
       "math files changed but meta.version is still 0.1.0",
-      'CHANGELOG.md is missing "math 0.1.0"',
     ]);
     const bumped = [{ ...items[0], meta: { version: "0.2.0" } }];
-    expect(versionProblems({ items: bumped, baseItems: items, changed, changelog: "math 0.2.0: lazy KaTeX." })).toEqual(
-      [],
-    );
+    expect(versionProblems({ items: bumped, baseItems: items, changed })).toEqual([]);
   });
 });

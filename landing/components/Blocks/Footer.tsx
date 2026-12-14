@@ -34,11 +34,6 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { href: DOCS_URL, label: "Docs", external: true },
       { href: GITHUB_URL, label: "GitHub", external: true },
-      {
-        href: `${GITHUB_URL}/blob/main/CHANGELOG.md`,
-        label: "Changelog",
-        external: true,
-      },
     ],
   },
   {

@@ -70,7 +70,7 @@ These are CI jobs, not part of `pnpm test`:
 - Registry files import each other with relative paths. The only alias is `@/lib/utils`. `scripts/check-editor-imports.mjs` enforces that.
 - Keep a source file at or under 500 lines.
 - Heavy dependencies load with `import()`. The demo main chunk stays at or under 390 KB gzip (`scripts/check-main-chunk.mjs`). The keystroke bench stays at or under 1.5× the StarterKit baseline.
-- A public API change is exported from `editor/src/index.ts`, documented under `docs/content`, and listed in `CHANGELOG.md` (Unreleased). A behavior change gets a Breaking entry that links to [Upgrading](docs/content/docs/upgrading.mdx).
+- A public API change is exported from `editor/src/index.ts` and documented under `docs/content`. A behavior change gets a Breaking note in [Upgrading](docs/content/docs/upgrading.mdx).
 - A registry item's files and its `meta.version` move together. `shadcn build` stamps the version into the built JSON. Do not stamp source files by hand.
 
 ## Add an add-on
@@ -79,5 +79,5 @@ These are CI jobs, not part of `pnpm test`:
 2. Add an item to `editor/registry.json` with `meta.version`, the files it owns, exact dependency versions this repo tests, and `registryDependencies` for the items it imports.
 3. Keep those files on relative imports. Add any new file the item imports to that item's `files` list.
 4. Put new strings in `messages.ts`.
-5. Add a changelog line `item-name version: …` and bump `meta.version` when the files change.
+5. Bump `meta.version` when the files change.
 6. Run the editor gate. The registry install job is what proves `shadcn add` still works.

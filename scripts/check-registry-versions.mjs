@@ -1,7 +1,7 @@
 /**
- * Fails when a registry item's files change without a meta.version bump and a
- * CHANGELOG line (`editor-core 0.1.0`). Opt out with SKIP_REGISTRY_VERSION=1
- * or the PR label `skip-registry-version` (CI sets the env var from the label).
+ * Fails when a registry item's files change without a meta.version bump.
+ * Opt out with SKIP_REGISTRY_VERSION=1 or the PR label `skip-registry-version`
+ * (CI sets the env var from the label).
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export function versionProblems({ items, baseItems, changed, changelog }) {
+export function versionProblems({ items, baseItems, changed }) {
   const baseByName = new Map(baseItems.map((item) => [item.name, item]));
   const problems = [];
   for (const item of items) {
@@ -24,9 +24,6 @@ export function versionProblems({ items, baseItems, changed, changelog }) {
     }
     if (touched && version === baseVersion) {
       problems.push(`${item.name} files changed but meta.version is still ${version}`);
-    }
-    if (!changelog.includes(`${item.name} ${version}`)) {
-      problems.push(`CHANGELOG.md is missing "${item.name} ${version}"`);
     }
   }
   return problems;
@@ -74,16 +71,14 @@ function main() {
   }
   const base = resolveBase();
   const current = JSON.parse(readFileSync(path.join(root, "editor/registry.json"), "utf8"));
-  const changelog = readFileSync(path.join(root, "CHANGELOG.md"), "utf8");
   const problems = versionProblems({
     items: current.items,
     baseItems: registryAt(base).items ?? [],
     changed: changedPaths(base),
-    changelog,
   });
   if (problems.length > 0) {
     console.error(`registry versions vs ${base}:\n${problems.map((line) => `- ${line}`).join("\n")}`);
-    console.error("Bump meta.version, add a CHANGELOG line, or set SKIP_REGISTRY_VERSION=1.");
+    console.error("Bump meta.version, or set SKIP_REGISTRY_VERSION=1.");
     process.exit(1);
   }
   console.log(`registry versions match ${base}`);

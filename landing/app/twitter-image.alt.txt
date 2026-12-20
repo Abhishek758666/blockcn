@@ -1,1 +1,1 @@
-Blockcn: the block editor you own. Built on Tiptap and shadcn/ui. Ask AI and live multiplayer collaboration.
+Blockcn: the block editor you own. Built on Tiptap and shadcn/ui. Ask AI and live collaboration.

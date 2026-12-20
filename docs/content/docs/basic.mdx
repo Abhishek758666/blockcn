@@ -1,17 +1,23 @@
 ---
-title: Basic editor
+title: Editor anatomy
 description: Render the editor in Next.js or Vite and learn how its pieces fit together.
 icon: CodeXml
 ---
 
-The editor is split into two parts:
+<Preview addons="" />
 
-- **`useEditor`** creates the Tiptap instance: extensions, content and whether it's editable.
-- **`<Editor>`** draws it, using compound components you can rearrange.
+Using the starter? Edit `src/components/block-editor-body.tsx` and keep its default export. The examples below build a custom component from `editor-shell`.
 
-Keeping them apart lets you change the extensions or the starting document without rewriting the UI.
+- `useEditor` creates the editor and sets its content, extensions and editing permissions.
+- `<Editor>` controls the layout and toolbars.
 
-`createEditorExtensions()` is the document schema without React. The React slash menu and the code, callout, and toggle views come from `createBlockcnEditor`. A page that cannot use React calls `mountBlockcnEditor(element)` instead: a DOM toolbar (bold, italic, heading, list, quote) and a DOM slash menu. See [installation](/docs/installation).
+<Accordions type="multiple">
+<Accordion title="Choosing a preset or working without React">
+
+Use `createBlockcnEditor` for React views and the slash menu. Use `createEditorExtensions()` for the schema alone. Without React, [install the vanilla editor](/docs/registry#editor-vanilla) and call `mountBlockcnEditor(element)` for a DOM toolbar and slash menu.
+
+</Accordion>
+</Accordions>
 
 ## The component
 

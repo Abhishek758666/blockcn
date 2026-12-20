@@ -1,3 +1,5 @@
+import { PromptButton } from '@/components/prompt-button';
+import { guidePrompt } from '@/lib/agent-prompts';
 import { source } from '@/lib/source';
 import {
   DocsBody,
@@ -36,14 +38,41 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     about: { '@type': 'SoftwareSourceCode', name: 'Blockcn', codeRepository: `https://github.com/${gitConfig.user}/${gitConfig.repo}` },
   };
 
+  const installer = page.slugs.length === 0;
+  const showToc = !installer && page.data.toc.length > 1;
+
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage
+      toc={page.data.toc}
+      full={page.data.full}
+      tableOfContent={{ enabled: showToc }}
+      tableOfContentPopover={{ enabled: showToc }}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+      <header className={installer ? 'flex flex-col gap-4' : 'space-y-1.5'}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <DocsTitle className={installer ? undefined : 'text-2xl tracking-tight'}>{page.data.title}</DocsTitle>
+          {!installer && (
+            <PromptButton prompt={guidePrompt(
+              page.slugs.join('/'), page.data.title, page.data.description ?? '', siteUrl + page.url + '.md',
+            )} />
+          )}
+        </div>
+        <DocsDescription className={installer ? 'mb-0' : 'mb-0 text-sm leading-6'}>
+          {page.data.description}
+        </DocsDescription>
+      </header>
+      <DocsBody className={installer ? undefined : 'bc-guide'}>
+        <MDX
+          components={getMDXComponents({
+            // this allows you to link to other pages with relative file paths
+            a: createRelativeLink(source, page),
+          })}
+        />
+      </DocsBody>
       <div className="border-b border-fd-border/70 pb-6">
         <div className="flex flex-row gap-1 items-center -ms-2.5">
           <MarkdownCopyButton markdownUrl={markdownUrl} className={subtleButton} />
@@ -54,14 +83,6 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           />
         </div>
       </div>
-      <DocsBody>
-        <MDX
-          components={getMDXComponents({
-            // this allows you to link to other pages with relative file paths
-            a: createRelativeLink(source, page),
-          })}
-        />
-      </DocsBody>
     </DocsPage>
   );
 }

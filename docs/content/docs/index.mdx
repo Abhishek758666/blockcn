@@ -1,53 +1,11 @@
 ---
-title: Introduction
-description: A Notion-style block editor for shadcn/ui that you install as source code.
-icon: House
+title: Install Blockcn
+description: Add a block editor to your shadcn project.
+icon: Rocket
 ---
 
-**Blockcn** is a Notion-style block editor for [shadcn/ui](https://ui.shadcn.com), built on [Tiptap](https://tiptap.dev). It installs like a shadcn component: one command copies the source into your project, and from then on it is your code.
+<Installer />
 
-<Cards>
-  <Card icon={<Rocket />} title="Quick start" description="A working editor in about five minutes. Start here." href="/docs/quick-start" />
-  <Card icon={<Package />} title="Installation" description="What gets installed, where it goes, and the project requirements." href="/docs/installation" />
-</Cards>
+## Next steps
 
-## Why Blockcn
-
-- **You own the code.** Files land in `src/components/editor` and `src/editor-core`. No black-box SDK and no runtime license. Blockcn is [MIT licensed](https://github.com/Abhishek758666/blockcn/blob/main/LICENSE).
-- **Matches your theme.** The editor reads your shadcn CSS variables in light and dark mode.
-- **Uses your UI kit.** The editor renders with your own `components/ui` (button, popover, dropdown-menu, tooltip, …). Any it needs that you don't have are installed from shadcn in your style; the ones you have are kept.
-- **Modular.** Start with the core editor. Add tables, Ask AI or collaboration when you need them.
-
-## What you can install
-
-| Registry item | What you get | Guide |
-| --- | --- | --- |
-| `all` | The editor and every add-on below, in one command. | [Installation](/docs/installation) |
-| `editor-shell` | The editor: text blocks (including callouts, toggles and highlighted code), slash menu, drag handle, formatting toolbar, outline. | [Basic editor](/docs/basic) |
-| `export-menu` | HTML, Markdown, and Word import and export, plus paste and PDF through the print dialog. Import shows a report first. Place `<ExportMenu />` inside `Editor`. | [Blocks and export](/docs/blocks) |
-| `media-blocks` | Image, video, audio, file, and link blocks. | [Blocks and export](/docs/blocks) |
-| `excalidraw-block` | An Excalidraw whiteboard block. | [Blocks and export](/docs/blocks) |
-| `table-toolbar` | Tables with a row and column toolbar. | [Blocks and export](/docs/blocks) |
-| `math` | KaTeX inline math and math blocks. | [Blocks and export](/docs/blocks) |
-| `columns` | Notion-style 2–5 column layouts, made by dropping a block beside another. | [Blocks and export](/docs/blocks) |
-| `mentions` | `@` mentions and a `:` emoji list. | [Blocks and export](/docs/blocks) |
-| `toc` | A table-of-contents block. | [Blocks and export](/docs/blocks) |
-| `link-preview` | A paste menu that turns a URL into a link, a mention chip, a bookmark, or an embed. | [Blocks and export](/docs/blocks) |
-| `pages` | Page mentions and page links. The app owns the page tree and routing. | [Blocks and export](/docs/blocks) |
-| `ai-menu` | The Ask AI panel. It is a client; you point it at your own streaming endpoint. | [Ask AI](/docs/ai) |
-| `collaboration` | Real-time editing over Yjs, with presence avatars and remote carets. | [Collaboration](/docs/collaboration) |
-
-## Requirements
-
-- React 18.3 or 19, on **Next.js** (App Router or Pages Router), **Vite**, or **React Router**. See [Supported stack](/docs/support).
-- **Tailwind CSS v4**
-- A `src/` directory with the `@/*` path alias (`shadcn init` sets this up)
-
-## Keyboard basics
-
-| Action | How |
-| --- | --- |
-| Insert a block | Type <kbd>/</kbd> on an empty line |
-| Format text | Select text to open the toolbar |
-| Move a block | Drag the handle to the left of the block |
-| Undo / redo | <kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> / <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> |
+[Save your content](/docs/content) · [Customize the editor](/docs/basic) · [Troubleshooting](/docs/troubleshooting)

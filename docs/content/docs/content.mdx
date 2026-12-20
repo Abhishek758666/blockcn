@@ -4,7 +4,7 @@ description: Start from your own document, listen for changes, and persist them 
 icon: Save
 ---
 
-`useEditor` accepts every [Tiptap editor option](https://tiptap.dev/docs/editor/api/editor). The useful ones for content are `content` (where to start) and `onUpdate` (what changed). With no `content`, the editor starts empty. Pass `DEFAULT_EDITOR_CONTENT` when you want the built-in demo document.
+Pass `content` to load a document and `onUpdate` to track edits. Omit `content` to start empty or pass `DEFAULT_EDITOR_CONTENT` for the demo. [All editor options](https://tiptap.dev/docs/editor/api/editor).
 
 ## Start with your own content
 

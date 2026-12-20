@@ -6,8 +6,6 @@ icon: BookOpen
 
 Serializers live on the add-on. `renderDocument` uses them for that call only, including from Node. A second editor does not see them. See [Server rendering](/docs/ssr).
 
-This page's code block is `examples/recipes/serializer.ts`. `pnpm --dir docs typecheck` compiles that file and fails if this block drifts.
-
 ```ts
 import type { ReactNode } from "react";
 import type { JSONContent } from "@tiptap/core";

@@ -6,8 +6,6 @@ icon: Sparkles
 
 `transport` replaces `endpoint`. Yield text chunks and stop when `signal` aborts. Throw to show the error in the panel. `plainTextTransport`, `sseTransport`, and `aiSdkTransport` cover the common HTTP shapes if you do not need a custom one.
 
-This page's code block is `examples/recipes/ai-transport.ts`. `pnpm --dir docs typecheck` compiles that file and fails if this block drifts.
-
 ```ts
 import type { AskAITransport } from "@/components/editor/ai/transport";
 import { createBlockcnEditor } from "@/components/editor/preset";

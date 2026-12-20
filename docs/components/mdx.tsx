@@ -1,3 +1,6 @@
+import { siteUrl, docsRoute } from '@/lib/shared';
+import { EditorInstaller, Preview } from './editor-installer';
+import { registryUrl } from '../../scripts/registry-host.mjs';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { Accordion, Accordions as BaseAccordions } from 'fumadocs-ui/components/accordion';
 import { Callout as BaseCallout } from 'fumadocs-ui/components/callout';
@@ -55,6 +58,8 @@ export function getMDXComponents(components?: MDXComponents) {
     Tabs,
     TypeTable,
     RegistryConfig,
+    Preview,
+    Installer: () => <EditorInstaller registry={registryUrl()} docs={siteUrl + docsRoute} />,
     ...components,
   } satisfies MDXComponents;
 }

@@ -4,33 +4,25 @@ description: Turn on tables, media blocks, the Excalidraw whiteboard and HTML/Ma
 icon: Table2
 ---
 
-Media, the whiteboard, export, and tables are separate installs. **None of them appear until you register them.** Export is a component you place yourself (`<ExportMenu />` from `export-menu`), not part of `editor-shell`.
+<Preview addons="table,media,math,columns,excalidraw,toc,mentions" />
 
-Each add-on is one factory call, such as `media()` from `@/components/editor/mediaAddon`. Pass it to `createBlockcnEditor({ addons })`. That registers the add-on's extensions and slash entries. Its toolbars come back in `kit.chrome`, which you render inside `Editor.Chrome`:
-
-| Part | Example | Where it goes |
-| --- | --- | --- |
-| Add-on | `media()` (or `media({ uploadFile })`) | `createBlockcnEditor({ addons: [...] })` |
-| Extensions and slash entries | registered by the add-on | `kit.extensions`, passed to `useEditor` |
-| Toolbars | `MediaToolbars`, `TableHandleMenu` | `{kit.chrome}` inside `Editor.Chrome` |
-
-The lower-level exports (`mediaExtensions`, `MEDIA_SLASH_CATEGORY`, `<MediaToolbars />`) are still there if you compose the extensions yourself. See [Custom blocks](/docs/custom-blocks).
+[Choose your features](/docs) to generate a complete component. To wire them into an existing editor, follow these steps.
 
 <Steps>
 <Step>
 
-### Install tables
+### Install the add-ons
 
-Skip this step if you don't need tables.
+This example uses four items from the [Blockcn registry](/docs/registry).
 
 ```npm
-npx shadcn@latest add @blockcn/table-toolbar
+npx shadcn@latest add @blockcn/table-toolbar @blockcn/media-blocks @blockcn/excalidraw-block @blockcn/export-menu
 ```
 
 </Step>
 <Step>
 
-### Register the extensions
+### Register the extensions and render the toolbars
 
 ```tsx title="src/components/block-editor.tsx"
 "use client";
@@ -47,14 +39,7 @@ import { excalidraw } from "@/components/editor/excalidrawAddon";
 const kit = createBlockcnEditor({
   addons: [media(), table(), excalidraw()], // [!code highlight]
 });
-```
 
-</Step>
-<Step>
-
-### Add the toolbars and export menu
-
-```tsx title="src/components/block-editor.tsx"
 export function BlockEditor() {
   const editor = useEditor({ extensions: kit.extensions });
   if (!editor) return null;
@@ -78,7 +63,7 @@ export function BlockEditor() {
 }
 ```
 
-- `kit.chrome` holds the add-ons' toolbars (`MediaToolbars` for media, `TableHandleMenu` for tables). They read the editor from context, so they render inside `Editor`. The early return is there because `useEditor` is `null` on the first render. Tables work like Notion's: hovering a cell shows a grip on its row's start edge and its column's top edge. Click a grip for its menu (Color with text and background colours, Insert above/below or left/right, Duplicate, Clear contents, Delete); the first row's menu toggles the header row and the first column's toggles the header column. Drag a grip to reorder, and the move is its own undo step. From the keyboard, Alt+F10 in a cell focuses the row grip, Tab switches to the column grip, Enter opens the menu, and Arrow keys move the line. Bars along the end and the bottom add a column or a row. The header row stays visible while the table scrolls. A column width is stored on the cells and written into the exported HTML, along with each cell's `textColor` and `backgroundColor`. In a right-to-left document, the resize handle sits on the inline end of the column. `table({ resizable, cellBackgrounds })` turns column resizing and the Color submenu off. Both default to on. Duplicate, Clear contents, and drag skip a table that has a merged cell. The older floating `TableToolbar` (merge, split, sort, move buttons) is still exported if you want to render it yourself.
+`kit.extensions` adds the blocks and slash commands. Place `kit.chrome` inside `Editor.Chrome` for contextual toolbars. Render `ExportMenu` anywhere inside `Editor`.
 
 </Step>
 <Step>
@@ -90,9 +75,13 @@ Type <kbd>/</kbd> and you'll see Media, Table and Whiteboard entries next to the
 </Step>
 </Steps>
 
-<Callout title="Only want some of them?">
-  Leave the add-on out of `addons`. The unused files can stay in your repo.
-</Callout>
+<Accordions type="multiple">
+<Accordion title="Table controls and configuration">
+
+Tables work like Notion's: hovering a cell shows a grip on its row's start edge and its column's top edge. Click a grip for its menu (Color with text and background colours, Insert above/below or left/right, Duplicate, Clear contents, Delete); the first row's menu toggles the header row and the first column's toggles the header column. Drag a grip to reorder, and the move is its own undo step. From the keyboard, Alt+F10 in a cell focuses the row grip, Tab switches to the column grip, Enter opens the menu, and Arrow keys move the line. Bars along the end and the bottom add a column or a row. The header row stays visible while the table scrolls. A column width is stored on the cells and written into the exported HTML, along with each cell's `textColor` and `backgroundColor`. In a right-to-left document, the resize handle sits on the inline end of the column. `table({ resizable, cellBackgrounds })` turns column resizing and the Color submenu off. Both default to on. Duplicate, Clear contents, and drag skip a table that has a merged cell. The older floating `TableToolbar` (merge, split, sort, move buttons) is still exported if you want to render it yourself.
+
+</Accordion>
+</Accordions>
 
 ## Media blocks
 
@@ -100,7 +89,13 @@ Image, video, audio, file and link blocks store a URL. An empty block has two ta
 
 Pasting a file uploads it, unless the clipboard also has HTML (Office apps copy text plus a picture of it, and the text is kept) or plain text other than the files' names (Finder and Explorer put the names there).
 
+<Accordions type="multiple">
+<Accordion title="Image controls, galleries and embeds">
+
 Images have resize handles, left/center/right alignment in the toolbar, a caption field under the image, and an **Alt text** field in the image toolbar. While an image is selected, Rotate in the floating toolbar turns it by 90 degrees. Rotation is CSS `transform` on the same source, including in the HTML export. The caption exports as a figcaption. Gallery is a slash item: a grid of images, move-toward-start and move-toward-end, and a dialog lightbox. A `blob:` source shows in the editor and is left out of HTML and Markdown. `createMediaExtensions({ pasteImagesAs })` is `"upload"` (the placeholder path), `"dataUrl"`, or `"objectUrl"`. A data URL over `dataUrlMaxBytes` (1 MB) is skipped. A file block whose name or type is a PDF shows that PDF in the card. `media({ embedAllowlist: ["youtube.com"] })` adds an Embed slash item: the URL is shown in an iframe only when its host is on that list (or a subdomain of one). `javascript:` and every other host stay as text.
+
+</Accordion>
+</Accordions>
 
 ### Store uploads
 
@@ -199,7 +194,13 @@ const kit = createBlockcnEditor({
 
 `fetchMentions` is required. It returns `{ id, label }[]` (or a promise of that). There is no built-in directory. `renderItem` changes the label in the list, and `trigger` changes the character that opens it (`@` by default). Typing `:` still opens the emoji list. `math({ katexOptions })` is merged over `{ throwOnError: false }`. `$$ ` at the start of a block becomes a math block, and `$E=mc^2$` becomes inline math; neither rule exists when math is not installed. Columns accept 2–5 columns and drag to resize; pass `columns({ min, max, resizable })` to change that. The table of contents block reads the same heading list as the outline (`collectOutline`), unless you pass `toc({ levels })`. Each of these also registers a Turn into action.
 
+<Accordions type="multiple">
+<Accordion title="Core blocks, slash commands and emoji">
+
 Callouts (emoji and colour), toggles (open state is stored on the block) and syntax-highlighted code blocks are part of the core schema, so `createBlockcnEditor()` already includes them. A selected callout has a type (info, warning, success, danger, note, or custom) and an icon. A preset sets the colour from the existing highlight tokens and exports a GitHub admonition (`> [!WARNING]`) plus `class="callout-warning"` in HTML. Pasting that admonition turns it back into a callout. A callout with no type stays the emoji quote. The slash menu ranks matches inside each category, shows Recently used on an empty query (stored in `localStorage`, and `recent: false` on the slash command opts out), and shows a markdown shortcut at the end of a row. Labels with spaces can be typed in full (`/heading 2`, `/table of contents`). The menu closes on a slash followed by a space, on two spaces in a row, or when a query with a space matches nothing. An item's `aliases` are searched and not shown. A code block can store a filename, line numbers, wrapped lines, and highlighted lines such as `2, 4-6`. Those controls appear while the block is selected. Tab indents by two spaces and Shift-Tab removes them. Escape, then Tab, leaves the block instead of indenting. HTML export keeps `data-filename`, `data-highlight`, and `data-line-numbers`. Markdown writes `` ```ts title="x.ts" {2,4-6} ``. A block drag can move the block under the pointer, including a paragraph between columns and into a toggle, callout, or quote. A columns block stays at the top level, and a drop into a list item or a table cell is ignored. Typing `:` searches the Unicode emoji set, which loads the first time the list or a callout's emoji grid opens. A short list shows until that load finishes. The callout grid has a search field, category tabs, a skin-tone row, and recent emoji, and it scrolls. Left and right arrow keys move through the grid (they follow `dir`) and, in the `:` list, change the skin tone. The tone and the recent list are stored in `localStorage`; if that throws, the picker still works. `emoji({ data, recent })` replaces the set for that editor, and a custom set can include `keywords`. A joined emoji does not take a skin tone.
+
+</Accordion>
+</Accordions>
 
 
 ### Columns, toggles and Turn into

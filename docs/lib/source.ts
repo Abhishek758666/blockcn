@@ -1,5 +1,6 @@
 import { createElement, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { llms, loader } from 'fumadocs-core/source';
+import { registryUrl } from '../../scripts/registry-host.mjs';
 import { docsRoute } from './shared';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
@@ -54,8 +55,25 @@ export const source = loader({
   plugins: [iconPlugin()],
 });
 
+// Interactive MDX controls are absent from the Markdown and copy-page views.
+function starterMarkdown() {
+  return `For a Base UI project, run \`npx shadcn@latest add ${registryUrl()}/base/editor.json\`. Replace /base/ with /radix/ or /aria/ for those libraries.
+
+\`\`\`tsx
+import { BlockEditor } from "@/components/block-editor";
+
+export default function Page() {
+  return <BlockEditor />;
+}
+\`\`\`
+
+Run \`npm run dev\` and type / in the editor. Edit src/components/block-editor-body.tsx to configure extensions.`;
+}
+
 export const docsLlms = llms(source, {
   renderPage: async (page) => `# ${page.data.title} (${page.url})
+
+${page.url === docsRoute ? starterMarkdown() : ''}
 
 ${await page.data.getText('processed')}`,
 });

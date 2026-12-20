@@ -201,3 +201,70 @@ a.rounded-xl[data-card]:hover {
   background-color: color-mix(in oklab, var(--color-fd-primary) 8%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-fd-primary) 14%, transparent);
 }
+
+/* Guide typography. The installer has its own controls and spacing. */
+.bc-guide {
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.bc-guide :where(p, ul, ol, .fd-steps, .bc-surface):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 0.875rem;
+}
+
+.bc-guide :where(li) {
+  margin-block: 0.25rem;
+}
+
+.bc-guide :where(h2, h3, h4):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 1.75rem 0.625rem;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+
+.bc-guide h2:not(:where(.not-prose, .not-prose *)) { font-size: 1.125rem; }
+.bc-guide h3:not(:where(.not-prose, .not-prose *)) { font-size: 1rem; }
+.bc-guide h4:not(:where(.not-prose, .not-prose *)) { font-size: 0.9375rem; }
+.bc-guide > :first-child { margin-top: 0; }
+
+.bc-guide :where(table, pre, pre code) {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.bc-guide :where(th, td) {
+  padding: 0.55rem 0.75rem;
+  overflow-wrap: normal;
+}
+
+.bc-guide :where(:not(pre) > code) {
+  font-size: 0.91em;
+  color: inherit;
+  background: var(--color-fd-muted);
+  border-color: var(--color-fd-border);
+}
+
+.bc-guide .prose-no-margin { font-size: 0.875rem; }
+.bc-guide .prose-no-margin > p:first-child { margin-top: 0; }
+.bc-guide .prose-no-margin > p:last-child { margin-bottom: 0; }
+.bc-guide > figure, .bc-guide .fd-step > figure { margin-block: 0.875rem; }
+.bc-guide .fd-steps {
+  margin-inline-start: 0.75rem;
+  padding-inline-start: 1.375rem;
+}
+
+.bc-guide .fd-step::before {
+  width: 1.5rem;
+  height: 1.5rem;
+  inset-inline-start: -0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--color-fd-border);
+  background: var(--color-fd-card);
+}
+
+.bc-guide .fd-step + .fd-step { margin-top: 1.5rem; }
+.bc-guide .fd-step > :first-child { margin-top: 0; }
+.bc-guide .fd-step > :last-child { margin-bottom: 0; }

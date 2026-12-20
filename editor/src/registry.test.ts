@@ -143,7 +143,7 @@ describe("registry.json", () => {
 
   // A new feature item has to be listed here or `@blockcn/all` silently omits it.
   it("all installs the editor and every add-on, and not the non-React editor", () => {
-    const bundled = new Set(["editor-ui", "editor-core", "editor-icons", "editor-vanilla", "all"]);
+    const bundled = new Set(["editor-ui", "editor-core", "editor-icons", "editor-vanilla", "editor", "kit", "all"]);
     const expected = items.map((item) => item.name).filter((name) => !bundled.has(name)).sort();
     const declared = (byName.get("all")?.registryDependencies ?? [])
       .map((dep) => /\/r\/([^/]+)\.json$/.exec(dep)?.[1])

@@ -4,7 +4,9 @@ description: Snapshots of a document, a read-only preview, a diff, and restore i
 icon: Clock
 ---
 
-The versions add-on saves a snapshot on a timer (every 5 minutes by default). Call `versionsOf(editor).save()` from `@/components/editor/versions/versionExtension` when you want one immediately. The history panel lists saved versions with the time and the people who edited, previews one read-only, highlights insertions and deletions against another version or the current document, and restores one. Restore is a single undo step. The panel can name or delete a version; it does not take a new snapshot.
+<Preview addons="versions" />
+
+Snapshots save every five minutes by default. Open history to compare versions or restore one. You can undo a restore in one step.
 
 <Steps>
 <Step>
@@ -79,6 +81,8 @@ export function EditorWithVersions() {
 </Steps>
 
 ## Snapshots
+
+To save immediately, import `versionsOf` from `@/components/editor/versions/versionExtension` and call `versionsOf(editor).save()`. The history panel lets you preview, name and delete saved versions.
 
 Without collaboration, a version is the document JSON. With collaboration, it is a [Yjs snapshot](https://docs.yjs.dev/api/document-updates) (`Y.snapshot` / `Y.encodeSnapshot`). Restoring a Yjs snapshot needs the same document, with garbage collection off, because a snapshot points at deleted text instead of copying it.
 

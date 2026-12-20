@@ -657,6 +657,30 @@
       }
     },
     {
+      "name": "editor",
+      "type": "registry:block",
+      "title": "Block editor",
+      "description": "Ready-to-render BlockEditor with a client-only loader and an editable block-editor-body.tsx. Includes editor-shell.",
+      "files": [
+        {
+          "path": "src/components/block-editor.tsx",
+          "type": "registry:file",
+          "target": "src/components/block-editor.tsx"
+        },
+        {
+          "path": "src/components/block-editor-body.tsx",
+          "type": "registry:file",
+          "target": "src/components/block-editor-body.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor-shell.json"
+      ],
+      "meta": {
+        "version": "0.1.0"
+      }
+    },
+    {
       "name": "editor-vanilla",
       "type": "registry:lib",
       "title": "Vanilla editor",
@@ -1752,6 +1776,28 @@
       ],
       "meta": {
         "version": "0.1.5"
+      }
+    },
+    {
+      "name": "kit",
+      "type": "registry:block",
+      "title": "Editor starter with add-ons",
+      "description": "The ready-to-render starter and all nine add-ons in the docs installer. Use the generated editor body to enable them.",
+      "files": [],
+      "registryDependencies": [
+        "https://blockcn.dev/r/editor.json",
+        "https://blockcn.dev/r/table-toolbar.json",
+        "https://blockcn.dev/r/media-blocks.json",
+        "https://blockcn.dev/r/math.json",
+        "https://blockcn.dev/r/columns.json",
+        "https://blockcn.dev/r/excalidraw-block.json",
+        "https://blockcn.dev/r/toc.json",
+        "https://blockcn.dev/r/export-menu.json",
+        "https://blockcn.dev/r/ai-menu.json",
+        "https://blockcn.dev/r/collaboration.json"
+      ],
+      "meta": {
+        "version": "0.1.0"
       }
     },
     {

@@ -6,8 +6,6 @@ icon: Save
 
 `useAutosave` waits for edits to settle, flushes when the page hides or unmounts, and retries after a thrown error. The `save` function can `INSERT` the JSON into Postgres, `upsert` a Supabase row, or `PutObject` the same JSON to S3. Store the revision next to the row so a later [server render](/docs/ssr) can cache by it.
 
-This page's code block is `examples/recipes/autosave.ts`. `pnpm --dir docs typecheck` compiles that file and fails if this block drifts.
-
 ```ts
 import type { Editor, JSONContent } from "@tiptap/core";
 import { useAutosave } from "@/components/editor/useAutosave";

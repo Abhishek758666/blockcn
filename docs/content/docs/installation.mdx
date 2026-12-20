@@ -1,14 +1,10 @@
 ---
-title: Installation
+title: Project setup and manual installation
 description: What the shadcn registry installs, where the files go, and what your project needs.
 icon: Package
 ---
 
-<Callout title="Just want it running?">
-  The [Quick start](/docs/quick-start) covers the same steps with less detail. This page explains what each step does.
-</Callout>
-
-Blockcn is published as a shadcn registry at `https://blockcn.dev/r`. On a staging deploy, the same path is that site's `/r`, so `shadcn add` installs the staging build. `shadcn add` copies source files into your repo and installs the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a Blockcn package.
+Already have shadcn? [Configure and install the editor](/docs). For a new project, complete the first two steps below.
 
 ## Requirements
 
@@ -36,6 +32,7 @@ Use the App Router with TypeScript, Tailwind CSS and `src/`:
 
 ```bash
 npx create-next-app@latest my-app --typescript --tailwind --app --src-dir --import-alias "@/*"
+cd my-app
 ```
 
 The editor touches the DOM, so you'll render it from a client component with `ssr: false` ([see Basic editor](/docs/basic#nextjs)). `renderDocument(json)` is the server-side path: HTML, no DOM.
@@ -63,6 +60,8 @@ npx shadcn@latest init
 
 In a new Next.js app, check `src/app/globals.css` afterwards. Current `shadcn init` writes `--font-sans: var(--font-sans);`, which refers to itself, so the page (and the editor) falls back to a serif font. Point it at the font your layout loads: `--font-sans: var(--font-geist-sans);`.
 
+[Open the installer](/docs) to generate a command and component for your project. Continue below only for manual setup.
+
 </Step>
 <Step>
 
@@ -72,7 +71,13 @@ Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/
 
 <RegistryConfig />
 
-Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
+Merge the entries into `registries` and keep your existing settings. The guides use `@blockcn`. To choose the provider explicitly, use its alias for any item.
+
+| Provider | Starter with all nine installer add-ons |
+| --- | --- |
+| Base UI | `pnpm dlx shadcn@latest add @blockcn-base/kit` |
+| Radix | `pnpm dlx shadcn@latest add @blockcn-radix/kit` |
+| React Aria | `pnpm dlx shadcn@latest add @blockcn-aria/kit` |
 
 `{style}` is filled in from the `style` in your `components.json`, so you get the build written for your component library:
 
@@ -94,6 +99,22 @@ Each build contains only its own library. The one file that differs between them
 <Step>
 
 ### Add the editor
+
+For the ready-to-render component, run:
+
+```npm
+npx shadcn@latest add @blockcn/editor
+```
+
+```tsx
+import { BlockEditor } from "@/components/block-editor";
+
+export default function Page() {
+  return <BlockEditor />;
+}
+```
+
+For a [custom layout](/docs/basic) without the starter files, install the shell alone.
 
 ```npm
 npx shadcn@latest add @blockcn/editor-shell

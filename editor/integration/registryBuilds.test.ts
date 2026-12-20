@@ -1,3 +1,4 @@
+import { features, installItems, providerRegistry } from "../../docs/lib/editor-setup";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -58,4 +59,20 @@ describe("per-library registry builds", () => {
       }
     }
   });
+});
+
+it("bundles exactly the installer options when every add-on is selected", () => {
+  expect(installItems([])).toEqual(["editor"]);
+  expect(installItems([features[0]])).toEqual(["editor", features[0].item]);
+  expect(installItems(features)).toEqual(["kit"]);
+  const kit = registry.items.find((item: { name: string }) => item.name === "kit");
+  expect(kit.registryDependencies).toEqual(
+    ["editor", ...features.map(feature => feature.item)].map(name => `${PRODUCTION_REGISTRY_URL}/${name}.json`),
+  );
+});
+
+it.each(["base", "radix", "aria"] as const)("maps the %s alias to its own registry", (provider) => {
+  const { namespace, url } = providerRegistry(PRODUCTION_REGISTRY_URL, provider);
+  expect(namespace).toBe(`@blockcn-${provider}`);
+  expect(url.replace("{name}", "kit")).toBe(`https://blockcn.dev/r/${provider}/kit.json`);
 });

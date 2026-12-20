@@ -4,13 +4,22 @@ description: Add the Ask AI panel to rewrite, summarize and generate text from a
 icon: Sparkles
 ---
 
-Ask AI lets users improve, shorten, translate or generate text. While a response streams, the editor is locked and the result shows as a preview. **Nothing is written into the document until the user accepts it.**
+<Preview addons="ai" />
 
-`ai({ autocomplete: true })` adds ghost text after a pause in typing. It is off unless you set it. Tab inserts the suggestion and Escape dismisses it. Typing cancels the request. A read-only or locked editor does not ask for one.
+Connect a streaming endpoint you control. The editor locks during generation and applies changes only after the user accepts them.
 
-The panel's **Continue writing** keeps going from the cursor. **Summarize document** (in the generate list, not the slash menu) writes a summary into a new block. **Fix spelling & grammar** previews the rewrite as a word diff. When the comments add-on is installed, an open thread has **Suggest a reply**, which fills the reply box and does not post until the user sends it.
+<Accordions type="multiple">
+<Accordion title="Writing tools and autocomplete">
 
-The panel is a client only. It sends a `POST` to an endpoint you control, which can use any model. The [example backend](/docs/backend) works with Gemini, Claude or OpenAI.
+- **Continue writing** starts at the cursor.
+- **Summarize document** inserts a summary in a new block. Find it in the generate list.
+- **Fix spelling & grammar** highlights changes word by word.
+- **Suggest a reply** drafts a response in an open comment thread. The user sends it.
+
+Enable inline suggestions with `ai({ autocomplete: true })`. Press Tab to insert or Escape to dismiss. Typing cancels the request. Read-only and locked editors skip requests.
+
+</Accordion>
+</Accordions>
 
 <Steps>
 <Step>
@@ -36,7 +45,7 @@ Use one of these:
 
 ### Wire it into the editor
 
-Add `ai()` to `addons`. It registers the extension and the slash items, and puts the `<AskAI />` panel in `kit.chrome`. The toolbar's **Ask AI** button is not automatic: pass `onAskAI` to `Editor.FormattingToolbar` to show it when text is selected.
+Register `ai()` and render `kit.chrome` for the panel and slash commands. Pass `onAskAI` to show the toolbar button when text is selected.
 
 ```tsx title="src/components/block-editor.tsx"
 "use client";

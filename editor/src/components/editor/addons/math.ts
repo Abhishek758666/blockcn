@@ -1,7 +1,7 @@
 import { mathExport } from "./mathSerialize";
 import { type Editor } from "@tiptap/core";
 import type { KatexOptions } from "katex";
-import { Sigma } from "lucide-react";
+import { Sigma } from "../icons";
 import { BlockMath, findMathNear, InlineMath, openMathEditor } from "./mathNodes";
 import type { TopLevelBlock, TurnIntoItem } from "../../../editor-core/commands/blockCommands";
 import {

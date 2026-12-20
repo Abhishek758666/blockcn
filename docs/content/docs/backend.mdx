@@ -12,11 +12,24 @@ Ask AI and collaboration ship as clients only. This repo includes one Express se
 | `ws://<host>/collaboration` | Collaboration. A Hocuspocus WebSocket. |
 | `POST /api/upload` | Media uploads. Off unless `ENABLE_UPLOADS=true`. |
 | `/api/versions/:room` | Version history. Read tokens list and preview; write tokens save, delete, and restore. |
+| `GET /api/unfurl` | Link previews. Fetches a pasted URL's title, description, and image for the bookmark card. |
 
 Each room is saved as a Yjs file under `data/` (or in SQLite), so documents survive a restart.
 
 <Callout title="Optional">
   You don't need this server for the basic editor, blocks or export. It isn't installed by `shadcn add`. Clone the repo and run it next to your app, or treat it as a reference for your own backend.
+
+  If you copy `server/` out of this repo, `pnpm install` fails with `ERR_PNPM_IGNORED_BUILDS`: the list of packages allowed to run build scripts lives in the repo root's `pnpm-workspace.yaml`. Put a `pnpm-workspace.yaml` next to the copied `package.json` with
+
+  ```yaml
+  allowBuilds:
+    esbuild: true
+    "@google/genai": true
+    protobufjs: true
+    better-sqlite3: false
+  ```
+
+  or install it with npm.
 </Callout>
 
 <Steps>
@@ -78,7 +91,7 @@ UPLOADS_ALLOW_ANONYMOUS=true
 | `COLLAB_JWT_ISSUER` / `COLLAB_JWT_AUDIENCE` | No | Also require these `iss` / `aud` claims. |
 | `COLLAB_STORAGE` | No | `file` (default) or `sqlite`. |
 | `COLLAB_DATA_DIR` | No | Where `file` storage saves rooms. Defaults to `data`. |
-| `COLLAB_SEED` | No | Starter content for brand-new rooms: `demo` (the editor's demo document) or `none` (default). See [Starter content](/docs/collaboration#starter-content). |
+| `COLLAB_SEED` | No | Starter content for brand-new rooms: `demo` (the editor's demo document) or `none` (default). `demo` uses blocks from every add-on (mentions, page links, embeds…); an editor without those add-ons shows them as blank gaps, so use `none` unless you install them all. See [Starter content](/docs/collaboration#starter-content). |
 | `COLLAB_SQLITE_PATH` | No | The `sqlite` database. Defaults to `data/collab.sqlite`. |
 | `COLLAB_SHUTDOWN_TIMEOUT_MS` | No | How long shutdown waits for document writes. Defaults to `10000`. |
 | `ENABLE_UPLOADS` | No | `true` turns on `POST /api/upload` and serves files from `/uploads`. Off by default. |
@@ -105,10 +118,12 @@ You should see:
 ```txt
 Ask AI on POST /api/ai (gemini, gemini-3.6-flash) on http://localhost:8001
 Collaboration (Hocuspocus) on /collaboration: anonymous (dev), files in /…/server/data (ws://localhost:8001)
-Uploads on POST /api/upload (token or allowlisted Origin (dev); max 10 MB each, 1 GB total, saved to /…/server/uploads)
+Uploads on POST /api/upload (token or allowlisted Origin (dev); max 10 MB each, 1024 MB total, saved to /…/server/uploads)
+Unfurl: GET /api/unfurl
+Versions on /api/versions (files in /…/server/data/versions, 100 per room)
 ```
 
-The collaboration line says `anonymous (dev)` when `COLLAB_ALLOW_ANONYMOUS=true` and `COLLAB_SECRET` is unset. The paths are absolute. With `ENABLE_UPLOADS` left unset, the last line is `Uploads off (set ENABLE_UPLOADS=true to enable POST /api/upload)`.
+The collaboration line says `anonymous (dev)` when `COLLAB_ALLOW_ANONYMOUS=true` and `COLLAB_SECRET` is unset. The paths are absolute. With `ENABLE_UPLOADS` left unset, the uploads line is `Uploads off (set ENABLE_UPLOADS=true to enable POST /api/upload)`.
 
 For production, run `pnpm build`, then `pnpm start`.
 

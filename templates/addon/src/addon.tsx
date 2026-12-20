@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import { Megaphone } from "lucide-react";
+import { Megaphone } from "@/components/editor/icons";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { useEditorContext } from "@/components/editor/editorContext";
 import { createBlockcnEditor, defineAddon } from "@/components/editor/preset";

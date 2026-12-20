@@ -1,7 +1,7 @@
 "use client";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { cn } from "@/lib/utils";
-import { Github, Menu, X } from "lucide-react";
+import { Github, Menu, X } from "../../editor/src/components/editor/icons";
 import { DOCS_URL, GITHUB_URL } from "@/lib/site";
 import Link from "next/link";
 import React from "react";

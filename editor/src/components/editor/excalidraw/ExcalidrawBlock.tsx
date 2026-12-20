@@ -15,7 +15,7 @@ import {
   type RefObject,
 } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, X } from "../icons";
 import type { ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { cn } from "@/lib/utils";
 import { LazyMount } from "../../../components/editor/LazyMount";
@@ -326,7 +326,7 @@ function ExcalidrawBlockDefault() {
         dir={dir}
         showCloseButton={false}
         keepFocusOnClose
-        className="flex h-[min(92vh,56rem)] w-[min(98vw,120rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="flex h-[min(92vh,56rem)] w-[min(90vw,120rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
       >
         <DialogTitle className="sr-only">{messages.expand}</DialogTitle>
         <DialogDescription className="sr-only">{messages.expand}</DialogDescription>

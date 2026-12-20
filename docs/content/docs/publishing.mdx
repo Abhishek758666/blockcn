@@ -37,7 +37,7 @@ Source: `templates/addon/src/addon.tsx`
 ```tsx
 import type { ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import { Megaphone } from "lucide-react";
+import { Megaphone } from "@/components/editor/icons";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";
 import { useEditorContext } from "@/components/editor/editorContext";
 import { createBlockcnEditor, defineAddon } from "@/components/editor/preset";
@@ -220,7 +220,7 @@ it("the registry entry points at files that exist", () => {
 
 ## Registry entry
 
-`shadcn add` copies `files` and the items in `registryDependencies`. This starter depends on editor-shell. Publish the JSON at a URL you control. Install is coming soon. The first-party items are on [Registry](/docs/registry).
+`shadcn add` copies `files` and the items in `registryDependencies`. This starter depends on editor-shell. Publish the JSON at a URL you control, then install it with `npx shadcn@latest add <url>`. The first-party items and their commands are on [Registry](/docs/registry).
 
 Source: `templates/addon/registry.json`
 
@@ -248,8 +248,7 @@ Source: `templates/addon/registry.json`
   ],
   "dependencies": [
     "@tiptap/core@3.29.0",
-    "@tiptap/react@3.29.0",
-    "lucide-react@^1.26.0"
+    "@tiptap/react@3.29.0"
   ],
   "meta": {
     "version": "0.1.0"

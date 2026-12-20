@@ -4,7 +4,6 @@
 import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactElement } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import type { LucideIcon } from "lucide-react";
 import { BlockIconView } from "./coreIcons";
 import {
   AlignCenter,
@@ -20,7 +19,8 @@ import {
   Subscript,
   Superscript,
   Underline,
-} from "lucide-react";
+  type LucideIcon,
+} from "./icons";
 import { normalizeLinkHref } from "../../lib/mediaUrl";
 import { hasExtension, hasMark } from "../../editor-core/schema/coreAvailability";
 import { useEditorContext } from "../../components/editor/editorContext";

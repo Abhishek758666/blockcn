@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { ExternalLink, Link2 } from "lucide-react";
+import { ExternalLink, Link2 } from "./icons";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { hostnameFromUrl, validateMediaUrl } from "../../lib/mediaUrl";
 import { EditorPopover, TriggerButton } from "./kit";
@@ -39,10 +39,12 @@ export function LinkBlockView({
   const host = src ? hostnameFromUrl(src) : "";
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL field follows the block's src
     setDraftUrl(src ?? "");
   }, [src]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- selecting an empty link block opens its URL field
     if (!src && selected && editable) setOpen(true);
   }, [src, selected, editable]);
 

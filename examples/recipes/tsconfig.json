@@ -10,7 +10,6 @@
       "@/*": ["../../editor/src/*"],
       "react": ["../../editor/node_modules/@types/react/index.d.ts"],
       "@tiptap/core": ["../../editor/node_modules/@tiptap/core/dist/index.d.ts"],
-      "lucide-react": ["../../editor/node_modules/lucide-react/dist/lucide-react.d.ts"]
     }
   },
   "include": ["./**/*.ts", "./**/*.tsx"]

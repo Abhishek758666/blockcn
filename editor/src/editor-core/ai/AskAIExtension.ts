@@ -87,7 +87,7 @@ export function topLevelBlockEnd(doc: PMNode, pos: number): number {
 export function parseAskAIOutput(editor: Editor, text: string): JSONContent {
   try {
     const parsed =
-      editor.markdown?.parse(text) ?? parseMarkdown(editor.extensionManager.extensions, text) ?? undefined;
+      editor.markdown?.parse(text) ?? parseMarkdown(editor.extensionManager.extensions, text, editor.schema) ?? undefined;
     if (parsed?.type === "doc") return parsed;
     if (parsed) return { type: "doc", content: [parsed] };
   } catch {

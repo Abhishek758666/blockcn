@@ -34,13 +34,16 @@ function schemaFor(extensions: Extensions): Schema {
  * Markdown → a `doc` that fits the schema (`fitToSchema`): an image inside a
  * line of text, a heading opening a list item, or an empty file would
  * otherwise make `setContent` throw "Invalid JSON content".
+ *
+ * Pass the editor's `schema`. Rebuilding it from `editor.extensionManager.extensions`, which holds
+ * both the kits and the extensions they expand into, makes Tiptap warn about duplicate names.
  */
-export function parseMarkdown(extensions: Extensions, markdown: string): JSONContent | null {
+export function parseMarkdown(extensions: Extensions, markdown: string, schema?: Schema): JSONContent | null {
   const manager = create?.(extensions);
   if (!manager) return null;
   const has = (name: string) => extensions.some((extension) => extension.name === name);
   const doc = { type: "doc", content: parseBlocks(manager, markdown, { toggle: has("toggle"), columns: has("columns") }) };
-  return fitToSchema(doc, schemaFor(extensions));
+  return fitToSchema(doc, schema ?? schemaFor(extensions));
 }
 
 interface Containers {

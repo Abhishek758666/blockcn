@@ -4,16 +4,18 @@ description: Snapshots of a document, a read-only preview, a diff, and restore i
 icon: Clock
 ---
 
-The versions add-on saves a snapshot on a timer (every 5 minutes by default). Call `versionsOf(editor).save()` from `@/components/editor/versions/versionExtension` when you want one immediately. The history panel lists saved versions with the time and the people who edited, previews one read-only, highlights insertions and deletions against another version or the current document, and restores one. Restore is a single undo step. The panel can name or delete a version; it does not take a new snapshot.
+<Preview addons="versions" />
+
+Snapshots save every five minutes by default. Open history to compare versions or restore one. You can undo a restore in one step.
 
 <Steps>
 <Step>
 
 ### Install
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/versions
+```
 
 </Step>
 <Step>
@@ -27,9 +29,9 @@ The versions add-on saves a snapshot on a timer (every 5 minutes by default). Ca
 
 import { Editor } from "@/components/editor/Editor";
 import { useEditor } from "@/components/editor/useEditor";
-import { createEditorExtensions } from "@/editor-core/schema/extensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
 import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";
-import { createVersionExtensions } from "@/components/editor/versions/versionExtension";
+import { versions } from "@/components/editor/versions/versionsAddon";
 import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";
 import type { VersionRecord } from "@/components/editor/versions/versionTypes";
 import { currentUser } from "@/lib/auth";
@@ -48,16 +50,19 @@ const storage = createMemoryVersionStore({
   onChange: (versions) => localStorage.setItem("versions", JSON.stringify(versions)),
 });
 
-const extensions = [
-  ...createEditorExtensions(),
-  ...createVersionExtensions({
-    storage,
-    getCurrentUser: () => ({ id: currentUser.id, name: currentUser.name }),
-  }),
-];
+const kit = createBlockcnEditor({
+  addons: [
+    versions({
+      storage,
+      getCurrentUser: () => ({ id: currentUser.id, name: currentUser.name }),
+      // HistoryPanel is rendered below, outside Editor.Chrome.
+      chrome: false,
+    }),
+  ],
+});
 
 export function EditorWithVersions() {
-  const editor = useEditor({ extensions });
+  const editor = useEditor({ extensions: kit.extensions });
   return (
     <Editor editor={editor}>
       <HistoryPanel />
@@ -70,12 +75,14 @@ export function EditorWithVersions() {
 }
 ```
 
-`Editor.Chrome` hides while the editor is read-only, so render `HistoryPanel` next to the editor if viewers should still open history. `versions({ chrome: false })` from `@/components/editor/versions/versionsAddon` does the same when you build the editor with `createBlockcnEditor`.
+`Editor.Chrome` hides while the editor is read-only. That's why the sample passes `chrome: false` and renders `HistoryPanel` next to the editor, so viewers can still open history. Leave `chrome` on to get the panel inside `Editor.Chrome` instead.
 
 </Step>
 </Steps>
 
 ## Snapshots
+
+To save immediately, import `versionsOf` from `@/components/editor/versions/versionExtension` and call `versionsOf(editor).save()`. The history panel lets you preview, name and delete saved versions.
 
 Without collaboration, a version is the document JSON. With collaboration, it is a [Yjs snapshot](https://docs.yjs.dev/api/document-updates) (`Y.snapshot` / `Y.encodeSnapshot`). Restoring a Yjs snapshot needs the same document, with garbage collection off, because a snapshot points at deleted text instead of copying it.
 

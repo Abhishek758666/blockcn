@@ -11,7 +11,6 @@
       "react": ["../../editor/node_modules/@types/react/index.d.ts"],
       "@tiptap/core": ["../../editor/node_modules/@tiptap/core/dist/index.d.ts"],
       "@tiptap/react": ["../../editor/node_modules/@tiptap/react/dist/index.d.ts"],
-      "lucide-react": ["../../editor/node_modules/lucide-react/dist/lucide-react.d.ts"],
       "vitest": ["../../editor/node_modules/vitest/dist/index.d.ts"],
       "@testing-library/react": ["../../editor/node_modules/@testing-library/react/types/index.d.ts"]
     }

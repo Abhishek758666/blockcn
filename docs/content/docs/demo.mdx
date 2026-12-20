@@ -1,12 +1,24 @@
 ---
-title: Demo
+title: Playground
 description: Run the public demo locally, and deploy the static app plus the example server.
 icon: AppWindow
 ---
 
-The demo is the Vite app in `editor/`. It is not part of the registry: `shadcn add` does not copy `src/demo` or `src/App.tsx`.
+<Preview addons="table,media,math,columns,excalidraw,ai,toc,mentions,comments,versions,suggestions" />
 
-The sidebar turns add-ons and right-to-left layout on and off, picks a sample language (`?lang=de` and the other codes in the menu), and switches editing, suggesting, and viewing. Viewing and `?readonly=1` are the same lock. The address bar keeps those choices. **Collaborate** opens `?room=` against the example server. That tab loads the document you were editing, once (`seed=1` is removed from the URL after it applies). Anyone with the room link then shares that document. The server stores each room on disk, and the browser also keeps the local demo in `localStorage` under `blockcn-demo:`.
+Use the sidebar to toggle add-ons, change languages or try right-to-left layouts. Choose **Collaborate** and share the room link to edit together.
+
+<Accordions type="multiple">
+<Accordion title="Demo URLs and storage">
+
+- `?lang=de` selects German. `?readonly=1` opens viewing mode.
+- `?room=` connects to the example server. The first tab seeds the room with its document, then removes `seed=1`.
+- The server saves rooms on disk. The browser stores local documents under `blockcn-demo:` in `localStorage`.
+
+The Vite demo lives in `editor/`. Registry installs omit `src/demo` and `src/App.tsx`.
+
+</Accordion>
+</Accordions>
 
 ## Run it locally
 

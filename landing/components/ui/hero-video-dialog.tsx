@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Play, XIcon } from "lucide-react";
+import { Play, XIcon } from "../../../editor/src/components/editor/icons";
 import { AnimatePresence, motion } from "motion/react";
 
 import { cn } from "@/lib/utils";

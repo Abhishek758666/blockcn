@@ -93,6 +93,8 @@ export interface CreateBlockcnEditorOptions<Chrome = unknown> {
   slashRender?: SlashMenuRenderer;
   /** Node views for code, callout, and toggle. The React preset passes its views. */
   blockViews?: CoreBlockViews;
+  /** Wraps each add-on's chrome with its id. The React preset gives each one a `key`, so `{kit.chrome}` renders as a list without a warning. */
+  keyChrome?: (chrome: Chrome, id: string) => Chrome;
 }
 
 export interface BlockcnEditor<Chrome = unknown> {
@@ -130,6 +132,7 @@ export function createBlockcnEditor<Chrome = unknown>({
   includeRemote,
   slashRender,
   blockViews,
+  keyChrome,
 }: CreateBlockcnEditorOptions<Chrome> = {}): BlockcnEditor<Chrome> {
   const defaults = preset === "default" && table ? [table] : [];
   const byId = new Map<string, BlockcnAddon<Chrome>>();
@@ -165,7 +168,9 @@ export function createBlockcnEditor<Chrome = unknown>({
       ...installed.flatMap((addon) => addon.extensions),
     ],
     slashCategories,
-    chrome: installed.flatMap((addon) => (addon.chrome === undefined ? [] : [addon.chrome])),
+    chrome: installed.flatMap((addon) =>
+      addon.chrome === undefined ? [] : [keyChrome ? keyChrome(addon.chrome, addon.id) : addon.chrome],
+    ),
     registry,
   };
 }

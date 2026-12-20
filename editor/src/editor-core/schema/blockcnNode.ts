@@ -32,6 +32,7 @@ type BlockcnNodeConfig<Options, Storage> = Partial<NodeConfig<Options, Storage &
  * `Node.create` that stores `storage.blockcn`. Pass `blockcn: { hideTextToolbar: true }`
  * so the text toolbar stays hidden while the node is selected or active.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- same defaults as Tiptap's Node.create
 export function defineBlockcnNode<Options = any, Storage extends Record<string, any> = Record<string, never>>(
   config: BlockcnNodeConfig<Options, Storage>,
 ) {

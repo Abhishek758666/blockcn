@@ -5,7 +5,7 @@ import { highlightWhenLoaded } from "./codeLanguages";
 import { cleanFilename, cleanHighlight, parseHighlightLines } from "./codeAttrs";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { Check, Copy, Hash, WrapText } from "lucide-react";
+import { Check, Copy, Hash, WrapText } from "../icons";
 import { CODE_LANGUAGES } from "./languages";
 
 function attrString(value: unknown): string {

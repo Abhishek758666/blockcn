@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { Check, Pencil, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { Check, Pencil, RotateCcw, Sparkles, Trash2 } from "../icons";
 import { useMessages } from "../../../components/editor/messagesContext";
 import { format, type Messages } from "../../../editor-core/i18n/messages";
 import { mentionColor } from "../../../lib/mentionColor";

@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, Loader2, Upload, X, type LucideIcon } from "./icons";
 import { MediaUrlFields } from "./MediaUrlFields";
 import { getUploadManager, type PlaceholderStatus, type UploadTask } from "./mediaUpload";
 import { useMessages } from "../../components/editor/messagesContext";
@@ -54,6 +54,7 @@ function MediaUploadStatus({ editor, task }: { editor: Editor; task: UploadTask 
   const bucket = Math.floor(task.progress / 25) * 25;
   const [spoken, setSpoken] = useState("");
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- screen-reader progress text, updated only when the 10% bucket changes
     setSpoken(failed ? "" : format(messages.uploadingProgress, { name: task.file.name, progress: bucket }));
   }, [failed, bucket, messages, task.file.name]);
 
@@ -251,6 +252,7 @@ export function MediaEmptyState({
 
   const busy = status.kind === "local" || status.kind === "foreign";
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- selecting an empty media block opens its picker
     if (!busy && selected && editable) setOpen(true);
   }, [busy, selected, editable]);
 

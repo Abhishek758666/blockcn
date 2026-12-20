@@ -13,7 +13,7 @@ import { Editor } from "@tiptap/core";
 import axe from "axe-core";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Pin } from "lucide-react";
+import { Pin } from "./components/editor/icons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { EditorContent } from "@tiptap/react";
 import { FormattingToolbar } from "@/components/editor/FormattingToolbar";

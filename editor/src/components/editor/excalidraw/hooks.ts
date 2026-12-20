@@ -164,6 +164,7 @@ export function useExcalidrawScene({
   serialize,
   pickAppState: pick = pickAppState,
 }: UseExcalidrawSceneOptions): ExcalidrawSceneController {
+  /* eslint-disable react-hooks/refs -- latest-value refs: written each render, read only in callbacks and effects */
   const sceneJsonRef = useRef(sceneJson);
   sceneJsonRef.current = sceneJson;
   const lastWritten = useRef(sceneJson);
@@ -185,6 +186,7 @@ export function useExcalidrawScene({
   enabledRef.current = enabled;
   const debounceMsRef = useRef(debounceMs);
   debounceMsRef.current = debounceMs;
+  /* eslint-enable react-hooks/refs */
   const initialScene = useRef(parse(sceneJson));
 
   const toJson = useCallback(
@@ -286,7 +288,9 @@ export function useExcalidrawScene({
     return lastWritten.current;
   }, [cancelPendingPersist, toJson]);
 
+  // eslint-disable-next-line react-hooks/refs -- initialScene is the scene the canvas mounts with; later changes go through the API
   return {
+    // eslint-disable-next-line react-hooks/refs -- see above
     initialScene: initialScene.current,
     persistScene,
     bindApi,
@@ -380,6 +384,7 @@ export function useExcalidrawBlock(
   // and saving on while it is open.
   const interactive = editable && (props.selected || expanded);
   const updateAttributesRef = useRef(props.updateAttributes);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: written each render, read only in effects and event handlers
   updateAttributesRef.current = props.updateAttributes;
 
   const theme = useTheme();

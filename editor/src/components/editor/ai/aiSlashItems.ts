@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "../icons";
 import { format } from "../../../editor-core/i18n/messages";
 import { ASK_AI_ACTIONS, type AskAIAction } from "./actions";
 import {

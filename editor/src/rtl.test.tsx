@@ -102,11 +102,11 @@ describe("P3: RTL", () => {
     const end = await screen.findByRole("button", { name: "Align end" });
     expect(screen.getByRole("button", { name: "Align start" }).getAttribute("aria-pressed")).toBe("true");
     // In RTL the end of the line is on the left, so End shows the left-aligned glyph
-    // (lucide's AlignLeft, whose class is "lucide-text-align-start") and Start the right one.
-    expect(end.querySelector("svg")?.getAttribute("class")).toContain("lucide-text-align-start");
+    // (icon-align-left) and Start the right one.
+    expect(end.querySelector("svg")?.getAttribute("class")).toContain("icon-align-left");
     expect(
       screen.getByRole("button", { name: "Align start" }).querySelector("svg")?.getAttribute("class"),
-    ).toContain("lucide-text-align-end");
+    ).toContain("icon-align-right");
     fireEvent.click(end);
     await waitFor(() => expect(editor.getAttributes("paragraph").textAlign).toBe("end"));
     expect(serializeHtmlBody(editor.getJSON())).toContain("text-align:end");

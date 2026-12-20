@@ -58,6 +58,17 @@ export function slashItems(editor: Editor, query: string): SlashItem[] {
   return storage?.filterItems?.(found, query, editor) ?? found;
 }
 
+/**
+ * Whether the menu stays open for `query` (the text after "/"). Spaces are allowed so labels like
+ * "Heading 2", "2 columns", and "Table of contents" can be typed, but the menu closes on "/ " (a
+ * slash in prose), on two spaces in a row, and when a query with a space matches nothing.
+ */
+export function slashQueryAllowed(editor: Editor, query: string): boolean {
+  if (!/\s/.test(query)) return true;
+  if (/^\s/.test(query) || /\s\s/.test(query)) return false;
+  return slashItems(editor, query).length > 0;
+}
+
 export interface SlashCommandOptions {
   categories: SlashCategory[];
   /** `false` hides the Recently used section and does not write localStorage. */
@@ -82,6 +93,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
       suggestion: {
         char: "/",
         startOfLine: false,
+        allowSpaces: true,
+        allow: ({ editor, state, range }) =>
+          slashQueryAllowed(editor, state.doc.textBetween(range.from, range.to).slice(1)),
         command: ({ editor, range, props }) => {
           props.command(editor, range);
         },

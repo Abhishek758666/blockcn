@@ -10,7 +10,7 @@ Blockcn is copied into your repo. Nothing is published to npm, and these steps d
 // blockcn editor-core@0.1.0
 ```
 
-CSS files get a block comment with the same text. The comment sits under a `"use client"` directive when the file has one. Compare that line with [the changelog](https://github.com/blockcn/blockcn/blob/main/CHANGELOG.md) section for the item (`editor-core 0.1.0: …`) to see what you have.
+CSS files get a block comment with the same text. The comment sits under a `"use client"` directive when the file has one. Compare that stamped version with the registry item's `meta.version` to see what you have.
 
 ## Pinned URLs
 
@@ -18,17 +18,17 @@ Latest is `https://blockcn.dev/r/<item>.json`. The same build also writes `https
 
 ## See the diff
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```bash
+npx shadcn@latest add @blockcn/math --diff
+```
 
 `shadcn diff` is the same check; current shadcn asks you to use `add --diff`.
 
 ## Pull an update
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```bash
+npx shadcn@latest add @blockcn/math --overwrite
+```
 
 `--overwrite` replaces that item's files with the registry copy. Run it per item. Add `--diff` first when you want to read the change before replacing.
 

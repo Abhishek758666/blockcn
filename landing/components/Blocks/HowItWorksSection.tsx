@@ -1,7 +1,8 @@
 "use client";
 
 import Text from "../ui/text";
-import { ComingSoon } from "@/components/coming-soon";
+import { CopyCommand } from "@/components/copy-command";
+import { installCommand } from "@/lib/registry";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -18,14 +19,14 @@ const steps: {
     title: "Set up shadcn",
     description:
       "Any React project with Tailwind CSS v4 — a new Vite or Next.js app, or one you already have.",
-    action: <ComingSoon />,
+    action: <CopyCommand command="npx shadcn@latest init" />,
   },
   {
     label: "02",
     title: "Add the editor",
     description:
       "Real files, not a dependency — src/editor-core/ and src/components/editor/ land in your repo, ready to edit.",
-    action: <ComingSoon />,
+    action: <CopyCommand command={installCommand("editor-shell")} />,
   },
   {
     label: "03",
@@ -55,7 +56,7 @@ export function HowItWorksSection() {
         </Text>
         <Text variant="base">
           Not a dependency. Three steps from an empty page to a Notion-style
-          editor you can change line by line. Install is coming soon.
+          editor you can change line by line.
         </Text>
       </motion.div>
 

@@ -6,8 +6,6 @@ icon: Wrench
 
 A key set to `false` removes that block, its slash item, Turn into entry, toolbar control, and HTML serializer. A document that still contains it loads as an unsupported block and round-trips through `getJSON()`. See [Upgrading](/docs/upgrading).
 
-This page's code block is `examples/recipes/remove-core.ts`. `pnpm --dir docs typecheck` compiles that file and fails if this block drifts.
-
 ```ts
 import { createBlockcnEditor } from "@/components/editor/preset";
 

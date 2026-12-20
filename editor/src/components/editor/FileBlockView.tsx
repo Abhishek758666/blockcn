@@ -2,7 +2,7 @@
 
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { ExternalLink, File } from "lucide-react";
+import { ExternalLink, File } from "./icons";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { fileNameFromUrl, isPdfFile, safeUrl } from "../../lib/mediaUrl";
 import { formatFileSize } from "../../lib/mediaUpload";

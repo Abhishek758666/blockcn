@@ -6,7 +6,7 @@ globalThis.ResizeObserver ??= class {
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createRef, useLayoutEffect } from "react";
 import { afterEach, expect, it } from "vitest";
-import { Pilcrow } from "lucide-react";
+import { Pilcrow } from "./icons";
 import { SlashMenu, type SlashMenuHandle } from "@/components/editor/SlashMenu";
 import type { SlashItem } from "@/editor-core/slash/items";
 

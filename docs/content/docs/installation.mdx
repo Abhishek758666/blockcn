@@ -1,14 +1,10 @@
 ---
-title: Installation
-description: What the shadcn registry will install, where the files go, and what your project needs. Install is coming soon.
+title: Project setup and manual installation
+description: What the shadcn registry installs, where the files go, and what your project needs.
 icon: Package
 ---
 
-<Callout title="Just want it running?">
-  The [Quick start](/docs/quick-start) covers the same steps with less detail. This page explains what each step does.
-</Callout>
-
-Blockcn will be published as a shadcn registry at `https://blockcn.dev/r`. Install is coming soon. `shadcn add` will copy source files into your repo and install the npm packages they import, including Tiptap. Nothing is added to your `package.json` as a Blockcn package.
+Already have shadcn? [Configure and install the editor](/docs). For a new project, complete the first two steps below.
 
 ## Requirements
 
@@ -36,6 +32,7 @@ Use the App Router with TypeScript, Tailwind CSS and `src/`:
 
 ```bash
 npx create-next-app@latest my-app --typescript --tailwind --app --src-dir --import-alias "@/*"
+cd my-app
 ```
 
 The editor touches the DOM, so you'll render it from a client component with `ssr: false` ([see Basic editor](/docs/basic#nextjs)). `renderDocument(json)` is the server-side path: HTML, no DOM.
@@ -43,7 +40,7 @@ The editor touches the DOM, so you'll render it from a client component with `ss
 </Tab>
 <Tab value="Vite">
 
-Create a TypeScript React app and add Tailwind CSS v4 by following the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite). It also shows how to set up the `@/*` alias in both `tsconfig.json` and `vite.config.ts`.
+Create a TypeScript React app and add Tailwind CSS v4 by following the [shadcn Vite guide](https://ui.shadcn.com/docs/installation/vite). It also shows how to set up the `@/*` alias in both `tsconfig.json` and `vite.config.ts`. TypeScript 7 rejects the `baseUrl` that guide adds (TS5102); set only `"paths": { "@/*": ["./src/*"] }`.
 
 There is no server render step, so you can mount the editor directly.
 
@@ -55,9 +52,15 @@ There is no server render step, so you can mount the editor directly.
 
 ### Initialize shadcn
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest init
+```
+
+`shadcn init` now defaults to the `base-nova` style, which is Base UI. Blockcn has a build for each library (see the table below), so keep the default or pick Radix or React Aria there.
+
+In a new Next.js app, check `src/app/globals.css` afterwards. Current `shadcn init` writes `--font-sans: var(--font-sans);`, which refers to itself, so the page (and the editor) falls back to a serif font. Point it at the font your layout loads: `--font-sans: var(--font-geist-sans);`.
+
+[Open the installer](/docs) to generate a command and component for your project. Continue below only for manual setup.
 
 </Step>
 <Step>
@@ -66,15 +69,15 @@ There is no server render step, so you can mount the editor directly.
 
 Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/<item>` knows where to fetch from:
 
-```json title="components.json"
-{
-  "registries": {
-    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
-  }
-}
-```
+<RegistryConfig />
 
-Keep the other keys `shadcn init` wrote; only add `registries` (or the `@blockcn` entry, if `registries` already exists).
+Merge the entries into `registries` and keep your existing settings. The guides use `@blockcn`. To choose the provider explicitly, use its alias for any item.
+
+| Provider | Starter with all nine installer add-ons |
+| --- | --- |
+| Base UI | `pnpm dlx shadcn@latest add @blockcn-base/kit` |
+| Radix | `pnpm dlx shadcn@latest add @blockcn-radix/kit` |
+| React Aria | `pnpm dlx shadcn@latest add @blockcn-aria/kit` |
 
 `{style}` is filled in from the `style` in your `components.json`, so you get the build written for your component library:
 
@@ -89,7 +92,7 @@ If you changed one of those components, `shadcn add` asks before replacing it (`
 Each build contains only its own library. The one file that differs between them is `src/components/editor/kit.tsx`: it renders your components with that library's API (how a trigger wraps a button, menus and their checkbox and radio items, where focus goes when a popup closes, the direction provider). The slash menu and Ask AI list use no component library at all (`EditorList.tsx`), so they behave the same everywhere. Everything else is the same code.
 
 <Callout title="Base UI: TS6133 in scroll-area.tsx">
-  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not Blockcn's.
+  shadcn's current `base-nova` `scroll-area.tsx` imports `React` without using it, so `tsc -b` fails in a Vite app (which sets `noUnusedLocals`) once that component is installed. Delete the unused `import * as React from "react"` line in `src/components/ui/scroll-area.tsx`. This is shadcn's file, not Blockcn's. Make the edit after you've added the items you want. Once the file is changed, each later `shadcn add` asks to overwrite it: answer **No**. With `--yes`, or in CI where nobody can answer, shadcn then writes no files at all and still exits 0.
 </Callout>
 
 </Step>
@@ -97,9 +100,27 @@ Each build contains only its own library. The one file that differs between them
 
 ### Add the editor
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+For the ready-to-render component, run:
+
+```npm
+npx shadcn@latest add @blockcn/editor
+```
+
+```tsx
+import { BlockEditor } from "@/components/block-editor";
+
+export default function Page() {
+  return <BlockEditor />;
+}
+```
+
+For a [custom layout](/docs/basic) without the starter files, install the shell alone.
+
+```npm
+npx shadcn@latest add @blockcn/editor-shell
+```
+
+shadcn may print *Remember to wrap your app with `TooltipProvider`*. The editor doesn't need it: it wraps its own tooltips. Add one only for tooltips of your own.
 
 `editor-shell` pulls in its dependencies automatically:
 
@@ -115,11 +136,17 @@ Each build contains only its own library. The one file that differs between them
 
 ### Add optional features (any time)
 
-Each add-on is its own registry item. Add the ones you need:
+One command installs the editor and every add-on in the table below, except `editor-vanilla`:
 
-<Callout title="Coming soon">
-  Install is not available yet. The editor is still in development.
-</Callout>
+```npm
+npx shadcn@latest add @blockcn/all
+```
+
+Or add a single feature:
+
+```npm
+npx shadcn@latest add @blockcn/<item>
+```
 
 | Item | Adds | Docs |
 | --- | --- | --- |
@@ -199,6 +226,6 @@ Mermaid, which the whiteboard uses, imports KaTeX 0.16. The math add-on imports 
 
 ## Updating
 
-Install is coming soon. When it is available, run the same `shadcn add` command again to pull the latest version. shadcn asks before overwriting each file you've changed, so review the diff with git before accepting.
+Run the same `shadcn add` command again to pull the latest version. shadcn asks before overwriting each file you've changed, so review the diff with git before accepting.
 
 Next: [render the basic editor](/docs/basic).

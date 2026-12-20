@@ -1,6 +1,6 @@
 import { REGISTRY_URL } from "@/lib/registry";
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Github, Heart } from "lucide-react";
+import { ArrowUpRight, BookOpen, Github, Heart } from "../../../editor/src/components/editor/icons";
 import { Logo } from "./logo";
 import {
   AUTHOR_NAME,
@@ -34,11 +34,6 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { href: DOCS_URL, label: "Docs", external: true },
       { href: GITHUB_URL, label: "GitHub", external: true },
-      {
-        href: `${GITHUB_URL}/blob/main/CHANGELOG.md`,
-        label: "Changelog",
-        external: true,
-      },
     ],
   },
   {

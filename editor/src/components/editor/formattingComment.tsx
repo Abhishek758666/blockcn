@@ -2,7 +2,7 @@
 
 import type { MouseEvent } from "react";
 import { useEditorState } from "@tiptap/react";
-import { MessageSquarePlus } from "lucide-react";
+import { MessageSquarePlus } from "./icons";
 import { useEditorContext } from "../../components/editor/editorContext";
 import { useMessages } from "../../components/editor/messagesContext";
 import { IconTooltip, Toggle } from "./kit";

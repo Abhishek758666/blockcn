@@ -20,7 +20,7 @@ pnpm build
 | `lib/registry.ts` | `REGISTRY_URL` and the install-command helper |
 | `app/globals.css` | Theme tokens — `--primary` is the blockcn blue in light and dark |
 
-Install commands shown on the site are built from `REGISTRY_URL`, so changing the registry's domain is a one-line edit.
+Install commands shown on the site are built from `REGISTRY_URL`. Production is `https://blockcn.dev/r`. A staging deploy sets `NEXT_PUBLIC_REGISTRY_URL`, or `NEXT_PUBLIC_SITE_URL` to that site, and the commands install from staging.
 
 ## Credits
 

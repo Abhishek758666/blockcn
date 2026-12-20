@@ -1,8 +1,27 @@
 # Blockcn
 
-A Notion-style block editor for React, built on Tiptap and distributed as a [shadcn](https://ui.shadcn.com) registry. `shadcn add` will copy the source into your project, so you own and can change every file. There is no npm package.
+A Notion-style block editor for React, built on Tiptap and distributed as a [shadcn](https://ui.shadcn.com) registry. `shadcn add` copies the source into your project, so you own and can change every file. There is no npm package.
 
-**Coming soon.** The editor is still in development, so it cannot be installed yet.
+Register the registry once in your `components.json`:
+
+```json
+{
+  "registries": {
+    "@blockcn": "https://blockcn.dev/r/{style}/{name}.json"
+  }
+}
+```
+
+Then add the editor, or the editor and every add-on:
+
+```bash
+npx shadcn@latest add @blockcn/editor-shell
+npx shadcn@latest add @blockcn/all
+```
+
+`@blockcn/all` installs tables, media, the whiteboard, math, columns, mentions, page links, link previews, export, Ask AI, collaboration, comments, suggestions, and version history, along with the editor. The non-React editor (`editor-vanilla`) stays separate. Each add-on still has to be registered in `createBlockcnEditor`; the docs for that add-on show how.
+
+To test a staging deploy before it is merged to production, point `@blockcn` at that site's `/r/{style}/{name}.json` instead of `https://blockcn.dev`. The staging site and docs show that URL when `NEXT_PUBLIC_REGISTRY_URL` (or `NEXT_PUBLIC_SITE_URL`) is set, and the registry build rewrites dependency URLs when `BLOCKCN_REGISTRY_URL` is the same origin.
 
 - Site and add-on list (tables, media, Ask AI, collaboration, comments, suggestions, versions, …): **https://blockcn.dev**
 - Docs: **https://docs.blockcn.dev**

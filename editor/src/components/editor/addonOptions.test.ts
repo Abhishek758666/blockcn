@@ -1,6 +1,6 @@
 import { Editor } from "@tiptap/core";
 import { isValidElement } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "./icons";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mentionLabel } from "@/components/editor/addons/mentions";
 import { defaultFetchMentions } from "@/demo/mentions";
@@ -14,6 +14,8 @@ import { toc } from "@/components/editor/addons/tocAddon";
 import type { AskAITransport } from "@/components/editor/ai/transport";
 import { createEditorExtensions } from "@/editor-core/schema/extensions";
 import { tableCellBackgrounds } from "@/components/editor/tableExtensions";
+import { createBlockcnEditor } from "@/components/editor/preset";
+import { media } from "@/components/editor/mediaAddon";
 
 const paragraph = { type: "doc", content: [{ type: "paragraph" }] };
 const editors: Editor[] = [];
@@ -82,6 +84,19 @@ describe("add-on options", () => {
     const painted = open([...createEditorExtensions(), ...table().extensions]);
     expect(tableCellBackgrounds(painted)).toBe(true);
     expect(painted.extensionManager.extensions.find((entry) => entry.name === "table")?.options.resizable).toBe(true);
+  });
+
+  it("the React preset keys each add-on's chrome by its id, so {kit.chrome} renders as a list without a warning", () => {
+    const kit = createBlockcnEditor({ addons: [table(), media()] });
+    const keys = kit.chrome.map((node) => (isValidElement(node) ? node.key : null));
+    expect(keys).toEqual(["table", "media"]);
+  });
+
+  it("tableCellBackgrounds is false for a destroyed editor instead of throwing", () => {
+    // StrictMode renders the table menu once more with the editor it just destroyed, whose schema is null.
+    const editor = new Editor({ extensions: [...createEditorExtensions(), ...table().extensions], content: paragraph });
+    editor.destroy();
+    expect(tableCellBackgrounds(editor)).toBe(false);
   });
 
   it("ai uses transport instead of endpoint, and passes actions and systemPrompt", () => {

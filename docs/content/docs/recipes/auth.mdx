@@ -6,8 +6,6 @@ icon: Server
 
 Uploads call `getHeaders` on each request, so the token can refresh. Collaboration takes `token` once per connection. Mint both on your server. Do not put a long-lived secret in the client bundle. See [Backend](/docs/backend).
 
-This page's code block is `examples/recipes/auth.ts`. `pnpm --dir docs typecheck` compiles that file and fails if this block drifts.
-
 ```ts
 import { useCollaboration } from "@/components/editor/collaboration/useCollaboration";
 import { createBlockcnEditor } from "@/components/editor/preset";

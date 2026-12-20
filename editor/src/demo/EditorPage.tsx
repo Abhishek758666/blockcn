@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, memo, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw } from "../components/editor/icons";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -96,7 +96,7 @@ export const EditorPage = memo(function EditorPage({
               Press <kbd className="rounded border bg-background px-1 font-mono text-xs">/</kbd> for blocks, select text
               to format it, and drag the handle to move blocks. Your edits stay in this browser.
             </p> */}
-            <div className={`relative w-full ${dir === "rtl" ? "pl-8" : "pr-8"}`}>
+            <div className={`ph-no-capture relative w-full ${dir === "rtl" ? "pl-8" : "pr-8"}`}>
               <Editor.Frame>
                 <Editor.Content />
                 <Editor.Chrome>

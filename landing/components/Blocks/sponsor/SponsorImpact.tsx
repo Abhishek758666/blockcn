@@ -1,4 +1,4 @@
-import { BookOpen, Bug, Blocks, Server, type LucideIcon } from "lucide-react";
+import { BookOpen, Bug, Blocks, Server, type LucideIcon } from "../../../../editor/src/components/editor/icons";
 import { Badge } from "@/components/ui/badge";
 import { FlutedBackground } from "@/components/ui/fluted-background";
 import Text from "@/components/ui/text";

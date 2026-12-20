@@ -1,3 +1,5 @@
+import { PromptButton } from '@/components/prompt-button';
+import { guidePrompt } from '@/lib/agent-prompts';
 import { source } from '@/lib/source';
 import {
   DocsBody,
@@ -11,7 +13,7 @@ import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { getPageImageUrl, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/shared';
+import { socialImage, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/shared';
 
 // Quiet page actions: no fill or outline until hovered.
 const subtleButton =
@@ -30,27 +32,47 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     headline: page.data.title,
     description: page.data.description,
     url: `${siteUrl}${page.url}`,
-    image: `${siteUrl}${getPageImageUrl(page).url}`,
+    image: `${siteUrl}${socialImage.url}`,
     inLanguage: 'en',
     isPartOf: { '@type': 'WebSite', name: 'Blockcn docs', url: `${siteUrl}/docs` },
     about: { '@type': 'SoftwareSourceCode', name: 'Blockcn', codeRepository: `https://github.com/${gitConfig.user}/${gitConfig.repo}` },
   };
 
+  const installer = page.slugs.length === 0;
+  const showToc = !installer && page.data.toc.length > 1;
+
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage
+      toc={page.data.toc}
+      full={page.data.full}
+      tableOfContent={{ enabled: showToc }}
+      tableOfContentPopover={{ enabled: showToc }}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <p className="not-prose inline-flex w-fit items-center gap-2 rounded-full border border-fd-border/70 bg-fd-card px-3 py-1 text-xs text-fd-muted-foreground shadow-[inset_0_-6px_16px_-10px_rgb(0_0_0/0.08)]">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-fd-primary" />
-        <span>
-          <span className="font-medium text-fd-foreground">Coming soon.</span> The editor is still in development, so it
-          cannot be installed yet.
-        </span>
-      </p>
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+      <header className={installer ? 'flex flex-col gap-4' : 'space-y-1.5'}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <DocsTitle className={installer ? undefined : 'text-2xl tracking-tight'}>{page.data.title}</DocsTitle>
+          {!installer && (
+            <PromptButton prompt={guidePrompt(
+              page.slugs.join('/'), page.data.title, page.data.description ?? '', siteUrl + page.url + '.md',
+            )} />
+          )}
+        </div>
+        <DocsDescription className={installer ? 'mb-0' : 'mb-0 text-sm leading-6'}>
+          {page.data.description}
+        </DocsDescription>
+      </header>
+      <DocsBody className={installer ? undefined : 'bc-guide'}>
+        <MDX
+          components={getMDXComponents({
+            // this allows you to link to other pages with relative file paths
+            a: createRelativeLink(source, page),
+          })}
+        />
+      </DocsBody>
       <div className="border-b border-fd-border/70 pb-6">
         <div className="flex flex-row gap-1 items-center -ms-2.5">
           <MarkdownCopyButton markdownUrl={markdownUrl} className={subtleButton} />
@@ -61,14 +83,6 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           />
         </div>
       </div>
-      <DocsBody>
-        <MDX
-          components={getMDXComponents({
-            // this allows you to link to other pages with relative file paths
-            a: createRelativeLink(source, page),
-          })}
-        />
-      </DocsBody>
     </DocsPage>
   );
 }
@@ -82,13 +96,6 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  const image = {
-    url: getPageImageUrl(page).url,
-    width: 1200,
-    height: 630,
-    alt: `${page.data.title} · Blockcn docs`,
-  };
-
   // openGraph and twitter replace the layout's objects (metadata merges shallowly), so repeat the shared fields.
   return {
     title: page.data.title,
@@ -101,13 +108,13 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
       url: page.url,
       title: `${page.data.title} · Blockcn docs`,
       description: page.data.description,
-      images: [image],
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${page.data.title} · Blockcn docs`,
       description: page.data.description,
-      images: [image],
+      images: [socialImage],
     },
   };
 }

@@ -11,7 +11,7 @@ import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { getPageImageUrl, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/shared';
+import { socialImage, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/shared';
 
 // Quiet page actions: no fill or outline until hovered.
 const subtleButton =
@@ -30,7 +30,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     headline: page.data.title,
     description: page.data.description,
     url: `${siteUrl}${page.url}`,
-    image: `${siteUrl}${getPageImageUrl(page).url}`,
+    image: `${siteUrl}${socialImage.url}`,
     inLanguage: 'en',
     isPartOf: { '@type': 'WebSite', name: 'Blockcn docs', url: `${siteUrl}/docs` },
     about: { '@type': 'SoftwareSourceCode', name: 'Blockcn', codeRepository: `https://github.com/${gitConfig.user}/${gitConfig.repo}` },
@@ -75,13 +75,6 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  const image = {
-    url: getPageImageUrl(page).url,
-    width: 1200,
-    height: 630,
-    alt: `${page.data.title} · Blockcn docs`,
-  };
-
   // openGraph and twitter replace the layout's objects (metadata merges shallowly), so repeat the shared fields.
   return {
     title: page.data.title,
@@ -94,13 +87,13 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
       url: page.url,
       title: `${page.data.title} · Blockcn docs`,
       description: page.data.description,
-      images: [image],
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${page.data.title} · Blockcn docs`,
       description: page.data.description,
-      images: [image],
+      images: [socialImage],
     },
   };
 }

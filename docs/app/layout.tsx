@@ -4,7 +4,7 @@ import { ClickTracker } from '@/components/click-tracker';
 import type { Metadata, Viewport } from 'next';
 import './global.css';
 import { Geist, Geist_Mono } from 'next/font/google';
-import { siteUrl } from '@/lib/shared';
+import { siteUrl, socialImage } from '@/lib/shared';
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -25,9 +25,9 @@ export const metadata: Metadata = {
   description:
     'Install a Notion-style block editor into your Next.js or React app with one shadcn command. Tables, media, Ask AI and real-time collaboration included.',
   applicationName: 'Blockcn docs',
-  // Pages set their own title, description, URL and image; these are the shared defaults.
-  openGraph: { type: 'website', siteName: 'Blockcn docs', locale: 'en_US' },
-  twitter: { card: 'summary_large_image' },
+  // Pages set their own title, description, and URL; these are the shared defaults.
+  openGraph: { type: 'website', siteName: 'Blockcn docs', locale: 'en_US', images: [socialImage] },
+  twitter: { card: 'summary_large_image', images: [socialImage] },
 };
 
 export const viewport: Viewport = {

@@ -69,11 +69,11 @@ export function FeaturesSection() {
           transition={{ duration: 0.5, ease: EASE }}
         >
           <Text variant="heading2" className="mx-auto">
-            Everything a real editor needs.
+            Everything a Notion-style editor needs
           </Text>
           <Text variant="base">
-            Blocks, AI, and live collaboration. Install only the pieces your
-            product needs.
+            Slash commands, AI, live collaboration, media, and export. Install
+            only the pieces your product needs.
           </Text>
         </motion.div>
 
@@ -160,9 +160,7 @@ function FeatureCard({
         </motion.div>
       </div>
       <div className="space-y-2">
-        <Text variant="base" className="font-medium">
-          {title}
-        </Text>
+        <Text variant="heading3">{title}</Text>
         <Text variant="sm">
           {description}
         </Text>

@@ -3,8 +3,14 @@ function origin(value: string | undefined, fallback: string): string {
   return (value?.trim() || fallback).replace(/\/+$/, "");
 }
 
-/** Public address of this site, for absolute URLs in metadata (social cards, sitemap). */
-export const SITE_URL = origin(process.env.NEXT_PUBLIC_SITE_URL, "https://blockcn.dev");
+/**
+ * Public address of this site, for absolute URLs in metadata (social cards, sitemap).
+ * Production serves https://www.blockcn.dev; the apex host redirects there.
+ */
+export const SITE_URL = (() => {
+  const url = origin(process.env.NEXT_PUBLIC_SITE_URL, "https://www.blockcn.dev");
+  return url === "https://blockcn.dev" ? "https://www.blockcn.dev" : url;
+})();
 
 export const SOCIAL_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Blockcn editor with AI, whiteboard and collaboration" };
 

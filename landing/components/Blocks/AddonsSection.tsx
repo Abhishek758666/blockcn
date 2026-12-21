@@ -67,7 +67,7 @@ export function AddonsSection() {
             Free to install
           </Badge>
           <Text variant="heading2" className="mx-auto text-white">
-            Install only what you need
+            Install the editor and add-ons you need
           </Text>
           <Text variant="base" className="text-white/80 dark:text-white/75">
             Start with the editor, then add tables, AI, and collaboration as

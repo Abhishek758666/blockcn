@@ -42,12 +42,11 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    // Temporary while the domains settle; make permanent once they are final.
     return [
       { source: "/opengraph-image.png", destination: "/og.png", permanent: true },
       { source: "/twitter-image.png", destination: "/og.png", permanent: true },
-      { source: "/docs", destination: `${DOCS_ORIGIN}/docs`, permanent: false },
-      { source: "/docs/:path*", destination: `${DOCS_ORIGIN}/docs/:path*`, permanent: false },
+      { source: "/docs", destination: `${DOCS_ORIGIN}/docs`, permanent: true },
+      { source: "/docs/:path*", destination: `${DOCS_ORIGIN}/docs/:path*`, permanent: true },
     ];
   },
   transpilePackages: ["@blockcn/editor"],

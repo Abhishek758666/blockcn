@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 
 interface TextProps {
-  variant: "heading" | "heading2" | "base" | "sm";
+  variant: "heading" | "heading2" | "heading3" | "base" | "sm";
   className?: string;
   children: ReactNode;
 }
@@ -46,6 +46,19 @@ const Text = ({ variant, className, children }: TextProps) => {
       >
         {children}
       </h2>
+    );
+  }
+
+  if (variant === "heading3") {
+    return (
+      <h3
+        className={cn(
+          "text-lg font-medium tracking-tight text-gray-900 dark:text-white",
+          className,
+        )}
+      >
+        {children}
+      </h3>
     );
   }
 

@@ -5,8 +5,10 @@ import { Logo } from "./logo";
 import {
   AUTHOR_NAME,
   AUTHOR_URL,
+  DOCS_ORIGIN,
   DOCS_URL,
   GITHUB_URL,
+  PLAYGROUND_URL,
   SPONSOR_PLATFORM,
   SPONSOR_URL,
 } from "@/lib/site";
@@ -25,6 +27,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: "Product",
     links: [
       { href: "/#features", label: "Features" },
+      { href: "/#how-it-works", label: "Install" },
+      { href: "/#own-the-code", label: "Own the code" },
       { href: "/#addons", label: "Add-ons" },
       { href: "/#faq", label: "FAQ" },
     ],
@@ -33,6 +37,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: "Resources",
     links: [
       { href: DOCS_URL, label: "Docs", external: true },
+      { href: `${DOCS_ORIGIN}/docs/comparison`, label: "Comparison", external: true },
+      { href: PLAYGROUND_URL, label: "Playground", external: true },
       { href: GITHUB_URL, label: "GitHub", external: true },
     ],
   },

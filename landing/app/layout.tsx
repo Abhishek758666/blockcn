@@ -6,7 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { GITHUB_URL, SITE_URL, SOCIAL_IMAGE } from "@/lib/site";
+import { DOCS_URL, GITHUB_URL, PLAYGROUND_URL, SITE_URL, SOCIAL_IMAGE } from "@/lib/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -51,6 +51,37 @@ const jsonLd = {
       name: "Blockcn",
       description,
       inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Blockcn",
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon-512.png`,
+      sameAs: [GITHUB_URL],
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#software`,
+      name: "Blockcn",
+      description,
+      url: SITE_URL,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Web",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      downloadUrl: `${SITE_URL}/r/editor-shell.json`,
+      softwareHelp: DOCS_URL,
+      installUrl: DOCS_URL,
+      screenshot: `${SITE_URL}${SOCIAL_IMAGE.url}`,
+      featureList: [
+        "Notion-style block editor",
+        "shadcn/ui registry install",
+        "Ask AI",
+        "Real-time collaboration",
+        "Tables, media, and whiteboards",
+      ],
+      isPartOf: { "@id": `${SITE_URL}/#website` },
     },
     {
       "@type": "SoftwareSourceCode",
@@ -60,6 +91,16 @@ const jsonLd = {
       codeRepository: GITHUB_URL,
       programmingLanguage: ["TypeScript", "React"],
       license: `${GITHUB_URL}/blob/main/LICENSE`,
+      runtimePlatform: "React",
+      targetProduct: { "@id": `${SITE_URL}/#software` },
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+    },
+    {
+      "@type": "WebApplication",
+      name: "Blockcn playground",
+      url: PLAYGROUND_URL,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any",
       isPartOf: { "@id": `${SITE_URL}/#website` },
     },
   ],

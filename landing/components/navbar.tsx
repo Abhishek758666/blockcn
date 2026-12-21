@@ -11,6 +11,7 @@ import { MainButton } from "./ui/main-button";
 // Plain links: the anchors are on the home page (so "/#…" works from /sponsor too), and the docs are a separate app.
 const menuItems = [
   { name: "Features", href: "/#features" },
+  { name: "Install", href: "/#how-it-works" },
   { name: "Add-ons", href: "/#addons" },
   { name: "FAQ", href: "/#faq" },
   { name: "Docs", href: DOCS_URL },
@@ -43,7 +44,7 @@ export const Navbar = () => {
           <div className="flex w-full justify-between lg:w-auto">
             <Link
               href="/"
-              aria-label="home"
+              aria-label="Blockcn home"
               className="flex items-center space-x-2"
             >
               <Logo />

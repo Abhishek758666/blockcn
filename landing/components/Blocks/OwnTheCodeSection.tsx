@@ -29,23 +29,22 @@ const rows = [
 
 export function OwnTheCodeSection() {
   return (
-    <div id="own-the-code" className="relative border-b scroll-mt-24">
+    <section id="own-the-code" className="relative scroll-mt-24 border-x border-b px-6 py-16">
         
         <motion.div
-          className="text-center mb-12"
+          className="mb-12 text-center"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
           <Text variant="heading2" className="mx-auto">
-            Not an SDK. Code you own.
+            Own the Tiptap editor source in your repo
           </Text>
           <Text variant="base">
-            Most editor SDKs hand you a black box and a prop table. Blockcn
-            hands you the actual Tiptap schema, the drag-and-drop logic, and the
-            shadcn chrome — in your repo, under your version control, from the
-            first install.
+            Blockcn copies the Tiptap schema, drag-and-drop logic, and shadcn
+            chrome into your repo, under your version control, from the first
+            install.
           </Text>
         </motion.div>
 
@@ -82,6 +81,6 @@ export function OwnTheCodeSection() {
             </div>
           ))}
         </motion.div>
-    </div>
+    </section>
   );
 }

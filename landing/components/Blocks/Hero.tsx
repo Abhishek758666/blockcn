@@ -15,8 +15,12 @@ const HeroEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-        Loading editor…
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-sm text-muted-foreground">
+        <p>Loading the Blockcn editor demo…</p>
+        <p>
+          Try slash commands, tables, media, and a whiteboard in this Notion-style
+          block editor for shadcn/ui.
+        </p>
       </div>
     ),
   },
@@ -64,19 +68,19 @@ const Hero = () => {
 
             <motion.div variants={itemVariants} className=" text-center">
               <Text variant="heading" className="mx-auto">
-                A Notion-style editor.
+                Blockcn: a Notion-style block editor
                 <br />
                 <span className="text-muted-foreground">
-                  Your code, your control.
+                  for shadcn/ui. Your code, your control.
                 </span>
               </Text>
             </motion.div>
 
             <motion.div variants={itemVariants}>
               <Text variant="base" className="text-center">
-                Blocks, tables, media, whiteboards, AI, and real-time
-                collaboration installed directly into your repo with one shadcn
-                command. No SDK. No lock-in.
+                A React block editor built on Tiptap. Blocks, tables, media,
+                whiteboards, AI, and real-time collaboration install into your
+                repo with one shadcn command. No SDK. No lock-in.
               </Text>
             </motion.div>
 

@@ -38,7 +38,7 @@ const PLAYGROUND_CONTENT: JSONContent = {
   content: [
     {
       type: "heading",
-      attrs: { level: 1 },
+      attrs: { level: 2 },
       content: [text("Type / for a block.")],
     },
     {

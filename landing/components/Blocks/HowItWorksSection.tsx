@@ -41,7 +41,7 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="relative w-full scroll-mt-24 border-b"
+      className="relative w-full scroll-mt-24 border-x border-b"
     >
 
       <motion.div
@@ -52,11 +52,11 @@ export function HowItWorksSection() {
         transition={{ duration: 0.5, ease: EASE }}
       >
         <Text variant="heading2" className="mx-auto">
-          Install it like a component
+          Install the Blockcn editor in three steps
         </Text>
         <Text variant="base">
-          Not a dependency. Three steps from an empty page to a Notion-style
-          editor you can change line by line.
+          Three steps from a shadcn project to a Notion-style editor whose
+          source lives in your repo.
         </Text>
       </motion.div>
 

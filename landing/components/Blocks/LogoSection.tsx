@@ -90,10 +90,10 @@ export function LogoSection() {
   const reduceMotion = useReducedMotion() === true;
 
   return (
-    <section className="relative border-x w-full scroll-mt-24 -mt-6">
+    <section className="relative border-x w-full scroll-mt-24">
       <div className="pb-16">
-        <Text variant="base" className="py-10 text-center">
-          Built on tools you already trust
+        <Text variant="heading2" className="mx-auto py-10 text-center text-2xl sm:text-3xl">
+          Built on Tiptap, React, Yjs, and shadcn/ui
         </Text>
 
         {/* Desktop: hub-and-spoke diagram */}

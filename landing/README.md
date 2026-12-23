@@ -15,13 +15,14 @@ pnpm build
 | Path | What |
 | --- | --- |
 | `app/page.tsx` | Section order for the home page |
-| `components/Blocks/` | Page sections — Hero, Features, How it works, Add-ons, Own the code, FAQ, Footer |
+| `components/site/` | Arclight-style landing sections with Blockcn copy |
 | `components/copy-command.tsx` | Copyable install command button |
+| `lib/content.ts` | Landing copy, nav, FAQ, and install commands |
 | `lib/registry.ts` | `REGISTRY_URL` and the install-command helper |
-| `app/globals.css` | Theme tokens — `--primary` is the blockcn blue in light and dark |
+| `app/globals.css` | Arclight tokens; `--brand` is Blockcn blue, `--primary` is ink on the marketing chrome |
 
 Install commands shown on the site are built from `REGISTRY_URL`. Production is `https://blockcn.dev/r`. A staging deploy sets `NEXT_PUBLIC_REGISTRY_URL`, or `NEXT_PUBLIC_SITE_URL` to that site, and the commands install from staging.
 
 ## Credits
 
-Layout based on the [ChatDeck](https://github.com/ShadcnDeck/chatdeck-shadcn-saas-landing-page-template) template by ShadcnDeck (MIT).
+Layout based on the Arclight landing template. Copy, product shots, and links are Blockcn.

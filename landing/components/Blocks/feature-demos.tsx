@@ -364,11 +364,11 @@ const AI_TOKENS: Token[] = [
   { same: " together in real time." },
 ];
 
-const AI_ITEMS: { icon: LucideIcon; label: string }[] = [
-  { icon: Wand2, label: "Improve writing" },
-  { icon: SpellCheck2, label: "Fix spelling & grammar" },
-  { icon: ArrowDownWideNarrow, label: "Make shorter" },
-  { icon: Languages, label: "Translate" },
+const AI_ITEMS: { icon: LucideIcon; label: string; color: string }[] = [
+  { icon: Wand2, label: "Improve writing", color: "#8b5cf6" },
+  { icon: SpellCheck2, label: "Fix spelling & grammar", color: "#437cfc" },
+  { icon: ArrowDownWideNarrow, label: "Make shorter", color: "#f59e0b" },
+  { icon: Languages, label: "Translate", color: "#10b981" },
 ];
 
 export function AskAIDemo() {
@@ -387,7 +387,7 @@ export function AskAIDemo() {
       title="Launch notes"
       actions={
         <Chip active={phase !== "done"}>
-          <Sparkles className="size-3" /> Ask AI
+          <Sparkles className="size-3 text-[#8b5cf6]" /> Ask AI
         </Chip>
       }
       className="px-4 pt-3"
@@ -447,17 +447,22 @@ export function AskAIDemo() {
           {phase === "menu" && (
             <>
               <div className="mb-1 flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] text-muted-foreground">
-                <Sparkles className="size-3.5 text-primary" />
+                <Sparkles className="size-3.5 text-[#8b5cf6]" />
                 Ask AI to edit or generate…
               </div>
               {AI_ITEMS.map((item, index) => (
-                <MenuRow
+                <div
                   key={item.label}
-                  icon={item.icon}
-                  label={item.label}
-                  active={index === activeItem && !itemPressed}
-                  pressed={index === activeItem && itemPressed}
-                />
+                  className={cn(
+                    "flex items-center gap-2 rounded-md px-2 py-1 text-[11px] transition-all duration-150",
+                    index === activeItem && !itemPressed && "bg-accent text-accent-foreground",
+                    index === activeItem && itemPressed && "scale-[0.97] bg-primary/10 text-primary",
+                    !(index === activeItem) && "text-foreground/80",
+                  )}
+                >
+                  <item.icon className="size-3.5 shrink-0" style={{ color: item.color }} />
+                  <span className="flex-1 truncate">{item.label}</span>
+                </div>
               ))}
             </>
           )}
@@ -465,7 +470,7 @@ export function AskAIDemo() {
           {phase === "writing" && (
             <div className="px-1.5 py-1">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-primary">
-                <Sparkles className="size-3.5 animate-pulse" />
+                <Sparkles className="size-3.5 animate-pulse text-[#8b5cf6]" />
                 AI is writing…
                 <span className="ml-auto flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
                   <Square className="size-2 fill-current" /> Stop
@@ -521,10 +526,10 @@ export function AskAIDemo() {
 /* ------------------------------------------------------------------------ */
 
 const SLASH_ALL = [
-  { icon: Pilcrow, label: "Paragraph", desc: "Plain text", key: "" },
-  { icon: Heading1, label: "Heading 1", desc: "Big section heading", key: "#" },
-  { icon: Heading2, label: "Heading 2", desc: "Medium section heading", key: "##" },
-  { icon: Heading3, label: "Heading 3", desc: "Small section heading", key: "###" },
+  { icon: Pilcrow, label: "Paragraph", desc: "Plain text", key: "", color: "#64748b" },
+  { icon: Heading1, label: "Heading 1", desc: "Big section heading", key: "#", color: "#437cfc" },
+  { icon: Heading2, label: "Heading 2", desc: "Medium section heading", key: "##", color: "#8b5cf6" },
+  { icon: Heading3, label: "Heading 3", desc: "Small section heading", key: "###", color: "#10b981" },
 ];
 
 export function SlashDemo() {
@@ -610,7 +615,10 @@ export function SlashDemo() {
                     (pressed ? "scale-[0.98] bg-primary/10" : "bg-accent"),
                 )}
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
+                <span
+                  className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background"
+                  style={{ color: item.color, background: `${item.color}14` }}
+                >
                   <item.icon className="size-3.5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -741,19 +749,24 @@ export function MediaDemo() {
             )}
             style={{ width: `${width}%` }}
           >
-            <div className="absolute inset-0 overflow-hidden rounded-lg border bg-primary/10">
+            <div className="absolute inset-0 overflow-hidden rounded-lg border bg-[#cfe6ff] dark:bg-[#1b3354]">
               <svg
-                viewBox="0 0 120 48"
-                preserveAspectRatio="none"
-                className="absolute inset-x-0 bottom-0 h-3/5 w-full text-primary/35"
+                viewBox="0 0 160 76"
+                preserveAspectRatio="xMidYMid slice"
+                className="absolute inset-0 h-full w-full"
                 aria-hidden
               >
+                <rect width="160" height="76" className="fill-[#cfe6ff] dark:fill-[#1b3354]" />
+                <circle cx="128" cy="18" r="8" fill="#f0b429" />
                 <path
-                  d="M0 48 L0 30 L22 14 L40 28 L62 8 L86 30 L102 20 L120 32 L120 48 Z"
-                  fill="currentColor"
+                  d="M0 76 L0 42 L28 22 L52 40 L78 16 L112 44 L136 28 L160 40 L160 76 Z"
+                  fill="#7dcea0"
+                />
+                <path
+                  d="M0 76 L0 54 L36 34 L64 52 L96 30 L128 54 L160 42 L160 76 Z"
+                  fill="#2f9d62"
                 />
               </svg>
-              <span className="absolute top-3 right-5 size-3.5 rounded-full bg-primary/40" />
             </div>
             {selected && (
               <>
@@ -792,9 +805,10 @@ export function MediaDemo() {
       <div className="relative shrink-0 pl-3">
         <div className="rounded-lg border text-[11px]">
           <TableRow cells={["Task", "Status"]} header />
-          <TableRow cells={["Upload cover", "Done"]} />
+          <TableRow cells={["Upload cover", "Done"]} tones={["", "text-emerald-600 dark:text-emerald-400"]} />
           <TableRow
             cells={["Write copy", "Draft"]}
+            tones={["", "text-amber-600 dark:text-amber-400"]}
             highlight={rowHandle}
             handle={rowHandle}
             handleActive={rowMenu}
@@ -842,12 +856,14 @@ function TableRow({
   highlight,
   handle,
   handleActive,
+  tones,
 }: {
   cells: string[];
   header?: boolean;
   highlight?: boolean;
   handle?: boolean;
   handleActive?: boolean;
+  tones?: string[];
 }) {
   return (
     <div
@@ -864,7 +880,8 @@ function TableRow({
           className={cn(
             "px-2.5 py-1",
             index === 0 && "border-r",
-            !header && "text-muted-foreground",
+            !header && !tones?.[index] && "text-muted-foreground",
+            tones?.[index],
           )}
         >
           {cell}
@@ -920,7 +937,10 @@ function highlight(line: string) {
     .filter(Boolean)
     .map((part, index) =>
       /^(<[^>]+>|\*\*|#+ |- )$/.test(part) ? (
-        <span key={index} className="text-primary">
+        <span
+          key={index}
+          className={part.startsWith("<") ? "text-sky-600 dark:text-sky-400" : "text-violet-600 dark:text-violet-400"}
+        >
           {part}
         </span>
       ) : (

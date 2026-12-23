@@ -20,9 +20,9 @@ export function Logo({ size, width = 24, height = 24, ...props }: LogoProps) {
       aria-hidden={labelled ? undefined : true}
       {...props}
     >
-      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" />
-      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" opacity="0.55" />
-      <rect x="2" y="13" width="20" height="9" rx="2.5" fill="var(--primary)" opacity="0.3" />
+      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="var(--brand)" />
+      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="var(--brand)" opacity="0.55" />
+      <rect x="2" y="13" width="20" height="9" rx="2.5" fill="var(--brand)" opacity="0.3" />
     </svg>
   );
 }

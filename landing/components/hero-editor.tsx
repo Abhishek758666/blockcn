@@ -2,7 +2,6 @@
 
 import {
   Editor,
-  ExportMenu,
   useEditor,
   createEditorExtensions,
   mediaExtensions,
@@ -17,8 +16,6 @@ import {
 } from "@blockcn/editor";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "../../editor/src/components/editor/icons";
-import { CopyCommand } from "./copy-command";
-import { installCommand } from "@/lib/registry";
 import { PLAYGROUND_URL } from "@/lib/site";
 
 const extensions = [
@@ -170,15 +167,6 @@ export function HeroEditor() {
             <span className="size-3 rounded-full bg-[#ff5f57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
             <span className="size-3 rounded-full bg-[#febc2e] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
             <span className="size-3 rounded-full bg-[#28c840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
-          </div>
-        </div>
-        <div className="flex items-center gap-2 border-b border-black/8 bg-background px-3 py-1.5 backdrop-blur-md ">
-          <CopyCommand
-            command={installCommand("editor-shell")}
-            className="h-8 min-w-0 flex-1 rounded-md  bg-white px-3 py-0 shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:border-black/15 hover:shadow-none dark:border-white/10 dark:bg-[#1c1c1e]"
-          />
-          <div className="shrink-0">
-            <ExportMenu />
           </div>
         </div>
       </div>

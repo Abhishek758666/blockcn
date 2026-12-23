@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { safeUrl } from "../../../lib/mediaUrl";
@@ -174,6 +174,9 @@ export function useExcalidrawScene({
   // A flush can be newer than the node attribute until React re-renders.
   // A canvas that mounts in that gap must load the flush, not the attribute.
   const savedAhead = useRef(false);
+  // Excalidraw calls bindApi from its constructor, before the canvas is mounted.
+  // updateScene there setStates and React warns "not yet mounted". Apply after commit.
+  const pendingBindScene = useRef<string | null>(null);
   const onPersistRef = useRef(onPersist);
   onPersistRef.current = onPersist;
   const parseRef = useRef(parse);
@@ -233,6 +236,14 @@ export function useExcalidrawScene({
     [cancelPendingPersist],
   );
 
+  useLayoutEffect(() => {
+    const api = apiRef.current;
+    const json = pendingBindScene.current;
+    if (!api || json == null) return;
+    pendingBindScene.current = null;
+    applyExternalScene(api, json);
+  });
+
   useEffect(() => {
     if (sceneJson === lastWritten.current) {
       savedAhead.current = false;
@@ -261,18 +272,15 @@ export function useExcalidrawScene({
     [cancelPendingPersist, toJson],
   );
 
-  const bindApi = useCallback(
-    (api: ExcalidrawImperativeAPI) => {
-      apiRef.current = api;
-      if (savedAhead.current) {
-        applyExternalScene(api, lastWritten.current);
-        return;
-      }
-      const latest = sceneJsonRef.current;
-      if (latest !== lastWritten.current) applyExternalScene(api, latest);
-    },
-    [applyExternalScene],
-  );
+  const bindApi = useCallback((api: ExcalidrawImperativeAPI) => {
+    apiRef.current = api;
+    if (savedAhead.current) {
+      pendingBindScene.current = lastWritten.current;
+      return;
+    }
+    const latest = sceneJsonRef.current;
+    pendingBindScene.current = latest !== lastWritten.current ? latest : null;
+  }, []);
 
   const flush = useCallback(() => {
     const api = apiRef.current;

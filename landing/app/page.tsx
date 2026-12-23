@@ -1,11 +1,16 @@
-import { AddonsSection } from "@/components/Blocks/AddonsSection";
-import { FaqSection } from "@/components/Blocks/FaqSection";
-import { FeaturesSection } from "@/components/Blocks/FeatureSection";
-import Hero from "@/components/Blocks/Hero";
-import { HowItWorksSection } from "@/components/Blocks/HowItWorksSection";
-import { LogoSection } from "@/components/Blocks/LogoSection";
-import { OwnTheCodeSection } from "@/components/Blocks/OwnTheCodeSection";
-import { faqAnswerText, faqItems } from "@/lib/faq";
+import { Cta } from "@/components/site/cta"
+import { Customers } from "@/components/site/customers"
+import { Faq } from "@/components/site/faq"
+import { Features } from "@/components/site/features"
+import { Hero } from "@/components/site/hero"
+import { HowItWorks } from "@/components/site/how-it-works"
+import { Integrations } from "@/components/site/integrations"
+import { LogoStrip } from "@/components/site/logo-strip"
+import { SiteFooter } from "@/components/site/site-footer"
+import { SiteNav } from "@/components/site/site-nav"
+import { Stats } from "@/components/site/stats"
+import { faqAnswerText, faqItems } from "@/lib/faq"
+import { getGithubStars } from "@/lib/github"
 
 const faqLd = {
   "@context": "https://schema.org",
@@ -15,22 +20,29 @@ const faqLd = {
     name: item.title,
     acceptedAnswer: { "@type": "Answer", text: faqAnswerText(item.content) },
   })),
-};
+}
 
-export default function Home() {
+export default async function Home() {
+  const stars = await getGithubStars()
   return (
-    <main className="min-h-screen bg-white dark:bg-black">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, "\\u003c") }}
       />
-      <Hero />
-      <FeaturesSection />
-      <HowItWorksSection />
-      <LogoSection />
-      <OwnTheCodeSection />
-      <AddonsSection />
-      <FaqSection />
-    </main>
-  );
+      <SiteNav stars={stars} />
+      <main>
+        <Hero />
+        <LogoStrip />
+        <Features />
+        <HowItWorks />
+        <Integrations />
+        <Stats />
+        <Customers />
+        <Faq />
+        <Cta />
+      </main>
+      <SiteFooter />
+    </>
+  )
 }

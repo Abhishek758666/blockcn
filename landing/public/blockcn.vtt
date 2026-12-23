@@ -1,0 +1,109 @@
+WEBVTT
+
+00:00.140 --> 00:02.972
+Building a powerful rich-text editor shouldn't take weeks.
+
+00:03.222 --> 00:05.330
+But implementing tables, drag-and-drop,
+
+00:05.330 --> 00:07.355
+AI integration, and custom extensions
+
+00:07.355 --> 00:09.817
+from scratch can quickly become a nightmare.
+
+00:10.047 --> 00:12.017
+What if you could simply install what you need?
+
+00:12.397 --> 00:13.527
+Meet BlockCN.
+
+00:13.797 --> 00:16.299
+An open-source, Notion-style block editor
+
+00:16.299 --> 00:19.898
+built on top of Tiptap and powered by the shadcn registry.
+
+00:20.158 --> 00:21.363
+Designed for developers
+
+00:21.363 --> 00:24.349
+who want complete control over their editing experience.
+
+00:24.699 --> 00:26.378
+Create beautiful documents
+
+00:26.378 --> 00:28.638
+with powerful block-based editing.
+
+00:28.958 --> 00:30.278
+Build advanced tables.
+
+00:30.968 --> 00:33.094
+Draw your ideas with Excalidraw.
+
+00:33.744 --> 00:36.616
+Organize content with multi-column layouts.
+
+00:36.956 --> 00:38.701
+Enhance your writing with AI.
+
+00:39.251 --> 00:40.848
+And reach a global audience
+
+00:40.848 --> 00:44.042
+with multilingual and right-to-left language support.
+
+00:44.292 --> 00:46.302
+All within one extensible editor.
+
+00:46.792 --> 00:48.825
+But here's what makes BlockCN different.
+
+00:49.175 --> 00:50.968
+You don't have to install everything.
+
+00:51.348 --> 00:53.954
+Choose the features your application needs
+
+00:53.954 --> 00:57.056
+and install them directly through the shadcn CLI.
+
+00:57.376 --> 00:59.454
+The code lives inside your project.
+
+00:59.824 --> 01:02.410
+Customize it. Extend it. Make it yours.
+
+01:02.720 --> 01:04.327
+No unnecessary dependencies
+
+01:04.327 --> 01:06.293
+from features you don't install.
+
+01:06.513 --> 01:08.095
+No black-box components.
+
+01:08.475 --> 01:10.910
+Whether you're building a SaaS platform,
+
+01:10.910 --> 01:12.642
+a content management system,
+
+01:12.642 --> 01:14.745
+or the next AI-powered workspace,
+
+01:14.965 --> 01:18.070
+BlockCN gives you a foundation to build upon.
+
+01:18.390 --> 01:21.417
+Completely open source. Modular by design.
+
+01:21.707 --> 01:23.709
+Your editor. Your code. Your rules.
+
+01:24.249 --> 01:25.718
+Introducing BlockCN.
+
+01:26.038 --> 01:29.012
+Stop rebuilding editors. Start building products.

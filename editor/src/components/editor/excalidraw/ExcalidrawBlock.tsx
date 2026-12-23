@@ -16,7 +16,7 @@ import {
 } from "react";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { Maximize2, X } from "../icons";
-import type { ExcalidrawProps } from "@excalidraw/excalidraw/types";
+import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { cn } from "@/lib/utils";
 import { LazyMount } from "../../../components/editor/LazyMount";
 import { buttonVariants, DialogDescription, DialogTitle, EditorDialog, TriggerButton } from "../kit";
@@ -177,6 +177,23 @@ function useAncestorAnimationsSettled(ref: RefObject<HTMLElement | null>): boole
   return settled;
 }
 
+/**
+ * Excalidraw calls `excalidrawAPI` from its constructor, before mount.
+ * `refresh()` then setStates that class component, which React reports as
+ * "Can't call setState on a component that is not yet mounted" (`_App` in the bundle).
+ * This sibling mounts in the same commit, so its layout effect runs after mount.
+ */
+function RefreshCanvasAfterMount({
+  apiRef,
+}: {
+  apiRef: RefObject<ExcalidrawImperativeAPI | null>;
+}) {
+  useLayoutEffect(() => {
+    apiRef.current?.refresh();
+  }, [apiRef]);
+  return null;
+}
+
 type CanvasProps = {
   className?: string;
   fallback?: ReactNode;
@@ -195,6 +212,7 @@ function ExcalidrawBlockCanvas({
   const { interactive, theme, scene } = useExcalidrawBlockContext();
   const seeded = seed ?? scene.initialScene;
   const containerRef = useRef<HTMLDivElement>(null);
+  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const settled = useAncestorAnimationsSettled(containerRef);
 
   return (
@@ -235,15 +253,16 @@ function ExcalidrawBlockCanvas({
             ...excalidrawProps.initialData,
           }}
           excalidrawAPI={(api) => {
+            apiRef.current = api;
             scene.bindApi(api);
             excalidrawAPI?.(api);
-            requestAnimationFrame(() => api.refresh());
           }}
           onChange={(elements, appState, files) => {
             scene.persistScene(elements, appState, files);
             onChange?.(elements, appState, files);
           }}
         /> : <div className="size-full" />}
+          {settled ? <RefreshCanvasAfterMount apiRef={apiRef} /> : null}
         </Suspense>
       </LazyMount>
     </div>

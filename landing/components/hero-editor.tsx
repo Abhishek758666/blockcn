@@ -2,7 +2,6 @@
 
 import {
   Editor,
-  ExportMenu,
   useEditor,
   createEditorExtensions,
   mediaExtensions,
@@ -17,8 +16,6 @@ import {
 } from "@blockcn/editor";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "../../editor/src/components/editor/icons";
-import { CopyCommand } from "./copy-command";
-import { installCommand } from "@/lib/registry";
 import { PLAYGROUND_URL } from "@/lib/site";
 
 const extensions = [

@@ -1,5 +1,4 @@
 import { Cta } from "@/components/site/cta"
-import { Customers } from "@/components/site/customers"
 import { Faq } from "@/components/site/faq"
 import { Features } from "@/components/site/features"
 import { Hero } from "@/components/site/hero"
@@ -33,9 +32,9 @@ export default async function Home() {
       <SiteNav stars={stars} />
       <main>
         <Hero />
+        <HowItWorks />
         <LogoStrip />
         <Features />
-        <HowItWorks />
         <Integrations />
         <Stats />
         {/* <Customers /> */}

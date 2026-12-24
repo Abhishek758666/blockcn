@@ -151,7 +151,7 @@ const ADDON_GROUPS = [
   },
 ] as const;
 
-const INCLUDED_ADDONS = ADDON_GROUPS.flatMap((group) => group.items);
+const INCLUDED_ADDONS = ADDON_GROUPS.map((group) => group.items).flat();
 
 function AddonPoint({
   label,

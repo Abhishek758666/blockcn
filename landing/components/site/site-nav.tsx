@@ -108,7 +108,7 @@ export function SiteNav({ stars = null }: { stars?: number | null }) {
       <nav
         aria-label="Main"
         className={cn(
-          "pointer-events-auto flex h-[58px] w-full max-w-[760px] items-center rounded-full border border-nav-border bg-nav pr-[5.5px] pl-[14px] text-white md:pl-[21.5px]",
+          "pointer-events-auto flex h-[54px] w-full max-w-[760px] items-center rounded-2xl border border-nav-border bg-nav pr-[5.5px] pl-[14px] text-white md:pl-[21.5px]",
           "shadow-[0_18px_40px_-11px_rgb(0_0_0/0.45),0_2px_6px_rgb(0_0_0/0.12)] dark:shadow-[0_18px_40px_-11px_rgb(0_0_0/0.7)]",
           open && "h-auto flex-col items-stretch rounded-[25.5px] py-[10px]",
         )}

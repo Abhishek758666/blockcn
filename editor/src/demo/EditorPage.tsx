@@ -138,10 +138,8 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
 /** The blockcn mark used on the playground. */
 function BrandMark() {
   return (
-    <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" />
-      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="var(--primary)" opacity="0.55" />
-      <rect x="2" y="13" width="20" height="9" rx="2.5" fill="var(--primary)" opacity="0.3" />
+    <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="none">
+      <path fill="var(--primary)" fillRule="evenodd" d="M28 16H148a64 64 0 0 1 49 105A66 66 0 0 1 154 240H28L82 186H154a14 14 0 0 0 0-28H28V16ZM82 70V104H140a17 17 0 0 0 0-34Z" />
     </svg>
   );
 }

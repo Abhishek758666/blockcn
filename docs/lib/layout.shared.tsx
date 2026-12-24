@@ -3,10 +3,8 @@ import { appName, gitConfig } from './shared';
 
 function Logo() {
   return (
-    <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
-      <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor" className="text-fd-primary" />
-      <rect x="13" y="2" width="9" height="9" rx="2.5" fill="currentColor" className="text-fd-primary" opacity="0.55" />
-      <rect x="2" y="13" width="20" height="9" rx="2.5" fill="currentColor" className="text-fd-primary" opacity="0.3" />
+    <svg viewBox="0 0 256 256" className="size-6" aria-hidden="true">
+      <path fill="currentColor" className="text-fd-primary" fillRule="evenodd" d="M28 16H148a64 64 0 0 1 49 105A66 66 0 0 1 154 240H28L82 186H154a14 14 0 0 0 0-28H28V16ZM82 70V104H140a17 17 0 0 0 0-34Z" />
     </svg>
   );
 }

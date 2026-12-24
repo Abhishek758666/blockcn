@@ -41,6 +41,7 @@ import {
   Sparkles,
   Table,
   GitPullRequest,
+  ArrowRight,
 } from "lucide-react";
 import { Logo } from "@/components/Blocks/logo";
 import { PLAYGROUND_URL } from "@/lib/site";
@@ -114,13 +115,6 @@ function playgroundContent(): JSONContent {
   return {
     ...DEFAULT_EDITOR_CONTENT,
     content: [
-      {
-        type: "image",
-        attrs: {
-          src: "/og.webp",
-          alt: "Blockcn: the block editor you own, built on Tiptap and shadcn/ui",
-        },
-      },
       ...preview,
     ],
   };
@@ -328,7 +322,8 @@ export function HeroEditor() {
                 rel="noopener noreferrer"
                 className="inline-flex h-7 shrink-0 items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
-                Open playground
+                Open playground 
+                <ArrowRight className="transition-transform duration-300 size-4 ml-2 -rotate-45" />
               </a>
             </div>
             <div className="relative px-2 pt-4 pb-16 md:px-6">

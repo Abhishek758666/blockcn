@@ -76,6 +76,7 @@ it("moves a block in one undo step and refuses a locked editor", () => {
   const beta = blocks[1];
   expect(beta).toBeTruthy();
   expect(moveTopLevelBlocks(editor, [beta!], 0)).toBe(true);
+  expect(editor.state.selection.empty).toBe(true);
   expect(editor.state.doc.content.content.map((node) => node.textContent)).toEqual(["Beta", "Alpha"]);
   editor.commands.undo();
   expect(editor.state.doc.content.content.map((node) => node.textContent)).toEqual(["Alpha", "Beta"]);
@@ -96,6 +97,7 @@ it("moves the whole selection when the handle's block is in it", () => {
   editor.view.dispatch(editor.state.tr.setSelection(blockSelection(editor.state.doc, blocks[0]!.pos, blocks[1]!.end)));
   expect(blocksToDrag(editor, blocks[1]!).map((block) => block.node.textContent)).toEqual(["Alpha", "Beta"]);
   expect(moveTopLevelBlocks(editor, blocksToDrag(editor, blocks[1]!), last!.end)).toBe(true);
+  expect(editor.state.selection.empty).toBe(true);
   expect(editor.state.doc.content.content.map((node) => node.textContent)).toEqual(["Gamma", "Alpha", "Beta"]);
 });
 
@@ -105,12 +107,18 @@ it("places the drop before or after the block under the pointer", () => {
   element.getBoundingClientRect = () => new DOMRect(0, 40, 100, 20);
   viBounding(editor.view.dom, new DOMRect(0, 0, 200, 100));
   editor.view.posAtCoords = () => ({ pos: blocks[1]!.pos + 1, inside: blocks[1]!.pos + 1 });
-  editor.view.nodeDOM = () => element;
+  const previous = document.createElement("div");
+  viBounding(previous, new DOMRect(0, 0, 100, 20));
+  editor.view.nodeDOM = (pos) => pos === 0 ? previous : element;
   const elsewhere = { start: 100, end: 120 };
   expect(dropBoundary(editor.view, 45, elsewhere)).toBe(blocks[1]!.pos);
   expect(dropBoundary(editor.view, 55, elsewhere)).toBe(blocks[1]!.end);
   expect(dropBoundary(editor.view, 45, { start: blocks[1]!.pos, end: blocks[1]!.end })).toBeNull();
-  expect(boundaryClientY(editor.view, blocks[1]!.pos)).toBe(40);
+  editor.view.posAtCoords = () => ({ pos: blocks[1]!.pos, inside: -1 });
+  expect(dropBoundary(editor.view, 30, elsewhere)).toBe(blocks[1]!.pos);
+  expect(boundaryClientY(editor.view, 0)).toBe(0);
+  expect(boundaryClientY(editor.view, blocks[1]!.pos)).toBe(30);
+  expect(boundaryClientY(editor.view, blocks[1]!.end)).toBe(60);
 });
 
 function viBounding(node: Element, rect: DOMRect) {

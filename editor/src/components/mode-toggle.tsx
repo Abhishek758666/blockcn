@@ -3,20 +3,29 @@ import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
 
-export function ModeToggle() {
-  const { theme, setTheme } = useTheme();
+function themeLocked() {
+  if (typeof window === "undefined") return false
+  const theme = new URLSearchParams(window.location.search).get("theme")
+  return theme === "light" || theme === "dark"
+}
 
-  const handleClick = () => {
-    setTheme(theme === "light" ? "dark" : "light");
-  }
+export function ModeToggle() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const dark = resolvedTheme === "dark"
+
+  if (themeLocked()) return null
 
   return (
-   
-        <Button variant="outline" onClick={handleClick} size="icon" aria-label="Toggle theme">
-          <span className="relative">
-            {theme === "light" ? <SunIcon className="scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" /> : <MoonIcon className="scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />}
-          </span>
-        </Button>
-      
+    <Button
+      variant="outline"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      size="icon"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      <span className="relative">
+        <SunIcon className="hidden size-4 dark:block" />
+        <MoonIcon className="size-4 dark:hidden" />
+      </span>
+    </Button>
   )
 }

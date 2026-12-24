@@ -25,6 +25,12 @@ export function isDemoAddonId(value: string): value is DemoAddonId {
   return (DEMO_ADDON_IDS as readonly string[]).includes(value);
 }
 
+/** `?theme=light` or `?theme=dark` locks the playground to that theme. Anything else follows the saved or system theme. */
+export function readForcedTheme(search: string): "light" | "dark" | undefined {
+  const theme = new URLSearchParams(search).get("theme");
+  return theme === "light" || theme === "dark" ? theme : undefined;
+}
+
 /** Missing `addons` means every add-on. An empty value means none. */
 export function readAddons(search: string): Set<DemoAddonId> {
   const raw = new URLSearchParams(search).get("addons");

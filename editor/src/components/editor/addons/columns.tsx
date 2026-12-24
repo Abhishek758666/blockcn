@@ -224,7 +224,6 @@ function ColumnView({ node, editor, getPos }: NodeViewProps) {
   );
 }
 
-/** No chrome of its own, as in Notion: columns are made by dropping a block beside another, and a column goes away when it is emptied. */
 function ColumnsView({ node }: NodeViewProps) {
   return (
     <NodeViewWrapper className="columns" data-columns={node.childCount}>
@@ -430,11 +429,7 @@ const Columns = Node.create({
   },
 });
 
-/**
- * Side drops that make or extend columns, removal of a column a drop or Backspace empties.
- * Runs ahead of the core drop guard, which would refuse the ordinary drop point inside
- * some blocks (a table cell, for one) before a side drop could happen.
- */
+/** Remove columns emptied by a drop or Backspace. */
 const ColumnsDrop = Extension.create({
   name: "columnsDrop",
   priority: 1000,
@@ -446,7 +441,7 @@ const ColumnsDrop = Extension.create({
   },
 
   addProseMirrorPlugins() {
-    return [columnsDropPlugin(this.editor, () => bounds(this.editor))];
+    return [columnsDropPlugin(() => bounds(this.editor))];
   },
 });
 

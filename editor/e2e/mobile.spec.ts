@@ -115,6 +115,7 @@ test.describe("phone", () => {
     await expect(page.locator("[data-touch-drop]")).toBeVisible();
     await dispatchPointer("pointerup", alphaBox!.y - 2);
     await expect(editor(page).locator("p")).toHaveText(["Beta", "Alpha"]);
+    await expect(editor(page).locator(".ProseMirror-selectednode, .ProseMirror-selectednoderange")).toHaveCount(0);
     await page.keyboard.press("ControlOrMeta+z");
     await expect(editor(page).locator("p")).toHaveText(["Alpha", "Beta"]);
   });

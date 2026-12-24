@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { afterEach, describe, expect, it } from "vitest";
 import { columnsExtensions } from "@/components/editor/addons/columns";
@@ -48,6 +49,16 @@ function posOf(editor: Editor, type: string) {
 }
 
 describe("block drop policy", () => {
+  it("clears a dropped divider without preventing later explicit selection", () => {
+    const editor = open(doc(p(text("After"))));
+    const tr = editor.state.tr.insert(0, editor.schema.nodes.horizontalRule!.create());
+    editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, 0)).setMeta("uiEvent", "drop"));
+    expect(editor.state.selection.empty).toBe(true);
+    expect(editor.state.selection.$from.parent.textContent).toBe("After");
+    editor.commands.setNodeSelection(0);
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+  });
+
   it("allows blocks to move between columns, toggles and callouts", () => {
     expect(allowBlockDrop("doc", "paragraph")).toBe(true);
     expect(allowBlockDrop("column", "paragraph")).toBe(true);

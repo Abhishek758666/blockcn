@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { stampAnnouncement } from "../a11y/announce";
@@ -6,7 +7,7 @@ import { getTopLevelBlockAt, type TopLevelBlock } from "../commands/blockCommand
 import { getMessages } from "../i18n/I18n";
 import { isEditorLocked } from "../lock/EditorLock";
 import { blockSelection, selectedTopLevelBlocks } from "../selection/multiBlock";
-import { allowBlockDrop } from "./blockDrop";
+import { allowBlockDrop, blockDropLine } from "./blockDrop";
 
 export const TOUCH_DRAG_DELAY_MS = 350;
 export const TOUCH_DRAG_SLOP_PX = 12;
@@ -129,7 +130,8 @@ export function dropBoundary(
   const hit = view.posAtCoords({ left: rect.left + rect.width / 2, top: clientY });
   if (!hit) return outside();
   const block = getTopLevelBlockAt(view, hit.pos);
-  if (!block) return outside();
+  // A hit in the gap can already be a document-level insertion position.
+  if (!block) return hit.pos >= source.start && hit.pos <= source.end ? null : hit.pos;
   const dom = view.nodeDOM(block.pos);
   const before = dom instanceof HTMLElement ? clientY < dom.getBoundingClientRect().top + dom.getBoundingClientRect().height / 2 : true;
   const insert = before ? block.pos : block.end;
@@ -139,17 +141,7 @@ export function dropBoundary(
 
 /** Viewport Y of a top-level insert position, for the drop line. */
 export function boundaryClientY(view: EditorView, insertPos: number): number | null {
-  const dom = view.dom as HTMLElement;
-  if (insertPos <= 0) {
-    const first = dom.firstElementChild;
-    return first instanceof HTMLElement ? first.getBoundingClientRect().top : dom.getBoundingClientRect().top;
-  }
-  if (insertPos >= view.state.doc.content.size) {
-    const last = dom.lastElementChild;
-    return last instanceof HTMLElement ? last.getBoundingClientRect().bottom : dom.getBoundingClientRect().bottom;
-  }
-  const node = view.nodeDOM(insertPos);
-  return node instanceof HTMLElement ? node.getBoundingClientRect().top : null;
+  return blockDropLine(view, insertPos)?.y ?? null;
 }
 
 /** Moves top-level blocks to `insertBefore` in one transaction. Refuses a locked or read-only editor. */
@@ -165,10 +157,10 @@ export function moveTopLevelBlocks(editor: Editor, blocks: readonly TopLevelBloc
   const nodes: PMNode[] = [];
   editor.state.doc.slice(start, end).content.forEach((node) => nodes.push(node));
   if (nodes.length === 0 || nodes.some((node) => !allowBlockDrop(parent.type.name, node.type.name))) return false;
-  const tr = editor.state.tr.delete(start, end);
+  const tr = closeHistory(editor.state.tr).delete(start, end);
   const at = tr.mapping.map(insertBefore);
   tr.insert(at, editor.state.doc.slice(start, end).content);
-  tr.setSelection(blockSelection(tr.doc, at, at + (end - start)));
+  tr.setSelection(blockSelection(tr.doc, at, at + (end - start))).setMeta("uiEvent", "drop");
   const messages = getMessages(editor).announcements;
   stampAnnouncement(tr, insertBefore < start ? messages.movedUp : messages.movedDown);
   editor.view.dispatch(tr);

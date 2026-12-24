@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { collaborateSearch, DEMO_ADDON_IDS, keepsDemoSession, readAddons, readDemoParams, setLang, toggleAddon, toggleParam } from "./params";
+import { collaborateSearch, DEMO_ADDON_IDS, keepsDemoSession, readAddons, readDemoParams, readForcedTheme, setLang, toggleAddon, toggleParam } from "./params";
 
 describe("demo URL params", () => {
+  it("locks the playground theme only for light or dark", () => {
+    expect(readForcedTheme("?theme=dark")).toBe("dark");
+    expect(readForcedTheme("?addons=&theme=light")).toBe("light");
+    expect(readForcedTheme("?theme=system")).toBeUndefined();
+    expect(readForcedTheme("")).toBeUndefined();
+  });
+
   it("treats a missing addons param as every add-on", () => {
     expect([...readAddons("")]).toEqual([...DEMO_ADDON_IDS]);
     expect(readAddons("?addons=").size).toBe(0);

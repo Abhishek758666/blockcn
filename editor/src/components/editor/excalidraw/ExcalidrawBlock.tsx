@@ -14,6 +14,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { Maximize2, X } from "../icons";
 import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
@@ -220,6 +221,18 @@ function ExcalidrawBlockCanvas({
       ref={containerRef}
       data-excalidraw-interactive={interactive ? "" : undefined}
       className={cn("absolute inset-0", className)}
+      onPointerDownCapture={() => {
+        const api = apiRef.current;
+        if (!interactive || !api) return;
+        // A layout shift can move the inline canvas without a resize, and
+        // Excalidraw debounces scroll updates. Correct stale offsets before
+        // its pointer-down handler converts the first point to scene units.
+        const canvas = containerRef.current?.querySelector(".excalidraw-container");
+        if (!canvas) return;
+        const { left, top } = canvas.getBoundingClientRect();
+        const { offsetLeft, offsetTop } = api.getAppState();
+        if (left !== offsetLeft || top !== offsetTop) flushSync(() => api.refresh());
+      }}
       onPointerDown={(event) => {
         if (interactive) event.stopPropagation();
       }}

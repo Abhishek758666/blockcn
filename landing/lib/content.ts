@@ -19,7 +19,7 @@ export const navLinks = [
 
 export const hero = {
   badge: { tag: "New", text: "Ask AI and live collaboration" },
-  title: ["Notion-style editor", "for shadcn devs.","Free and open source"],
+  title: ["Notion-style editor", "Free and open source"],
   subtitle: [
     "Blockcn is a React block editor built on Tiptap.",
     "Install it with one shadcn command and own every line of code.",

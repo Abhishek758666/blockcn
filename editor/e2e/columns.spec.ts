@@ -34,47 +34,38 @@ async function pickUp(page: Page, source: Target, x: number, y: number) {
   await page.mouse.move(x, y + 1);
 }
 
-/** Drags `source`'s block handle onto the end (or start) edge of `target`. */
-async function dragBeside(page: Page, source: Target, target: Target, side: "end" | "start", checkIndicator = false) {
-  const box = (await target.boundingBox())!;
-  const x = side === "end" ? box.x + box.width - 12 : box.x + 12;
-  const y = box.y + box.height / 2;
-  await pickUp(page, source, x, y);
-  if (checkIndicator) await expect(page.locator(".columns-drop-indicator")).toBeVisible();
-  await page.mouse.up();
-}
-
-test("dragging a block to another block's end edge puts them in columns", async ({ page }) => {
+test("dropping near a block edge reorders blocks with a horizontal line and no columns", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await paragraphs(page, ["Alpha", "Beta", "Gamma"]);
-  const p = (text: string) => editor(page).locator("p", { hasText: text });
-  await dragBeside(page, p("Gamma"), p("Alpha"), "end", true);
-  const row = editor(page).locator(".node-columns");
-  await expect(row).toHaveCount(1);
-  await expect(row.locator(".node-column")).toHaveCount(2);
-  await expect(row.locator(".node-column").nth(0)).toHaveText("Alpha");
-  await expect(row.locator(".node-column").nth(1)).toHaveText("Gamma");
+  const blocks = editor(page).locator("p");
+  const box = (await blocks.first().boundingBox())!;
+  await pickUp(page, blocks.last(), box.x + box.width - 12, box.y + box.height - 3);
+  const line = page.locator(".notion-dropcursor.prosemirror-dropcursor-block");
+  await expect(line).toBeVisible();
   await expect(page.locator(".columns-drop-indicator")).toHaveCount(0);
-
-  // Beside a column: a third column.
-  await dragBeside(page, p("Beta"), p("Gamma"), "end", true);
-  await expect(row.locator(".node-column")).toHaveCount(3);
-  await expect(row.locator(".node-column").nth(2)).toHaveText("Beta");
-
-  // One undo puts Beta back as its own block.
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(row.locator(".node-column")).toHaveCount(2);
-  await expect(p("Beta")).toHaveCount(1);
+  await page.mouse.up();
+  await expect(editor(page).locator(".node-columns")).toHaveCount(0);
+  await expect(blocks).toHaveText(["Alpha", "Gamma", "Beta"]);
+  await expect(editor(page).locator(".ProseMirror-selectednode, .ProseMirror-selectednoderange")).toHaveCount(0);
 });
 
 test("dragging a column's last block out removes the column and unwraps the row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await paragraphs(page, ["Alpha", "Beta", "Gamma"]);
+  await emptyDocument(page);
+  await editor(page).locator("p").first().click();
   const p = (text: string) => editor(page).locator("p", { hasText: text });
-  await dragBeside(page, p("Gamma"), p("Alpha"), "end");
+  await page.keyboard.type("/2col");
+  await page.getByRole("option", { name: /^2 columns/ }).click();
+  const cols = editor(page).locator(".node-column");
+  await cols.first().locator("p").click();
+  await page.keyboard.type("Alpha");
+  await cols.last().locator("p").click();
+  await page.keyboard.type("Gamma");
+  await editor(page).locator(":scope > p").last().click();
+  await page.keyboard.type("Beta");
   await expect(editor(page).locator(".node-column")).toHaveCount(2);
   await page.waitForTimeout(100);
-  // An ordinary drop of Gamma below Beta, away from the side zones. Pass over Beta
+  // An ordinary drop of Gamma below Beta. Pass over Beta
   // first, as a pointer does: the handle follows the block under the pointer.
   await p("Beta").hover();
   const beta = (await p("Beta").boundingBox())!;
@@ -120,4 +111,92 @@ test("columns sit side by side where there is room", async ({ page }) => {
   const [left, right] = [(await columns.nth(0).boundingBox())!, (await columns.nth(1).boundingBox())!];
   expect(Math.abs(left.y - right.y)).toBeLessThan(2);
   expect(right.x).toBeGreaterThan(left.x);
+});
+
+for (const side of ["left", "gutter", "right"]) {
+  test(`a block can be reordered in the ${side} margin`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await paragraphs(page, ["Alpha", "Beta", "Gamma"]);
+    const blocks = editor(page).locator("p");
+    const box = (await blocks.first().boundingBox())!;
+    const x = side === "right" ? box.x + box.width + 40 : box.x - (side === "left" ? 80 : 16);
+    const y = box.y + box.height - 3;
+    await pickUp(page, blocks.last(), x, y);
+    const line = page.locator(".notion-dropcursor.prosemirror-dropcursor-block");
+    await expect(line).toBeVisible();
+    expect(Math.abs((await line.boundingBox())!.y - y)).toBeLessThan(10);
+    await page.mouse.up();
+    await expect(blocks).toHaveText(["Alpha", "Gamma", "Beta"]);
+    await expect(editor(page).locator(".ProseMirror-selectednode, .ProseMirror-selectednoderange")).toHaveCount(0);
+    await expect(line).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(blocks).toHaveText(["Alpha", "Beta", "Gamma"]);
+  });
+}
+
+for (const list of [false, true]) {
+  test(`the drop line stays outside a wrapped ${list ? "list item" : "paragraph"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await paragraphs(page, [list ? "- Source" : "Source", "Middle", "Target"]);
+    const surface = editor(page);
+    await page.keyboard.insertText(" several words that wrap".repeat(12));
+    const rows = surface.locator(list ? "li p" : "p");
+    await page.addStyleTag({ content: ".ProseMirror p { max-width: 360px }" });
+    const box = (await rows.nth(2).boundingBox())!;
+    expect(box.height).toBeGreaterThan(100);
+    const x = box.x + 12;
+    await pickUp(page, rows.first(), x, box.y + 8);
+    const line = page.locator(".notion-dropcursor.prosemirror-dropcursor-block");
+    for (const fraction of [0.15, 0.35, 0.47, 0.8, 0.55]) {
+      for (const dx of [0, 320, list ? -20 : 0]) {
+        await page.mouse.move(x + dx, box.y + box.height * fraction);
+        // Crossing from the bullet to text starts with dragenter before dragover.
+        await page.mouse.move(x + dx + 1, box.y + box.height * fraction);
+        await expect(line).toBeVisible();
+        const y = (await line.boundingBox())!.y;
+        expect(Math.abs(y - (box.y + (fraction < 0.5 ? 0 : box.height)))).toBeLessThan(10);
+      }
+    }
+    await page.mouse.up();
+    await expect(rows.nth(2)).toHaveText("Source");
+  });
+}
+
+test("a block dropped between sentences leaves the paragraph intact", async ({ page }) => {
+  const text = "First sentence. Second sentence.";
+  await paragraphs(page, ["Source", "Middle", text]);
+  const blocks = editor(page).locator("p");
+  const box = (await blocks.last().boundingBox())!;
+  await pickUp(page, blocks.first(), box.x + 100, box.y + 4);
+  const line = page.locator(".notion-dropcursor");
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveClass(/prosemirror-dropcursor-block/);
+  const middle = (await blocks.nth(1).boundingBox())!;
+  const gap = (middle.y + middle.height + box.y) / 2;
+  const indicator = (await line.boundingBox())!;
+  expect(Math.abs(indicator.y + indicator.height / 2 - gap)).toBeLessThan(1);
+  await page.mouse.up();
+  await expect(blocks).toHaveText(["Middle", "Source", text]);
+});
+
+test("the same gap has one drop line from either block and the gutter", async ({ page }) => {
+  await paragraphs(page, ["Alpha", "Beta", "Gamma"]);
+  const blocks = editor(page).locator("p");
+  await page.addStyleTag({ content: ".ProseMirror > p + p { margin-top: 24px }" });
+  const upper = (await blocks.first().boundingBox())!;
+  const lower = (await blocks.nth(1).boundingBox())!;
+  const bottom = upper.y + upper.height;
+  const center = (bottom + lower.y) / 2;
+  const x = upper.x + 24;
+  await pickUp(page, blocks.last(), x, bottom - 3);
+  const line = page.locator(".notion-dropcursor");
+  for (const [left, top] of [[x, bottom - 3], [x, center], [x, lower.y + 3], [upper.x - 12, center]] as const) {
+    await page.mouse.move(left, top);
+    await page.mouse.move(left + 1, top);
+    await expect(line).toHaveCount(1);
+    const rect = (await line.boundingBox())!;
+    expect(Math.abs(rect.y + rect.height / 2 - center)).toBeLessThan(1);
+  }
+  await page.mouse.up();
+  await expect(blocks).toHaveText(["Alpha", "Gamma", "Beta"]);
 });

@@ -1283,7 +1283,7 @@
       "name": "columns",
       "type": "registry:component",
       "title": "Columns",
-      "description": "Notion-style columns: drag a block to another block's side to put them in columns, or beside a column to add one (2–5). A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "description": "Create 2–5 columns from the slash menu or Turn into menu. A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/columnsSerialize.ts",

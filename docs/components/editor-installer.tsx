@@ -3,7 +3,7 @@
 import { PromptButton } from "./prompt-button";
 import { installerPrompt } from "@/lib/agent-prompts";
 import { Check, ChevronDown, Copy, FileCode, Info, Puzzle } from "../../editor/src/components/editor/icons";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { editorBody, features, installItems, providers, providerRegistry, type Provider } from "@/lib/editor-setup";
 
 const runners = { pnpm: "pnpm dlx", npm: "npx", yarn: "yarn dlx", bun: "bunx" };
@@ -68,16 +68,31 @@ function Snippet({ title, code, children }: { title?: string; code: string; chil
   );
 }
 
+function docsTheme(): "light" | "dark" {
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
 export function Preview({ addons = "" }: { addons?: string }) {
   const [open, setOpen] = useState(false);
-  const url = (process.env.NEXT_PUBLIC_PLAYGROUND_URL || "https://playground.blockcn.dev") + "/?addons=" + encodeURIComponent(addons);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const playground = process.env.NEXT_PUBLIC_PLAYGROUND_URL || "https://playground.blockcn.dev";
+  const url = `${playground}/?addons=${encodeURIComponent(addons)}&theme=${theme}`;
+
+  useEffect(() => {
+    const sync = () => setTheme(docsTheme());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="not-prose my-4 text-sm">
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="cursor-pointer rounded-lg bg-fd-foreground px-4 py-2 font-medium text-fd-background">
+        <button type="button" aria-expanded={open} onClick={() => { if (!open) setTheme(docsTheme()); setOpen(!open); }} className="cursor-pointer rounded-lg bg-fd-foreground px-4 py-2 font-medium text-fd-background">
           {open ? "Close preview" : "Try the editor"}
         </button>
-        <a className="underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={url}>Open playground ↗</a>
+        <a className="underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={`${playground}/?addons=${encodeURIComponent(addons)}`}>Open playground ↗</a>
       </div>
       {open && <iframe loading="lazy" title="Blockcn playground" className="mt-4 h-[32rem] w-full rounded-xl border" src={url} />}
     </div>

@@ -6,7 +6,7 @@ import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
 import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { DEMO_ADDON_IDS, type DemoParams } from "@/demo/params";
+import { DEMO_ADDON_IDS, readForcedTheme, type DemoParams } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
@@ -21,6 +21,7 @@ const COLLAB_URL = demoServerEndpoints().collab;
 function App() {
   // Open /?room=<name> in two tabs to collaborate; without it, edit locally.
   const room = new URLSearchParams(window.location.search).get("room");
+  const forcedTheme = readForcedTheme(window.location.search);
 
   return (
     <ThemeProvider
@@ -28,6 +29,7 @@ function App() {
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
+      forcedTheme={forcedTheme}
     >
       <TooltipProvider>
         {room ? (

@@ -10,6 +10,8 @@ type GlowBackdropProps = {
   from?: number
   /** Where (0–100%) the hairline grid starts. Defaults to the theme token. */
   gridFrom?: number
+  /** Where (0–100%) the hairline grid is fully visible. Defaults to just after the glow start. */
+  gridTo?: number
   /** Height of the surface wash that covers the glow, in px. */
   washTo?: number
   /** Soft fade at the bottom of the wash, in px. */
@@ -23,8 +25,9 @@ type GlowBackdropProps = {
  *  3. a 28px hairline grid that only shows where the glow is
  *  4. a pixel grid that lights up steadily around the pointer while it is over the section
  */
-export function GlowBackdrop({ className, style, from = 50, gridFrom, washTo, washFade = 44 }: GlowBackdropProps) {
+export function GlowBackdrop({ className, style, from = 50, gridFrom, gridTo, washTo, washFade = 44 }: GlowBackdropProps) {
   const gridStart = gridFrom == null ? "var(--grid-mask-from)" : `${gridFrom}%`
+  const gridEnd = gridTo == null ? `${Math.min(96, from + 30)}%` : `${gridTo}%`
   const washMask = `linear-gradient(to bottom, #000 calc(100% - ${washFade}px), transparent)`
   return (
     <div aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} style={style}>
@@ -61,8 +64,8 @@ export function GlowBackdrop({ className, style, from = 50, gridFrom, washTo, wa
             "linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)",
           backgroundSize: "28px 28px",
           backgroundPosition: "6px 1px",
-          maskImage: `linear-gradient(to bottom, transparent ${gridStart}, #000 ${Math.min(96, from + 30)}%)`,
-          WebkitMaskImage: `linear-gradient(to bottom, transparent ${gridStart}, #000 ${Math.min(96, from + 30)}%)`,
+          maskImage: `linear-gradient(to bottom, transparent ${gridStart}, #000 ${gridEnd})`,
+          WebkitMaskImage: `linear-gradient(to bottom, transparent ${gridStart}, #000 ${gridEnd})`,
         }}
       />
 

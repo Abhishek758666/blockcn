@@ -3,7 +3,7 @@
 import * as React from "react"
 import { BorderBeam } from "border-beam"
 import { ArrowRight, ChevronRight } from "lucide-react"
-import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/site/button"
 import { hero } from "@/lib/content"
@@ -16,10 +16,15 @@ const NOTCH_INVERT = 24
 const NOTCH_BOTTOM = 28
 const NOTCH_GAP_X = 10
 const NOTCH_GAP_Y = 14
-/** Where the solid whitish overlay ends, just below the editor's top edge. */
-const OVERLAY_PAST_EDITOR = 16
-/** Soft blur below the whitish overlay. */
-const WASH_FADE = 148
+/** Soft fade that finishes where the whitish wash meets the bluish field. */
+const WASH_FADE = 400
+/** Short edge so the split stays on the editor instead of washing the headline. */
+const WASH_EDGE = 720
+/** Light and dark glow reach their first visible stop this far through the run below `from`. */
+const LIGHT_GLOW_STOP = 0.26
+const DARK_GLOW_STOP = 0.38
+/** Px below the hero editor top where the whitish wash meets the bluish field. 0 is the editor top; larger values move the split down. */
+const BLUE_BELOW_EDITOR = 10
 
 function rise(delay: number) {
   return {
@@ -144,7 +149,7 @@ function useHeroNotchMask(ref: React.RefObject<HTMLDivElement | null>) {
   return mask
 }
 
-/** Layout offset of `el` inside `root`, ignoring transforms such as the editor parallax. */
+/** Layout offset of `el` inside `root`, ignoring transforms. */
 function offsetTopWithin(el: HTMLElement, root: HTMLElement) {
   let top = 0
   let node: HTMLElement | null = el
@@ -155,12 +160,12 @@ function offsetTopWithin(el: HTMLElement, root: HTMLElement) {
   return node === root ? top : null
 }
 
-/** Whitish overlay runs from the top of the hero to just below the editor. */
-function useHeroWashEnd(
+/** Whitish overlay covers the headline and meets the bluish field at the editor top plus BLUE_BELOW_EDITOR. */
+function useHeroField(
   heroRef: React.RefObject<HTMLDivElement | null>,
   editorRef: React.RefObject<HTMLDivElement | null>,
 ) {
-  const [washTo, setWashTo] = React.useState<number | undefined>(undefined)
+  const [field, setField] = React.useState<{ washTo: number; washFade: number; from: number; gridFrom: number; gridTo: number }>()
 
   React.useLayoutEffect(() => {
     const hero = heroRef.current
@@ -169,34 +174,49 @@ function useHeroWashEnd(
 
     const update = () => {
       const top = offsetTopWithin(editor, hero)
-      if (top == null) return
-      setWashTo(Math.round(top + OVERLAY_PAST_EDITOR + WASH_FADE))
+      const height = hero.offsetHeight
+      if (top == null || height <= 0) return
+      const blueTop = Math.max(0, top + BLUE_BELOW_EDITOR)
+      const edge = Math.min(WASH_FADE, WASH_EDGE)
+      const fadeStart = Math.max(0, blueTop - edge)
+      const bluePct = (blueTop / height) * 100
+      const fadeStartPct = (fadeStart / height) * 100
+      const stop = document.documentElement.classList.contains("dark") ? DARK_GLOW_STOP : LIGHT_GLOW_STOP
+      // Place the glow's first visible stop on the split so the bluish field is present at the editor top.
+      const from = Math.max(0, (bluePct - stop * 100) / (1 - stop))
+      setField({
+        washTo: Math.max(1, Math.round(blueTop)),
+        washFade: Math.round(blueTop - fadeStart),
+        from: Math.round(from * 10) / 10,
+        gridFrom: Math.round(fadeStartPct * 10) / 10,
+        gridTo: Math.round(Math.min(100, bluePct) * 10) / 10,
+      })
     }
 
     update()
     const observer = new ResizeObserver(update)
     observer.observe(hero)
     observer.observe(editor)
+    const theme = new MutationObserver(update)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
     window.addEventListener("resize", update)
     void document.fonts?.ready.then(update)
     return () => {
       observer.disconnect()
+      theme.disconnect()
       window.removeEventListener("resize", update)
     }
   }, [heroRef, editorRef])
 
-  return washTo
+  return field
 }
 
 export function Hero() {
   const ref = React.useRef<HTMLDivElement>(null)
   const editorRef = React.useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
-  const raw = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -36])
-  const y = useSpring(raw, { stiffness: 120, damping: 24, mass: 0.4 })
   const notchMask = useHeroNotchMask(ref)
-  const washTo = useHeroWashEnd(ref, editorRef)
+  const field = useHeroField(ref, editorRef)
 
   return (
     <section id="top" className="px-[12px] pt-[22px]">
@@ -217,9 +237,15 @@ export function Hero() {
             : undefined
         }
       >
-        <GlowBackdrop from={28} washTo={washTo} washFade={WASH_FADE} />
+        <GlowBackdrop
+          from={field?.from ?? 28}
+          gridFrom={field?.gridFrom}
+          gridTo={field?.gridTo}
+          washTo={field?.washTo}
+          washFade={field?.washFade ?? WASH_EDGE}
+        />
 
-        <div className="relative z-10 flex flex-col items-center px-[19px] pt-[157.5px] text-center max-md:pt-[120px]">
+        <div className="relative z-10 flex flex-col items-center px-[19px] pt-[150px] text-center max-md:pt-[120px]">
           <motion.div {...rise(0.05)} className="inline-flex">
             <BorderBeam
               size="sm"
@@ -244,7 +270,7 @@ export function Hero() {
 
           <motion.h1
             {...rise(0.15)}
-            className="mt-[29px] font-display text-[72px] leading-[1.02] font-medium tracking-[-0.04em] text-foreground max-lg:text-[56px] max-md:text-[40px]"
+            className="mt-[29px] font-display text-[72px] leading-[1.02] font-medium tracking-tighter text-foreground max-lg:text-[56px] max-md:text-[40px]"
           >
             {hero.title.map((line) => (
               <span key={line} className="block">
@@ -255,7 +281,7 @@ export function Hero() {
 
           <motion.p
             {...rise(0.27)}
-            className="mt-[24px] max-w-[656px] text-[20px] leading-[30px] font-normal tracking-normal text-muted-foreground max-md:text-[17px] max-md:leading-[26px]"
+            className="mt-[24px] max-w-[656px] text-[20px] leading-[30px] font-normal tracking-tight text-muted-foreground max-md:text-[17px] max-md:leading-[26px]"
           >
             {hero.subtitle.map((line) => (
               <span key={line} className="block max-md:inline">
@@ -268,27 +294,29 @@ export function Hero() {
             <Button asChild variant="brand" size="pill" className="group h-[46.5px] px-[26px]">
               <a href={hero.ctaHref} target="_blank" rel="noopener noreferrer">
                 {hero.cta}
-                <ArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
               </a>
             </Button>
             <Button asChild variant="subtle" size="pill" className="h-[46.5px] px-[24px]">
               <a href={hero.docsHref} target="_blank" rel="noopener noreferrer">
                 {hero.docs}
+                <ArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
               </a>
             </Button>
           </motion.div>
         </div>
 
-        <motion.div
+        <div
           ref={editorRef}
-          style={{ y }}
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.1, delay: 0.45, ease }}
-          className="relative z-10 mx-auto mt-[52px] w-[1246px] max-w-[calc(100%-38.5px)] px-0 pb-8 max-lg:mt-10 max-md:mt-8 max-md:pb-5"
+          className="relative z-10 mx-auto mt-[66px] h-[560px] w-[1120px] max-w-[calc(100%-160px)] overflow-hidden max-lg:mt-14 max-lg:h-[500px] max-lg:max-w-[calc(100%-96px)] max-md:mt-10 max-md:h-[420px] max-md:max-w-[calc(100%-56px)]"
         >
-          <AppMockup />
-        </motion.div>
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 180 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.2, delay: 0.4, ease }}
+          >
+            <AppMockup />
+          </motion.div>
+        </div>
       </div>
     </section>
   )

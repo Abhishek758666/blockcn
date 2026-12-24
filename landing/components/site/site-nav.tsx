@@ -108,8 +108,8 @@ export function SiteNav({ stars = null }: { stars?: number | null }) {
       <nav
         aria-label="Main"
         className={cn(
-          "pointer-events-auto flex h-[54px] w-full max-w-[760px] items-center rounded-2xl border border-nav-border bg-nav pr-[5.5px] pl-[14px] text-white md:pl-[21.5px]",
-          "shadow-[inset_0_1.5px_0_rgb(255_255_255/0.34),inset_0_2px_6px_rgb(255_255_255/0.06),inset_0_-2px_5px_rgb(0_0_0/0.42),inset_0_0_0_1px_rgb(255_255_255/0.14),0_18px_40px_-11px_rgb(0_0_0/0.45),0_2px_6px_rgb(0_0_0/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),inset_0_-1px_0_rgb(0_0_0/0.48),inset_0_0_0_1px_rgb(255_255_255/0.06),0_18px_40px_-11px_rgb(0_0_0/0.7)]",
+          "pointer-events-auto flex h-[50px] w-full max-w-[700px] items-center rounded-2xl border border-nav-border bg-nav pr-[5.5px] pl-[14px] text-white md:pl-[21.5px]",
+          "shadow-[inset_0_1px_0_rgb(255_255_255/0.32),inset_0_-1px_1px_rgb(0_0_0/0.45),0_2px_6px_rgb(0_0_0/0.14),0_18px_36px_-12px_rgb(0_0_0/0.36)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),inset_0_-1px_0_rgb(0_0_0/0.48),inset_0_0_0_1px_rgb(255_255_255/0.06),0_18px_40px_-11px_rgb(0_0_0/0.7)]",
           open && "h-auto flex-col items-stretch rounded-[25.5px] py-[10px]",
         )}
       >
@@ -125,7 +125,7 @@ export function SiteNav({ stars = null }: { stars?: number | null }) {
                   href={`/#${link.id}`}
                   aria-current={active === link.id ? "true" : undefined}
                   className={cn(
-                    "relative text-[14px] tracking-[-0.005em] transition-colors duration-300",
+                    "relative text-[14px] text-nav-foreground hover:text-white tracking-[-0.005em] transition-colors duration-300",
                     active === link.id && "text-white",
                   )}
                 >

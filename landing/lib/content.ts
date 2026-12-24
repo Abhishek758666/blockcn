@@ -14,7 +14,7 @@ export const navLinks = [
   { id: "features", label: "Features" },
   { id: "how-it-works", label: "Install" },
   { id: "addons", label: "Add-ons" },
-  { id: "faq", label: "FAQ" },
+  { id: "faq", label: "Faqs" },
 ] as const
 
 export const hero = {
@@ -24,7 +24,7 @@ export const hero = {
     "Blockcn is a React block editor built on Tiptap.",
     "Install it with one shadcn command and own every line of code.",
   ],
-  cta: "Open playground",
+  cta: "Playground",
   ctaHref: PLAYGROUND_URL,
   docs: "Docs",
   docsHref: DOCS_URL,

@@ -55,7 +55,7 @@
   --brand: #437cfc;
   --brand-ink: #2f63e0;
   --brand-soft: #e6eefc;
-  --brand-glow: #68a4ff;
+  --brand-glow: #3f7fff;
   --glow-strength: 0.74;
   --pixel-strength: 0.54;
   --grid-line: rgb(255 255 255 / 0.4);
@@ -110,7 +110,7 @@
   --brand: #4f8cf6;
   --brand-ink: #7fb0ff;
   --brand-soft: #182336;
-  --brand-glow: #5a95f5;
+  --brand-glow: #2563ff;
   --glow-strength: 0.94;
   --pixel-strength: 0.44;
   --grid-line: rgb(255 255 255 / 0.05);
@@ -392,8 +392,11 @@
   --muted: #f4f4f5;
   --muted-foreground: #6b6a67;
   --border: #e9e8e6;
-  --sidebar: #f6f4f3;
+  --sidebar: #f7f6f4;
+  --sidebar-foreground: #131311;
   --sidebar-primary: #437cfc;
+  --sidebar-accent: #efeeec;
+  --sidebar-border: #e9e8e6;
 }
 .dark .editor-theme {
   --primary: #437cfc;
@@ -406,14 +409,35 @@
   --muted: #232321;
   --muted-foreground: #9c9b98;
   --border: #2a2a28;
-  --sidebar: #1c1c1c;
+  --sidebar: #171717;
+  --sidebar-foreground: #f2f1ef;
   --sidebar-primary: #437cfc;
+  --sidebar-accent: #232321;
+  --sidebar-border: #2a2a28;
+}
+
+.hero-editor-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent) transparent;
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 280ms;
   animation-timing-function: ease;
+}
+
+/* The badge stays dark, and on a light page the beam rim needs more presence. */
+html:not(.dark) [data-beam][data-active]::after,
+html:not(.dark) [data-beam][data-fading]::after,
+html:not(.dark) [data-beam][data-active]::before,
+html:not(.dark) [data-beam][data-fading]::before {
+  opacity: 0.95;
+}
+
+html:not(.dark) [data-beam][data-active] [data-beam-bloom],
+html:not(.dark) [data-beam][data-fading] [data-beam-bloom] {
+  opacity: 0.82;
 }
 
 @media (prefers-reduced-motion: reduce) {

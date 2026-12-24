@@ -134,7 +134,7 @@ export default function RootLayout({
         />
         <script dangerouslySetInnerHTML={{ __html: accentScript }} />
       </head>
-      <body>
+      <body className="dark:bg-[#0B0B09]">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <TooltipProvider delayDuration={250}>
             <PostHogProvider clientOptions={{ api_host: "/ingest", defaults: "2026-08-30" }} bootstrapFlags>

@@ -3,99 +3,183 @@
 import {
   Editor,
   useEditor,
-  createEditorExtensions,
-  mediaExtensions,
-  MEDIA_SLASH_CATEGORY,
-  MediaToolbars,
-  tableExtensions,
-  TABLE_SLASH_CATEGORY,
-  TableToolbar,
-  excalidrawExtensions,
-  EXCALIDRAW_SLASH_CATEGORY,
+  createBlockcnEditor,
+  createMemoryVersionStore,
+  media,
+  table,
+  excalidraw,
+  ai,
+  columns,
+  math,
+  mentions,
+  toc,
+  comments,
+  versions,
+  suggestions,
+  linkPreview,
+  pages,
+  CommentsLayer,
+  CommentsSidebar,
+  ExportMenu,
+  HistoryPanel,
+  DEFAULT_EDITOR_CONTENT,
   type JSONContent,
 } from "@blockcn/editor";
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "../../editor/src/components/editor/icons";
+import { useEffect, useRef } from "react";
+import {
+  ArrowRightLeft,
+  AtSign,
+  Columns2,
+  History,
+  Image as ImageIcon,
+  ListTree,
+  MessageSquare,
+  Pencil,
+  PenLine,
+  RotateCcw,
+  Sigma,
+  Sparkles,
+  Table,
+  GitPullRequest,
+} from "lucide-react";
+import { Logo } from "@/components/Blocks/logo";
 import { PLAYGROUND_URL } from "@/lib/site";
 
-const extensions = [
-  ...createEditorExtensions({
-    slashCategories: [MEDIA_SLASH_CATEGORY, TABLE_SLASH_CATEGORY, EXCALIDRAW_SLASH_CATEGORY],
-  }),
-  ...mediaExtensions,
-  ...tableExtensions,
-  ...excalidrawExtensions,
+const PEOPLE = [
+  { id: "ada", label: "Ada Lovelace" },
+  { id: "grace", label: "Grace Hopper" },
+  { id: "katherine", label: "Katherine Johnson" },
+  { id: "alan", label: "Alan Turing" },
 ];
 
-const text = (value: string, marks?: JSONContent["marks"]): JSONContent =>
-  marks ? { type: "text", text: value, marks } : { type: "text", text: value };
+const PAGES = [
+  { id: "welcome", title: "Welcome", icon: "📄" },
+  { id: "notes", title: "Notes", icon: "📝" },
+];
 
-const PLAYGROUND_CONTENT: JSONContent = {
-  type: "doc",
-  content: [
-    {
-      type: "heading",
-      attrs: { level: 2 },
-      content: [text("Type / for a block.")],
-    },
-    {
-      type: "paragraph",
-      content: [
-        text("Blocks, tables, and a whiteboard — installed into your repo, not hidden in an SDK."),
-      ],
-    },
-    {
-      type: "blockquote",
-      content: [
-        {
-          type: "paragraph",
-          content: [
-            text(
-              "Not a dependency. The schema, the drag handle, and the chrome land in your repo — then you change them."
-            ),
-          ],
-        },
-      ],
-    },
+const previewUser = () => ({ id: "local-user", name: "You" });
+
+const kit = createBlockcnEditor({
+  addons: [
+    table(),
+    media({ embedAllowlist: ["openstreetmap.org", "google.com"] }),
+    excalidraw(),
+    ai(),
+    columns(),
+    math(),
+    mentions({
+      fetchMentions: (query) => {
+        const needle = query.trim().toLowerCase();
+        return PEOPLE.filter((person) => !needle || person.label.toLowerCase().includes(needle) || person.id.includes(needle));
+      },
+    }),
+    toc(),
+    comments({ getCurrentUser: previewUser, chrome: false }),
+    versions({
+      storage: createMemoryVersionStore(),
+      getCurrentUser: previewUser,
+      chrome: false,
+    }),
+    suggestions({ getCurrentUser: previewUser, chrome: false }),
+    linkPreview({
+      fetchMetadata: async (url) => {
+        try {
+          return { title: new URL(url).hostname.replace(/^www\./, "") };
+        } catch {
+          return { title: url };
+        }
+      },
+    }),
+    pages({
+      slash: false,
+      fetchPages: (query) => {
+        const needle = query.trim().toLowerCase();
+        return PAGES.filter((page) => page.title.toLowerCase().includes(needle));
+      },
+    }),
   ],
-};
+});
+
+function headingText(node: JSONContent) {
+  return node.content?.map((child) => child.text ?? "").join("") ?? "";
+}
+
+/** Playground starter with the cover, stopping before the Writing section. */
+function playgroundContent(): JSONContent {
+  const content = [...(DEFAULT_EDITOR_CONTENT.content ?? [])];
+  const writing = content.findIndex(
+    (node) => node.type === "heading" && headingText(node) === "Writing",
+  );
+  const preview = writing === -1 ? content : content.slice(0, writing);
+  return {
+    ...DEFAULT_EDITOR_CONTENT,
+    content: [
+      {
+        type: "image",
+        attrs: {
+          src: "/og.webp",
+          alt: "Blockcn: the block editor you own, built on Tiptap and shadcn/ui",
+        },
+      },
+      ...preview,
+    ],
+  };
+}
+
+const PLAYGROUND_CONTENT = playgroundContent();
+
+const ADDON_GROUPS = [
+  {
+    label: "Writing",
+    items: [
+      { label: "Table", icon: Table },
+      { label: "Columns", icon: Columns2 },
+      { label: "Math", icon: Sigma },
+      { label: "Contents", icon: ListTree },
+      { label: "AI", icon: Sparkles },
+    ],
+  },
+  {
+    label: "Media",
+    items: [
+      { label: "Media", icon: ImageIcon },
+      { label: "Whiteboard", icon: PenLine },
+    ],
+  },
+  {
+    label: "Review",
+    items: [
+      { label: "Comments", icon: MessageSquare },
+      { label: "Suggestions", icon: GitPullRequest },
+      { label: "Mentions", icon: AtSign },
+      { label: "Versions", icon: History },
+    ],
+  },
+] as const;
 
 type HeroEditorInstance = ReturnType<typeof useEditor>;
 
+/** Keep the cover unselected, matching the playground's opening caret. */
+function startBelowCover(editor: HeroEditorInstance) {
+  if (!editor || editor.isDestroyed) return;
+  const first = editor.state.doc.firstChild;
+  if (!first || first.type.name !== "image") return;
+  // Position just inside the next block. The cover itself is a node selection.
+  editor.commands.setTextSelection(first.nodeSize + 1);
+  editor.commands.blur();
+}
+
 /**
- * True once the document's last block reaches the bottom of the window.
- * The hero never scrolls, so past that point the rest is clipped and we
- * point people at the playground instead.
+ * Browsers scroll the page to follow the caret. The preview scrolls on its
+ * own, so put the page back where it was while someone is typing.
  */
-function useContentOverflow(editor: HeroEditorInstance) {
+function usePinnedPageScroll(editor: HeroEditorInstance) {
   const windowRef = useRef<HTMLDivElement>(null);
-  const [overflowing, setOverflowing] = useState(false);
 
   useEffect(() => {
     const box = windowRef.current;
     if (!editor || !box) return;
 
-    let frame = 0;
-    const measure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const last = box.querySelector(".blockcn-editor")?.lastElementChild;
-        if (!last) return setOverflowing(false);
-        setOverflowing(last.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom);
-      });
-    };
-
-    // Size changes cover images loading and the window resizing; `update` covers typing.
-    const resize = new ResizeObserver(measure);
-    resize.observe(box);
-    const content = box.querySelector(".blockcn-editor");
-    if (content) resize.observe(content);
-    editor.on("update", measure);
-    measure();
-
-    // Browsers scroll the page to follow the caret as you type. Here the caret
-    // can sit in the clipped part, so put the page back where it was. The hold
-    // outlasts the page's smooth scrolling (globals.css), which animates that jump.
     let pinned: number | null = null;
     let release: ReturnType<typeof setTimeout> | undefined;
     const pin = () => {
@@ -111,77 +195,167 @@ function useContentOverflow(editor: HeroEditorInstance) {
     window.addEventListener("scroll", restore, { passive: true });
 
     return () => {
-      cancelAnimationFrame(frame);
       clearTimeout(release);
-      resize.disconnect();
-      editor.off("update", measure);
       box.removeEventListener("keydown", pin, true);
       box.removeEventListener("beforeinput", pin, true);
       window.removeEventListener("scroll", restore);
     };
   }, [editor]);
 
-  return { windowRef, overflowing };
+  return windowRef;
 }
 
-function PlaygroundNotice() {
+function PlaygroundSidebar({ onReset }: { onReset: () => void }) {
   return (
-    <div
-      role="status"
-      data-hero-overflow-notice=""
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] flex justify-center bg-gradient-to-t from-card via-card/90 to-transparent px-4 pt-16 pb-5"
-    >
-      <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-xl border bg-background/95 py-2 ps-4 pe-2 text-sm shadow-lg shadow-black/5 backdrop-blur-md dark:shadow-black/40">
-        <span className="text-muted-foreground">
-          <span className="font-medium text-foreground">Out of room.</span> Keep writing in the playground.
+    <aside className="hidden w-[232px] shrink-0 flex-col gap-7 overflow-y-auto border-e border-border px-4 py-5 lg:flex">
+      <div className="flex items-center gap-2">
+        <Logo size={22} />
+        <span className="font-semibold tracking-tight">Blockcn</span>
+        <span className="rounded-full border px-2 py-0.5 text-[0.7rem] whitespace-nowrap text-muted-foreground">
+          Playground
         </span>
-        <a
-          href={PLAYGROUND_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          Open playground
-          <ArrowUpRight className="size-3.5" aria-hidden />
-        </a>
       </div>
-    </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Documents</p>
+        <div className="flex items-center gap-1">
+          <span
+            aria-hidden
+            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-foreground"
+          >
+            <Pencil className="size-4" />
+          </span>
+          <ExportMenu iconOnly />
+          <HistoryPanel iconOnly />
+          <button
+            type="button"
+            onClick={onReset}
+            aria-label="Reset document"
+            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-foreground transition-colors hover:bg-muted"
+          >
+            <RotateCcw className="size-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Add-ons</p>
+          <p className="text-xs text-muted-foreground">All on</p>
+        </div>
+        <div className="flex flex-col gap-3 pt-1">
+          {ADDON_GROUPS.map((group) => (
+            <div key={group.label} className="flex flex-col gap-0.5">
+              <p className="border-t pt-2 text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">
+                {group.label}
+              </p>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.label} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-xs">
+                    <Icon aria-hidden className="size-3.5 shrink-0 text-foreground" />
+                    <span className="min-w-0 flex-1 truncate text-foreground">{item.label}</span>
+                    <span aria-hidden className="relative h-4 w-7 shrink-0 rounded-full bg-primary">
+                      <span className="absolute top-0.5 start-3.5 size-3 rounded-full bg-background shadow-sm" />
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          <div className="flex flex-col gap-0.5 border-t pt-2">
+            <p className="text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">Direction</p>
+            <div className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-xs">
+              <ArrowRightLeft aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">Right to left</span>
+              <span aria-hidden className="relative h-4 w-7 shrink-0 rounded-full bg-muted-foreground/25">
+                <span className="absolute top-0.5 start-0.5 size-3 rounded-full bg-background shadow-sm" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
   );
 }
 
 export function HeroEditor() {
   const editor = useEditor({
-    extensions,
+    extensions: kit.extensions,
     content: PLAYGROUND_CONTENT,
     immediatelyRender: false,
-    // The hero is a fixed window: never scroll the page toward a clipped caret.
+    // The preview window scrolls itself. Keep the page from jumping to the caret.
     editorProps: { handleScrollToSelection: () => true },
+    onCreate: ({ editor: created }) => startBelowCover(created),
   });
-  const { windowRef, overflowing } = useContentOverflow(editor);
+  const windowRef = usePinnedPageScroll(editor);
+
+  useEffect(() => {
+    startBelowCover(editor);
+  }, [editor]);
+
+  const reset = () => {
+    editor?.commands.setContent(PLAYGROUND_CONTENT);
+    startBelowCover(editor);
+    windowRef.current?.scrollTo({ top: 0 });
+  };
 
   return (
     <Editor editor={editor}>
-      <div className="relative z-[99] shrink-0">
-        <div className="relative flex h-10 items-center border-b bg-background px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <div className="flex items-center gap-[7px]" aria-hidden>
-            <span className="size-3 rounded-full bg-[#ff5f57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
-            <span className="size-3 rounded-full bg-[#febc2e] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
-            <span className="size-3 rounded-full bg-[#28c840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.18)]" />
+      <div className="flex h-full min-h-0 bg-background text-foreground">
+        <PlaygroundSidebar onReset={reset} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 lg:hidden">
+            <Logo size={20} />
+            <span className="text-sm font-semibold tracking-tight">Blockcn</span>
+            <span className="rounded-full border px-2 py-0.5 text-[0.7rem] text-muted-foreground">Playground</span>
+            <button
+              type="button"
+              onClick={reset}
+              aria-label="Reset document"
+              className="ms-auto inline-flex size-8 items-center justify-center rounded-md border border-border"
+            >
+              <RotateCcw className="size-4" aria-hidden />
+            </button>
+          </div>
+          <div
+            ref={windowRef}
+            className="hero-editor-scroll relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+          >
+            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2 backdrop-blur-md md:px-8">
+              <p className="truncate text-[13px] text-muted-foreground">Welcome to Blockcn</p>
+              <a
+                href={PLAYGROUND_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-7 shrink-0 items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Open playground
+              </a>
+            </div>
+            <div className="relative px-2 pt-4 pb-16 md:px-6">
+              <Editor.Frame>
+                <Editor.Content />
+                <Editor.Chrome>
+                  <Editor.SideMenu />
+                  <Editor.FormattingToolbar
+                    onAskAI={() =>
+                      editor?.commands.openAskAI({
+                        mode: "selection",
+                        from: editor.state.selection.from,
+                        to: editor.state.selection.to,
+                      })
+                    }
+                  />
+                  {kit.chrome}
+                </Editor.Chrome>
+              </Editor.Frame>
+              <CommentsLayer />
+            </div>
           </div>
         </div>
-      </div>
-      {/* Fills the rest of the parent exactly; clipped, never scrolled */}
-      <div ref={windowRef} className="relative min-h-0 flex-1 overflow-clip">
-        <Editor.Frame className="flex h-full min-w-full w-full flex-col pt-10 pr-6 [&>div:has(>.blockcn-editor)]:flex-1 [&_.blockcn-editor]:min-h-full! [&_.blockcn-editor]:px-2 [&_.blockcn-editor]:pb-6 [&_.blockcn-editor>h1]:mt-4">
-          <Editor.Content />
-          <Editor.Chrome>
-            <Editor.SideMenu />
-            <Editor.FormattingToolbar />
-            <MediaToolbars />
-            {editor && <TableToolbar editor={editor} />}
-          </Editor.Chrome>
-        </Editor.Frame>
-        {overflowing && <PlaygroundNotice />}
+        <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto border-s border-border px-4 py-5 xl:flex">
+          <CommentsSidebar />
+          <Editor.Stats className="mt-auto border-t border-border pt-3 text-[12px] text-muted-foreground" />
+        </aside>
       </div>
     </Editor>
   );

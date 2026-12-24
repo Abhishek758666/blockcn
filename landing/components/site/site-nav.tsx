@@ -109,7 +109,7 @@ export function SiteNav({ stars = null }: { stars?: number | null }) {
         aria-label="Main"
         className={cn(
           "pointer-events-auto flex h-[54px] w-full max-w-[760px] items-center rounded-2xl border border-nav-border bg-nav pr-[5.5px] pl-[14px] text-white md:pl-[21.5px]",
-          "shadow-[0_18px_40px_-11px_rgb(0_0_0/0.45),0_2px_6px_rgb(0_0_0/0.12)] dark:shadow-[0_18px_40px_-11px_rgb(0_0_0/0.7)]",
+          "shadow-[inset_0_1.5px_0_rgb(255_255_255/0.34),inset_0_2px_6px_rgb(255_255_255/0.06),inset_0_-2px_5px_rgb(0_0_0/0.42),inset_0_0_0_1px_rgb(255_255_255/0.14),0_18px_40px_-11px_rgb(0_0_0/0.45),0_2px_6px_rgb(0_0_0/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),inset_0_-1px_0_rgb(0_0_0/0.48),inset_0_0_0_1px_rgb(255_255_255/0.06),0_18px_40px_-11px_rgb(0_0_0/0.7)]",
           open && "h-auto flex-col items-stretch rounded-[25.5px] py-[10px]",
         )}
       >
@@ -140,7 +140,7 @@ export function SiteNav({ stars = null }: { stars?: number | null }) {
             <ThemeToggle />
             <Link
               href={DOCS_URL}
-              className="ml-[4px] inline-flex h-[39px] shrink-0 items-center whitespace-nowrap rounded-full bg-white px-[14px] text-[14px] font-medium tracking-[-0.005em] text-[#131311] transition-[transform,background-color] duration-200 hover:bg-white/90 active:scale-[0.97] md:px-[17.5px]"
+              className="ml-[4px] inline-flex h-[39px] shrink-0 items-center whitespace-nowrap rounded-full bg-white px-[14px] text-[14px] font-medium tracking-[-0.005em] text-[#131311] shadow-[inset_0_1px_0_rgb(255_255_255/1),inset_0_-1px_0_rgb(0_0_0/0.06)] transition-[transform,background-color] duration-200 hover:bg-[#f7f7f6] active:scale-[0.97] md:px-[17.5px]"
             >
               Docs
             </Link>

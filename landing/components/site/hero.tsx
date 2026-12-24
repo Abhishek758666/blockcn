@@ -138,7 +138,7 @@ export function Hero() {
   const ref = React.useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
-  const raw = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -88])
+  const raw = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -36])
   const y = useSpring(raw, { stiffness: 120, damping: 24, mass: 0.4 })
   const notchMask = useHeroNotchMask(ref)
 

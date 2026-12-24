@@ -3,8 +3,6 @@
     .tx { fill: #171717 }
     @media (prefers-color-scheme: dark) { .tx { fill: #fafafa } }
   </style>
-  <rect x="2" y="2" width="9" height="9" rx="2.5" fill="#437cfc"/>
-  <rect x="13" y="2" width="9" height="9" rx="2.5" fill="#437cfc" fill-opacity=".55"/>
-  <rect x="2" y="13" width="20" height="9" rx="2.5" fill="#437cfc" fill-opacity=".3"/>
+  <path transform="scale(0.09375)" fill="#437cfc" fill-rule="evenodd" d="M28 16H148a64 64 0 0 1 49 105A66 66 0 0 1 154 240H28L82 186H154a14 14 0 0 0 0-28H28V16ZM82 70V104H140a17 17 0 0 0 0-34Z" />
   <text class="tx" x="32" y="17.5" font-family="'Geist Variable', Geist, ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="600" letter-spacing="-0.4">Blockcn</text>
 </svg>

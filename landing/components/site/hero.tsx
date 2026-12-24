@@ -307,7 +307,7 @@ export function Hero() {
 
         <div
           ref={editorRef}
-          className="relative z-10 mx-auto mt-[66px] h-[560px] w-[1120px] max-w-[calc(100%-160px)] overflow-hidden max-lg:mt-14 max-lg:h-[500px] max-lg:max-w-[calc(100%-96px)] max-md:mt-10 max-md:h-[420px] max-md:max-w-[calc(100%-56px)]"
+          className="relative z-10 mx-auto mt-[66px] h-[560px] w-[1360px] max-w-[calc(100%-160px)] overflow-hidden max-lg:mt-14 max-lg:h-[500px] max-lg:max-w-[calc(100%-96px)] max-md:mt-10 max-md:h-[420px] max-md:max-w-[calc(100%-56px)]"
         >
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 180 }}

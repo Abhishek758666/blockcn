@@ -54,8 +54,9 @@ function FeatureCard({
   return (
     <Reveal
       delay={delay}
+      y={0}
       className={cn(
-        "group/card flex min-w-0 flex-col rounded-[32px] bg-card px-[32px] pb-[32px] transition-shadow duration-500 max-md:rounded-[22.5px] max-md:px-[16px] max-md:pb-[25.5px]",
+        "group/card flex min-w-0 flex-col rounded-[32px] bg-card px-6 pb-5 transition-shadow duration-500 max-md:rounded-[22.5px] max-md:px-[16px]",
         className,
       )}
     >
@@ -71,7 +72,7 @@ function FeatureCard({
           // Remount so the reset to frame 0 fades in instead of jumping
           setRest((count) => count + 1)
         }}
-        className="brand-primary relative flex items-end overflow-hidden pt-[24px] md:h-[318.5px]"
+        className="brand-primary relative flex items-end overflow-hidden pt-6"
       >
         <div
           key={rest}
@@ -83,7 +84,7 @@ function FeatureCard({
       <h3 className="mt-[11px] font-display text-[20px] leading-[24px] font-medium tracking-[-0.02em] text-foreground">
         {title}
       </h3>
-      <p className="mt-[9px] text-[14.5px] leading-[25px] text-muted-foreground">{body}</p>
+      <p className="mt-[9px] text-[14.5px] leading-[22px] text-muted-foreground">{body}</p>
     </Reveal>
   )
 }
@@ -102,25 +103,25 @@ export function Features() {
         subtitle={features.subtitle}
       />
 
-      <div className="mt-[65px] grid gap-[21px] lg:grid-cols-2">
-        <FeatureCard title={c.slash.title} body={c.slash.body} demo={<SlashDemo />} />
+      <div className="mt-[65px] grid gap-[21px] md:grid-cols-2 xl:grid-cols-6">
+        <FeatureCard className="md:max-lg:col-span-2 xl:col-span-3" title={c.slash.title} body={c.slash.body} demo={<SlashDemo />} />
         <FeatureCard
+          className="md:max-lg:col-span-2 xl:col-span-3"
           title={c.collab.title}
           body={c.collab.body}
           demo={<CollabDemo />}
           delay={0.08}
         />
-      </div>
-
-      <div className="mt-[21px] grid gap-[21px] md:grid-cols-2 xl:grid-cols-3">
-        <FeatureCard title={c.ai.title} body={c.ai.body} demo={<AskAIDemo />} />
+        <FeatureCard className="xl:col-span-2" title={c.ai.title} body={c.ai.body} demo={<AskAIDemo />} />
         <FeatureCard
+          className="xl:col-span-2"
           title={c.media.title}
           body={c.media.body}
           demo={<MediaDemo />}
           delay={0.08}
         />
         <FeatureCard
+          className="xl:col-span-2"
           title={c.export.title}
           body={c.export.body}
           demo={<ExportDemo />}

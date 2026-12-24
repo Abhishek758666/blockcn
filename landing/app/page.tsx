@@ -38,7 +38,7 @@ export default async function Home() {
         <HowItWorks />
         <Integrations />
         <Stats />
-        <Customers />
+        {/* <Customers /> */}
         <Faq />
         <Cta />
       </main>

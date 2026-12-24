@@ -21,8 +21,7 @@ export const hero = {
   badge: { tag: "New", text: "Ask AI and live collaboration" },
   title: ["Notion-style editor", "Free and open source"],
   subtitle: [
-    "Blockcn is a React block editor built on Tiptap.",
-    "Install it with one shadcn command and own every line of code.",
+    "Blockcn is a React block editor with AI, live collaboration, and more, built on Tiptap for shadcn devs. Install it with one shadcn command and own every line of code.",
   ],
   cta: "Playground",
   ctaHref: PLAYGROUND_URL,

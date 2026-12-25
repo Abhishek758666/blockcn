@@ -15,7 +15,7 @@ import { MessagesContext } from "../../components/editor/messagesContext";
 import { getMessages, setEditorMessages } from "../../editor-core/i18n/I18n";
 import { mergeMessages, type PartialMessages } from "../../editor-core/i18n/messages";
 import type { TextDirection } from "../../editor-core/direction";
-import { DirectionContext } from "./useDirection";
+import { DirectionContext, useDirection } from "./useDirection";
 import { DirectionProvider } from "./kit";
 import { cn } from "@/lib/utils";
 import "./editor.css";
@@ -59,6 +59,10 @@ type RootProps = {
 function EditorRoot({ editor, messages, dir, className, classNames, children }: RootProps) {
   // Without the prop, the editor's own messages (set on its extensions) win; only an explicit prop replaces them.
   const merged = useMemo(() => (messages ? mergeMessages(messages) : getMessages(editor)), [messages, editor]);
+  // Keep DirectionProvider mounted whether or not `dir` is set. Inserting it
+  // remounts the editor chrome while the TipTap view is down, and SideMenu then
+  // reads `editor.view` before the view is back.
+  const popupDir = useDirection(editor);
   // The editor's own copy is for code outside React: placeholders, popups.
   useLayoutEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -91,12 +95,11 @@ function EditorRoot({ editor, messages, dir, className, classNames, children }: 
       </EditorContext.Provider>
     </EditorClassNamesContext.Provider>
   );
-  const root = (
+  return (
     <div data-blockcn-root="" className={cn("contents", className, slotClass(classNames, "root"))}>
-      {dir ? <DirectionProvider dir={dir}>{content}</DirectionProvider> : content}
+      <DirectionProvider dir={dir ?? popupDir}>{content}</DirectionProvider>
     </div>
   );
-  return root;
 }
 
 type FrameProps = {

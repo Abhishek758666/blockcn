@@ -25,6 +25,16 @@ export function isDemoAddonId(value: string): value is DemoAddonId {
   return (DEMO_ADDON_IDS as readonly string[]).includes(value);
 }
 
+/** Stable identity for the enabled add-ons. `readDemoParams` returns a new Set on every URL read. */
+export function demoAddonKey(addons: ReadonlySet<DemoAddonId>): string {
+  return DEMO_ADDON_IDS.filter((id) => addons.has(id)).join(",");
+}
+
+/** The add-on set for a `demoAddonKey`. An empty key means none are enabled. */
+export function addonsFromKey(key: string): Set<DemoAddonId> {
+  return new Set(key.split(",").filter(isDemoAddonId));
+}
+
 /** `?theme=light` or `?theme=dark` locks the playground to that theme. Anything else follows the saved or system theme. */
 export function readForcedTheme(search: string): "light" | "dark" | undefined {
   const theme = new URLSearchParams(search).get("theme");

@@ -44,6 +44,7 @@ function Harness({
       <Editor.Frame>
         <Editor.Content />
         <Editor.Chrome>
+          <Editor.SideMenu />
           <Editor.FormattingToolbar />
         </Editor.Chrome>
       </Editor.Frame>
@@ -70,6 +71,16 @@ describe("P3: RTL", () => {
     const { editor, container } = await mount();
     expect(editor.view.dom.hasAttribute("dir")).toBe(false);
     expect(container.querySelector("[data-editor-frame]")?.hasAttribute("dir")).toBe(false);
+  });
+
+  it("turning dir on after mount keeps the editor frame", async () => {
+    let editor!: EditorInstance;
+    const view = render(<Harness onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(editor).toBeDefined());
+    view.rerender(<Harness dir="rtl" onEditor={(instance) => (editor = instance)} />);
+    await waitFor(() => expect(view.container.querySelector("[data-editor-frame]")?.getAttribute("dir")).toBe("rtl"));
+    expect(editor.isDestroyed).toBe(false);
+    expect(editor.view.dom.isConnected).toBe(true);
   });
 
   it("the gutter uses a logical class", async () => {

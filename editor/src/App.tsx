@@ -6,7 +6,7 @@ import { useAutosave } from "@/components/editor/useAutosave";
 import { EditorPage } from "@/demo/EditorPage";
 import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
-import { DEMO_ADDON_IDS, readForcedTheme, type DemoParams } from "@/demo/params";
+import { addonsFromKey, demoAddonKey, readForcedTheme, type DemoParams } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
 import { DEMO_EDITOR_CONTENT, PREVIEW_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
@@ -49,12 +49,15 @@ function LocalEditorPage() {
   // Add-ons and read-only rebuild the editor. A new key mounts a fresh editor and
   // UI together, as the old page reload did; swapping the editor under mounted
   // toolbars ran their selectors against the destroyed one.
-  const key = `${params.readOnly}:${DEMO_ADDON_IDS.filter((id) => params.addons.has(id)).join(",")}`;
+  const key = `${params.readOnly}:${demoAddonKey(params.addons)}`;
   return <LocalEditor key={key} params={params} />;
 }
 
 function LocalEditor({ params }: { params: DemoParams }) {
-  const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
+  // `params.addons` is a new Set whenever the URL changes, including `?dir=`.
+  // Rebuilding the kit would destroy the editor under the mounted toolbar.
+  const addonKey = demoAddonKey(params.addons);
+  const kit = useMemo(() => buildDemoKit(addonsFromKey(addonKey)), [addonKey]);
   // Saved in the toggle handler before the URL changes, so a rebuilt editor keeps what was just typed.
   const storageId = params.embedded ? "docs-preview" : "local";
   const [content] = useState(() => loadDemo(storageId) ?? (params.embedded ? PREVIEW_CONTENT : DEMO_EDITOR_CONTENT));

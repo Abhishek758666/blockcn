@@ -180,20 +180,32 @@ export function ImageBlockView({
                 }}
               />
             </LazyMount>
-            {editable && !loadError && (["left", "right"] as const).map((side) => (
-              <button
-                key={side}
-                type="button"
-                aria-label={messages.media.resizeImage}
-                onPointerDown={(event) => startResize(event, side)}
-                onClick={(event) => event.stopPropagation()}
-                className={`absolute top-1/2 z-10 flex h-14 max-h-full w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-md bg-transparent p-0 select-none ${
-                  side === "left" ? "left-0" : "right-0"
-                } ${selected || liveWidth !== null ? "" : "invisible group-hover/image:visible"}`}
-              >
-                <span className="h-10 max-h-full w-1.5 rounded-full border border-white/80 bg-black/55 shadow-sm" />
-              </button>
-            ))}
+            {editable && !loadError && (
+              <>
+                <button
+                  type="button"
+                  aria-label={messages.media.resizeImage}
+                  onPointerDown={(event) => startResize(event, "left")}
+                  onClick={(event) => event.stopPropagation()}
+                  className={`absolute top-1/2 left-0 z-10 flex h-14 max-h-full w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-md bg-transparent p-0 select-none ${
+                    selected || liveWidth !== null ? "" : "invisible group-hover/image:visible"
+                  }`}
+                >
+                  <span className="h-10 max-h-full w-1.5 rounded-full border border-white/80 bg-black/55 shadow-sm" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={messages.media.resizeImage}
+                  onPointerDown={(event) => startResize(event, "right")}
+                  onClick={(event) => event.stopPropagation()}
+                  className={`absolute top-1/2 right-0 z-10 flex h-14 max-h-full w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-md bg-transparent p-0 select-none ${
+                    selected || liveWidth !== null ? "" : "invisible group-hover/image:visible"
+                  }`}
+                >
+                  <span className="h-10 max-h-full w-1.5 rounded-full border border-white/80 bg-black/55 shadow-sm" />
+                </button>
+              </>
+            )}
           </div>
           {loadError ? (
             <p className="mt-2 text-xs text-destructive" role="alert">

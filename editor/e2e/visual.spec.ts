@@ -131,6 +131,7 @@ test("each block type in the starter document", async ({ page }) => {
     // Players, the drawing surface, and the embedded map load or repaint; the full-page shots mask them.
     if (name === "video" || name === "audio" || name === "whiteboard" || name === "embed") continue;
     await expect(block).toHaveScreenshot(`block-${name}.png`, {
+      stylePath: HIDE_UNSTABLE_MEDIA,
       mask: name === "callout" ? [emoji(page)] : [],
     });
   }

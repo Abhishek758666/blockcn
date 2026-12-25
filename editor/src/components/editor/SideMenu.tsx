@@ -469,8 +469,14 @@ function SideMenuHandle({
   const caretBlock = useEditorState({
     editor,
     selector: ({ editor: currentEditor }) =>
-      touch ? getTopLevelBlockAt(currentEditor.view, currentEditor.state.selection.from) : null,
+      touch && currentEditor.isInitialized
+        ? getTopLevelBlockAt(currentEditor.view, currentEditor.state.selection.from)
+        : null,
     equalityFn: (a, b) => a?.pos === b?.pos && a?.node === b?.node,
+  });
+  const viewReady = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) => currentEditor.isInitialized,
   });
   const current = touch ? caretBlock : hovered;
 
@@ -489,7 +495,7 @@ function SideMenuHandle({
   useEffect(() => trackPointer(), []);
 
   useEffect(() => {
-    if (touch) return;
+    if (touch || !viewReady) return;
     const dom = editor.view.dom;
     const frame = dom.closest<HTMLElement>("[data-editor-frame]");
     if (!frame) return;
@@ -502,7 +508,7 @@ function SideMenuHandle({
       stopTracking();
       frame.removeEventListener("mouseleave", leave);
     };
-  }, [editor, touch]);
+  }, [editor, touch, viewReady]);
 
   const getReferencedVirtualElement = useCallback(() => {
     const current = hoveredNode.current;

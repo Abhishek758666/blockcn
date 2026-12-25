@@ -1,5 +1,4 @@
 import { Cta } from "@/components/site/cta"
-import { Customers } from "@/components/site/customers"
 import { Faq } from "@/components/site/faq"
 import { Features } from "@/components/site/features"
 import { Hero } from "@/components/site/hero"
@@ -8,7 +7,6 @@ import { Integrations } from "@/components/site/integrations"
 import { LogoStrip } from "@/components/site/logo-strip"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteNav } from "@/components/site/site-nav"
-import { Stats } from "@/components/site/stats"
 import { faqAnswerText, faqItems } from "@/lib/faq"
 import { getGithubStars } from "@/lib/github"
 
@@ -33,12 +31,11 @@ export default async function Home() {
       <SiteNav stars={stars} />
       <main>
         <Hero />
+        <HowItWorks />
         <LogoStrip />
         <Features />
-        <HowItWorks />
         <Integrations />
-        <Stats />
-        <Customers />
+        {/* <Customers /> */}
         <Faq />
         <Cta />
       </main>

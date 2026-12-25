@@ -8,7 +8,9 @@ export type TextDirection = "ltr" | "rtl";
  * document's, else `ltr`.
  */
 export function editorDirection(editor: Editor | null | undefined): TextDirection {
-  const dom = editor && !editor.isDestroyed ? (editor.view.dom as HTMLElement | undefined) : undefined;
+  // `view` throws until EditorContent mounts the editor, including a remount.
+  const mounted = editor && !editor.isDestroyed && editor.isInitialized ? editor : null;
+  const dom = mounted ? (mounted.view.dom as HTMLElement | undefined) : undefined;
   const value =
     dom?.closest?.("[dir]")?.getAttribute("dir") ??
     (typeof document !== "undefined" ? document.documentElement.getAttribute("dir") : null);

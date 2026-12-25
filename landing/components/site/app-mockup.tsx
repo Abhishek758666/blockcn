@@ -9,15 +9,17 @@ const HeroEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full flex-col bg-background" aria-busy="true" aria-label="Loading the Blockcn editor">
-        <div className="flex min-h-0 flex-1">
-          <div className="hidden w-[232px] shrink-0 flex-col gap-2 border-e border-border px-4 pt-5 lg:flex">
+      <div className="flex h-full flex-col" aria-busy="true" aria-label="Loading the Blockcn editor">
+        <div className="flex min-h-0 flex-1 p-[10px] ps-0 max-lg:ps-[10px]">
+          <div className="hidden w-[184px] shrink-0 flex-col gap-2 px-4 pt-5 lg:flex">
             <span className="h-4 w-28 rounded bg-muted" />
-            <span className="mt-4 h-8 rounded-md bg-muted/80" />
-            <span className="h-8 rounded-md bg-muted/70" />
-            <span className="h-8 rounded-md bg-muted/60" />
+            <span className="mt-4 h-3 w-16 rounded bg-muted" />
+            <span className="h-3.5 w-24 rounded bg-muted/80" />
+            <span className="h-3.5 w-20 rounded bg-muted/70" />
+            <span className="h-3.5 w-16 rounded bg-muted/60" />
+            <span className="h-3.5 w-28 rounded bg-muted/70" />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[16px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-[#1e1e1d]">
             <div className="flex h-12 items-center border-b border-border px-6">
               <span className="h-3 w-24 rounded bg-muted" />
             </div>
@@ -39,14 +41,14 @@ export function AppMockup({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "rounded-[27px] border border-white/70 bg-white/40 p-[12px] shadow-[0_30px_80px_-24px_rgb(30_60_120/0.35)] backdrop-blur-md",
-        "dark:border-white/10 dark:bg-white/[0.05] dark:shadow-[0_30px_80px_-24px_rgb(0_0_0/0.8)]",
+        "rounded-[36px] border border-white/70 bg-white/40 p-[15px] max-md:rounded-[26px] max-md:p-[7px]",
+        "dark:border-white/10 dark:bg-white/[0.05]",
         className
       )}
     >
       <div
         id="demo"
-        className="editor-theme relative flex h-[760px] scroll-mt-24 flex-col overflow-hidden rounded-[17.5px] bg-card text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] max-md:h-[620px]"
+        className="editor-theme relative flex h-[760px] scroll-mt-24 flex-col overflow-hidden rounded-[20px] border border-black/[0.06] bg-[#F5F4F2] text-left dark:border-white/[0.07] dark:bg-[#151515] max-md:rounded-[18px] max-md:h-[620px]"
       >
         <HeroEditor />
       </div>

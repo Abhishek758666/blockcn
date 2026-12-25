@@ -1,90 +1,135 @@
 "use client"
 
-import * as React from "react"
-import { Check } from "lucide-react"
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react"
+import { useEffect, useState } from "react"
+import { motion, useReducedMotion } from "motion/react"
+import { BorderBeam } from "border-beam"
+import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react"
 
-import { howItWorks, steps } from "@/lib/content"
+import { howItWorks } from "@/lib/content"
+import { REGISTRY_URL } from "@/lib/registry"
+import { DOCS_URL } from "@/lib/site"
 import { SectionHeading } from "./reveal"
-import { EditorVisual, InitVisual, InstallVisual } from "./step-visuals"
 
-const visuals = [InitVisual, InstallVisual, EditorVisual]
+const example = `import { BlockEditor } from "@/components/block-editor"
 
-function StepCard({
-  index,
-  total,
-  progress,
-}: {
-  index: number
-  total: number
-  progress: MotionValue<number>
-}) {
-  const reduce = useReducedMotion()
-  const step = steps[index]
-  const Visual = visuals[index]
-  const target = 1 - (total - 1 - index) * 0.055
-  const scale = useTransform(progress, [index / total, 1], [1, reduce ? 1 : target])
+export default function Page() {
+  return <BlockEditor />
+}`
 
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle")
+  useEffect(() => {
+    if (status === "idle") return
+    const timer = window.setTimeout(() => setStatus("idle"), 2500)
+    return () => window.clearTimeout(timer)
+  }, [status])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setStatus("copied")
+    } catch {
+      setStatus("failed")
+    }
+  }
+
+  const prompt = label === "Copy prompt"
   return (
-    <div className="sticky mb-[24px] last:mb-0" style={{ top: 104 + index * 16 }}>
-      <motion.article
-        style={{ scale, transformOrigin: "top center" }}
-        className="grid overflow-hidden rounded-[32px] bg-card xl:h-[520px] xl:grid-cols-[46%_1fr]"
-      >
-        <div className="flex flex-col px-[48px] pt-[53px] pb-[51px] max-md:px-[25.5px] max-md:pt-[32px]">
-          <span className="grid size-[35px] place-items-center rounded-full bg-panel font-mono text-[11px] text-foreground/80">
-            {step.n}
-          </span>
-          <h3 className="mt-[27px] font-display text-[33.5px] leading-[1.15] font-medium tracking-[-0.03em] max-md:text-[25.5px]">
-            {step.title}
-          </h3>
-          <p className="mt-[14.5px] max-w-[416px] text-[16px] leading-[27px] text-muted-foreground">{step.body}</p>
-          <ul className="mt-auto space-y-[10.5px] pt-[32px] text-[15px]">
-            {step.points.map((p) => (
-              <li key={p} className="flex items-center gap-[13px]">
-                <Check className="size-[14.5px] text-brand" strokeWidth={2} />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
+    <button type="button" onClick={copy} aria-label={label} title={label}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center ${prompt
+        ? "h-8 min-w-[124px] gap-1.5 rounded-full bg-foreground px-3 text-[13px] font-medium text-background"
+        : "size-9 gap-2 rounded-lg transition duration-150 motion-safe:active:scale-95 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"}`}>
+      <span key={status} className={prompt ? undefined : "motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 duration-200"}>
+        {status === "copied" ? <Check size={prompt ? 14 : 16} className={prompt ? "text-emerald-700" : "text-emerald-400"} /> : <Copy size={prompt ? 14 : 16} />}
+      </span>
+      <span aria-live="polite" className={prompt || status === "failed" ? "" : "sr-only"}>
+        {status === "copied" ? "Copied" : status === "failed" ? "Copy manually" : label}
+      </span>
+    </button>
+  )
+}
 
-        <div className="relative m-[13px] mt-[13px] ml-0 overflow-hidden rounded-[25.5px] bg-background max-xl:ml-[13px]">
-          <div
-            aria-hidden
-            className="absolute inset-0 opacity-70"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px)",
-              backgroundSize: "35px 35px",
-              maskImage: "radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 75%)",
-              WebkitMaskImage: "radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 75%)",
-            }}
-          />
-          <div className="relative flex h-full min-h-[448px] items-center justify-center px-[32px] py-[51px]">
-            <Visual />
-          </div>
-        </div>
-      </motion.article>
+function Snippet({ text, label }: { text: string; label: string }) {
+  return (
+    <div className="mt-3 flex items-start gap-2 rounded-xl bg-card p-2 ring-1 ring-transparent transition-shadow hover:ring-white/15 focus-within:ring-white/25">
+      <pre className="motion-safe:animate-in motion-safe:fade-in duration-200 min-w-0 flex-1 py-2 pl-2 font-mono text-[13px] leading-5 whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
+      <CopyButton label={label} text={text} />
     </div>
   )
 }
 
 export function HowItWorks() {
-  const ref = React.useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] })
+  const reduce = useReducedMotion()
+  const [provider, setProvider] = useState("base")
+  const [method, setMethod] = useState("Coding agent")
+  const command = `npx shadcn@latest add ${REGISTRY_URL}/${provider}/editor.json`
 
   return (
-    <section id="how-it-works" className="container-xl pt-[149px]">
-      <SectionHeading
-        title={howItWorks.title}
-        subtitle={howItWorks.subtitle}
-        className="mx-auto max-w-[800px] text-center"
-      />
-      <div ref={ref} className="relative mt-[64px]">
-        {steps.map((_, i) => (
-          <StepCard key={i} index={i} total={steps.length} progress={scrollYProgress} />
-        ))}
+    <section id="how-it-works" className="container-xl pt-24 md:pt-[130px]">
+      <div className="install-panel mx-auto grid max-w-[1120px] gap-10 rounded-[32px] bg-ink px-[57px] py-16 text-ink-foreground max-md:px-6 max-md:py-10 lg:grid-cols-[40%_1fr] lg:gap-[6%]">
+        <div>
+          <SectionHeading
+            title={howItWorks.title}
+            subtitle={howItWorks.subtitle}
+            className="text-left"
+            subtitleClassName="mt-5 max-w-[390px] text-[16.5px] leading-7 text-muted-foreground"
+          />
+          <a href={DOCS_URL} className="group mt-6 inline-flex items-center gap-2 text-[15px] font-medium underline underline-offset-[5px] hover:no-underline">
+            Configure add-ons <ArrowUpRight size={15} className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+          </a>
+        </div>
+
+        <div className="min-w-0">
+          <div role="group" aria-label="Installation method" className="flex gap-5 sm:gap-8 border-b border-border">
+            {["Coding agent", "Manual setup"].map(name => (
+              <button type="button" key={name} aria-pressed={method === name} onClick={() => setMethod(name)}
+                className="relative cursor-pointer pt-1 pb-4 text-sm sm:text-[16px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground">
+                {name}
+                {method === name && (
+                  <motion.span
+                    layoutId={reduce ? undefined : "install-method"}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-foreground"
+                  />
+                )}
+              </button>
+            ))}
+          </div>
+          {method === "Coding agent" ? (
+            <div className="pt-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200">
+              <p className="mb-4 text-[15px] text-muted-foreground">Paste this prompt into your agent with your project open.</p>
+              <div className="rounded-[22px] border border-border bg-panel p-5 transition-colors duration-300 hover:border-white/25 focus-within:border-white/30 sm:p-6">
+                <p className="text-[16px] leading-[1.7] [overflow-wrap:anywhere]">{howItWorks.prompt}</p>
+                <div className="mt-6 flex justify-end">
+                  <BorderBeam active={!reduce} theme="dark" size="line" borderRadius={16} className="install-prompt inline-flex rounded-full">
+                    <CopyButton label="Copy prompt" text={howItWorks.prompt} />
+                  </BorderBeam>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <ol className="space-y-6 pt-6 text-[15px] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 duration-200">
+              <li className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="install-provider">1. Choose your <a href={`${DOCS_URL}/installation#prepare-the-project`} className="underline underline-offset-4">shadcn project’s</a> UI library</label>
+                <div className="relative">
+                  <select id="install-provider" value={provider} onChange={event => setProvider(event.target.value)}
+                    className="h-9 cursor-pointer appearance-none rounded-lg bg-card pr-9 pl-3 text-sm">
+                    <option value="base">Base UI</option>
+                    <option value="radix">Radix</option>
+                    <option value="aria">React Aria</option>
+                  </select>
+                  <ChevronDown size={15} className="pointer-events-none absolute top-2.5 right-3" />
+                </div>
+              </li>
+              <li>2. Run this command in your project root
+                <Snippet key={provider} label="Copy command" text={command} />
+              </li>
+              <li>3. Render the editor on your page
+                <Snippet label="Copy code" text={example} />
+              </li>
+            </ol>
+          )}
+        </div>
       </div>
     </section>
   )

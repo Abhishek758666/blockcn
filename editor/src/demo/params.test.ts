@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { collaborateSearch, DEMO_ADDON_IDS, keepsDemoSession, readAddons, readDemoParams, setLang, toggleAddon, toggleParam } from "./params";
+import { addonsFromKey, collaborateSearch, DEMO_ADDON_IDS, demoAddonKey, keepsDemoSession, readAddons, readDemoParams, readForcedTheme, setLang, toggleAddon, toggleParam } from "./params";
 
 describe("demo URL params", () => {
+  it("locks the playground theme only for light or dark", () => {
+    expect(readForcedTheme("?theme=dark")).toBe("dark");
+    expect(readForcedTheme("?addons=&theme=light")).toBe("light");
+    expect(readForcedTheme("?theme=system")).toBeUndefined();
+    expect(readForcedTheme("")).toBeUndefined();
+  });
+
   it("treats a missing addons param as every add-on", () => {
     expect([...readAddons("")]).toEqual([...DEMO_ADDON_IDS]);
     expect(readAddons("?addons=").size).toBe(0);
     expect(readAddons("?addons=math,nope").has("math")).toBe(true);
+  });
+
+  it("keeps the same add-on key when only dir or lang changes", () => {
+    expect(demoAddonKey(readAddons(""))).toBe(demoAddonKey(readAddons("?dir=rtl")));
+    expect(demoAddonKey(readAddons("?lang=de"))).toBe(DEMO_ADDON_IDS.join(","));
+    expect(demoAddonKey(readAddons("?addons=math"))).toBe("math");
+    expect([...addonsFromKey("math,columns")]).toEqual(["math", "columns"]);
+    expect(addonsFromKey("").size).toBe(0);
   });
 
   it("drops the addons param once every add-on is on again", () => {

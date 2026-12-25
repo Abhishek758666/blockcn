@@ -421,7 +421,7 @@
         "@tiptap/extension-underline@3.29.0"
       ],
       "meta": {
-        "version": "0.1.19"
+        "version": "0.1.20"
       }
     },
     {
@@ -653,7 +653,7 @@
         "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.2.3"
+        "version": "0.2.4"
       }
     },
     {
@@ -849,7 +849,7 @@
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.2.2"
+        "version": "0.2.3"
       }
     },
     {
@@ -918,7 +918,7 @@
         "@tiptap/pm@3.29.0"
       ],
       "meta": {
-        "version": "0.1.8"
+        "version": "0.1.9"
       }
     },
     {
@@ -1065,7 +1065,7 @@
         "mammoth@1.13.0"
       ],
       "meta": {
-        "version": "0.2.3"
+        "version": "0.2.4"
       }
     },
     {
@@ -1283,7 +1283,7 @@
       "name": "columns",
       "type": "registry:component",
       "title": "Columns",
-      "description": "Notion-style columns: drag a block to another block's side to put them in columns, or beside a column to add one (2–5). A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
+      "description": "Create 2–5 columns from the slash menu or Turn into menu. A column emptied by a drag or by Backspace disappears, and a lone column unwraps. Drag the gap to resize. Contributes columnsExtensions and COLUMNS_SLASH_CATEGORY. Also registers a Turn into action.",
       "files": [
         {
           "path": "src/components/editor/addons/columnsSerialize.ts",
@@ -1328,7 +1328,7 @@
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.6"
+        "version": "0.1.7"
       }
     },
     {
@@ -1655,7 +1655,7 @@
         "@tiptap/extension-floating-menu@3.29.0"
       ],
       "meta": {
-        "version": "0.1.6"
+        "version": "0.1.7"
       }
     },
     {
@@ -1782,7 +1782,7 @@
       "name": "kit",
       "type": "registry:block",
       "title": "Editor starter with add-ons",
-      "description": "The ready-to-render starter and all nine add-ons in the docs installer. Use the generated editor body to enable them.",
+      "description": "The ready-to-render starter with tables, media, math, columns, whiteboard, contents, export, Ask AI and collaboration. Use the generated editor body to enable them.",
       "files": [],
       "registryDependencies": [
         "https://blockcn.dev/r/editor.json",

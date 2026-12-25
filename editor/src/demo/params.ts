@@ -25,6 +25,22 @@ export function isDemoAddonId(value: string): value is DemoAddonId {
   return (DEMO_ADDON_IDS as readonly string[]).includes(value);
 }
 
+/** Stable identity for the enabled add-ons. `readDemoParams` returns a new Set on every URL read. */
+export function demoAddonKey(addons: ReadonlySet<DemoAddonId>): string {
+  return DEMO_ADDON_IDS.filter((id) => addons.has(id)).join(",");
+}
+
+/** The add-on set for a `demoAddonKey`. An empty key means none are enabled. */
+export function addonsFromKey(key: string): Set<DemoAddonId> {
+  return new Set(key.split(",").filter(isDemoAddonId));
+}
+
+/** `?theme=light` or `?theme=dark` locks the playground to that theme. Anything else follows the saved or system theme. */
+export function readForcedTheme(search: string): "light" | "dark" | undefined {
+  const theme = new URLSearchParams(search).get("theme");
+  return theme === "light" || theme === "dark" ? theme : undefined;
+}
+
 /** Missing `addons` means every add-on. An empty value means none. */
 export function readAddons(search: string): Set<DemoAddonId> {
   const raw = new URLSearchParams(search).get("addons");
@@ -61,6 +77,7 @@ export interface DemoParams {
   dir?: "rtl";
   /** Absent for English. */
   lang?: Exclude<DemoLang, "en">;
+  embedded: boolean;
   readOnly: boolean;
   room: string | null;
   seed: boolean;
@@ -70,6 +87,7 @@ export function readDemoParams(search: string): DemoParams {
   const params = new URLSearchParams(search);
   return {
     addons: readAddons(search),
+    embedded: params.get("embed") === "1",
     dir: params.get("dir") === "rtl" ? "rtl" : undefined,
     lang: readLang(search),
     readOnly: params.get("readonly") === "1",

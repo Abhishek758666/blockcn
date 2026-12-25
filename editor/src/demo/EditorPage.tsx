@@ -31,6 +31,7 @@ export const EditorPage = memo(function EditorPage({
   dir,
   chrome = kit.chrome,
   storageId = "local",
+  embedded = false,
   comments = true,
 }: {
   editor: EditorInstance | null;
@@ -42,13 +43,36 @@ export const EditorPage = memo(function EditorPage({
   storageId?: string;
   /** The comments add-on is installed: show its popover and sidebar. */
   comments?: boolean;
+  embedded?: boolean;
 }) {
   const ask = () => editor?.commands.openAskAI({ mode: "selection", from: editor.state.selection.from, to: editor.state.selection.to });
   const reset = () => {
     editor?.commands.setContent(DEMO_EDITOR_CONTENT);
     startBelowCover(editor);
   };
-  
+
+  const frame = (
+    <Editor.Frame className={embedded ? "ps-14 pe-8" : undefined}>
+      <Editor.Content />
+      <Editor.Chrome>
+        <Editor.SideMenu />
+        <Editor.FormattingToolbar onAskAI={ask} />
+        {chrome.map((node, index) => (isValidElement(node) ? cloneElement(node, { key: index }) : node))}
+      </Editor.Chrome>
+    </Editor.Frame>
+  );
+
+  if (embedded) {
+    return (
+      <Editor editor={editor} messages={messages} dir={dir}>
+        <main className="ph-no-capture relative min-h-screen bg-background py-5 text-foreground">
+          {frame}
+          {comments && <CommentsLayer />}
+        </main>
+      </Editor>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Editor editor={editor} messages={messages} dir={dir}>
@@ -97,14 +121,7 @@ export const EditorPage = memo(function EditorPage({
               to format it, and drag the handle to move blocks. Your edits stay in this browser.
             </p> */}
             <div className={`ph-no-capture relative w-full ${dir === "rtl" ? "pl-8" : "pr-8"}`}>
-              <Editor.Frame>
-                <Editor.Content />
-                <Editor.Chrome>
-                  <Editor.SideMenu />
-                  <Editor.FormattingToolbar onAskAI={ask} />
-                  {chrome.map((node, index) => (isValidElement(node) ? cloneElement(node, { key: index }) : node))}
-                </Editor.Chrome>
-              </Editor.Frame>
+              {frame}
               <div className="xl:[&>*]:end-[calc(max(0px,(100vw-1440px)/2)+16px+280px+12px)]">
                 <Editor.Outline />
               </div>

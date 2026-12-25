@@ -7,19 +7,25 @@ export const features = [
   { id: "toc", label: "Contents", item: "toc", module: "addons/tocAddon" },
   { id: "export", label: "Import & export", item: "export-menu" },
   { id: "ai", label: "Ask AI", item: "ai-menu", module: "ai/aiAddon" },
+  { id: "mentions", label: "Mentions", item: "mentions", module: "addons/mentionsAddon" },
+  { id: "pages", label: "Page links", item: "pages", module: "pages/pagesAddon" },
+  { id: "linkPreview", label: "Link previews", item: "link-preview", module: "linkPreview/linkPreviewAddon" },
+  { id: "comments", label: "Comments", item: "comments", module: "comments/commentsAddon" },
+  { id: "suggestions", label: "Suggestions", item: "suggestions", module: "suggestions/suggestionsAddon" },
+  { id: "versions", label: "Version history", item: "versions", module: "versions/versionsAddon" },
   { id: "collaboration", label: "Collaboration", item: "collaboration" },
 ];
 
 export function installItems(selected: typeof features) {
   return selected.length === features.length
-    ? ["kit"]
+    ? ["editor", "all"]
     : ["editor", ...selected.map(feature => feature.item)];
 }
 
-const sharedRoom = `export default function EditorBody() {
+const sharedRoom = (versions: boolean) => `export default function EditorBody() {
   const collaboration = useCollaboration({
     url: "ws://localhost:8001/collaboration",
-    room: "example",
+    room: "example",${versions ? "\n    gc: false," : ""}
   });
   const [user] = useState(createRandomCollaborationUser);
   if (!collaboration.session) return null;
@@ -48,6 +54,7 @@ export function editorBody(ids: string[]) {
     'import { useEditor } from "@/components/editor/useEditor";',
     ...addons.map(f => `import { ${f.id} } from "@/components/editor/${f.module}";`),
   ];
+  if (ids.includes("versions")) imports.push('import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";');
   if (exporting) imports.push('import { ExportMenu } from "@/components/editor/ExportMenu";');
   if (shared) imports.push(
     'import { useMemo, useState } from "react";',
@@ -55,16 +62,26 @@ export function editorBody(ids: string[]) {
     'import { createCollaborationExtensions, createRandomCollaborationUser } from "@/components/editor/collaboration/collaborationExtensions";',
     'import { CollaborationPresence } from "@/components/editor/collaboration/CollaborationPresence";',
   );
-  const calls = addons.map(f => f.id === "ai" ? 'ai({ endpoint: "/api/ai" })' : f.id + "()");
+  const factories: Record<string, string> = {
+    ai: 'ai({ endpoint: "/api/ai" })',
+    mentions: 'mentions({ fetchMentions: query => [{ id: "demo", label: "Alex" }].filter(person => person.label.toLowerCase().includes(query.toLowerCase())) })',
+    pages: 'pages({ fetchPages: query => [{ id: "home", title: "Home" }].filter(page => page.title.toLowerCase().includes(query.toLowerCase())) })',
+    linkPreview: 'linkPreview({ fetchMetadata: async url => ({ title: new URL(url).hostname }) })',
+    comments: 'comments({ getCurrentUser })',
+    suggestions: 'suggestions({ getCurrentUser })',
+    versions: 'versions({ getCurrentUser, storage: () => createMemoryVersionStore() })',
+  };
+  const calls = addons.map(f => factories[f.id] ?? f.id + "()");
+  const needsUser = ids.some(id => ["comments", "suggestions", "versions"].includes(id));
   return `"use client";
 
 ${imports.join("\n")}
 
-const kit = createBlockcnEditor({
-${shared ? "  history: false,\n" : ""}  addons: [${calls.join(", ")}],
+${needsUser ? 'const getCurrentUser = () => ({ id: "demo", name: "Demo user" });\n\n' : ""}const kit = createBlockcnEditor({
+${shared ? "  history: false,\n" : ""}  addons: [${calls.length ? "\n    " + calls.join(",\n    ") + ",\n  " : ""}],
 });
 
-${shared ? sharedRoom : `export default function EditorBody() {
+${shared ? sharedRoom(ids.includes("versions")) : `export default function EditorBody() {
   const editor = useEditor({ extensions: kit.extensions });`}
   if (!editor) return null;
 
@@ -101,4 +118,13 @@ export function providerRegistry(registry: string, provider: Provider) {
     namespace: `@blockcn-${provider}`,
     url: `${registry}/${provider}/{name}.json`,
   };
+}
+
+export function registryConfig(registry: string, selected?: Provider) {
+  const registries: Record<string, string> = { "@blockcn": registry + "/{style}/{name}.json" };
+  for (const provider of selected ? [selected] : Object.keys(providers) as Provider[]) {
+    const { namespace, url } = providerRegistry(registry, provider);
+    registries[namespace] = url;
+  }
+  return JSON.stringify({ registries }, null, 2);
 }

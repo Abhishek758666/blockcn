@@ -202,10 +202,38 @@ a.rounded-xl[data-card]:hover {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-fd-primary) 14%, transparent);
 }
 
-/* Guide typography. The installer has its own controls and spacing. */
+/* One type scale for Fumadocs, MDX and the installer. */
+:root {
+  --docs-heading: 1.25rem;
+  --docs-body: 0.9375rem;
+  --docs-small: 0.8125rem;
+  --text-xs: var(--docs-small);
+  --text-sm: var(--docs-body);
+  --text-base: var(--docs-body);
+  --text-lg: var(--docs-heading);
+}
+
+#nd-docs-layout,
+#nd-page .prose,
+#nd-page header > p {
+  font-size: var(--docs-body);
+  line-height: 1.6;
+}
+
+#nd-page :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--docs-heading);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+#nd-page h1 { font-weight: 700; }
+
+#nd-page :where(pre, code, kbd, small, figcaption, table),
+#nd-docs-layout kbd {
+  font-size: var(--docs-small);
+}
+
 .bc-guide {
-  font-size: 0.875rem;
-  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -220,17 +248,11 @@ a.rounded-xl[data-card]:hover {
 .bc-guide :where(h2, h3, h4):not(:where(.not-prose, .not-prose *)) {
   margin-block: 1.75rem 0.625rem;
   font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: -0.015em;
 }
 
-.bc-guide h2:not(:where(.not-prose, .not-prose *)) { font-size: 1.125rem; }
-.bc-guide h3:not(:where(.not-prose, .not-prose *)) { font-size: 1rem; }
-.bc-guide h4:not(:where(.not-prose, .not-prose *)) { font-size: 0.9375rem; }
 .bc-guide > :first-child { margin-top: 0; }
 
 .bc-guide :where(table, pre, pre code) {
-  font-size: 0.8125rem;
   line-height: 1.6;
 }
 
@@ -240,13 +262,12 @@ a.rounded-xl[data-card]:hover {
 }
 
 .bc-guide :where(:not(pre) > code) {
-  font-size: 0.91em;
   color: inherit;
   background: var(--color-fd-muted);
   border-color: var(--color-fd-border);
 }
 
-.bc-guide .prose-no-margin { font-size: 0.875rem; }
+.bc-guide .prose-no-margin { font-size: var(--docs-body); }
 .bc-guide .prose-no-margin > p:first-child { margin-top: 0; }
 .bc-guide .prose-no-margin > p:last-child { margin-bottom: 0; }
 .bc-guide > figure, .bc-guide .fd-step > figure { margin-block: 0.875rem; }
@@ -259,7 +280,7 @@ a.rounded-xl[data-card]:hover {
   width: 1.5rem;
   height: 1.5rem;
   inset-inline-start: -0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--docs-small);
   font-weight: 600;
   border: 1px solid var(--color-fd-border);
   background: var(--color-fd-card);
@@ -268,3 +289,10 @@ a.rounded-xl[data-card]:hover {
 .bc-guide .fd-step + .fd-step { margin-top: 1.5rem; }
 .bc-guide .fd-step > :first-child { margin-top: 0; }
 .bc-guide .fd-step > :last-child { margin-bottom: 0; }
+
+/* Dither the line beam's glow while keeping the button text and border crisp. */
+.prompt-beam[data-beam][data-active]::before,
+.prompt-beam[data-beam][data-active] > [data-beam-bloom] {
+  mask: radial-gradient(circle, black 0.75px, transparent 1px) 0 0 / 3px 3px,
+    radial-gradient(circle, black 0.5px, transparent 0.85px) 1.5px 1.5px / 3px 3px;
+}

@@ -50,7 +50,7 @@ function TouchDropLine({ editor, top }: { editor: Editor; top: number }) {
     <div
       aria-hidden="true"
       data-touch-drop=""
-      className="pointer-events-none absolute start-4 end-4 z-20 h-0.5 bg-primary"
+      className="pointer-events-none absolute start-4 end-4 z-20 h-0.5 -translate-y-1/2 bg-primary"
       style={{ top }}
     />,
     frame,

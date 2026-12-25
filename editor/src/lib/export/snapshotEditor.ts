@@ -7,7 +7,6 @@ const EDITING_CHROME = [
   "[data-export='hide']",
   ".column-resize",
   ".columns-toolbar",
-  ".columns-drop-indicator",
   ".table-grip",
   ".table-add",
   ".table-drop-line",

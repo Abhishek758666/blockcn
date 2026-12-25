@@ -64,10 +64,10 @@ describe("per-library registry builds", () => {
 it("bundles exactly the installer options when every add-on is selected", () => {
   expect(installItems([])).toEqual(["editor"]);
   expect(installItems([features[0]])).toEqual(["editor", features[0].item]);
-  expect(installItems(features)).toEqual(["kit"]);
-  const kit = registry.items.find((item: { name: string }) => item.name === "kit");
-  expect(kit.registryDependencies).toEqual(
-    ["editor", ...features.map(feature => feature.item)].map(name => `${PRODUCTION_REGISTRY_URL}/${name}.json`),
+  expect(installItems(features)).toEqual(["editor", "all"]);
+  const all = registry.items.find((item: { name: string }) => item.name === "all");
+  expect([...all.registryDependencies].sort()).toEqual(
+    ["editor-shell", ...features.map(feature => feature.item)].map(name => `${PRODUCTION_REGISTRY_URL}/${name}.json`).sort(),
   );
 });
 

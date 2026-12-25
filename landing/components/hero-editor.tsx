@@ -15,7 +15,6 @@ import {
   toc,
   comments,
   versions,
-  suggestions,
   linkPreview,
   pages,
   CommentsLayer,
@@ -25,22 +24,22 @@ import {
   DEFAULT_EDITOR_CONTENT,
   type JSONContent,
 } from "@blockcn/editor";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRightLeft,
   AtSign,
   Columns2,
+  FileText,
   History,
   Image as ImageIcon,
+  Link2,
   ListTree,
   MessageSquare,
-  Pencil,
+  PanelLeft,
   PenLine,
   RotateCcw,
   Sigma,
   Sparkles,
   Table,
-  GitPullRequest,
   ArrowRight,
 } from "lucide-react";
 import { Logo } from "@/components/Blocks/logo";
@@ -81,7 +80,6 @@ const kit = createBlockcnEditor({
       getCurrentUser: previewUser,
       chrome: false,
     }),
-    suggestions({ getCurrentUser: previewUser, chrome: false }),
     linkPreview({
       fetchMetadata: async (url) => {
         try {
@@ -130,7 +128,7 @@ const ADDON_GROUPS = [
       { label: "Columns", icon: Columns2 },
       { label: "Math", icon: Sigma },
       { label: "Contents", icon: ListTree },
-      { label: "AI", icon: Sparkles },
+      { label: "Ask AI", icon: Sparkles },
     ],
   },
   {
@@ -138,18 +136,38 @@ const ADDON_GROUPS = [
     items: [
       { label: "Media", icon: ImageIcon },
       { label: "Whiteboard", icon: PenLine },
+      { label: "Link preview", icon: Link2 },
     ],
   },
   {
     label: "Review",
     items: [
       { label: "Comments", icon: MessageSquare },
-      { label: "Suggestions", icon: GitPullRequest },
       { label: "Mentions", icon: AtSign },
       { label: "Versions", icon: History },
+      { label: "Pages", icon: FileText },
     ],
   },
 ] as const;
+
+const INCLUDED_ADDONS = ADDON_GROUPS.map((group) => group.items).flat();
+
+function AddonPoint({
+  label,
+  icon: Icon,
+  compact = false,
+}: {
+  label: string;
+  icon: (typeof INCLUDED_ADDONS)[number]["icon"];
+  compact?: boolean;
+}) {
+  return (
+    <li className={compact ? "flex items-center gap-1.5 py-px text-[12px] leading-4 text-foreground" : "flex items-center gap-2 py-0.5 text-[13px] leading-5 text-foreground"}>
+      <Icon aria-hidden className={compact ? "size-3 shrink-0 text-muted-foreground" : "size-3.5 shrink-0 text-muted-foreground"} />
+      <span className="min-w-0 truncate">{label}</span>
+    </li>
+  );
+}
 
 type HeroEditorInstance = ReturnType<typeof useEditor>;
 
@@ -199,25 +217,39 @@ function usePinnedPageScroll(editor: HeroEditorInstance) {
   return windowRef;
 }
 
-function PlaygroundSidebar({ onReset }: { onReset: () => void }) {
+function DocumentsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const label = `${open ? "Collapse" : "Expand"} documents sidebar`;
   return (
-    <aside className="hidden w-[232px] shrink-0 flex-col gap-7 overflow-y-auto border-e border-border px-4 py-5 lg:flex">
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls="hero-left-sidebar"
+      onClick={onToggle}
+      className="hidden size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
+    >
+      <PanelLeft className="size-4" aria-hidden />
+    </button>
+  );
+}
+
+function PlaygroundSidebar({ open, onReset }: { open: boolean; onReset: () => void }) {
+  return (
+    <aside
+      id="hero-left-sidebar"
+      inert={!open}
+      className={`hidden w-[150px] shrink-0 flex-col gap-7 overflow-y-auto px-4 py-5 motion-safe:transition-[margin-inline-start,opacity] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex ${
+        open ? "ms-0 opacity-100" : "-ms-[140px] opacity-0"
+      }`}
+    >
       <div className="flex items-center gap-2">
         <Logo size={22} />
         <span className="font-semibold tracking-tight">Blockcn</span>
-        <span className="rounded-full border px-2 py-0.5 text-[0.7rem] whitespace-nowrap text-muted-foreground">
-          Playground
-        </span>
       </div>
       <div className="flex flex-col gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Documents</p>
         <div className="flex items-center gap-1">
-          <span
-            aria-hidden
-            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-foreground"
-          >
-            <Pencil className="size-4" />
-          </span>
           <ExportMenu iconOnly />
           <HistoryPanel iconOnly />
           <button
@@ -231,40 +263,20 @@ function PlaygroundSidebar({ onReset }: { onReset: () => void }) {
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Add-ons</p>
-          <p className="text-xs text-muted-foreground">All on</p>
-        </div>
+        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Editor features</h2>
         <div className="flex flex-col gap-3 pt-1">
           {ADDON_GROUPS.map((group) => (
             <div key={group.label} className="flex flex-col gap-0.5">
               <p className="border-t pt-2 text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">
                 {group.label}
               </p>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-xs">
-                    <Icon aria-hidden className="size-3.5 shrink-0 text-foreground" />
-                    <span className="min-w-0 flex-1 truncate text-foreground">{item.label}</span>
-                    <span aria-hidden className="relative h-4 w-7 shrink-0 rounded-full bg-primary">
-                      <span className="absolute top-0.5 start-3.5 size-3 rounded-full bg-background shadow-sm" />
-                    </span>
-                  </div>
-                );
-              })}
+              <ul className="flex flex-col" aria-label={`${group.label} add-ons`}>
+                {group.items.map((item) => (
+                  <AddonPoint key={item.label} label={item.label} icon={item.icon} />
+                ))}
+              </ul>
             </div>
           ))}
-          <div className="flex flex-col gap-0.5 border-t pt-2">
-            <p className="text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">Direction</p>
-            <div className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-xs">
-              <ArrowRightLeft aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">Right to left</span>
-              <span aria-hidden className="relative h-4 w-7 shrink-0 rounded-full bg-muted-foreground/25">
-                <span className="absolute top-0.5 start-0.5 size-3 rounded-full bg-background shadow-sm" />
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </aside>
@@ -272,6 +284,7 @@ function PlaygroundSidebar({ onReset }: { onReset: () => void }) {
 }
 
 export function HeroEditor() {
+  const [documentsOpen, setDocumentsOpen] = useState(true);
   const editor = useEditor({
     extensions: kit.extensions,
     content: PLAYGROUND_CONTENT,
@@ -281,6 +294,18 @@ export function HeroEditor() {
     onCreate: ({ editor: created }) => startBelowCover(created),
   });
   const windowRef = usePinnedPageScroll(editor);
+  const [toolbarSize, setToolbarSize] = useState<"small" | "medium" | "wide">("small");
+
+  useEffect(() => {
+    const box = windowRef.current;
+    if (!editor || !box) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      setToolbarSize(width >= 540 ? "wide" : width >= 340 ? "medium" : "small");
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [editor, windowRef]);
 
   useEffect(() => {
     startBelowCover(editor);
@@ -294,9 +319,9 @@ export function HeroEditor() {
 
   return (
     <Editor editor={editor}>
-      <div className="flex h-full min-h-0 bg-background text-foreground">
-        <PlaygroundSidebar onReset={reset} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex h-full min-h-0 [--hero-header-height:calc(2.75rem+1px)] p-[10px] text-foreground max-md:p-[6px] lg:ps-0">
+        <PlaygroundSidebar open={documentsOpen} onReset={reset} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[16px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-[#1e1e1d] max-md:rounded-[12px]">
           <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 lg:hidden">
             <Logo size={20} />
             <span className="text-sm font-semibold tracking-tight">Blockcn</span>
@@ -310,28 +335,44 @@ export function HeroEditor() {
               <RotateCcw className="size-4" aria-hidden />
             </button>
           </div>
+          <div className="border-b border-border px-3 py-2 lg:hidden">
+            <p className="mb-1 text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">Included add-ons</p>
+            <ul className="grid grid-cols-2 gap-x-3" aria-label="Included add-ons">
+              {INCLUDED_ADDONS.map((item) => (
+                <AddonPoint key={item.label} label={item.label} icon={item.icon} compact />
+              ))}
+            </ul>
+          </div>
           <div
             ref={windowRef}
             className="hero-editor-scroll relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
           >
-            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2 backdrop-blur-md md:px-8">
-              <p className="truncate text-[13px] text-muted-foreground">Welcome to Blockcn</p>
+            <div className="sticky top-0 z-20 flex h-(--hero-header-height) lg:rounded-t-[15px] items-center justify-between gap-3 border-b border-border bg-white/90 px-4 py-2 backdrop-blur-md dark:bg-[#1e1e1d]/90 md:px-8">
+              <DocumentsToggle open={documentsOpen} onToggle={() => setDocumentsOpen((open) => !open)} />
+              <p className="flex-1 truncate text-[13px] text-muted-foreground">Blockcn mini playground</p>
               <a
                 href={PLAYGROUND_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-7 shrink-0 items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
               >
-                Open playground 
+                Full playground
                 <ArrowRight className="transition-transform duration-300 size-4 ml-2 -rotate-45" />
               </a>
             </div>
-            <div className="relative px-2 pt-4 pb-16 md:px-6">
+            <div className="relative pe-2 pt-4 pb-16 md:pe-6">
               <Editor.Frame>
                 <Editor.Content />
                 <Editor.Chrome>
                   <Editor.SideMenu />
                   <Editor.FormattingToolbar
+                    items={
+                      toolbarSize === "wide"
+                        ? ["askAI", "separator", "bold", "italic", "underline", "strike", "code", "separator", "color", "highlight", "link", "comment"]
+                        : toolbarSize === "medium"
+                          ? ["askAI", "bold", "italic", "link", "comment"]
+                          : ["bold", "italic", "link", "comment"]
+                    }
                     onAskAI={() =>
                       editor?.commands.openAskAI({
                         mode: "selection",
@@ -347,8 +388,8 @@ export function HeroEditor() {
             </div>
           </div>
         </div>
-        <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto border-s border-border px-4 py-5 xl:flex">
-          <CommentsSidebar />
+        <aside id="hero-right-sidebar" className="hidden ms-[10px] w-[250px] shrink-0 flex-col overflow-y-auto rounded-[16px] border border-black/[0.06] bg-white px-4 dark:border-white/[0.07] dark:bg-[#1e1e1d] pb-5 xl:flex">
+          <CommentsSidebar className="[&>div:first-child]:h-(--hero-header-height) [&>div:first-child]:-mx-4 [&>div:first-child]:border-b [&>div:first-child]:px-3" />
           <Editor.Stats className="mt-auto border-t border-border pt-3 text-[12px] text-muted-foreground" />
         </aside>
       </div>

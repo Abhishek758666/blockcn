@@ -4,8 +4,9 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev",
+    "build:preview": "pnpm --dir ../editor exec vite build --config vite.preview.config.ts",
+    "build": "pnpm run build:preview && next build",
+    "dev": "pnpm run build:preview && next dev",
     "start": "next start",
     "lint": "oxlint --deny-warnings",
     "typecheck": "next typegen && tsc --noEmit --pretty false && tsc -p ../examples/recipes/tsconfig.json --pretty false && node ../examples/recipes/check-sync.mjs",
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "@posthog/next": "~0.11.1",
+    "border-beam": "^1.4.1",
     "cn": "^0.4.0",
     "fumadocs-core": "16.17.1",
     "fumadocs-mdx": "15.4.7",

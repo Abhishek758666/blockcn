@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMessages } from "../../components/editor/messagesContext";
 import { NodeViewWrapper, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
+import { isEditorLocked } from "../../editor-core/lock/EditorLock";
 import { ImageIcon } from "./icons";
 import { MediaEmptyState } from "./MediaEmptyState";
 import { LazyMount } from "../../components/editor/LazyMount";
@@ -45,7 +46,7 @@ export function ImageBlockView({
   const imgRef = useRef<HTMLImageElement>(null);
   const editable = useEditorState({
     editor,
-    selector: ({ editor: current }) => current.isEditable,
+    selector: ({ editor: current }) => current.isEditable && !isEditorLocked(current),
   });
 
   useEffect(() => {
@@ -68,7 +69,7 @@ export function ImageBlockView({
   }, [displayWidth, src, rotate, liveWidth, loadedSrc]);
 
   const startResize = (event: React.PointerEvent, corner: "left" | "right") => {
-    if (!editable || !imgRef.current) return;
+    if (!editable || !imgRef.current || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
 
@@ -78,29 +79,27 @@ export function ImageBlockView({
     const target = event.currentTarget;
     target.setPointerCapture(pointerId);
 
+    const widthAt = (x: number) => {
+      const delta = corner === "right" ? x - startX : startX - x;
+      // A centered image grows on both sides of its fixed midpoint.
+      return Math.max(MIN_WIDTH, Math.round(startWidth + delta * (align === "center" ? 2 : 1)));
+    };
     const onMove = (moveEvent: Event) => {
       const pointer = moveEvent as PointerEvent;
-      const delta =
-        corner === "right"
-          ? pointer.clientX - startX
-          : startX - pointer.clientX;
-      setLiveWidth(Math.max(MIN_WIDTH, Math.round(startWidth + delta)));
+      if (pointer.pointerId === pointerId) setLiveWidth(widthAt(pointer.clientX));
     };
 
     const onUp = (upEvent: Event) => {
       const pointer = upEvent as PointerEvent;
+      if (pointer.pointerId !== pointerId) return;
       target.releasePointerCapture(pointerId);
       target.removeEventListener("pointermove", onMove);
       target.removeEventListener("pointerup", onUp);
       target.removeEventListener("pointercancel", onUp);
-
-      const delta =
-        corner === "right"
-          ? pointer.clientX - startX
-          : startX - pointer.clientX;
-      const next = Math.max(MIN_WIDTH, Math.round(startWidth + delta));
       setLiveWidth(null);
-      updateAttributes({ width: next, height: null });
+      if (upEvent.type === "pointerup" && pointer.clientX !== startX) {
+        updateAttributes({ width: widthAt(pointer.clientX), height: null });
+      }
     };
 
     target.addEventListener("pointermove", onMove);
@@ -138,7 +137,7 @@ export function ImageBlockView({
       <div className={`flex w-full max-w-full ${ALIGN_CLASS[align]}`}>
         <div className="image-frame relative w-fit max-w-full">
           <div
-            className={`relative w-fit max-w-full rounded-md ${
+            className={`group/image relative w-fit max-w-full rounded-md ${
               selected ? "is-selected ring-2 ring-ring" : ""
             }`}
           >
@@ -181,20 +180,30 @@ export function ImageBlockView({
                 }}
               />
             </LazyMount>
-            {editable && selected && (
+            {editable && !loadError && (
               <>
                 <button
                   type="button"
                   aria-label={messages.media.resizeImage}
                   onPointerDown={(event) => startResize(event, "left")}
-                  className="absolute top-1/2 left-0 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
-                />
+                  onClick={(event) => event.stopPropagation()}
+                  className={`absolute top-1/2 left-0 z-10 flex h-14 max-h-full w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-md bg-transparent p-0 select-none ${
+                    selected || liveWidth !== null ? "" : "invisible group-hover/image:visible"
+                  }`}
+                >
+                  <span className="h-10 max-h-full w-1.5 rounded-full border border-white/80 bg-black/55 shadow-sm" />
+                </button>
                 <button
                   type="button"
                   aria-label={messages.media.resizeImage}
                   onPointerDown={(event) => startResize(event, "right")}
-                  className="absolute top-1/2 right-0 z-10 size-3 translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-background bg-ring shadow"
-                />
+                  onClick={(event) => event.stopPropagation()}
+                  className={`absolute top-1/2 right-0 z-10 flex h-14 max-h-full w-6 -translate-y-1/2 touch-none cursor-ew-resize items-center justify-center rounded-md bg-transparent p-0 select-none ${
+                    selected || liveWidth !== null ? "" : "invisible group-hover/image:visible"
+                  }`}
+                >
+                  <span className="h-10 max-h-full w-1.5 rounded-full border border-white/80 bg-black/55 shadow-sm" />
+                </button>
               </>
             )}
           </div>

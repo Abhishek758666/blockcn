@@ -1,5 +1,5 @@
 import { DOCS_ORIGIN, DOCS_URL, GITHUB_URL, PLAYGROUND_URL } from "@/lib/site"
-import { REGISTRY_URL, installCommand } from "@/lib/registry"
+import { REGISTRY_URL } from "@/lib/registry"
 
 export const people = {
   maya: { name: "Maya Chen", initials: "MC", color: "#437cfc" },
@@ -19,10 +19,9 @@ export const navLinks = [
 
 export const hero = {
   badge: { tag: "New", text: "Ask AI and live collaboration" },
-  title: ["Notion-style editor", "for shadcn devs.","Free and open source"],
+  title: ["Notion-style editor", "Free and open source"],
   subtitle: [
-    "Blockcn is a React block editor built on Tiptap.",
-    "Install it with one shadcn command and own every line of code.",
+    "Blockcn is a React block editor with AI, live collaboration, and more, built on Tiptap for shadcn devs. Install it with one shadcn command and own every line of code.",
   ],
   cta: "Playground",
   ctaHref: PLAYGROUND_URL,
@@ -65,45 +64,10 @@ export const features = {
 }
 
 export const howItWorks = {
-  title: "Install the editor in three steps",
-  subtitle: "From a shadcn project to a Notion-style editor whose source lives in your repo.",
+  title: "Install Blockcn",
+  subtitle: "Use one prompt with your coding agent, or follow three steps and run a single shadcn command.",
+  prompt: `Install Blockcn at /editor using ${DOCS_URL}/installation.md. Match my framework, package manager and UI library. Preserve my styles and local changes. Render <BlockEditor /> and test typing and the slash menu.`,
 }
-
-export const steps = [
-  {
-    n: "01",
-    title: "Set up shadcn",
-    body: "Any React project with Tailwind CSS v4 — a new Vite or Next.js app, or one you already have.",
-    points: [
-      "Works with Vite and the Next.js App Router",
-      "Uses the CSS variables your theme already defines",
-      "No extra SDK and no hosted editor account",
-    ],
-    command: "npx shadcn@latest init",
-  },
-  {
-    n: "02",
-    title: "Add the editor",
-    body: "Real files, not a dependency — src/editor-core/ and src/components/editor/ land in your repo, ready to edit.",
-    points: [
-      "One shadcn command copies the source",
-      "Slash menu, drag handle, and toolbars included",
-      "Change behavior by editing a file",
-    ],
-    command: installCommand("editor-shell"),
-  },
-  {
-    n: "03",
-    title: "Drop in <Editor />",
-    body: "Compose the parts you want. It follows the CSS variables your shadcn theme already defines — light and dark.",
-    points: [
-      "Render it from a client component in Next.js",
-      "Add tables, Ask AI, or collaboration later",
-      "No version to upgrade — it's your code now",
-    ],
-    command: installCommand("all"),
-  },
-] as const
 
 export const integrations = {
   title: ["Blocks for the", "pages you already write"],
@@ -117,17 +81,6 @@ export const integrations = {
   moreHref: DOCS_URL,
   moreLabel: "See every block",
 }
-
-export const stats = {
-  title: ["Own the source", "from the first", "install"],
-  body: "Blockcn copies the Tiptap schema, drag-and-drop logic, and shadcn chrome into your repo, under your version control.",
-  items: [
-    { value: 1, format: "int", suffix: "", label: "shadcn command installs the editor" },
-    { value: 100, format: "int", suffix: "%", label: "of the source lands in your repo" },
-    { value: 4, format: "int", suffix: "", label: "registry items: editor, tables, AI, collab" },
-    { value: 0, format: "int", suffix: "", label: "packages to upgrade after you install" },
-  ],
-} as const
 
 export const customers = {
   title: "Own the Tiptap source in your repo",

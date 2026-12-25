@@ -6,6 +6,15 @@
   line-height: 1.65;
 }
 
+/* Include the frame's start gutter in TipTap's mouse hit area. */
+[data-editor-frame]:has(.drag-handle:not([data-touch])) .blockcn-editor::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  width: 3.5rem;
+}
+
 /* EditorLock (editor-core): edits are rejected while locked, so hide the
    caret and keep embedded NodeViews (Excalidraw, media URL fields) from
    accepting input that would be silently discarded. */
@@ -166,18 +175,18 @@ div:has(> .drag-handle) {
 .blockcn-editor h1 {
   font-size: 2em;
   font-weight: 700;
-  margin-top: 1.5rem;
+  margin-top: 0;
   scroll-margin-top: 5rem;
 }
 .blockcn-editor h2 {
   font-size: 1.5em;
   font-weight: 700;
-  margin-top: 1.25rem;
+  margin-top: 0;
 }
 .blockcn-editor h3 {
   font-size: 1.25em;
   font-weight: 600;
-  margin-top: 1rem;
+  margin-top: 0;
 }
 
 .blockcn-editor ul,
@@ -659,6 +668,9 @@ div:has(> .drag-handle) {
 .dark {
   --blockcn-find-match: rgb(250 204 21 / 32%);
   --blockcn-find-current: rgb(251 146 60 / 55%);
+  --blockcn-cell-selection: rgb(96 165 250 / 22%);
+  --blockcn-column-resize: #60a5fa;
+  --blockcn-shadow: rgb(0 0 0 / 45%);
   --blockcn-code-keyword: #ff7b72;
   --blockcn-code-string: #a5d6ff;
   --blockcn-code-comment: #8b949e;
@@ -1074,22 +1086,6 @@ div:has(> .drag-handle) {
 .columns-content .node-column:has(.column-resize:active) + .node-column::before,
 .columns-content .node-column:has(.column-resize:focus-visible) + .node-column::before {
   opacity: 1;
-}
-
-/* A block dragged to a block's side makes columns: a vertical line marks the spot,
-   and the horizontal drop cursor hides. */
-.columns-drop-indicator {
-  position: fixed;
-  z-index: 60;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--blockcn-drop-cursor);
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-:root:has(.blockcn-column-drop) .notion-dropcursor {
-  display: none;
 }
 
 /* The first column starts flush with the page. Later columns keep start

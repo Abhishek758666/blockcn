@@ -47,6 +47,7 @@ test("a paragraph can be dragged from a column into a toggle", async ({ page }) 
     targetPosition: { x: Math.min(48, box.width / 2), y: box.height / 2 },
   });
   await expect(toggle).toContainText("Moved text");
+  await expect(editor(page).locator(".ProseMirror-selectednode, .ProseMirror-selectednoderange")).toHaveCount(0);
 });
 
 test("a nested list item's handle can be reached and dragged", async ({ page }) => {
@@ -74,4 +75,50 @@ test("a nested list item's handle can be reached and dragged", async ({ page }) 
   await page.mouse.move(b.x + 40, b.y + b.height - 2, { steps: 10 });
   await page.mouse.up();
   await expect(editor(page).locator("li li p")).toHaveText(["Child B", "Child A"]);
+  await expect(editor(page).locator(".ProseMirror-selectednode, .ProseMirror-selectednoderange")).toHaveCount(0);
 });
+
+test("the drag handle aligns with the first line of a wrapped heading", async ({ page }) => {
+  await page.goto("/");
+  const heading = editor(page).locator("h1").first();
+  await expect(heading).toContainText(/Welcome to blockcn/i);
+  await heading.evaluate((el) => { el.style.width = "7em"; });
+  await heading.hover();
+  const handle = page.locator(".drag-handle");
+  await expect(handle).toHaveCSS("opacity", "1");
+  const center = await heading.evaluate((el) => {
+    const line = parseFloat(getComputedStyle(el).lineHeight);
+    return el.getBoundingClientRect().top + line / 2 - 1;
+  });
+  await expect.poll(async () => {
+    const box = await handle.locator("svg").last().boundingBox();
+    return box ? Math.abs(box.y + box.height / 2 - center) : Infinity;
+  }).toBeLessThan(1);
+});
+
+for (const dir of ["ltr", "rtl"]) {
+  test(`the ${dir} gutter follows blocks without hovering text`, async ({ page }) => {
+    await emptyDocument(page, `/?dir=${dir}`);
+    const surface = editor(page);
+    await surface.locator("p").first().click();
+    await page.keyboard.type("First");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Second");
+    const handle = page.locator(".drag-handle");
+    await expect(handle).toBeAttached();
+    await page.mouse.move(0, 0);
+    for (const text of ["First", "Second"]) {
+      const box = (await surface.locator("p", { hasText: text }).boundingBox())!;
+      const x = dir === "rtl" ? box.x + box.width + 18 : box.x - 18;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await expect(handle).toHaveCSS("opacity", "1");
+      await expect.poll(async () => {
+        const grip = await handle.boundingBox();
+        return grip ? Math.abs(grip.y + grip.height / 2 - y) : Infinity;
+      }).toBeLessThan(3);
+    }
+    await page.mouse.move(0, 0);
+    await expect(handle).toHaveCSS("opacity", "0");
+  });
+}

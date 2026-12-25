@@ -1,7 +1,8 @@
 import { createElement, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { llms, loader } from 'fumadocs-core/source';
 import { registryUrl } from '../../scripts/registry-host.mjs';
-import { docsRoute } from './shared';
+import { docsRoute, siteUrl } from './shared';
+import { registryConfig } from './editor-setup';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import * as icons from '../../editor/src/components/editor/icons';
@@ -57,7 +58,7 @@ export const source = loader({
 
 // Interactive MDX controls are absent from the Markdown and copy-page views.
 function starterMarkdown() {
-  return `For a Base UI project, run \`npx shadcn@latest add ${registryUrl()}/base/editor.json\`. Replace /base/ with /radix/ or /aria/ for those libraries.
+  return `Check the existing shadcn provider, Tailwind CSS v4 and @/* to src/* alias. For a Base UI project, run \`npx shadcn@latest add ${registryUrl()}/base/editor.json\`. Replace /base/ with /radix/ or /aria/ for those libraries.
 
 \`\`\`tsx
 import { BlockEditor } from "@/components/block-editor";
@@ -67,7 +68,11 @@ export default function Page() {
 }
 \`\`\`
 
-Run \`npm run dev\` and type / in the editor. Edit src/components/block-editor-body.tsx to configure extensions.`;
+Run \`npm run dev\` and type / in the editor. Edit src/components/block-editor-body.tsx to configure extensions.
+
+The editor item includes the starter files. The all item supplies the shell and all React add-on sources. For both, pass editor.json and all.json from the same provider to one shadcn add command. Register the requested add-ons before using them.
+
+[Agent skill](${siteUrl}/skills/blockcn/SKILL.md) · [Registry items](${siteUrl}/docs/registry.md) · [Setup](${siteUrl}/docs/installation.md)`;
 }
 
 export const docsLlms = llms(source, {
@@ -75,5 +80,8 @@ export const docsLlms = llms(source, {
 
 ${page.url === docsRoute ? starterMarkdown() : ''}
 
+${['/docs/installation', '/docs/registry'].includes(page.url)
+    ? 'Merge into components.json while keeping existing registries.\n\n```json\n' + registryConfig(registryUrl()) + '\n```\n'
+    : ''}
 ${await page.data.getText('processed')}`,
 });

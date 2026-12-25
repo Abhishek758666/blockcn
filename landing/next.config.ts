@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
+      // Serve the same generated guide index on both sites.
+      { source: "/llms.txt", destination: `${DOCS_ORIGIN}/llms.txt` },
       // `@blockcn` resolves to /r/{style}/{name}.json, with the project's components.json style.
       // Each component library gets the build written against its API (scripts/build-registry.mjs).
       {

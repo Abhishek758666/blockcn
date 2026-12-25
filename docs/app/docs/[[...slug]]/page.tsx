@@ -17,7 +17,7 @@ import { socialImage, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/share
 
 // Quiet page actions: no fill or outline until hovered.
 const subtleButton =
-  'h-8 rounded-lg border-transparent bg-transparent px-2.5 text-[0.8125rem] font-normal text-fd-muted-foreground hover:bg-fd-accent/70 hover:text-fd-foreground data-[popup-open]:bg-fd-accent/70';
+  'h-8 rounded-lg border-transparent bg-transparent px-2.5 text-xs font-normal text-fd-muted-foreground hover:bg-fd-accent/70 hover:text-fd-foreground data-[popup-open]:bg-fd-accent/70';
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -39,11 +39,18 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   };
 
   const installer = page.slugs.length === 0;
-  const showToc = !installer && page.data.toc.length > 1;
+  // The interactive installer headings are outside the MDX heading index.
+  const toc = installer ? [
+    { title: 'Editor setup', url: '#editor-setup', depth: 2 },
+    { title: 'Install with a coding agent', url: '#agent-install', depth: 2 },
+    { title: 'Install manually', url: '#manual-install', depth: 2 },
+    ...page.data.toc,
+  ] : page.data.toc;
+  const showToc = toc.length > 1;
 
   return (
     <DocsPage
-      toc={page.data.toc}
+      toc={toc}
       full={page.data.full}
       tableOfContent={{ enabled: showToc }}
       tableOfContentPopover={{ enabled: showToc }}
@@ -52,16 +59,16 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <header className={installer ? 'flex flex-col gap-4' : 'space-y-1.5'}>
+      <header className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <DocsTitle className={installer ? undefined : 'text-2xl tracking-tight'}>{page.data.title}</DocsTitle>
+          <DocsTitle>{page.data.title}</DocsTitle>
           {!installer && (
             <PromptButton prompt={guidePrompt(
               page.slugs.join('/'), page.data.title, page.data.description ?? '', siteUrl + page.url + '.md',
             )} />
           )}
         </div>
-        <DocsDescription className={installer ? 'mb-0' : 'mb-0 text-sm leading-6'}>
+        <DocsDescription className="mb-0">
           {page.data.description}
         </DocsDescription>
       </header>

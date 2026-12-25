@@ -51,3 +51,31 @@ test("undo removes a placeholder and cancels its upload", async ({ page }) => {
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await expect.poll(() => aborted).toBe(true);
 });
+
+test("hovering an unselected image allows resizing from either edge", async ({ page }) => {
+  await page.goto("/");
+  const block = editor(page).locator(".image-block").last();
+  await block.scrollIntoViewIfNeeded();
+  const image = block.locator("img");
+  await expect(image).toBeVisible();
+  const grips = block.locator('button[aria-label="Resize image"]');
+  await page.mouse.move(0, 0);
+  await expect(grips.first()).toBeHidden();
+  for (const side of [1, 0]) {
+    await image.hover();
+    const grip = grips.nth(side);
+    await expect(grip).toBeVisible();
+    await expect(block.locator(".is-selected")).toHaveCount(0);
+    const width = (await image.boundingBox())!.width;
+    const box = (await grip.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + (side ? -40 : 40), y, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await image.boundingBox())!.width).toBeCloseTo(width - 40, 0);
+    await page.mouse.move(0, 0);
+    await expect(grip).toBeHidden();
+  }
+});

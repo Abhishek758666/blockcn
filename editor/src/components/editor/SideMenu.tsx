@@ -30,6 +30,8 @@ import {
   SideMenuBlockContext,
   type SideMenuItem,
 } from "./sideMenuItems";
+import { textBlockDrop } from "../../editor-core/drag/blockDrop";
+import { boundaryClientY, dropBoundary, moveTopLevelBlocks } from "../../editor-core/drag/touchDrag";
 import { TouchGrip } from "./touchDragHandle";
 import { Menu, MenuItem, MenuSeparator, MenuSub, TriggerButton } from "./kit";
 
@@ -116,6 +118,18 @@ function listItemVirtualElement(editor: Editor, node: PMNode, pos: number, dir: 
   };
 }
 
+// Keep the controls centered on the first line even when a heading wraps.
+function blockHandleRect(dom: HTMLElement, handle: HTMLElement | null | undefined) {
+  const rect = dom.getBoundingClientRect();
+  if (!handle || !dom.matches("h1,h2,h3,h4,h5,h6")) return rect;
+  const style = getComputedStyle(dom);
+  const lineHeight = parseFloat(style.lineHeight);
+  if (!Number.isFinite(lineHeight)) return rect;
+  // In the editor font, capitals sit about a pixel above the line box center.
+  const top = rect.top + parseFloat(style.paddingTop) + (lineHeight - handle.offsetHeight) / 2 - 1;
+  return new DOMRect(rect.left, top, rect.width, rect.height);
+}
+
 /**
  * Pull a block inside a callout, toggle, or column out to that container's edge,
  * so its handle sits on the container. A column with start padding shifts the
@@ -125,13 +139,19 @@ function containerGutterElement(editor: Editor, node: PMNode, pos: number, dir: 
   if (node.type.name === "callout" || node.type.name === "toggle" || node.type.name === "column" || node.type.name === "columns") return null;
   const dom = editor.view.nodeDOM(pos);
   if (!(dom instanceof HTMLElement)) return null;
+  const handle = node.type.name === "heading"
+    ? editor.view.dom.parentElement?.querySelector<HTMLElement>(".drag-handle")
+    : null;
   const container = dom.closest<HTMLElement>("[data-callout], [data-toggle], [data-column]");
-  if (!container || container === dom) return null;
+  if (!container || container === dom) {
+    if (node.type.name !== "heading") return null;
+    return { getBoundingClientRect: () => blockHandleRect(dom, handle) };
+  }
   const inset = columnHandleInset(container);
   return {
     getBoundingClientRect: () =>
       columnHandleReferenceRect(
-        listItemReferenceRect(dom.getBoundingClientRect(), container.getBoundingClientRect(), dir),
+        listItemReferenceRect(blockHandleRect(dom, handle), container.getBoundingClientRect(), dir),
         dir,
         inset,
       ),
@@ -176,6 +196,78 @@ export const calloutContentRule: DragHandleRule = {
     return 0;
   },
 };
+
+// Outside the text surface, use the same vertical block boundaries as touch.
+function trackBlockDrop(editor: Editor, frame: HTMLElement) {
+  const view = editor.view;
+  const dom = view.dom;
+  const doc = dom.ownerDocument;
+  const line = doc.createElement("div");
+  line.className = "notion-dropcursor prosemirror-dropcursor-block";
+  line.style.cssText = "position:absolute;pointer-events:none;z-index:50;height:3px;background:var(--blockcn-drop-cursor)";
+  const clear = () => line.remove();
+  const show = (left: number, width: number, y: number) => {
+    const bounds = frame.getBoundingClientRect();
+    line.style.left = `${left - bounds.left}px`;
+    line.style.width = `${width}px`;
+    line.style.top = `${y - bounds.top - 1.5}px`;
+    if (!line.isConnected) frame.append(line);
+  };
+  const track = (event: DragEvent) => {
+    const slice = view.dragging?.slice;
+    if (!view.dragging?.move || !slice?.content.firstChild?.isBlock || slice.openStart || slice.openEnd) return clear();
+    if (!view.editable || isEditorLocked(view.state)) return clear();
+    const { from, to, $from } = view.state.selection;
+
+    const box = dom.getBoundingClientRect();
+    const { clientX, clientY, target } = event;
+    if (clientX >= box.left && clientX <= box.right) {
+      if (event.type !== "dragover" || !(target instanceof Element) || !dom.contains(target)) return clear();
+      const boundary = textBlockDrop(view, event, slice);
+      if (boundary === undefined) return clear();
+      event.preventDefault();
+      event.stopPropagation();
+      if (!line.isConnected) dom.dispatchEvent(new DragEvent("dragleave"));
+      if (!boundary || (boundary.pos >= from && boundary.pos <= to)) return clear();
+      return show(boundary.left, boundary.width, boundary.y);
+    }
+    if ($from.depth || to - from !== slice.content.size) return clear();
+    if (!(target instanceof Element) || clientY < box.top || clientY > box.bottom) return clear();
+    const otherFrame = target.closest("[data-editor-frame]");
+    if (otherFrame && otherFrame !== frame) return clear();
+    if (!dom.contains(target) && target.closest("input, textarea, button, a, [contenteditable=true], [role=dialog]")) return clear();
+
+    // The gutter is part of the editor's hover area. Avoid a second native drop.
+    event.preventDefault();
+    if (event.type === "dragover") event.stopPropagation();
+    if (!line.isConnected) dom.dispatchEvent(new DragEvent("dragleave"));
+    const insert = dropBoundary(view, clientY, { start: from, end: to });
+    if (event.type === "drop") {
+      clear();
+      view.dragging = null;
+      if (insert == null || !view.state.doc.slice(from, to).content.eq(slice.content)) return;
+      const blocks: TopLevelBlock[] = [];
+      slice.content.forEach((node, offset) => {
+        const pos = from + offset;
+        blocks.push({ node, pos, end: pos + node.nodeSize });
+      });
+      if (moveTopLevelBlocks(editor, blocks, insert)) view.focus();
+      return;
+    }
+    const y = insert == null ? null : boundaryClientY(view, insert);
+    if (y == null) return clear();
+    show(box.left, box.width, y);
+  };
+  doc.addEventListener("dragover", track, true);
+  doc.addEventListener("drop", track, true);
+  doc.addEventListener("dragend", clear);
+  return () => {
+    clear();
+    doc.removeEventListener("dragover", track, true);
+    doc.removeEventListener("drop", track, true);
+    doc.removeEventListener("dragend", clear);
+  };
+}
 
 /** The last pointer position over the page. Drag-handle rules do not receive it. */
 let lastPointer: { x: number; y: number } | null = null;
@@ -377,8 +469,14 @@ function SideMenuHandle({
   const caretBlock = useEditorState({
     editor,
     selector: ({ editor: currentEditor }) =>
-      touch ? getTopLevelBlockAt(currentEditor.view, currentEditor.state.selection.from) : null,
+      touch && currentEditor.isInitialized
+        ? getTopLevelBlockAt(currentEditor.view, currentEditor.state.selection.from)
+        : null,
     equalityFn: (a, b) => a?.pos === b?.pos && a?.node === b?.node,
+  });
+  const viewReady = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) => currentEditor.isInitialized,
   });
   const current = touch ? caretBlock : hovered;
 
@@ -395,6 +493,22 @@ function SideMenuHandle({
   );
 
   useEffect(() => trackPointer(), []);
+
+  useEffect(() => {
+    if (touch || !viewReady) return;
+    const dom = editor.view.dom;
+    const frame = dom.closest<HTMLElement>("[data-editor-frame]");
+    if (!frame) return;
+    // The handle is a sibling of the editable surface. Leaving via the grip
+    // skips TipTap's mouseleave, so let it clear the hovered block here too.
+    const leave = () => dom.dispatchEvent(new MouseEvent("mouseleave"));
+    frame.addEventListener("mouseleave", leave);
+    const stopTracking = trackBlockDrop(editor, frame);
+    return () => {
+      stopTracking();
+      frame.removeEventListener("mouseleave", leave);
+    };
+  }, [editor, touch, viewReady]);
 
   const getReferencedVirtualElement = useCallback(() => {
     const current = hoveredNode.current;
@@ -562,7 +676,7 @@ function TouchHandle({
     const dom = editor.view.nodeDOM(block.pos);
     const frame = (editor.view.dom as HTMLElement).closest("[data-editor-frame]") ?? handle.offsetParent;
     if (!(dom instanceof HTMLElement) || !(frame instanceof HTMLElement)) return;
-    const blockRect = dom.getBoundingClientRect();
+    const blockRect = blockHandleRect(dom, handle);
     const frameRect = frame.getBoundingClientRect();
     handle.style.top = `${blockRect.top - frameRect.top}px`;
   }, [editor, block]);
@@ -583,7 +697,7 @@ function revealBlockHandle(editor: Editor, block: TopLevelBlock, dir: TextDirect
   const dom = editor.view.nodeDOM(block.pos);
   const handle = editor.view.dom.parentElement?.querySelector<HTMLElement>(".drag-handle");
   if (!(dom instanceof HTMLElement) || !handle) return;
-  const rect = dom.getBoundingClientRect();
+  const rect = blockHandleRect(dom, handle);
   const parent = handle.offsetParent instanceof HTMLElement ? handle.offsetParent : handle.parentElement;
   const parentRect = parent?.getBoundingClientRect();
   handle.style.visibility = "";

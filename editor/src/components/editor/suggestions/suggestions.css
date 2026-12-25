@@ -4,6 +4,11 @@
   --blockcn-suggestion-delete: #b91c1c;
 }
 
+.dark {
+  --blockcn-suggestion-insert: #4ade80;
+  --blockcn-suggestion-delete: #f87171;
+}
+
 .blockcn-suggestion-insert {
   background-color: color-mix(in srgb, var(--blockcn-suggestion-color, var(--blockcn-suggestion-insert)) 22%, transparent);
   text-decoration: underline;

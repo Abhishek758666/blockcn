@@ -8,7 +8,7 @@ import { useDemoParams } from "@/demo/demoNavigation";
 import { buildDemoKit } from "@/demo/kit";
 import { DEMO_ADDON_IDS, readForcedTheme, type DemoParams } from "@/demo/params";
 import { localeFor } from "@/demo/sampleLocale";
-import { DEMO_EDITOR_CONTENT, startBelowCover } from "@/demo/starterContent";
+import { DEMO_EDITOR_CONTENT, PREVIEW_CONTENT, startBelowCover } from "@/demo/starterContent";
 import { loadDemo, saveDemo } from "@/demo/storage";
 import { takeUrlParam } from "@/demoUrlToken";
 import { demoServerEndpoints } from "@/demo/server";
@@ -56,18 +56,20 @@ function LocalEditorPage() {
 function LocalEditor({ params }: { params: DemoParams }) {
   const kit = useMemo(() => buildDemoKit(params.addons), [params.addons]);
   // Saved in the toggle handler before the URL changes, so a rebuilt editor keeps what was just typed.
-  const [content] = useState(() => loadDemo("local") ?? DEMO_EDITOR_CONTENT);
+  const storageId = params.embedded ? "docs-preview" : "local";
+  const [content] = useState(() => loadDemo(storageId) ?? (params.embedded ? PREVIEW_CONTENT : DEMO_EDITOR_CONTENT));
   const editor = useEditor(
     { extensions: kit.extensions, content, editable: !params.readOnly },
     [kit.extensions, params.readOnly],
   );
-  useAutosave(editor, (json) => saveDemo("local", json));
+  useAutosave(editor, (json) => saveDemo(storageId, json));
   useEffect(() => startBelowCover(editor), [editor]);
   return (
     <EditorPage
       editor={editor}
       dir={params.dir}
       messages={localeFor(params.lang)}
+      embedded={params.embedded}
       chrome={kit.chrome}
       comments={params.addons.has("comments")}
     />

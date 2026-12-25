@@ -15,7 +15,13 @@ export async function GET() {
 
 > Blockcn is a React block editor built on Tiptap. Install it through the shadcn registry to copy the source into your project.
 
-Use the guides below for individual tasks or read the [full documentation](${siteUrl}/llms-full.txt). When updating an existing editor, preserve local changes to the copied files.
+## Start here
+
+- [Blockcn skill](${siteUrl}/skills/blockcn/SKILL.md) for installation, add-on setup and updates.
+- [Coding agent guide](${siteUrl}/docs/agents.md) for a project-specific prompt.
+- [Full documentation](${siteUrl}/llms-full.txt) for offline reference.
+
+Use the editor registry item for a ready-to-render starter. The all item supplies the editor shell and every React add-on. Register the requested features in the editor body and preserve existing customizations.
 
 ${guides}
 `, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

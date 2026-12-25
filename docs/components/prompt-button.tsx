@@ -1,5 +1,6 @@
 "use client";
 
+import { BorderBeam } from "border-beam";
 import { useEffect, useRef, useState } from "react";
 import { Check, Sparkles } from "../../editor/src/components/editor/icons";
 
@@ -27,11 +28,13 @@ export function PromptButton({ prompt }: { prompt: string }) {
   const done = copied === prompt;
   return (
     <>
-      <button type="button" onClick={copy} aria-live="polite"
-        className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-fd-border bg-fd-card px-3 text-[13px] font-medium hover:bg-fd-muted">
-        {done ? <Check size={16} className="text-emerald-600" /> : <Sparkles size={16} className="text-fd-primary" />}
-        {done ? "Prompt copied" : "Copy prompt"}
-      </button>
+      <BorderBeam size="line" className="prompt-beam inline-flex shrink-0 rounded-lg">
+        <button type="button" onClick={copy} aria-live="polite"
+          className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-fd-border bg-fd-card px-3 text-[13px] font-medium hover:bg-fd-muted">
+          {done ? <Check size={16} className="text-emerald-600" /> : <Sparkles size={16} className="text-fd-primary" />}
+          {done ? "Prompt copied" : "Copy prompt"}
+        </button>
+      </BorderBeam>
       <dialog ref={dialog} aria-label="Copy prompt manually"
         className="fixed inset-0 m-auto w-[min(90vw,36rem)] rounded-xl border bg-fd-card p-4 text-sm text-fd-foreground backdrop:bg-black/40">
         <p>Clipboard access is unavailable. Copy the selected prompt manually.</p>

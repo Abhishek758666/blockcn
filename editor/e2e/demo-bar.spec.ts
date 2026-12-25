@@ -54,3 +54,13 @@ test("every demo toggle renders without console errors", async ({ page }) => {
 
   expect(errors).toEqual([]);
 });
+
+test("embedded docs preview shows an editable document without playground panels", async ({ page }) => {
+  await page.goto("/?embed=1&addons=comments,suggestions");
+  await expect(editor(page)).toBeEditable();
+  await expect(page.locator("aside, [data-playground-header]")).toHaveCount(0);
+
+  await page.goto("/?addons=comments,suggestions");
+  await expect(page.locator("[data-playground-header]")).toBeVisible();
+  await expect(page.locator("aside:has(+ main), main + aside")).toHaveCount(2);
+});

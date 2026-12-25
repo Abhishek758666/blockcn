@@ -238,13 +238,10 @@ function SidebarToggle({ side, open, onToggle }: { side: "left" | "right"; open:
 
 function PlaygroundSidebar({ open, onReset }: { open: boolean; onReset: () => void }) {
   return (
-    <aside id="hero-left-sidebar" hidden={!open} className="hidden w-[20.52%] min-w-[232px] shrink-0 flex-col gap-7 overflow-y-auto px-4 py-5 lg:flex">
+    <aside id="hero-left-sidebar" hidden={!open} className="hidden w-[150px] shrink-0 flex-col gap-7 overflow-y-auto px-4 py-5 lg:flex">
       <div className="flex items-center gap-2">
         <Logo size={22} />
         <span className="font-semibold tracking-tight">Blockcn</span>
-        <span className="rounded-full border px-2 py-0.5 text-[0.7rem] whitespace-nowrap text-muted-foreground">
-          Playground
-        </span>
       </div>
       <div className="flex flex-col gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Documents</p>
@@ -370,8 +367,8 @@ export function HeroEditor() {
             </div>
           </div>
         </div>
-        <aside id="hero-right-sidebar" hidden={!commentsOpen} className="hidden ms-[10px] w-[23.55%] min-w-[240px] shrink-0 flex-col overflow-y-auto rounded-[16px] border border-black/[0.06] bg-white px-4 dark:border-white/[0.07] dark:bg-[#1e1e1d] pb-5 xl:flex">
-          <CommentsSidebar className="[&>div:first-child]:h-(--hero-header-height) [&>div:first-child]:-mx-4 [&>div:first-child]:border-b [&>div:first-child]:px-4" />
+        <aside id="hero-right-sidebar" hidden={!commentsOpen} className="hidden ms-[10px] w-[250px] shrink-0 flex-col overflow-y-auto rounded-[16px] border border-black/[0.06] bg-white px-4 dark:border-white/[0.07] dark:bg-[#1e1e1d] pb-5 xl:flex">
+          <CommentsSidebar className="[&>div:first-child]:h-(--hero-header-height) [&>div:first-child]:-mx-4 [&>div:first-child]:border-b [&>div:first-child]:px-3" />
           <Editor.Stats className="mt-auto border-t border-border pt-3 text-[12px] text-muted-foreground" />
         </aside>
       </div>

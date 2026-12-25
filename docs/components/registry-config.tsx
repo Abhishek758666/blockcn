@@ -1,15 +1,10 @@
-import { providers, providerRegistry, type Provider } from "@/lib/editor-setup";
+import { registryConfig } from "@/lib/editor-setup";
 import { PRODUCTION_REGISTRY_URL, registryUrl } from "../../scripts/registry-host.mjs";
 
 /** The components.json entry for `@blockcn`. Staging deploys show that site's registry. */
 export function RegistryConfig() {
   const registry = registryUrl();
-  const registries: Record<string, string> = { "@blockcn": registry + "/{style}/{name}.json" };
-  for (const provider of Object.keys(providers) as Provider[]) {
-    const { namespace, url } = providerRegistry(registry, provider);
-    registries[namespace] = url;
-  }
-  const code = JSON.stringify({ registries }, null, 2);
+  const code = registryConfig(registry);
 
   return (
     <figure className="not-prose my-4">

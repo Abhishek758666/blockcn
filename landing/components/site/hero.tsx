@@ -2,13 +2,11 @@
 
 import * as React from "react"
 import { BorderBeam } from "border-beam"
-import { ArrowRight, Check, ChevronRight, Copy, Sparkles } from "lucide-react"
+import { ArrowRight, ChevronRight } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/site/button"
 import { hero } from "@/lib/content"
-import { installCommand, REGISTRY_CONFIG } from "@/lib/registry"
-import { DOCS_URL } from "@/lib/site"
 import { AppMockup } from "./app-mockup"
 import { GlowBackdrop } from "./glow-backdrop"
 
@@ -34,73 +32,6 @@ function rise(delay: number) {
     animate: { opacity: 1, y: 0, filter: "blur(0px)" },
     transition: { duration: 0.9, delay, ease },
   }
-}
-
-const command = installCommand("editor")
-const agentPrompt = `Install Blockcn in this React project using the setup guide at ${DOCS_URL}.md.
-
-Check the framework, package manager, Tailwind CSS v4, and the @/* alias for src/*. Preserve existing code and configuration. If shadcn isn't initialized, run npx shadcn@latest init using the project's package manager.
-
-Merge this entry into components.json, keeping existing registries:
-${REGISTRY_CONFIG}
-
-For a fresh install, run ${command}. If Blockcn already exists, reuse it and preserve local changes.
-
-Render <BlockEditor /> from "@/components/block-editor" on the requested page or a new /editor route. Run the project's type checks and tests, verify that typing / opens the slash menu, and tell me where to try the editor.`
-
-function HeroInstall() {
-  const [copied, setCopied] = React.useState<"command" | "prompt" | null>(null)
-  const [manual, setManual] = React.useState("")
-  const timer = React.useRef(0)
-  React.useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  async function copy(kind: "command" | "prompt") {
-    const value = kind === "command" ? command : agentPrompt
-    window.clearTimeout(timer.current)
-    try {
-      await navigator.clipboard.writeText(value)
-      setManual("")
-      setCopied(kind)
-      timer.current = window.setTimeout(() => setCopied(null), 1800)
-    } catch {
-      setCopied(null)
-      setManual(value)
-    }
-  }
-
-  return (
-    <div className="relative z-10 mx-auto mt-7 w-fit max-w-[calc(100%-40px)] rounded-2xl border border-border bg-card/95 p-1.5 text-foreground shadow-sm backdrop-blur-md">
-      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-        <button
-          type="button"
-          aria-label="Copy install command"
-          title="Copy install command"
-          onClick={() => copy("command")}
-          className="flex min-w-0 cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-2.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <code className="text-left text-[12px] tracking-tight [overflow-wrap:anywhere] sm:text-[13px]">
-            <span aria-hidden className="mr-2 text-muted-foreground">$</span>{command}
-          </code>
-          {copied === "command" ? <Check aria-hidden className="size-4 shrink-0" /> : <Copy aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
-        </button>
-        <button
-          type="button"
-          onClick={() => copy("prompt")}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-[13px] font-medium text-background hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {copied === "prompt" ? <Check aria-hidden className="size-4" /> : <Sparkles aria-hidden className="size-4" />}
-          {copied === "prompt" ? "Prompt copied" : "Copy AI prompt"}
-        </button>
-      </div>
-      <span role="status" className="sr-only">{copied && (copied === "prompt" ? "AI prompt copied" : "Install command copied")}</span>
-      {manual && (
-        <label className="block max-w-md p-2 text-sm">
-          Copy the selected text manually.
-          <textarea readOnly autoFocus onFocus={(event) => event.target.select()} value={manual} className="mt-2 block h-28 w-full rounded-lg bg-muted p-2 font-mono text-xs" />
-        </label>
-      )}
-    </div>
-  )
 }
 
 /** Rounded hero plate with a top-center notch the floating nav sits in. */
@@ -374,11 +305,9 @@ export function Hero() {
           </motion.div>
         </div>
 
-        <HeroInstall />
-
         <div
           ref={editorRef}
-          className="relative z-10 mx-auto mt-7 h-[560px] w-[1360px] max-w-[calc(100%-160px)] overflow-hidden max-lg:h-[500px] max-lg:max-w-[calc(100%-96px)] max-md:h-[420px] max-md:max-w-[calc(100%-56px)]"
+          className="relative z-10 mx-auto mt-[66px] h-[560px] w-[1120px] max-w-[calc(100%-160px)] overflow-hidden max-lg:mt-14 max-lg:h-[500px] max-lg:max-w-[calc(100%-96px)] max-md:mt-10 max-md:h-[420px] max-md:max-w-[calc(100%-56px)]"
         >
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 180 }}

@@ -2,6 +2,48 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { DEFAULT_EDITOR_CONTENT } from "@/components/editor/useEditor";
 
+const paragraph = (text: string): JSONContent => ({
+  type: "paragraph",
+  content: [{ type: "text", text }],
+});
+
+const listItem = (text: string): JSONContent => ({
+  type: "listItem",
+  content: [paragraph(text)],
+});
+
+/** A short document that works with every combination of docs add-ons. */
+export const PREVIEW_CONTENT: JSONContent = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Welcome to Blockcn" }] },
+    paragraph("This page is yours to edit. Try changing the title or adding a few notes."),
+    {
+      type: "callout",
+      attrs: { emoji: "💡", color: "yellow" },
+      content: [paragraph("Type / on an empty line to insert a block.")],
+    },
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Try it out" }] },
+    {
+      type: "bulletList",
+      content: [
+        listItem("Select a few words to format them."),
+        listItem("Drag a block by its handle to move it."),
+      ],
+    },
+    paragraph("Start a plan for your next project."),
+    {
+      type: "orderedList",
+      content: [listItem("Write down your goal."), listItem("Choose one small step to take today.")],
+    },
+    {
+      type: "callout",
+      attrs: { emoji: "✏️", color: "blue" },
+      content: [paragraph("Click the icon to change it.")],
+    },
+  ],
+};
+
 /** The playground's cover image, served from `public/`. */
 export const DEMO_COVER_SRC = `${import.meta.env.BASE_URL}og.webp`;
 

@@ -11,7 +11,7 @@ const HeroEditor = dynamic(
     loading: () => (
       <div className="flex h-full flex-col" aria-busy="true" aria-label="Loading the Blockcn editor">
         <div className="flex min-h-0 flex-1 p-[10px] ps-0 max-lg:ps-[10px]">
-          <div className="hidden w-[20.52%] min-w-[232px] shrink-0 flex-col gap-2 px-4 pt-5 lg:flex">
+          <div className="hidden w-[184px] shrink-0 flex-col gap-2 px-4 pt-5 lg:flex">
             <span className="h-4 w-28 rounded bg-muted" />
             <span className="mt-4 h-3 w-16 rounded bg-muted" />
             <span className="h-3.5 w-24 rounded bg-muted/80" />

@@ -3,7 +3,6 @@ const verify = "Run the project's relevant type checks and tests. Verify the res
 
 const tasks: Record<string, string> = {
   "agents": "Review how a coding agent should work on this project's Blockcn editor. Identify the relevant source files, documentation and verification commands.",
-  "demo": "Help me run the Blockcn playground locally and identify which demo features require a server. Keep demo-only code separate from my app.",
   "content": "Load existing Tiptap JSON and persist edits with useAutosave. Handle failed saves and switching documents without losing pending edits.",
   "basic": "Wire up a basic Blockcn editor with createBlockcnEditor, useEditor, Editor.Frame, Content, Chrome and Outline. Keep browser-only imports out of server rendering.",
   "theming": "Adapt Blockcn to my existing light and dark theme with scoped --blockcn-* variables and editor classes.",
@@ -73,8 +72,15 @@ export function installerPrompt(setup: Setup) {
     has("ai") && `Connect /api/ai to a streaming backend. Keep provider keys on the server. See ${docs}/ai.md`,
     has("media") && `Use uploadFile with the app's storage for permanent uploads. Report if uploads are temporary. See ${docs}/blocks.md`,
     has("collaboration") && `The local WebSocket URL and example room are for development. Use authenticated rooms for deployment. Verify sync and read-only behavior. See ${docs}/collaboration.md`,
+    has("mentions") && `Connect fetchMentions to the app's directory. See ${docs}/recipes/mentions.md`,
+    has("pages") && `Use the app's page search and navigation. See ${docs}/page-links.md`,
+    has("linkPreview") && `Use an approved metadata service for rich previews. See ${docs}/link-preview.md`,
+    (has("comments") || has("versions") || has("suggestions")) && "Use the signed-in user's identity in place of the demo author.",
+    has("comments") && `Verify threads survive reload with the configured store or shared room. See ${docs}/comments.md`,
+    has("suggestions") && `Test accepting and rejecting a suggestion. See ${docs}/suggestions.md`,
+    has("versions") && `Replace the temporary version store with durable per-document storage. Verify snapshot restore. See ${docs}/versions.md`,
     body && "Starter body for src/components/block-editor-body.tsx:\n" + body,
-    `Mount the editor in the appropriate route. Example for ${route}:\n${page}`,
+    `Mount the editor on the requested route. Preserve existing page content. Example for ${route}:\n${page}`,
     verify + " Check that typing / shows the slash menu and exercise the requested features.",
     `Documentation: ${docs}.md`,
   ].filter(Boolean).join("\n\n");

@@ -319,7 +319,8 @@
 
 @utility container-xl {
   width: 100%;
-  max-width: calc(var(--container-7xl) + 3rem);
+  /* 1120px of content plus the two 1.5rem gutters. */
+  max-width: calc(1120px + 3rem);
   margin-inline: auto;
   padding-inline: 1.5rem;
 }

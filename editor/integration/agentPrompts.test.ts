@@ -16,6 +16,12 @@ describe("agent prompts", () => {
     else expect(prompt).not.toContain("recipe to my project");
   });
 
+  it("disables Yjs garbage collection only for shared version history", () => {
+    expect(editorBody(["collaboration", "versions"])).toContain("gc: false");
+    expect(editorBody(["collaboration"])).not.toContain("gc: false");
+    expect(editorBody(["versions"])).not.toContain("useCollaboration");
+  });
+
   it("keeps reference reviews read-only", () => {
     expect(guidePrompt("api-reference", "API", "", docs)).toContain("Do not modify files");
   });
@@ -23,12 +29,12 @@ describe("agent prompts", () => {
   it("uses the displayed configuration and limits backend instructions to selected features", () => {
     const setup = {
       framework: "Vite", manager: "npm", provider: "React Aria", selected: features,
-      command: "npx shadcn@latest add @blockcn-aria/kit", route: "src/App.tsx",
+      command: "npx shadcn@latest add @blockcn-aria/editor @blockcn-aria/all", route: "src/App.tsx",
       page: "<BlockEditor />", docs, body: editorBody(features.map(f => f.id)),
       registryJson: JSON.stringify({ registries: { "@blockcn-aria": "https://blockcn.dev/r/aria/{name}.json" } }),
     };
     const prompt = installerPrompt(setup);
-    for (const value of [setup.command, setup.body, setup.registryJson, setup.route, setup.page, "uploadFile", "authenticated rooms", "/api/ai"]) {
+    for (const value of [setup.command, setup.body, setup.registryJson, setup.route, setup.page, "uploadFile", "authenticated rooms", "/api/ai", "/versions.md", "/comments.md", "/suggestions.md"]) {
       expect(prompt).toContain(value);
     }
     const direct = installerPrompt({
@@ -36,6 +42,6 @@ describe("agent prompts", () => {
       registryJson: undefined, body: undefined,
     });
     expect(direct).toContain("core editor only");
-    expect(direct).not.toMatch(/@blockcn-aria|uploadFile|authenticated rooms|\/api\/ai/);
+    expect(direct).not.toMatch(/@blockcn-aria|uploadFile|authenticated rooms|\/api\/ai|versions\.md|comments\.md|suggestions\.md/);
   });
 });

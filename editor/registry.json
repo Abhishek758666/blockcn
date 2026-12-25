@@ -1782,7 +1782,7 @@
       "name": "kit",
       "type": "registry:block",
       "title": "Editor starter with add-ons",
-      "description": "The ready-to-render starter and all nine add-ons in the docs installer. Use the generated editor body to enable them.",
+      "description": "The ready-to-render starter with tables, media, math, columns, whiteboard, contents, export, Ask AI and collaboration. Use the generated editor body to enable them.",
       "files": [],
       "registryDependencies": [
         "https://blockcn.dev/r/editor.json",

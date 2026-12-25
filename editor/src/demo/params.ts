@@ -67,6 +67,7 @@ export interface DemoParams {
   dir?: "rtl";
   /** Absent for English. */
   lang?: Exclude<DemoLang, "en">;
+  embedded: boolean;
   readOnly: boolean;
   room: string | null;
   seed: boolean;
@@ -76,6 +77,7 @@ export function readDemoParams(search: string): DemoParams {
   const params = new URLSearchParams(search);
   return {
     addons: readAddons(search),
+    embedded: params.get("embed") === "1",
     dir: params.get("dir") === "rtl" ? "rtl" : undefined,
     lang: readLang(search),
     readOnly: params.get("readonly") === "1",

@@ -2,6 +2,8 @@
 
 A Notion-style block editor for React, built on Tiptap and distributed as a [shadcn](https://ui.shadcn.com) registry. `shadcn add` copies the source into your project, so you own and can change every file. There is no npm package.
 
+For coding agents, use the [Blockcn skill](docs/public/skills/blockcn/SKILL.md), [Markdown guide index](https://docs.blockcn.dev/llms.txt) or [project-specific install prompt](https://docs.blockcn.dev/docs/agents).
+
 Register the registry once in your `components.json`:
 
 ```json
@@ -12,7 +14,9 @@ Register the registry once in your `components.json`:
 }
 ```
 
-Then add the editor, or the editor and every add-on:
+For a ready-to-render React component, run `npx shadcn@latest add @blockcn/editor` and mount `BlockEditor` from `@/components/block-editor`. Include `@blockcn/all` in the same command if you also need all add-on sources.
+
+For a custom composition, choose the shell alone or the shell with all add-ons.
 
 ```bash
 npx shadcn@latest add @blockcn/editor-shell

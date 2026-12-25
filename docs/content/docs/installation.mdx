@@ -73,11 +73,11 @@ Add the `@blockcn` namespace to `components.json` once, so `shadcn add @blockcn/
 
 Merge the entries into `registries` and keep your existing settings. The guides use `@blockcn`. To choose the provider explicitly, use its alias for any item.
 
-| Provider | Starter with all nine installer add-ons |
+| Provider | Starter with every React add-on |
 | --- | --- |
-| Base UI | `pnpm dlx shadcn@latest add @blockcn-base/kit` |
-| Radix | `pnpm dlx shadcn@latest add @blockcn-radix/kit` |
-| React Aria | `pnpm dlx shadcn@latest add @blockcn-aria/kit` |
+| Base UI | `pnpm dlx shadcn@latest add @blockcn-base/editor @blockcn-base/all` |
+| Radix | `pnpm dlx shadcn@latest add @blockcn-radix/editor @blockcn-radix/all` |
+| React Aria | `pnpm dlx shadcn@latest add @blockcn-aria/editor @blockcn-aria/all` |
 
 `{style}` is filled in from the `style` in your `components.json`, so you get the build written for your component library:
 
@@ -141,6 +141,8 @@ One command installs the editor and every add-on in the table below, except `edi
 ```npm
 npx shadcn@latest add @blockcn/all
 ```
+
+The `all` item includes the shell. Add `@blockcn/editor` in the same command if you also want the starter component. Installing the files leaves registration to your editor body. The [installer](/docs) generates that code for the selected add-ons.
 
 Or add a single feature:
 

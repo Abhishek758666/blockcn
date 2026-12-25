@@ -6,6 +6,9 @@ import { Check, ChevronDown, Copy, FileCode, Puzzle } from "../../editor/src/com
 import { useEffect, useState, type ReactNode } from "react";
 import { editorBody, features, installItems, providers, providerRegistry, registryConfig, type Provider } from "@/lib/editor-setup";
 
+const allAddonIds = features.map(feature => feature.id);
+const addonCheckbox = "size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-fd-foreground/25 bg-fd-background checked:border-fd-primary checked:bg-fd-primary checked:before:block checked:before:ms-[5px] checked:before:mt-[1px] checked:before:h-[10px] checked:before:w-1 checked:before:rotate-45 checked:before:border-e-2 checked:before:border-b-2 checked:before:border-white forced-colors:appearance-auto indeterminate:border-fd-primary indeterminate:bg-fd-primary indeterminate:before:block indeterminate:before:mx-auto indeterminate:before:h-0.5 indeterminate:before:w-2 indeterminate:before:bg-white";
+
 const runners = { pnpm: "pnpm dlx", npm: "npx", yarn: "yarn dlx", bun: "bunx" };
 const pages = {
   "Next.js": "src/app/page.tsx",
@@ -57,7 +60,7 @@ function Snippet({ title, code, children }: { title?: string; code: string; chil
         ) : children}
         <CopyButton code={code} />
       </div>
-      <pre tabIndex={0} className="max-h-96 overflow-auto p-4 font-mono text-[13px] leading-[1.7]">
+      <pre tabIndex={0} className="max-h-96 overflow-auto p-4 font-mono text-xs leading-[1.7]">
         <code>{title ? <Source code={code} /> : (
           <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
             <span aria-hidden className="select-none text-fd-primary">$ </span>{code}
@@ -107,7 +110,8 @@ export function EditorInstaller({ registry, docs }: { registry: string; docs: st
   const { namespace, url } = providerRegistry(registry, provider);
   const registryJson = registryConfig(registry, provider);
   const [expanded, setExpanded] = useState(false);
-  const [ids, setIds] = useState<string[]>([]);
+  const [ids, setIds] = useState<string[]>(allAddonIds);
+  const allSelected = ids.length === allAddonIds.length;
   const selected = features.filter(f => ids.includes(f.id));
   const items = installItems(selected).map(item =>
     direct ? url.replace("{name}", item) : `${namespace}/${item}`
@@ -130,39 +134,9 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
   const selectStyle = "mt-1.5 h-10 w-full cursor-pointer appearance-none rounded-lg border border-fd-border bg-fd-card ps-3 pe-8 text-sm font-normal shadow-xs focus-visible:outline-fd-primary";
   return (
     <div id="editor-setup" className="not-prose @container my-4 scroll-mt-24 text-sm leading-6 [&_a]:underline [&_a]:underline-offset-4">
-      <div className="grid grid-cols-1 gap-5 @min-[38rem]:grid-cols-[17rem_minmax(0,1fr)] @min-[46rem]:grid-cols-[19rem_minmax(0,1fr)] @min-[46rem]:gap-6">
-        <aside aria-label="Editor add-ons" className="min-w-0 border-b border-fd-border pb-3 @min-[38rem]:border-e @min-[38rem]:border-b-0 @min-[38rem]:pe-4">
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-            className="flex w-full cursor-pointer items-center gap-2 px-1 py-1 font-medium @min-[38rem]:hidden">
-            <Puzzle size={16} /> Add-ons
-            <span className="ms-auto text-xs text-fd-muted-foreground">{ids.length} selected</span>
-            <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
-          </button>
-          <fieldset className={expanded ? "block" : "hidden @min-[38rem]:block"}>
-            <legend className="sr-only">Optional features</legend>
-            <div className="hidden items-center gap-2 font-semibold @min-[38rem]:flex">
-              <Puzzle size={16} /> Add-ons
-              <span className="ms-auto text-xs font-normal tabular-nums text-fd-muted-foreground">{ids.length}/{features.length}</span>
-            </div>
-            <div className="mb-1 flex gap-4 text-xs text-fd-muted-foreground">
-              <button type="button" disabled={ids.length === features.length} onClick={() => setIds(features.map(f => f.id))}
-                className="cursor-pointer py-2 hover:underline disabled:cursor-default disabled:opacity-50">Select all</button>
-              <button type="button" disabled={!ids.length} onClick={() => setIds([])}
-                className="cursor-pointer py-2 hover:underline disabled:cursor-default disabled:opacity-50">Clear all</button>
-            </div>
-            <div className="grid grid-cols-2 gap-x-1 gap-y-1">
-              {features.map(({ id, label }) => (
-                <label key={id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md text-xs leading-4 hover:text-fd-primary has-checked:font-medium @min-[46rem]:text-[13px]">
-                  <input type="checkbox" className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-fd-foreground/25 bg-fd-background checked:border-fd-primary checked:bg-fd-primary checked:before:block checked:before:ms-[5px] checked:before:mt-[1px] checked:before:h-[10px] checked:before:w-1 checked:before:rotate-45 checked:before:border-e-2 checked:before:border-b-2 checked:before:border-white forced-colors:appearance-auto" checked={ids.includes(id)}
-                    onChange={e => setIds(e.target.checked ? [...ids, id] : ids.filter(x => x !== id))} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </aside>
-        <div className="@container/main min-w-0 space-y-4">
-          <div className="grid gap-3 @min-[20rem]/main:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 @min-[38rem]:grid-cols-[minmax(0,1fr)_19rem] @min-[41rem]:grid-cols-[minmax(0,1fr)_22.5rem] @min-[48rem]:grid-cols-[minmax(0,1fr)_25rem] @min-[48rem]:gap-6">
+        <aside aria-label="Editor configuration" className="min-w-0 border-b border-fd-border pb-3 @min-[38rem]:border-s @min-[38rem]:border-b-0 @min-[38rem]:ps-4">
+          <div className="grid gap-3 @min-[19rem]:grid-cols-2">
             <label className="relative min-w-0 font-semibold">Framework
               <select className={selectStyle} value={framework} onChange={e => setFramework(e.target.value as keyof typeof pages)}>
                 {Object.keys(pages).map(x => <option key={x} value={x}>{x === "Vite" ? "React (Vite)" : x}</option>)}
@@ -176,14 +150,55 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
               <ChevronDown className="pointer-events-none absolute end-2 bottom-2" />
             </label>
           </div>
-          <p className="-mt-2 text-xs leading-5 text-fd-muted-foreground">
+          <p className="mt-2 text-xs leading-5 text-fd-muted-foreground">
             Match your components.json style. Use Radix for new-york or default.<br />
             Requires Tailwind v4 and <code>@/*</code> mapped to <code>src/*</code>.{" "}
             <a href="/docs/installation#prepare-the-project" className="text-fd-foreground">Set up a project</a>
           </p>
-          {framework === "Vite" && <p>Include <code>"node"</code> alongside <code>"vite/client"</code> in compilerOptions.types in tsconfig.app.json.</p>}
-          {framework === "React Router" && <p>Use your registered home route file. The example assumes your app directory is src/.</p>}
-          <section className="space-y-2 border-t border-fd-border pt-4">
+          {framework === "Vite" && <p className="mt-2 text-xs leading-5 text-fd-muted-foreground">Include <code>"node"</code> alongside <code>"vite/client"</code> in compilerOptions.types in tsconfig.app.json.</p>}
+          {framework === "React Router" && <p className="mt-2 text-xs leading-5 text-fd-muted-foreground">Use your registered home route file. The example assumes your app directory is src/.</p>}
+          <hr className="my-4 border-fd-border" />
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+            className="flex w-full cursor-pointer items-center gap-2 px-1 py-1 font-medium @min-[38rem]:hidden">
+            <Puzzle size={16} /> Add-ons
+            <span className="ms-auto text-xs text-fd-muted-foreground">{ids.length} selected</span>
+            <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
+          </button>
+          <fieldset className={expanded ? "min-w-0" : "hidden min-w-0 @min-[38rem]:block"}>
+            <legend className="sr-only">Optional features</legend>
+            <div className="hidden items-center gap-2 font-semibold @min-[38rem]:flex">
+              <Puzzle size={16} /> Add-ons
+              <span className="ms-auto text-xs font-normal tabular-nums text-fd-muted-foreground">{ids.length}/{features.length}</span>
+            </div>
+            <div className="mb-1 flex items-center justify-between gap-4 text-xs">
+              <label className="flex cursor-pointer items-center gap-2 py-2 font-medium">
+                <input type="checkbox" className={addonCheckbox} checked={allSelected}
+                  ref={input => { if (input) input.indeterminate = ids.length > 0 && !allSelected; }}
+                  onChange={event => setIds(event.target.checked ? allAddonIds : [])} />
+                Select all
+              </label>
+              <button type="button" disabled={!ids.length} onClick={() => setIds([])}
+                className="cursor-pointer py-2 text-fd-muted-foreground transition-colors enabled:hover:text-red-600 dark:enabled:hover:text-red-400 disabled:cursor-default disabled:opacity-50">
+                Clear all
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1 @min-[41rem]:grid-cols-3">
+              {features.map(({ id, label }) => (
+                <label key={id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md text-xs leading-4 hover:text-fd-primary has-checked:font-medium">
+                  <input type="checkbox" className={addonCheckbox} checked={ids.includes(id)}
+                    onChange={e => setIds(e.target.checked ? [...ids, id] : ids.filter(x => x !== id))} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-fd-muted-foreground">
+              Uncheck any add-ons you don’t need, or clear all to install just the core editor.
+              Your command and AI prompt update automatically.
+            </p>
+          </fieldset>
+        </aside>
+        <div className="min-w-0 space-y-4 @min-[38rem]:order-first">
+          <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id="agent-install" className="scroll-mt-24 font-semibold">Install with a coding agent</h3>
               <PromptButton prompt={prompt} />
@@ -206,7 +221,7 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
           </div>
           {!direct && (
             <div className="flex items-start justify-between gap-2">
-              <details className="min-w-0 flex-1 text-xs">
+              <details open className="min-w-0 flex-1 text-xs">
                 <summary className="cursor-pointer py-1.5">Merge registries into <code>components.json</code></summary>
                 <pre className="mt-2 whitespace-pre-wrap font-mono leading-5 [overflow-wrap:anywhere]"><code>{registryJson}</code></pre>
               </details>

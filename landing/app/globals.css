@@ -453,3 +453,19 @@ html:not(.dark) [data-beam][data-fading] [data-beam-bloom] {
     transition-duration: 0.001ms !important;
   }
 }
+
+.install-panel {
+  color-scheme: dark;
+  --foreground: var(--ink-foreground);
+  --background: var(--ink);
+  --muted-foreground: #a9a9a6;
+  --border: rgb(255 255 255 / 13%);
+  --panel: rgb(255 255 255 / 5%);
+  --card: #30302e;
+}
+
+.install-prompt[data-beam][data-active]::before,
+.install-prompt[data-beam][data-active] > [data-beam-bloom] {
+  mask: radial-gradient(circle, black 0.75px, transparent 1px) 0 0 / 3px 3px,
+    radial-gradient(circle, black 0.5px, transparent 0.85px) 1.5px 1.5px / 3px 3px;
+}

@@ -7,7 +7,6 @@ import { Integrations } from "@/components/site/integrations"
 import { LogoStrip } from "@/components/site/logo-strip"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteNav } from "@/components/site/site-nav"
-import { Stats } from "@/components/site/stats"
 import { faqAnswerText, faqItems } from "@/lib/faq"
 import { getGithubStars } from "@/lib/github"
 
@@ -36,7 +35,6 @@ export default async function Home() {
         <LogoStrip />
         <Features />
         <Integrations />
-        <Stats />
         {/* <Customers /> */}
         <Faq />
         <Cta />

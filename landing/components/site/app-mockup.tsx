@@ -48,7 +48,7 @@ export function AppMockup({ className }: { className?: string }) {
     >
       <div
         id="demo"
-        className="editor-theme relative flex h-[760px] scroll-mt-24 flex-col overflow-hidden rounded-[20px] border border-black/[0.06] bg-[#f5f4f2] text-left dark:border-white/[0.07] dark:bg-[#151515] max-md:rounded-[18px] max-md:h-[620px]"
+        className="editor-theme relative flex h-[760px] scroll-mt-24 flex-col overflow-hidden rounded-[20px] border border-black/[0.06] bg-[#F5F4F2] text-left dark:border-white/[0.07] dark:bg-[#151515] max-md:rounded-[18px] max-md:h-[620px]"
       >
         <HeroEditor />
       </div>

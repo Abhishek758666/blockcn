@@ -30,7 +30,7 @@ export function PromptButton({ prompt }: { prompt: string }) {
     <>
       <BorderBeam size="line" className="prompt-beam inline-flex shrink-0 rounded-lg">
         <button type="button" onClick={copy} aria-live="polite"
-          className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-fd-border bg-fd-card px-3 text-[13px] font-medium hover:bg-fd-muted">
+          className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-fd-border bg-fd-card px-3 text-xs font-medium hover:bg-fd-muted">
           {done ? <Check size={16} className="text-emerald-600" /> : <Sparkles size={16} className="text-fd-primary" />}
           {done ? "Prompt copied" : "Copy prompt"}
         </button>

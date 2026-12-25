@@ -17,7 +17,7 @@ import { socialImage, getPageMarkdownUrl, gitConfig, siteUrl } from '@/lib/share
 
 // Quiet page actions: no fill or outline until hovered.
 const subtleButton =
-  'h-8 rounded-lg border-transparent bg-transparent px-2.5 text-[0.8125rem] font-normal text-fd-muted-foreground hover:bg-fd-accent/70 hover:text-fd-foreground data-[popup-open]:bg-fd-accent/70';
+  'h-8 rounded-lg border-transparent bg-transparent px-2.5 text-xs font-normal text-fd-muted-foreground hover:bg-fd-accent/70 hover:text-fd-foreground data-[popup-open]:bg-fd-accent/70';
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -59,16 +59,16 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <header className={installer ? 'flex flex-col gap-4' : 'space-y-1.5'}>
+      <header className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <DocsTitle className={installer ? undefined : 'text-2xl tracking-tight'}>{page.data.title}</DocsTitle>
+          <DocsTitle>{page.data.title}</DocsTitle>
           {!installer && (
             <PromptButton prompt={guidePrompt(
               page.slugs.join('/'), page.data.title, page.data.description ?? '', siteUrl + page.url + '.md',
             )} />
           )}
         </div>
-        <DocsDescription className={installer ? 'mb-0' : 'mb-0 text-sm leading-6'}>
+        <DocsDescription className="mb-0">
           {page.data.description}
         </DocsDescription>
       </header>

@@ -19,7 +19,6 @@ import {
   type ImportReport,
 } from "../../lib/export/importPreview";
 import { documentTitle, serializeHtmlBody, slugifyFilename } from "../../lib/export/serialize";
-import { snapshotEditorDocument } from "../../lib/export/snapshotEditor";
 import { editorDirection } from "../../editor-core/direction";
 
 export type UseExportOptions = ExportHandlers;
@@ -49,6 +48,8 @@ async function visualHtml(editor: Editor, title: string, lang?: string): Promise
   const root = editor.view?.dom;
   if (!root?.isConnected) return null;
   try {
+    const { snapshotEditorDocument } = await import("../../lib/export/snapshotEditor");
+    if (editor.isDestroyed || !root.isConnected) return null;
     return await snapshotEditorDocument(root, {
       title,
       dir: editorDirection(editor),

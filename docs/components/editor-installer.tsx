@@ -2,8 +2,8 @@
 
 import { ScrollArea } from "../../editor/src/components/ui-base/scroll-area";
 import { PromptButton } from "./prompt-button";
-import { installerPrompt } from "@/lib/agent-prompts";
-import { Check, ChevronDown, Copy, Puzzle } from "../../editor/src/components/editor/icons";
+import { guidePrompt, installerPrompt } from "@/lib/agent-prompts";
+import { AlertCircle, Info, Check, ChevronDown, Copy, Puzzle } from "../../editor/src/components/editor/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { editorBody, features, installItems, providers, providerRegistry, type Provider } from "@/lib/editor-setup";
 
@@ -125,6 +125,40 @@ export function Preview({ addons = "" }: { addons?: string }) {
   );
 }
 
+function BackendNotice({ ids, docs }: { ids: string[]; docs: string }) {
+  const list = new Intl.ListFormat("en");
+  const required = list.format(features
+    .filter(({ id }) => (id === "ai" || id === "collaboration") && ids.includes(id))
+    .map(({ label }) => label));
+  const optional = list.format([
+    ...(ids.includes("media") ? ["save uploads"] : []),
+    ...(ids.includes("versions") ? ["keep version history"] : []),
+    ...(ids.includes("linkPreview") ? ["show rich link previews"] : []),
+  ]);
+  const prompt = [
+    guidePrompt("backend", "Backend", "", `${docs}/backend.md`),
+    required && `Connect the server for ${required}.`,
+    optional && `Reuse existing services where available to ${optional}.`,
+    "Skip unrelated endpoints. Explain how to start the server and test each connection.",
+  ].filter(Boolean).join("\n");
+  const Icon = required ? AlertCircle : Info;
+
+  return (
+    <div role="status" aria-atomic="true">
+      {(required || optional) && (
+        <div className="mb-3 flex items-start gap-2 rounded-xl border border-yellow-300 bg-yellow-100 p-3 text-xs leading-5 text-yellow-900 dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-200">
+          <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <p>
+            {required && <><strong>Set up a server for {required}.</strong>{" "}</>}
+            {optional && <>You can {required && "also "}use a server to {optional}.{" "}</>}
+            <PromptButton prompt={prompt} textOnly /> or <a href="/docs/backend">manual setup guide</a>.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function EditorInstaller({ registry, docs }: { registry: string; docs: string }) {
   const [framework, setFramework] = useState<keyof typeof pages>("Next.js");
   const [manager, setManager] = useState<keyof typeof runners>("pnpm");
@@ -168,6 +202,7 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
   const selectStyle = "mt-1.5 h-10 w-full cursor-pointer appearance-none rounded-lg border border-fd-border bg-fd-card ps-3 pe-8 text-sm font-normal shadow-xs focus-visible:outline-fd-primary";
   return (
     <div id="editor-setup" className="not-prose @container my-4 scroll-mt-24 text-sm leading-6 [&_a]:underline [&_a]:underline-offset-4">
+      <BackendNotice ids={ids} docs={docs} />
       <div className="grid grid-cols-1 gap-5 @min-[48rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[48rem]:gap-6">
         <aside aria-label="Editor configuration" className="min-w-0 border-b border-fd-border pb-3 @min-[48rem]:border-b-0">
           <div className="grid gap-3 @min-[19rem]:grid-cols-2">
@@ -224,83 +259,85 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
             </fieldset>
           </div>
         </aside>
-        <div className="w-full min-w-0 self-start rounded-2xl border border-fd-border bg-fd-card px-3 pb-4 text-fd-foreground sm:px-4">
-          <div role="tablist" aria-label="Installation method" className="flex gap-3 border-b border-fd-border text-xs @min-[56rem]:gap-5 @min-[56rem]:text-sm">
-            {[["agent-install", "Coding agent"], ["manual-install", "Manual installation"]].map(([id, label]) => (
-              <button key={id} id={id} type="button" role="tab" aria-selected={method === id}
-                aria-controls={id + "-panel"} tabIndex={method === id ? 0 : -1}
-                onClick={() => {
-                  setMethod(id);
-                  if (["#agent-install", "#manual-install"].includes(location.hash)) {
-                    history.replaceState(history.state, "", "#" + id);
-                  }
-                }}
-                onKeyDown={event => {
-                  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-                  event.preventDefault();
-                  const first = event.key === "Home" || (event.key !== "End" && id === "manual-install");
-                  const tab = document.getElementById(first ? "agent-install" : "manual-install");
-                  tab?.focus();
-                  tab?.click();
-                }}
-                className="-mb-px cursor-pointer scroll-mt-24 border-b-2 border-transparent py-4 font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground aria-selected:border-fd-foreground aria-selected:text-fd-foreground">
-                {label}
-              </button>
-            ))}
-          </div>
-          <section role="tabpanel" id="agent-install-panel" aria-labelledby="agent-install" hidden={method !== "agent-install"} className="space-y-3 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <a href="/docs/agents" className="text-xs">Agent guide</a>
-              <PromptButton prompt={prompt} />
+        <div className="min-w-0 self-start">
+          <div className="rounded-2xl border border-fd-border bg-fd-card px-3 pb-4 text-fd-foreground sm:px-4">
+            <div role="tablist" aria-label="Installation method" className="flex gap-3 border-b border-fd-border text-xs @min-[56rem]:gap-5 @min-[56rem]:text-sm">
+              {[["agent-install", "Coding agent"], ["manual-install", "Manual installation"]].map(([id, label]) => (
+                <button key={id} id={id} type="button" role="tab" aria-selected={method === id}
+                  aria-controls={id + "-panel"} tabIndex={method === id ? 0 : -1}
+                  onClick={() => {
+                    setMethod(id);
+                    if (["#agent-install", "#manual-install"].includes(location.hash)) {
+                      history.replaceState(history.state, "", "#" + id);
+                    }
+                  }}
+                  onKeyDown={event => {
+                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                    event.preventDefault();
+                    const first = event.key === "Home" || (event.key !== "End" && id === "manual-install");
+                    const tab = document.getElementById(first ? "agent-install" : "manual-install");
+                    tab?.focus();
+                    tab?.click();
+                  }}
+                  className="-mb-px cursor-pointer scroll-mt-24 border-b-2 border-transparent py-4 font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground aria-selected:border-fd-foreground aria-selected:text-fd-foreground">
+                  {label}
+                </button>
+              ))}
             </div>
-            <div className="rounded-xl border border-fd-border bg-fd-muted/50 p-4">
-              <div id="installer-prompt" className="font-mono text-xs leading-[1.7] [overflow-wrap:anywhere]">
-                {promptOpen ? (
-                  <ScrollArea className="h-96 [&_[data-slot=scroll-area-thumb]]:bg-fd-muted-foreground/50">
-                    <pre className="whitespace-pre-wrap pe-4">{prompt}</pre>
-                  </ScrollArea>
-                ) : (
-                  <pre className="line-clamp-4 whitespace-pre-wrap">{prompt.slice(0, 240)}…</pre>
-                )}
+            <section role="tabpanel" id="agent-install-panel" aria-labelledby="agent-install" hidden={method !== "agent-install"} className="space-y-3 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <a href="/docs/agents" className="text-xs">Agent guide</a>
+                <PromptButton prompt={prompt} />
               </div>
-              <button type="button" aria-expanded={promptOpen} aria-controls="installer-prompt"
-                onClick={() => setPromptOpen(!promptOpen)}
-                className="mt-2 flex cursor-pointer items-center gap-1 text-xs font-medium hover:underline">
-                {promptOpen ? "Show less" : "Read more"}
-                <ChevronDown size={14} className={promptOpen ? "rotate-180" : ""} />
-              </button>
-            </div>
-          </section>
-          <section role="tabpanel" id="manual-install-panel" aria-labelledby="manual-install" hidden={method !== "manual-install"} className="space-y-4 pt-4">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-fd-muted-foreground">
-              <input type="checkbox" checked={direct} onChange={e => setDirect(e.target.checked)} className="accent-fd-primary" />
-              Use direct URLs
-            </label>
-            <ol className="list-inside list-decimal space-y-4 ps-0 marker:font-semibold">
-              {!direct && (
+              <div className="rounded-xl border border-fd-border bg-fd-muted/50 p-4">
+                <div id="installer-prompt" className="font-mono text-xs leading-[1.7] [overflow-wrap:anywhere]">
+                  {promptOpen ? (
+                    <ScrollArea className="h-96 [&_[data-slot=scroll-area-thumb]]:bg-fd-muted-foreground/50">
+                      <pre className="whitespace-pre-wrap pe-4">{prompt}</pre>
+                    </ScrollArea>
+                  ) : (
+                    <pre className="line-clamp-4 whitespace-pre-wrap">{prompt.slice(0, 240)}…</pre>
+                  )}
+                </div>
+                <button type="button" aria-expanded={promptOpen} aria-controls="installer-prompt"
+                  onClick={() => setPromptOpen(!promptOpen)}
+                  className="mt-2 flex cursor-pointer items-center gap-1 text-xs font-medium hover:underline">
+                  {promptOpen ? "Show less" : "Read more"}
+                  <ChevronDown size={14} className={promptOpen ? "rotate-180" : ""} />
+                </button>
+              </div>
+            </section>
+            <section role="tabpanel" id="manual-install-panel" aria-labelledby="manual-install" hidden={method !== "manual-install"} className="space-y-4 pt-4">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-fd-muted-foreground">
+                <input type="checkbox" checked={direct} onChange={e => setDirect(e.target.checked)} className="accent-fd-primary" />
+                Use direct URLs
+              </label>
+              <ol className="list-inside list-decimal space-y-4 ps-0 marker:font-semibold">
+                {!direct && (
+                  <li className="space-y-2">
+                    <h3 className="inline font-semibold">Add the registries</h3>
+                    <p className="mt-2 text-xs text-fd-muted-foreground">Add these code into <code>components.json</code>.</p>
+                    <Snippet title="components.json" code={registryJson} wrap collapsible defaultOpen={false} />
+                  </li>
+                )}
                 <li className="space-y-2">
-                  <h3 className="inline font-semibold">Add the registries</h3>
-                  <p className="mt-2 text-xs text-fd-muted-foreground">Add these code into <code>components.json</code>.</p>
-                  <Snippet title="components.json" code={registryJson} wrap collapsible defaultOpen={false} />
+                  <h3 className="inline font-semibold">Install the editor</h3>
+                  <p className="mt-2 text-xs text-fd-muted-foreground">Choose your package manager and run this command in your project root.</p>
+                  <Snippet key={provider + ids.join()} code={install}>
+                    <div role="group" aria-label="Package manager" className="flex flex-wrap gap-x-3">
+                      {Object.keys(runners).map(name => (
+                        <button key={name} type="button" aria-pressed={manager === name}
+                          onClick={() => setManager(name as keyof typeof runners)}
+                          className="h-11 cursor-pointer border-b-2 border-transparent font-medium text-fd-muted-foreground hover:text-fd-foreground aria-pressed:border-fd-primary aria-pressed:text-fd-foreground">
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  </Snippet>
                 </li>
-              )}
-              <li className="space-y-2">
-                <h3 className="inline font-semibold">Install the editor</h3>
-                <p className="mt-2 text-xs text-fd-muted-foreground">Choose your package manager and run this command in your project root.</p>
-                <Snippet key={provider + ids.join()} code={install}>
-                  <div role="group" aria-label="Package manager" className="flex flex-wrap gap-x-3">
-                    {Object.keys(runners).map(name => (
-                      <button key={name} type="button" aria-pressed={manager === name}
-                        onClick={() => setManager(name as keyof typeof runners)}
-                        className="h-11 cursor-pointer border-b-2 border-transparent font-medium text-fd-muted-foreground hover:text-fd-foreground aria-pressed:border-fd-primary aria-pressed:text-fd-foreground">
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                </Snippet>
-              </li>
-            </ol>
-          </section>
+              </ol>
+            </section>
+          </div>
         </div>
         <div className="col-span-full min-w-0 border-t border-fd-border pt-4">
           <details className="py-1">

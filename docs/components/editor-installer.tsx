@@ -118,7 +118,7 @@ export function Preview({ addons = "" }: { addons?: string }) {
         <button type="button" aria-expanded={open} onClick={() => { if (!open) setTheme(docsTheme()); setOpen(!open); }} className="cursor-pointer rounded-lg bg-fd-foreground px-4 py-2 font-medium text-fd-background">
           {open ? "Close preview" : "Try the editor"}
         </button>
-        <a className="underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={`${playground}/?addons=${encodeURIComponent(addons)}`}>Open playground ↗</a>
+        <a className="underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={playground}>Open playground ↗</a>
       </div>
       {open && <iframe loading="lazy" title="Blockcn playground" className="mt-4 h-[32rem] w-full rounded-xl border" src={url} />}
     </div>

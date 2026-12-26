@@ -148,11 +148,11 @@ function BackendNotice({ ids, docs }: { ids: string[]; docs: string }) {
       {(required || optional) && (
         <div className="mb-3 flex items-start gap-2 rounded-xl border border-yellow-300 bg-yellow-100 p-3 text-xs leading-5 text-yellow-900 dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-200">
           <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <p>
+          <div>
             {required && <><strong>Set up a server for {required}.</strong>{" "}</>}
             {optional && <>You can {required && "also "}use a server to {optional}.{" "}</>}
             <PromptButton prompt={prompt} textOnly /> or <a href="/docs/backend">manual setup guide</a>.
-          </p>
+          </div>
         </div>
       )}
     </div>
@@ -322,7 +322,6 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
                 )}
                 <li className="space-y-2">
                   <h3 className="inline font-semibold">Install the editor</h3>
-                  <p className="mt-2 text-xs text-fd-muted-foreground">Choose your package manager and run this command in your project root.</p>
                   <Snippet key={provider + ids.join()} code={install}>
                     <div role="group" aria-label="Package manager" className="flex flex-wrap gap-x-3">
                       {Object.keys(runners).map(name => (

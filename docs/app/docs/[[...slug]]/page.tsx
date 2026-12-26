@@ -39,11 +39,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   };
 
   const installer = page.slugs.length === 0;
-  // The interactive installer headings are outside the MDX heading index.
+  // The interactive installer is outside the MDX heading index.
   const toc = installer ? [
     { title: 'Editor setup', url: '#editor-setup', depth: 2 },
-    { title: 'Install with a coding agent', url: '#agent-install', depth: 2 },
-    { title: 'Install manually', url: '#manual-install', depth: 2 },
     ...page.data.toc,
   ] : page.data.toc;
   const showToc = toc.length > 1;

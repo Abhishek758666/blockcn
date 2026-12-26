@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
+@source "../../editor/src/components/ui-base/scroll-area.tsx";
 
 /* Fumadocs' search dialog uses `::highlight(fd-search)`, which Next's CSS parser
    doesn't recognize yet and warns about on every build. Skip generating it. */

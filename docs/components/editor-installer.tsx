@@ -1,10 +1,11 @@
 "use client";
 
+import { ScrollArea } from "../../editor/src/components/ui-base/scroll-area";
 import { PromptButton } from "./prompt-button";
 import { installerPrompt } from "@/lib/agent-prompts";
-import { Check, ChevronDown, Copy, FileCode, Puzzle } from "../../editor/src/components/editor/icons";
+import { Check, ChevronDown, Copy, Puzzle } from "../../editor/src/components/editor/icons";
 import { useEffect, useState, type ReactNode } from "react";
-import { editorBody, features, installItems, providers, providerRegistry, registryConfig, type Provider } from "@/lib/editor-setup";
+import { editorBody, features, installItems, providers, providerRegistry, type Provider } from "@/lib/editor-setup";
 
 const allAddonIds = features.map(feature => feature.id);
 const addonCheckbox = "size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-fd-foreground/25 bg-fd-background checked:border-fd-primary checked:bg-fd-primary checked:before:block checked:before:ms-[5px] checked:before:mt-[1px] checked:before:h-[10px] checked:before:w-1 checked:before:rotate-45 checked:before:border-e-2 checked:before:border-b-2 checked:before:border-white forced-colors:appearance-auto indeterminate:border-fd-primary indeterminate:bg-fd-primary indeterminate:before:block indeterminate:before:mx-auto indeterminate:before:h-0.5 indeterminate:before:w-2 indeterminate:before:bg-white";
@@ -48,31 +49,53 @@ function CopyButton({ code, label = "Copy" }: { code: string; label?: string }) 
   );
 }
 
-function Snippet({ title, code, children }: { title?: string; code: string; children?: ReactNode }) {
+function Snippet({ title, code, children, wrap = false, collapsible = false, defaultOpen = true }: {
+  title?: string; code: string; children?: ReactNode; wrap?: boolean; collapsible?: boolean; defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const showBody = !collapsible || open;
   return (
     <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-muted/50">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-fd-border px-3 text-xs">
-        {title ? (
-          <span className="flex min-w-0 items-center gap-2 font-mono text-fd-muted-foreground">
-            <FileCode size={16} className="shrink-0 text-fd-primary" />
+      <div className={`flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 text-xs ${showBody ? "border-b border-fd-border" : ""}`}>
+        {title && collapsible ? (
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+            className="flex min-w-0 cursor-pointer items-center gap-2 font-mono text-fd-muted-foreground">
             <span className="break-all">{title}</span>
-          </span>
+            <ChevronDown size={16} className={open ? "rotate-180" : ""} />
+          </button>
+        ) : title ? (
+          <span className="min-w-0 break-all font-mono text-fd-muted-foreground">{title}</span>
         ) : children}
         <CopyButton code={code} />
       </div>
-      <pre tabIndex={0} className="max-h-96 overflow-auto p-4 font-mono text-xs leading-[1.7]">
-        <code>{title ? <Source code={code} /> : (
-          <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-            <span aria-hidden className="select-none text-fd-primary">$ </span>{code}
-          </span>
-        )}</code>
-      </pre>
+      {showBody && (
+        <pre tabIndex={0} className={`max-h-96 overflow-auto p-4 font-mono text-xs leading-[1.7] ${wrap ? "whitespace-pre-wrap break-words" : ""}`}>
+          <code>{title ? <Source code={code} /> : (
+            <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <span aria-hidden className="select-none text-fd-primary">$ </span>{code}
+            </span>
+          )}</code>
+        </pre>
+      )}
     </div>
   );
 }
 
 function docsTheme(): "light" | "dark" {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+/** Keep registry URLs on their own line so the install column can show the full value. */
+function formatComponentsJson(registry: string, provider: Provider) {
+  const { namespace, url } = providerRegistry(registry, provider);
+  return `{
+  "registries": {
+    "@blockcn":
+      "${registry}/{style}/{name}.json",
+    "${namespace}":
+      "${url}"
+  }
+}`;
 }
 
 export function Preview({ addons = "" }: { addons?: string }) {
@@ -108,8 +131,19 @@ export function EditorInstaller({ registry, docs }: { registry: string; docs: st
   const [provider, setProvider] = useState<Provider>("base");
   const [direct, setDirect] = useState(false);
   const { namespace, url } = providerRegistry(registry, provider);
-  const registryJson = registryConfig(registry, provider);
-  const [expanded, setExpanded] = useState(false);
+  const registryJson = formatComponentsJson(registry, provider);
+  const [expanded, setExpanded] = useState(true);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [method, setMethod] = useState("agent-install");
+  useEffect(() => {
+    function syncMethod() {
+      const hash = window.location.hash.slice(1);
+      if (hash === "manual-install" || hash === "agent-install") setMethod(hash);
+    }
+    syncMethod();
+    window.addEventListener("hashchange", syncMethod);
+    return () => window.removeEventListener("hashchange", syncMethod);
+  }, []);
   const [ids, setIds] = useState<string[]>(allAddonIds);
   const allSelected = ids.length === allAddonIds.length;
   const selected = features.filter(f => ids.includes(f.id));
@@ -134,8 +168,8 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
   const selectStyle = "mt-1.5 h-10 w-full cursor-pointer appearance-none rounded-lg border border-fd-border bg-fd-card ps-3 pe-8 text-sm font-normal shadow-xs focus-visible:outline-fd-primary";
   return (
     <div id="editor-setup" className="not-prose @container my-4 scroll-mt-24 text-sm leading-6 [&_a]:underline [&_a]:underline-offset-4">
-      <div className="grid grid-cols-1 gap-5 @min-[38rem]:grid-cols-[minmax(0,1fr)_19rem] @min-[41rem]:grid-cols-[minmax(0,1fr)_22.5rem] @min-[48rem]:grid-cols-[minmax(0,1fr)_25rem] @min-[48rem]:gap-6">
-        <aside aria-label="Editor configuration" className="min-w-0 border-b border-fd-border pb-3 @min-[38rem]:border-s @min-[38rem]:border-b-0 @min-[38rem]:ps-4">
+      <div className="grid grid-cols-1 gap-5 @min-[48rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[48rem]:gap-6">
+        <aside aria-label="Editor configuration" className="min-w-0 border-b border-fd-border pb-3 @min-[48rem]:border-b-0">
           <div className="grid gap-3 @min-[19rem]:grid-cols-2">
             <label className="relative min-w-0 font-semibold">Framework
               <select className={selectStyle} value={framework} onChange={e => setFramework(e.target.value as keyof typeof pages)}>
@@ -157,88 +191,116 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
           </p>
           {framework === "Vite" && <p className="mt-2 text-xs leading-5 text-fd-muted-foreground">Include <code>"node"</code> alongside <code>"vite/client"</code> in compilerOptions.types in tsconfig.app.json.</p>}
           {framework === "React Router" && <p className="mt-2 text-xs leading-5 text-fd-muted-foreground">Use your registered home route file. The example assumes your app directory is src/.</p>}
-          <hr className="my-4 border-fd-border" />
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-            className="flex w-full cursor-pointer items-center gap-2 px-1 py-1 font-medium @min-[38rem]:hidden">
-            <Puzzle size={16} /> Add-ons
-            <span className="ms-auto text-xs text-fd-muted-foreground">{ids.length} selected</span>
-            <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
-          </button>
-          <fieldset className={expanded ? "min-w-0" : "hidden min-w-0 @min-[38rem]:block"}>
-            <legend className="sr-only">Optional features</legend>
-            <div className="hidden items-center gap-2 font-semibold @min-[38rem]:flex">
+          <div className="mt-4 overflow-hidden rounded-xl border border-fd-border">
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+              className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 font-medium ${expanded ? "border-b border-fd-border" : ""}`}>
               <Puzzle size={16} /> Add-ons
               <span className="ms-auto text-xs font-normal tabular-nums text-fd-muted-foreground">{ids.length}/{features.length}</span>
-            </div>
-            <div className="mb-1 flex items-center justify-between gap-4 text-xs">
-              <label className="flex cursor-pointer items-center gap-2 py-2 font-medium">
-                <input type="checkbox" className={addonCheckbox} checked={allSelected}
-                  ref={input => { if (input) input.indeterminate = ids.length > 0 && !allSelected; }}
-                  onChange={event => setIds(event.target.checked ? allAddonIds : [])} />
-                Select all
-              </label>
-              <button type="button" disabled={!ids.length} onClick={() => setIds([])}
-                className="cursor-pointer py-2 text-fd-muted-foreground transition-colors enabled:hover:text-red-600 dark:enabled:hover:text-red-400 disabled:cursor-default disabled:opacity-50">
-                Clear all
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-1 @min-[41rem]:grid-cols-3">
-              {features.map(({ id, label }) => (
-                <label key={id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md text-xs leading-4 hover:text-fd-primary has-checked:font-medium">
-                  <input type="checkbox" className={addonCheckbox} checked={ids.includes(id)}
-                    onChange={e => setIds(e.target.checked ? [...ids, id] : ids.filter(x => x !== id))} />
-                  {label}
+              <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
+            </button>
+            <fieldset className={expanded ? "min-w-0 px-3 pb-3" : "hidden min-w-0 px-3 pb-3"}>
+              <legend className="sr-only">Optional features</legend>
+              <div className="mb-1 flex items-center justify-between gap-4 text-xs">
+                <label className="flex cursor-pointer items-center gap-2 py-2 font-medium">
+                  <input type="checkbox" className={addonCheckbox} checked={allSelected}
+                    ref={input => { if (input) input.indeterminate = ids.length > 0 && !allSelected; }}
+                    onChange={event => setIds(event.target.checked ? allAddonIds : [])} />
+                  Select all
                 </label>
-              ))}
-            </div>
-            <p className="mt-3 text-xs leading-5 text-fd-muted-foreground">
-              Uncheck any add-ons you don’t need, or clear all to install just the core editor.
-              Your command and AI prompt update automatically.
-            </p>
-          </fieldset>
+                <button type="button" disabled={!ids.length} onClick={() => setIds([])}
+                  className="cursor-pointer py-2 text-fd-muted-foreground transition-colors enabled:hover:text-red-600 dark:enabled:hover:text-red-400 disabled:cursor-default disabled:opacity-50">
+                  Clear all
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1 @min-[41rem]:grid-cols-3">
+                {features.map(({ id, label }) => (
+                  <label key={id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md text-xs leading-4 hover:text-fd-primary has-checked:font-medium">
+                    <input type="checkbox" className={addonCheckbox} checked={ids.includes(id)}
+                      onChange={e => setIds(e.target.checked ? [...ids, id] : ids.filter(x => x !== id))} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
         </aside>
-        <div className="min-w-0 space-y-4 @min-[38rem]:order-first">
-          <section className="space-y-2">
+        <div className="w-full min-w-0 self-start rounded-2xl border border-fd-border bg-fd-card px-3 pb-4 text-fd-foreground sm:px-4">
+          <div role="tablist" aria-label="Installation method" className="flex gap-3 border-b border-fd-border text-xs @min-[56rem]:gap-5 @min-[56rem]:text-sm">
+            {[["agent-install", "Coding agent"], ["manual-install", "Manual installation"]].map(([id, label]) => (
+              <button key={id} id={id} type="button" role="tab" aria-selected={method === id}
+                aria-controls={id + "-panel"} tabIndex={method === id ? 0 : -1}
+                onClick={() => {
+                  setMethod(id);
+                  if (["#agent-install", "#manual-install"].includes(location.hash)) {
+                    history.replaceState(history.state, "", "#" + id);
+                  }
+                }}
+                onKeyDown={event => {
+                  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                  event.preventDefault();
+                  const first = event.key === "Home" || (event.key !== "End" && id === "manual-install");
+                  const tab = document.getElementById(first ? "agent-install" : "manual-install");
+                  tab?.focus();
+                  tab?.click();
+                }}
+                className="-mb-px cursor-pointer scroll-mt-24 border-b-2 border-transparent py-4 font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground aria-selected:border-fd-foreground aria-selected:text-fd-foreground">
+                {label}
+              </button>
+            ))}
+          </div>
+          <section role="tabpanel" id="agent-install-panel" aria-labelledby="agent-install" hidden={method !== "agent-install"} className="space-y-3 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 id="agent-install" className="scroll-mt-24 font-semibold">Install with a coding agent</h3>
+              <a href="/docs/agents" className="text-xs">Agent guide</a>
               <PromptButton prompt={prompt} />
             </div>
-            <details className="text-xs leading-5">
-              <summary className="cursor-pointer text-fd-muted-foreground">Preview AI prompt</summary>
-              <pre className="my-3 max-h-80 overflow-auto whitespace-pre-wrap font-mono [overflow-wrap:anywhere]">{prompt}</pre>
-              <a href="/docs/agents">Agent guide</a>
-            </details>
+            <div className="rounded-xl border border-fd-border bg-fd-muted/50 p-4">
+              <div id="installer-prompt" className="font-mono text-xs leading-[1.7] [overflow-wrap:anywhere]">
+                {promptOpen ? (
+                  <ScrollArea className="h-96 [&_[data-slot=scroll-area-thumb]]:bg-fd-muted-foreground/50">
+                    <pre className="whitespace-pre-wrap pe-4">{prompt}</pre>
+                  </ScrollArea>
+                ) : (
+                  <pre className="line-clamp-4 whitespace-pre-wrap">{prompt.slice(0, 240)}…</pre>
+                )}
+              </div>
+              <button type="button" aria-expanded={promptOpen} aria-controls="installer-prompt"
+                onClick={() => setPromptOpen(!promptOpen)}
+                className="mt-2 flex cursor-pointer items-center gap-1 text-xs font-medium hover:underline">
+                {promptOpen ? "Show less" : "Read more"}
+                <ChevronDown size={14} className={promptOpen ? "rotate-180" : ""} />
+              </button>
+            </div>
           </section>
-          <div className="flex items-center gap-3 text-xs text-fd-muted-foreground before:h-px before:flex-1 before:bg-fd-border after:h-px after:flex-1 after:bg-fd-border">
-            or
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="manual-install" className="scroll-mt-24 font-semibold">Install manually</h3>
+          <section role="tabpanel" id="manual-install-panel" aria-labelledby="manual-install" hidden={method !== "manual-install"} className="space-y-4 pt-4">
             <label className="flex cursor-pointer items-center gap-2 text-xs text-fd-muted-foreground">
               <input type="checkbox" checked={direct} onChange={e => setDirect(e.target.checked)} className="accent-fd-primary" />
               Use direct URLs
             </label>
-          </div>
-          {!direct && (
-            <div className="flex items-start justify-between gap-2">
-              <details open className="min-w-0 flex-1 text-xs">
-                <summary className="cursor-pointer py-1.5">Merge registries into <code>components.json</code></summary>
-                <pre className="mt-2 whitespace-pre-wrap font-mono leading-5 [overflow-wrap:anywhere]"><code>{registryJson}</code></pre>
-              </details>
-              <CopyButton code={registryJson} label="Copy JSON" />
-            </div>
-          )}
-          <Snippet key={provider + ids.join()} code={install}>
-            <div role="group" aria-label="Package manager" className="flex flex-wrap gap-x-3">
-              {Object.keys(runners).map(name => (
-                <button key={name} type="button" aria-pressed={manager === name}
-                  onClick={() => setManager(name as keyof typeof runners)}
-                  className="h-11 cursor-pointer border-b-2 border-transparent font-medium text-fd-muted-foreground hover:text-fd-foreground aria-pressed:border-fd-primary aria-pressed:text-fd-foreground">
-                  {name}
-                </button>
-              ))}
-            </div>
-          </Snippet>
+            <ol className="list-inside list-decimal space-y-4 ps-0 marker:font-semibold">
+              {!direct && (
+                <li className="space-y-2">
+                  <h3 className="inline font-semibold">Add the registries</h3>
+                  <p className="mt-2 text-xs text-fd-muted-foreground">Add these code into <code>components.json</code>.</p>
+                  <Snippet title="components.json" code={registryJson} wrap collapsible defaultOpen={false} />
+                </li>
+              )}
+              <li className="space-y-2">
+                <h3 className="inline font-semibold">Install the editor</h3>
+                <p className="mt-2 text-xs text-fd-muted-foreground">Choose your package manager and run this command in your project root.</p>
+                <Snippet key={provider + ids.join()} code={install}>
+                  <div role="group" aria-label="Package manager" className="flex flex-wrap gap-x-3">
+                    {Object.keys(runners).map(name => (
+                      <button key={name} type="button" aria-pressed={manager === name}
+                        onClick={() => setManager(name as keyof typeof runners)}
+                        className="h-11 cursor-pointer border-b-2 border-transparent font-medium text-fd-muted-foreground hover:text-fd-foreground aria-pressed:border-fd-primary aria-pressed:text-fd-foreground">
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                </Snippet>
+              </li>
+            </ol>
+          </section>
         </div>
         <div className="col-span-full min-w-0 border-t border-fd-border pt-4">
           <details className="py-1">
@@ -246,12 +308,14 @@ export default function ${framework === "Vite" ? "App" : "Page"}() {
             <div className="mt-3 space-y-3">
               {body && <>
                 <h3 className="font-semibold">Configure the editor body</h3>
-                {ids.includes("ai") && <p>Connect <code>/api/ai</code> to a <a href="/docs/ai#backend-contract">streaming endpoint</a>. Keep provider keys on the server.</p>}
-                {ids.includes("collaboration") && <p>Start the <a href="/docs/backend">example server</a> on port 8001. Replace the local URL and example room and configure <a href="/docs/collaboration">authentication</a> before deployment.</p>}
-                {ids.includes("media") && <p>Files expire on reload. Add <a href="/docs/blocks#store-uploads">uploadFile</a> for permanent storage.</p>}
-                <p>For an existing editor, merge these changes into your current file to keep local edits.</p>
-                {ids.some(id => ["comments", "versions", "suggestions"].includes(id)) && <p>Replace the demo user with your signed-in user. Configure storage for <a href="/docs/comments">comments</a> and <a href="/docs/versions">version history</a> before relying on persistence.</p>}
-                {ids.some(id => ["mentions", "pages", "linkPreview"].includes(id)) && <p>The example uses sample search results and hostname-only previews. Connect your own data and routing for production.</p>}
+                <ol className="list-decimal space-y-2 ps-5">
+                  {ids.includes("ai") && <li>Connect <code>/api/ai</code> to a <a href="/docs/ai#backend-contract">streaming endpoint</a>. Keep provider keys on the server.</li>}
+                  {ids.includes("collaboration") && <li>Start the <a href="/docs/backend">example server</a> on port 8001. Replace the local URL and example room and configure <a href="/docs/collaboration">authentication</a> before deployment.</li>}
+                  {ids.includes("media") && <li>Files expire on reload. Add <a href="/docs/blocks#store-uploads">uploadFile</a> for permanent storage.</li>}
+                  <li>For an existing editor, merge these changes into your current file to keep local edits.</li>
+                  {ids.some(id => ["comments", "versions", "suggestions"].includes(id)) && <li>Replace the demo user with your signed-in user. Configure storage for <a href="/docs/comments">comments</a> and <a href="/docs/versions">version history</a> before relying on persistence.</li>}
+                  {ids.some(id => ["mentions", "pages", "linkPreview"].includes(id)) && <li>The example uses sample search results and hostname-only previews. Connect your own data and routing for production.</li>}
+                </ol>
                 <Snippet key={ids.join()} title="src/components/block-editor-body.tsx" code={body} />
               </>}
               <h3 className="font-semibold">Render the editor</h3>

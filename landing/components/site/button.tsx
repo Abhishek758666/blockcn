@@ -13,7 +13,7 @@ const buttonVariants = cva(
         elevated:
           "bg-white text-[#131311] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-6px_rgb(0_0_0/0.14)] hover:shadow-[0_1px_2px_rgb(0_0_0/0.08),0_14px_30px_-8px_rgb(0_0_0/0.22)] hover:-translate-y-px active:translate-y-0 active:scale-[0.985]",
         glass:
-          "border border-white/60 bg-white/45 text-[#131311] shadow-[0_8px_24px_-10px_rgb(0_0_0/0.18)] backdrop-blur-md hover:bg-white/65 dark:border-white/10 dark:bg-[#1b2440]/70 dark:text-white dark:hover:bg-[#22305a]/75",
+          "border border-white/60 bg-white/80 text-[#131311] shadow-[0_8px_24px_-10px_rgb(0_0_0/0.18)] hover:bg-white/90 dark:border-white/10 dark:bg-[#1b2440]/90 dark:text-white dark:hover:bg-[#22305a]",
         ink: "bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.985]",
         light: "bg-white text-[#131311] hover:bg-white/90 active:scale-[0.985]",
         subtle:

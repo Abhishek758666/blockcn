@@ -3,7 +3,7 @@
 import * as React from "react"
 import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react"
 
-/** Fade + lift + un-blur the first time an element scrolls into view. */
+/** Fade and lift the first time an element scrolls into view. */
 export function Reveal({
   delay = 0,
   y = 22,
@@ -13,8 +13,8 @@ export function Reveal({
   const reduce = useReducedMotion()
   return (
     <motion.div
-      initial={reduce ? false : { opacity: 0, y, filter: "blur(5px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={reduce ? false : { opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -6% 0px" }}
       transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
       {...props}

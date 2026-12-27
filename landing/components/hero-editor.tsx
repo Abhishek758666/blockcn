@@ -347,7 +347,7 @@ export function HeroEditor() {
             ref={windowRef}
             className="hero-editor-scroll relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
           >
-            <div className="sticky top-0 z-20 flex h-(--hero-header-height) lg:rounded-t-[15px] items-center justify-between gap-3 border-b border-border bg-white/90 px-4 py-2 backdrop-blur-md dark:bg-[#1e1e1d]/90 md:px-8">
+            <div className="sticky top-0 z-20 flex h-(--hero-header-height) lg:rounded-t-[15px] items-center justify-between gap-3 border-b border-border bg-white px-4 py-2 dark:bg-[#1e1e1d] md:px-8">
               <DocumentsToggle open={documentsOpen} onToggle={() => setDocumentsOpen((open) => !open)} />
               <p className="flex-1 truncate text-[13px] text-muted-foreground">Blockcn mini playground</p>
               <a

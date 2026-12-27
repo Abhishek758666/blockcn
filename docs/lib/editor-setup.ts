@@ -48,13 +48,19 @@ export function editorBody(ids: string[]) {
   const addons = features.filter(f => f.module && ids.includes(f.id));
   const shared = ids.includes("collaboration");
   const exporting = ids.includes("export");
+  const suggestions = ids.includes("suggestions");
+  const versions = ids.includes("versions");
   const imports = [
     'import { Editor } from "@/components/editor/Editor";',
     'import { createBlockcnEditor } from "@/components/editor/preset";',
     'import { useEditor } from "@/components/editor/useEditor";',
     ...addons.map(f => `import { ${f.id} } from "@/components/editor/${f.module}";`),
   ];
-  if (ids.includes("versions")) imports.push('import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";');
+  if (suggestions) imports.push('import { SuggestionModeToggle } from "@/components/editor/suggestions/SuggestionModeToggle";');
+  if (versions) imports.push(
+    'import { HistoryPanel } from "@/components/editor/versions/HistoryPanel";',
+    'import { createMemoryVersionStore } from "@/components/editor/versions/versionStore";',
+  );
   if (exporting) imports.push('import { ExportMenu } from "@/components/editor/ExportMenu";');
   if (shared) imports.push(
     'import { useMemo, useState } from "react";',
@@ -68,11 +74,27 @@ export function editorBody(ids: string[]) {
     pages: 'pages({ fetchPages: query => [{ id: "home", title: "Home" }].filter(page => page.title.toLowerCase().includes(query.toLowerCase())) })',
     linkPreview: 'linkPreview({ fetchMetadata: async url => ({ title: new URL(url).hostname }) })',
     comments: 'comments({ getCurrentUser })',
-    suggestions: 'suggestions({ getCurrentUser })',
-    versions: 'versions({ getCurrentUser, storage: () => createMemoryVersionStore() })',
+    suggestions: 'suggestions({ getCurrentUser, chrome: false })',
+    versions: 'versions({ getCurrentUser, chrome: false, storage: () => createMemoryVersionStore() })',
   };
   const calls = addons.map(f => factories[f.id] ?? f.id + "()");
   const needsUser = ids.some(id => ["comments", "suggestions", "versions"].includes(id));
+  const controls = [
+    shared && `        <CollaborationPresence
+          className="flex-wrap sm:me-auto"
+          session={session}
+          status={collaboration.status}
+          connection={collaboration.connection}
+          readOnly={collaboration.readOnly}
+        />`,
+    suggestions && (shared ? "        {editable && <SuggestionModeToggle />}" : "        <SuggestionModeToggle />"),
+    versions && (shared ? "        {editable && <HistoryPanel />}" : "        <HistoryPanel />"),
+    exporting && "        <ExportMenu />",
+  ].filter(Boolean);
+  const header = controls.length ? `      <div className="flex flex-wrap items-center justify-start gap-2 border-b px-4 py-3 sm:justify-end sm:px-8">
+${controls.join("\n")}
+      </div>
+` : "";
   return `"use client";
 
 ${imports.join("\n")}
@@ -86,14 +108,8 @@ ${shared ? sharedRoom(ids.includes("versions")) : `export default function Edito
   if (!editor) return null;
 
   return (
-    <Editor editor={editor}>
-${shared ? `      <CollaborationPresence
-        session={session}
-        status={collaboration.status}
-        connection={collaboration.connection}
-        readOnly={collaboration.readOnly}
-      />
-` : ""}${exporting ? "      <ExportMenu />\n" : ""}      <Editor.Frame>
+    <Editor editor={editor} className="mx-auto block w-full min-w-0 max-w-4xl bg-background text-foreground">
+${header}      <Editor.Frame className="pe-4 pt-6 pb-24 md:pe-14 md:pt-10">
         <Editor.Content />
         <Editor.Chrome>
           <Editor.SideMenu />

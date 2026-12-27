@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "motion/react"
 import { BorderBeam } from "border-beam"
 import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react"
@@ -8,6 +8,7 @@ import { ArrowUpRight, Check, ChevronDown, Copy } from "lucide-react"
 import { howItWorks } from "@/lib/content"
 import { REGISTRY_URL } from "@/lib/registry"
 import { DOCS_URL } from "@/lib/site"
+import { useOnScreen } from "@/lib/use-on-screen"
 import { SectionHeading } from "./reveal"
 
 const example = `import { BlockEditor } from "@/components/block-editor"
@@ -60,6 +61,8 @@ function Snippet({ text, label }: { text: string; label: string }) {
 
 export function HowItWorks() {
   const reduce = useReducedMotion()
+  const beamRef = useRef<HTMLDivElement>(null)
+  const beamOnScreen = useOnScreen(beamRef)
   const [provider, setProvider] = useState("base")
   const [method, setMethod] = useState("Coding agent")
   const command = `npx shadcn@latest add ${REGISTRY_URL}/${provider}/editor.json`
@@ -100,8 +103,8 @@ export function HowItWorks() {
               <p className="mb-4 text-[15px] text-muted-foreground">Paste this prompt into your agent with your project open.</p>
               <div className="rounded-[22px] border border-border bg-panel p-5 transition-colors duration-300 hover:border-white/25 focus-within:border-white/30 sm:p-6">
                 <p className="text-[16px] leading-[1.7] [overflow-wrap:anywhere]">{howItWorks.prompt}</p>
-                <div className="mt-6 flex justify-end">
-                  <BorderBeam active={!reduce} theme="dark" size="line" borderRadius={16} className="install-prompt inline-flex rounded-full">
+                <div ref={beamRef} className="mt-6 flex justify-end">
+                  <BorderBeam active={!reduce && beamOnScreen} theme="dark" size="line" borderRadius={16} className="install-prompt inline-flex rounded-full">
                     <CopyButton label="Copy prompt" text={howItWorks.prompt} />
                   </BorderBeam>
                 </div>

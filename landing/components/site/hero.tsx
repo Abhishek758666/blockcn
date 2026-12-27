@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/site/button"
 import { hero } from "@/lib/content"
+import { useOnScreen } from "@/lib/use-on-screen"
 import { AppMockup } from "./app-mockup"
 import { GlowBackdrop } from "./glow-backdrop"
 
@@ -28,8 +29,8 @@ const BLUE_BELOW_EDITOR = 10
 
 function rise(delay: number) {
   return {
-    initial: { opacity: 0, y: 18, filter: "blur(5px)" },
-    animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+    initial: { opacity: 0, y: 18 },
+    animate: { opacity: 1, y: 0 },
     transition: { duration: 0.9, delay, ease },
   }
 }
@@ -70,9 +71,8 @@ function heroNotchPath(
   ].join(" ")
 }
 
-function notchMaskUrl(w: number, h: number, radius: number, cutWidth: number, depth: number) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path fill="#fff" d="${heroNotchPath(w, h, radius, cutWidth, depth)}"/></svg>`
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+function notchClipPath(w: number, h: number, radius: number, cutWidth: number, depth: number) {
+  return `path("${heroNotchPath(w, h, radius, cutWidth, depth)}")`
 }
 
 /** Vertical shift from ancestor transforms, so the notch ignores the nav entrance. */
@@ -87,8 +87,8 @@ function ancestorShiftY(el: HTMLElement) {
   return y
 }
 
-function useHeroNotchMask(ref: React.RefObject<HTMLDivElement | null>) {
-  const [mask, setMask] = React.useState<string | null>(null)
+function useHeroNotchClip(ref: React.RefObject<HTMLDivElement | null>) {
+  const [clip, setClip] = React.useState<string | null>(null)
 
   React.useLayoutEffect(() => {
     const el = ref.current
@@ -105,7 +105,7 @@ function useHeroNotchMask(ref: React.RefObject<HTMLDivElement | null>) {
       const radius = window.matchMedia("(max-width: 767px)").matches ? 25.5 : 38.5
 
       if (!nav || w < 2 || h < 2) {
-        setMask(null)
+        setClip(null)
         if (!nav && tries < 30) {
           tries += 1
           frame = requestAnimationFrame(update)
@@ -123,7 +123,7 @@ function useHeroNotchMask(ref: React.RefObject<HTMLDivElement | null>) {
       const sideRoom = (w - cutWidth) / 2
       const fits = sideRoom >= NOTCH_INVERT + 8 && depth > NOTCH_INVERT + NOTCH_BOTTOM && cutWidth > 40
 
-      setMask(fits ? notchMaskUrl(w, h, radius, cutWidth, depth) : null)
+      setClip(fits ? notchClipPath(w, h, radius, cutWidth, depth) : null)
     }
 
     update()
@@ -146,7 +146,7 @@ function useHeroNotchMask(ref: React.RefObject<HTMLDivElement | null>) {
     }
   }, [ref])
 
-  return mask
+  return clip
 }
 
 /** Layout offset of `el` inside `root`, ignoring transforms. */
@@ -215,8 +215,9 @@ export function Hero() {
   const ref = React.useRef<HTMLDivElement>(null)
   const editorRef = React.useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
-  const notchMask = useHeroNotchMask(ref)
+  const notchClip = useHeroNotchClip(ref)
   const field = useHeroField(ref, editorRef)
+  const heroOnScreen = useOnScreen(ref)
 
   return (
     <section id="top" className="px-[12px] pt-[22px]">
@@ -224,15 +225,10 @@ export function Hero() {
         ref={ref}
         className="max-w-[1800px] mx-auto relative isolate overflow-hidden rounded-[38.5px] bg-surface max-md:rounded-[25.5px]"
         style={
-          notchMask
+          notchClip
             ? {
                 borderRadius: 0,
-                maskImage: notchMask,
-                WebkitMaskImage: notchMask,
-                maskSize: "100% 100%",
-                WebkitMaskSize: "100% 100%",
-                maskRepeat: "no-repeat",
-                WebkitMaskRepeat: "no-repeat",
+                clipPath: notchClip,
               }
             : undefined
         }
@@ -253,7 +249,7 @@ export function Hero() {
               strength={1}
               brightness={1.8}
               theme="dark"
-              active={!reduce}
+              active={!reduce && heroOnScreen}
               borderRadius={16}
               className="inline-flex rounded-full"
             >

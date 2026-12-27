@@ -80,19 +80,28 @@ export function SiteNav({ stars = null }: { stars?: number | null }) {
     const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
     if (!els.length) return
 
+    let frame = 0
+    let last: string | null = null
     const onScroll = () => {
-      const line = window.innerHeight * 0.4
-      let current: string | null = null
-      for (const el of els) {
-        const r = el.getBoundingClientRect()
-        if (r.top <= line && r.bottom > line) current = el.id
-      }
-      setActive(current)
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const line = window.innerHeight * 0.4
+        let current: string | null = null
+        for (const el of els) {
+          const r = el.getBoundingClientRect()
+          if (r.top <= line && r.bottom > line) current = el.id
+        }
+        if (current === last) return
+        last = current
+        setActive(current)
+      })
     }
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("resize", onScroll)
     return () => {
+      cancelAnimationFrame(frame)
       window.removeEventListener("scroll", onScroll)
       window.removeEventListener("resize", onScroll)
     }

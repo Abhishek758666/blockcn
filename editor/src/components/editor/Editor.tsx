@@ -1,14 +1,13 @@
 "use client";
 
-import { useContext, useLayoutEffect, useMemo, createContext, type ComponentProps, type ReactNode } from "react";
+import { lazy, Suspense, useContext, useLayoutEffect, useMemo, createContext, type ComponentProps, type ReactNode } from "react";
 import type { Editor as EditorInstance } from "@tiptap/core";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { SideMenu } from "./SideMenu";
 import { FormattingToolbar } from "./FormattingToolbar";
-import { OutlineNav } from "./OutlineNav";
 import { BlockAnnouncer } from "./BlockAnnouncer";
 import { MarkdownPasteNotice } from "./MarkdownPasteNotice";
-import { FindReplacePanel } from "./FindReplacePanel";
+import { findPluginKey } from "../../editor-core/find/findExtension";
 import { DocumentStats } from "./DocumentStats";
 import { EditorContext, useEditorContext } from "../../components/editor/editorContext";
 import { MessagesContext } from "../../components/editor/messagesContext";
@@ -109,6 +108,22 @@ type FrameProps = {
   children?: ReactNode;
 };
 
+const FindReplacePanel = lazy(() => import("./FindReplacePanel").then((module) => ({ default: module.FindReplacePanel })));
+
+function FrameSearch() {
+  const editor = useEditorContext();
+  const open = useEditorState({
+    editor,
+    selector: ({ editor: current }) => findPluginKey.getState(current.state)?.open,
+  });
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <FindReplacePanel />
+    </Suspense>
+  );
+}
+
 function EditorFrame({ className, classNames, children }: FrameProps) {
   const dir = useContext(DirectionContext);
   const slots = useContext(EditorClassNamesContext);
@@ -121,7 +136,7 @@ function EditorFrame({ className, classNames, children }: FrameProps) {
       className={cn("relative ps-14", slots.frame, className, slotClass(classNames, "frame"))}
       style={{ scrollBehavior: "smooth" }}
     >
-      <FindReplacePanel />
+      <FrameSearch />
       {children}
     </div>
   );
@@ -144,11 +159,17 @@ function EditorContentPart({
   );
 }
 
+const OutlineNav = lazy(() => import("./OutlineNav").then((module) => ({ default: module.OutlineNav })));
+
 function EditorOutline(
   props: Omit<ComponentProps<typeof OutlineNav>, "editor">,
 ) {
   const editor = useEditorContext();
-  return <OutlineNav editor={editor} {...props} />;
+  return (
+    <Suspense fallback={null}>
+      <OutlineNav editor={editor} {...props} />
+    </Suspense>
+  );
 }
 
 /** Block chrome + floating toolbars, hidden while the editor is read-only. */

@@ -1,6 +1,10 @@
+"use client"
+
+import * as React from "react"
 import type { CSSProperties } from "react"
 
 import { cn } from "@/lib/utils"
+import { useOnScreen } from "@/lib/use-on-screen"
 import { PixelField } from "./pixel-field"
 
 type GlowBackdropProps = {
@@ -24,13 +28,25 @@ type GlowBackdropProps = {
  *  2. a brand-coloured glow rising from the bottom, made of slowly drifting blobs
  *  3. a 28px hairline grid that only shows where the glow is
  *  4. a pixel grid that lights up steadily around the pointer while it is over the section
+ *
+ * Blobs use wide radial gradients instead of CSS blur filters, and their drift
+ * pauses while the section is off screen.
  */
 export function GlowBackdrop({ className, style, from = 50, gridFrom, gridTo, washTo, washFade = 44 }: GlowBackdropProps) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const onScreen = useOnScreen(ref)
   const gridStart = gridFrom == null ? "var(--grid-mask-from)" : `${gridFrom}%`
   const gridEnd = gridTo == null ? `${Math.min(96, from + 30)}%` : `${gridTo}%`
   const washMask = `linear-gradient(to bottom, #000 calc(100% - ${washFade}px), transparent)`
+  const drift = onScreen ? undefined : "paused"
+
   return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} style={style}>
+    <div
+      ref={ref}
+      aria-hidden
+      className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
+      style={style}
+    >
       {/* base glow */}
       <div
         className="glow-base absolute inset-0"
@@ -43,16 +59,28 @@ export function GlowBackdrop({ className, style, from = 50, gridFrom, gridTo, wa
         style={{ opacity: "calc(var(--glow-strength) * 0.5)" }}
       >
         <div
-          className="absolute bottom-0 left-[-6%] h-[78%] w-[58%] animate-drift-a rounded-[50%] blur-[38.5px]"
-          style={{ background: "radial-gradient(closest-side, var(--brand-glow), transparent)" }}
+          className="absolute bottom-0 left-[-8%] h-[86%] w-[64%] animate-drift-a rounded-[50%] will-change-transform"
+          style={{
+            animationPlayState: drift,
+            background:
+              "radial-gradient(closest-side, var(--brand-glow) 0%, color-mix(in oklab, var(--brand-glow) 55%, transparent) 38%, transparent 74%)",
+          }}
         />
         <div
-          className="absolute right-[-6%] bottom-[4%] h-[86%] w-[56%] animate-drift-b rounded-[50%] blur-[41.5px]"
-          style={{ background: "radial-gradient(closest-side, var(--brand-glow), transparent)" }}
+          className="absolute right-[-8%] bottom-[2%] h-[92%] w-[62%] animate-drift-b rounded-[50%] will-change-transform"
+          style={{
+            animationPlayState: drift,
+            background:
+              "radial-gradient(closest-side, var(--brand-glow) 0%, color-mix(in oklab, var(--brand-glow) 50%, transparent) 40%, transparent 76%)",
+          }}
         />
         <div
-          className="absolute bottom-[8%] left-[30%] h-[60%] w-[34%] animate-drift-c rounded-[50%] opacity-70 blur-[45px]"
-          style={{ background: "radial-gradient(closest-side, var(--surface), transparent)" }}
+          className="absolute bottom-[6%] left-[28%] h-[68%] w-[40%] animate-drift-c rounded-[50%] opacity-70 will-change-transform"
+          style={{
+            animationPlayState: drift,
+            background:
+              "radial-gradient(closest-side, var(--surface) 0%, color-mix(in oklab, var(--surface) 40%, transparent) 46%, transparent 78%)",
+          }}
         />
       </div>
 

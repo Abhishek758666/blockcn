@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { editor } from "./helpers";
+import { editor, starterHeading } from "./helpers";
 
 test("?dir=rtl lays the editor out right to left", async ({ page }) => {
   await page.goto("/?dir=rtl");
@@ -12,6 +12,7 @@ test("?dir=rtl lays the editor out right to left", async ({ page }) => {
   expect(padding).toEqual({ left: "0px", right: "56px" });
 
   // The block handle appears on the right of the hovered block.
+  await starterHeading(page);
   const paragraph = editor(page).locator("p").nth(1);
   const handle = page.locator(".drag-handle").first();
   // The drag handle chunk loads after first paint. Move across two blocks so

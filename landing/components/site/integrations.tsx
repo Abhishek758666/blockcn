@@ -1,3 +1,6 @@
+"use client"
+
+import { useRef } from "react"
 import {
   ArrowUpRight,
   AtSign,
@@ -26,6 +29,7 @@ import {
 } from "lucide-react"
 
 import { integrations } from "@/lib/content"
+import { useOnScreen } from "@/lib/use-on-screen"
 import { cn } from "@/lib/utils"
 import { Reveal, SectionHeading } from "./reveal"
 
@@ -74,15 +78,28 @@ function Chip({ label }: { label: string }) {
   )
 }
 
-function MarqueeRow({ items, reverse, duration }: { items: readonly string[]; reverse?: boolean; duration: number }) {
+function MarqueeRow({
+  items,
+  reverse,
+  duration,
+  playing,
+}: {
+  items: readonly string[]
+  reverse?: boolean
+  duration: number
+  playing: boolean
+}) {
   return (
     <div className="group/row flex overflow-hidden">
       <div
         className={cn(
-          "flex w-max shrink-0 gap-[14.5px] pr-[14.5px] group-hover/row:[animation-play-state:paused]",
+          "flex w-max shrink-0 gap-[14.5px] pr-[14.5px] will-change-transform group-hover/row:[animation-play-state:paused]",
           reverse ? "animate-marquee-right" : "animate-marquee-left"
         )}
-        style={{ ["--marquee-duration" as string]: `${duration}s` }}
+        style={{
+          ["--marquee-duration" as string]: `${duration}s`,
+          animationPlayState: playing ? undefined : "paused",
+        }}
       >
         {[...items, ...items].map((label, i) => (
           <Chip key={`${label}-${i}`} label={label} />
@@ -93,6 +110,9 @@ function MarqueeRow({ items, reverse, duration }: { items: readonly string[]; re
 }
 
 export function Integrations() {
+  const marqueeRef = useRef<HTMLDivElement>(null)
+  const playing = useOnScreen(marqueeRef)
+
   return (
     <section id="addons" className="container-xl pt-[132px]">
       <SectionHeading
@@ -106,9 +126,11 @@ export function Integrations() {
       />
 
       <Reveal className="mask-fade-x mt-[69px] space-y-[13.5px] px-0 lg:px-[14.5px]">
-        <MarqueeRow items={integrations.rows[0]} duration={72} />
-        <MarqueeRow items={integrations.rows[1]} duration={80} reverse />
-        <MarqueeRow items={integrations.rows[2]} duration={68} />
+        <div ref={marqueeRef} className="space-y-[13.5px]">
+          <MarqueeRow items={integrations.rows[0]} duration={72} playing={playing} />
+          <MarqueeRow items={integrations.rows[1]} duration={80} reverse playing={playing} />
+          <MarqueeRow items={integrations.rows[2]} duration={68} playing={playing} />
+        </div>
       </Reveal>
 
       <Reveal className="mt-[41.5px] text-center">

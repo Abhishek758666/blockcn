@@ -79,11 +79,18 @@ function useDemoClock(loop: number, still: number) {
   useEffect(() => {
     if (reduce || !playing) return;
     const start = performance.now();
-    const id = window.setInterval(() => {
-      setT((performance.now() - start) % loop);
-    }, 40);
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      if (now - last >= 48) {
+        last = now;
+        setT((now - start) % loop);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
     return () => {
-      window.clearInterval(id);
+      cancelAnimationFrame(frame);
       setT(0);
     };
   }, [reduce, playing, loop]);

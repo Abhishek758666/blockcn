@@ -41,8 +41,8 @@ export function AppMockup({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "rounded-[36px] border border-white/70 bg-white/40 p-[15px] max-md:rounded-[26px] max-md:p-[7px]",
-        "dark:border-white/10 dark:bg-white/[0.05]",
+        "rounded-[36px] border border-white/70 bg-[#f4f3f1] p-[15px] max-md:rounded-[26px] max-md:p-[7px]",
+        "dark:border-white/10 dark:bg-[#1a1a19]",
         className
       )}
     >

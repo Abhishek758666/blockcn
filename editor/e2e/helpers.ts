@@ -9,16 +9,21 @@ export const PNG = [
 
 export const editor = (page: Page) => page.locator(".ProseMirror").first();
 
+/** The cover shifts the heading as it loads. Wait before targeting it with the pointer. */
+export async function starterHeading(page: Page) {
+  const surface = editor(page);
+  const heading = surface.locator("h1").first();
+  await expect(heading).toContainText(/Welcome to blockcn/i);
+  await expect(surface.locator('img[src$="og.webp"]')).toHaveJSProperty("complete", true);
+  return heading;
+}
+
 /** Starts from an empty document in the local demo. */
 export async function emptyDocument(page: Page, url = "/") {
   await page.goto(url);
   const surface = editor(page);
-  await expect(surface).toBeVisible();
-  // Wait until the starter document is actually in the editor. Clearing before
-  // it lands lets a later setContent restore it, and a click in the middle of
-  // that text inserts "/" as a character instead of opening the slash menu.
-  await expect(surface).toContainText(/Welcome to blockcn/i);
-  await surface.locator("h1").first().click();
+  const heading = await starterHeading(page);
+  await heading.click();
   // The first Select-all selects the current block; the second selects every block.
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ControlOrMeta+a");

@@ -146,7 +146,7 @@ export const BlockcnHooks = Extension.create<BlockcnHookOptions>({
           transformPasted: (slice) => hooks.transformPastedContent?.(slice) ?? slice,
           handleDrop: (_view, event, slice, moved) => {
             if (!hooks.onDrop) return false;
-            return hooks.onDrop({ slice, event, moved }) === false;
+            return hooks.onDrop({ slice, event, moved: Boolean(moved) }) === false;
           },
         },
       }),

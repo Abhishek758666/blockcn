@@ -421,7 +421,7 @@
         "@tiptap/extension-underline@3.29.0"
       ],
       "meta": {
-        "version": "0.1.20"
+        "version": "0.1.21"
       }
     },
     {
@@ -653,7 +653,7 @@
         "yjs@13.6.33"
       ],
       "meta": {
-        "version": "0.2.4"
+        "version": "0.2.5"
       }
     },
     {
@@ -677,7 +677,7 @@
         "https://blockcn.dev/r/editor-shell.json"
       ],
       "meta": {
-        "version": "0.1.0"
+        "version": "0.1.1"
       }
     },
     {

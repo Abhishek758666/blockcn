@@ -1,3 +1,4 @@
+import { NodeSelection } from "@tiptap/pm/state";
 import { Slice } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -93,6 +94,25 @@ describe("block hooks", () => {
     const slice = transformed.state.doc.slice(1, 4);
     const next = transformed.view.someProp("transformPasted", (handler) => handler(slice, transformed.view, false));
     expect(next?.content.textBetween(0, next.content.size)).toBe("changed");
+  });
+
+  it("reports a boolean when ProseMirror passes a dragged node selection", () => {
+    const moves: boolean[] = [];
+    const editor = open({
+      onDrop: ({ moved }) => {
+        moves.push(moved);
+        return false;
+      },
+    });
+    editor.view.posAtCoords = () => null;
+    const selection = NodeSelection.create(editor.state.doc, 0);
+    // Older prosemirror-view typings only accept a boolean for the fourth argument.
+    for (const moved of [false, true, selection]) {
+      editor.view.someProp("handleDrop", (handler) =>
+        Reflect.apply(handler, undefined, [editor.view, new Event("drop"), Slice.empty, moved]),
+      );
+    }
+    expect(moves).toEqual([false, true, true]);
   });
 
   it("cancels a drop", () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { editor, emptyDocument } from "./helpers";
+import { editor, emptyDocument, starterHeading } from "./helpers";
 
 test("a paragraph can be dragged from a column into a toggle", async ({ page }) => {
   // Its own short document, so the column and the toggle are on screen together.
@@ -80,8 +80,7 @@ test("a nested list item's handle can be reached and dragged", async ({ page }) 
 
 test("the drag handle aligns with the first line of a wrapped heading", async ({ page }) => {
   await page.goto("/");
-  const heading = editor(page).locator("h1").first();
-  await expect(heading).toContainText(/Welcome to blockcn/i);
+  const heading = await starterHeading(page);
   await heading.evaluate((el) => { el.style.width = "7em"; });
   await heading.hover();
   const handle = page.locator(".drag-handle");

@@ -66,6 +66,18 @@ export const AiAutocomplete = Extension.create<AiAutocompleteOptions>({
     const options = this.options;
     const send = () => options.transport ?? plainTextTransport(options.endpoint);
 
+    // ProseMirror recreates plugin views when a lazy plugin (e.g. the drag
+    // handle) registers. Keep the debounce and request with this plugin.
+    let mounted = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let controller: AbortController | null = null;
+    const stop = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = undefined;
+      controller?.abort();
+      controller = null;
+    };
+
     return [
       new Plugin<Suggestion | null>({
         key: aiAutocompleteKey,
@@ -109,14 +121,7 @@ export const AiAutocomplete = Extension.create<AiAutocompleteOptions>({
           },
         },
         view() {
-          let timer: ReturnType<typeof setTimeout> | undefined;
-          let controller: AbortController | null = null;
-          const stop = () => {
-            if (timer !== undefined) clearTimeout(timer);
-            timer = undefined;
-            controller?.abort();
-            controller = null;
-          };
+          mounted = true;
           const request = (view: EditorView) => {
             if (!writingAllowed(editor) || !view.state.selection.empty) return;
             const prefix = autocompletePrefix(view.state.doc, view.state.selection.from);
@@ -151,7 +156,13 @@ export const AiAutocomplete = Extension.create<AiAutocompleteOptions>({
               if (!writingAllowed(editor) || !view.state.selection.empty) return;
               timer = setTimeout(() => request(view), options.debounceMs);
             },
-            destroy: stop,
+            destroy() {
+              mounted = false;
+              // A reconfiguration mounts the replacement synchronously.
+              queueMicrotask(() => {
+                if (!mounted) stop();
+              });
+            },
           };
         },
       }),

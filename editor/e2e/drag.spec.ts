@@ -82,8 +82,10 @@ test("the drag handle aligns with the first line of a wrapped heading", async ({
   await page.goto("/");
   const heading = await starterHeading(page);
   await heading.evaluate((el) => { el.style.width = "7em"; });
-  await heading.hover();
   const handle = page.locator(".drag-handle");
+  // The lazy plugin must be listening before the hover sends its mousemove.
+  await expect(handle).toBeAttached();
+  await heading.hover();
   await expect(handle).toHaveCSS("opacity", "1");
   const center = await heading.evaluate((el) => {
     const line = parseFloat(getComputedStyle(el).lineHeight);

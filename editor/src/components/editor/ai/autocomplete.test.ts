@@ -1,4 +1,5 @@
 import { Editor } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AskAI, setAskAIPreviewContent } from "../../../editor-core/ai/AskAIExtension";
 import { allowWhileLocked } from "../../../editor-core/lock/EditorLock";
@@ -72,6 +73,34 @@ describe("ghost text", () => {
     expect(press(editor, "Tab")).toBe(true);
     expect(editor.getText()).toBe("Hello! there");
     expect(aiAutocompleteKey.getState(editor.state)).toBeNull();
+  });
+
+  it("keeps a pending suggestion when a lazy plugin registers during debounce", async () => {
+    const requests: AskAIRequest[] = [];
+    const editor = mount(async function* (request) {
+      requests.push(request);
+      yield " there";
+    });
+    vi.useFakeTimers();
+    editor.commands.insertContent("Hello");
+    await vi.advanceTimersByTimeAsync(10);
+    editor.registerPlugin(new Plugin({}));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(requests.map((request) => request.text)).toEqual(["Hello"]);
+    expect(editor.view.dom.querySelector(".ai-ghost")?.textContent).toBe(" there");
+  });
+
+  it("cancels pending autocomplete when the editor is destroyed", async () => {
+    const requests: AskAIRequest[] = [];
+    const editor = mount(async function* (request) {
+      requests.push(request);
+      yield " there";
+    });
+    vi.useFakeTimers();
+    editor.commands.insertContent("Hello");
+    editor.destroy();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(requests).toEqual([]);
   });
 
   it("aborts the in-flight request when the user types", async () => {

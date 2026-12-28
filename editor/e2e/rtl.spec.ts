@@ -15,9 +15,7 @@ test("?dir=rtl lays the editor out right to left", async ({ page }) => {
   await starterHeading(page);
   const paragraph = editor(page).locator("p").nth(1);
   const handle = page.locator(".drag-handle").first();
-  // The drag handle chunk loads after first paint. Move across two blocks so
-  // the plugin positions the handle after it has attached.
-  await editor(page).locator("p").nth(2).hover();
+  await expect(handle).toBeAttached();
   await paragraph.hover();
   await expect(handle).toHaveCSS("opacity", "1");
   await expect

@@ -1,4 +1,4 @@
-[![Blockcn launch preview showing the editor, slash menu, and floating toolbar](.github/assets/launch-preview.gif)](.github/assets/blockcn-launch.mp4)
+https://github.com/user-attachments/assets/b9265fa5-46b5-45cd-881e-a4f18f79b109
 
 # Blockcn
 
